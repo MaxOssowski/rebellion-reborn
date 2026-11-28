@@ -8516,7 +8516,7 @@ async fn main() {
                     }
                     .snapshot();
                     let text = session_check(&session_log, &live, order_moment(&ai_day));
-                    macroquad::logging::info!("[session] {text}");
+                    macroquad::logging::info!("[session] {}", text);
                     msg_log.push(GameMessage::new(clock.tick, text, MessageCategory::Event));
                 }
                 PanelAction::SaveGame { slot, name } => {
@@ -9767,20 +9767,28 @@ fn session_check(
     }
     let orders = log.entries().len();
     let unrecorded = log.unrecorded();
-    let replayed = log
+    // The frame clock and the agent's advice are the app's alone
+    // (rebellion_data::session::SESSION_UNCOMPARED); the rest must agree.
+    let compared = log
         .replay(live.clock.tick, moment)
-        .and_then(|runner| runner.fingerprint());
-    let game = rebellion_data::save::compute_state_fingerprint(live);
-    match (replayed, game) {
-        (Ok(replayed), Ok(game)) if replayed == game => format!(
+        .and_then(|runner| rebellion_data::session::session_differences(&runner.state(), live, 64));
+    match compared {
+        Ok(paths) if paths.is_empty() => format!(
             "Session replay matches the game: {orders} commands, day {}, {} unrecorded",
             live.clock.tick, unrecorded
         ),
-        (Ok(replayed), Ok(game)) => format!(
-            "Session replay differs: {orders} commands, day {}, {} unrecorded, replay {} game {}",
-            live.clock.tick, unrecorded, replayed.value, game.value
-        ),
-        (Err(error), _) | (_, Err(error)) => format!("Session replay failed: {error}"),
+        Ok(paths) => {
+            for path in &paths {
+                macroquad::logging::info!("[session] differs at {}", path);
+            }
+            format!(
+                "Session replay differs: {orders} commands, day {}, {} unrecorded; first differences: {}",
+                live.clock.tick,
+                unrecorded,
+                paths.iter().take(8).cloned().collect::<Vec<_>>().join("; ")
+            )
+        }
+        Err(error) => format!("Session replay failed: {error}"),
     }
 }
 

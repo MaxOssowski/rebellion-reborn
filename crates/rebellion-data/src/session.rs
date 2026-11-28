@@ -197,6 +197,92 @@ impl SessionLog {
     }
 }
 
+/// The parts of the app's state a session replay does not run, left out
+/// when [`session_differences`] compares: the frame clock's position
+/// (`accumulator`, and the sub-tick count only the advisor and the agent's
+/// advice read), an open day's rolls (drawn from `sim_rng`, which is
+/// compared), and the agent's advice and advisor schedule, which windows
+/// the player opens drive (`main.rs`, "Advisor animation timer").
+/// port: the session log is the port's own tool.
+pub const SESSION_UNCOMPARED: [&str; 5] = [
+    "/clock/accumulator",
+    "/clock/sub_tick",
+    "/day_rolls",
+    "/player_agent/advice_list",
+    "/player_agent/advisor_last_day",
+];
+
+/// Where a session's replay differs from the game, as JSON paths into
+/// their save form, at most `limit` of them in field order, leaving out
+/// [`SESSION_UNCOMPARED`]. Empty when the replay reaches the game's state.
+///
+/// # Errors
+/// A state that cannot be encoded.
+pub fn session_differences(
+    replayed: &SaveState,
+    game: &SaveState,
+    limit: usize,
+) -> anyhow::Result<Vec<String>> {
+    let mut replayed = serde_json::to_value(replayed)?;
+    let mut game = serde_json::to_value(game)?;
+    for path in SESSION_UNCOMPARED {
+        for value in [&mut replayed, &mut game] {
+            if let Some(part) = value.pointer_mut(path) {
+                *part = serde_json::Value::Null;
+            }
+        }
+    }
+    let mut found = Vec::new();
+    differences(&replayed, &game, String::new(), limit, &mut found);
+    Ok(found)
+}
+
+fn differences(
+    a: &serde_json::Value,
+    b: &serde_json::Value,
+    path: String,
+    limit: usize,
+    found: &mut Vec<String>,
+) {
+    use serde_json::Value;
+    if found.len() >= limit || a == b {
+        return;
+    }
+    match (a, b) {
+        (Value::Object(left), Value::Object(right)) => {
+            let mut keys: Vec<&String> = left.keys().chain(right.keys()).collect();
+            keys.sort();
+            keys.dedup();
+            for key in keys {
+                let null = Value::Null;
+                differences(
+                    left.get(key).unwrap_or(&null),
+                    right.get(key).unwrap_or(&null),
+                    format!("{path}/{key}"),
+                    limit,
+                    found,
+                );
+            }
+        }
+        (Value::Array(left), Value::Array(right)) if left.len() == right.len() => {
+            for (index, (x, y)) in left.iter().zip(right).enumerate() {
+                differences(x, y, format!("{path}/{index}"), limit, found);
+            }
+        }
+        _ => {
+            let show = |value: &Value| {
+                let text = value.to_string();
+                if text.chars().count() > 60 {
+                    format!("{}...", text.chars().take(60).collect::<String>())
+                } else {
+                    text
+                }
+            };
+            found.push(format!("{path}: replay {} game {}", show(a), show(b)));
+        }
+    }
+}
+
 fn side(is_alliance: bool) -> ReplayActor {
     if is_alliance {
         ReplayActor::Alliance
@@ -214,6 +300,80 @@ mod tests {
     };
     use rebellion_core::ids::{FleetKey, SystemKey};
     use rebellion_core::tick::GameSpeed;
+
+    #[test]
+    fn a_session_comparison_leaves_out_the_frame_clock_and_the_advice() {
+        // What a live game had on day 2 at Slow (native session check,
+        // 2026-11-28) that the replay does not run.
+        let replayed = crate::save::tests::minimal_save_state();
+        let mut game = serde_json::to_value(&replayed).unwrap();
+        for (path, value) in [
+            ("/clock/accumulator", serde_json::json!(0.248)),
+            ("/clock/sub_tick", serde_json::json!(122)),
+            ("/day_rolls", serde_json::json!([0.5, 0.25])),
+            (
+                "/player_agent/advice_list/flags",
+                serde_json::json!(268_435_456),
+            ),
+            (
+                "/player_agent/advisor_last_day",
+                serde_json::json!([0, 0, 7]),
+            ),
+        ] {
+            *game.pointer_mut(path).unwrap() = value;
+        }
+        let game: SaveState = serde_json::from_value(game).unwrap();
+        assert_eq!(
+            session_differences(&replayed, &game, 8).unwrap(),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn the_differences_name_an_array_element_and_shorten_long_values() {
+        let found = |a: serde_json::Value, b: serde_json::Value| {
+            let mut found = Vec::new();
+            differences(&a, &b, String::new(), 8, &mut found);
+            found
+        };
+        // Arrays of one length part at the element.
+        assert_eq!(
+            found(
+                serde_json::json!({"x": [1, 2, 3]}),
+                serde_json::json!({"x": [1, 5, 3]})
+            ),
+            vec!["/x/1: replay 2 game 5".to_string()]
+        );
+        // Arrays of different lengths part as a whole.
+        assert_eq!(
+            found(
+                serde_json::json!({"x": [1]}),
+                serde_json::json!({"x": [1, 2]})
+            ),
+            vec!["/x: replay [1] game [1,2]".to_string()]
+        );
+        // A value of 60 characters shows whole; one longer is cut there.
+        let sixty = "a".repeat(58);
+        let long = "b".repeat(59);
+        assert_eq!(
+            found(serde_json::json!(sixty), serde_json::json!(long)),
+            vec![format!(": replay \"{sixty}\" game \"{}...", "b".repeat(59))]
+        );
+    }
+
+    #[test]
+    fn a_session_comparison_names_a_simulation_difference() {
+        let replayed = crate::save::tests::minimal_save_state();
+        let mut game = replayed.clone();
+        game.clock.tick += 1;
+        assert_eq!(
+            session_differences(&replayed, &game, 8).unwrap(),
+            vec![format!(
+                "/clock/tick: replay {} game {}",
+                replayed.clock.tick, game.clock.tick
+            )]
+        );
+    }
 
     fn seed42() -> SaveState {
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/base");
