@@ -457,6 +457,15 @@ cross-runtime proof remain open
   mission entry are not checked, because the background input harness cannot
   place a target. Module `0xb` now scraps only a free, standing own ship
   (`FUN_0041ac80`, `5fdb9714`).
+- 2026-11-28, second native run (same evidence, `Xvfb` and `xdotool`,
+  Alliance, seed 42): Confirmed Move opens the transit-days window and sends
+  the fleet. A regiment's Move onto a lone Corellian Corvette is refused
+  (CAPSHPSD `troop_capacity` 0). A drag unloads a regiment from Hoth's
+  Fleet 2, and a regiment's Move boards it again (2/2). Mon Mothma's Mission
+  opens Create Mission (Recruitment, Hoth) and starts it. All four player
+  orders now pass natively on the Alliance side; the Empire side is not
+  checked natively. Quitting on Mesa is clean, so the exit abort is
+  NVIDIA-specific.
 - Acceptance remains open: fleet, transit, and player troop-dispatch bounds
   pass. Faction liveness, target diversity, battle diagnostics, complete
   capture/evasion, the wider campaign loop, and five-seed cross-runtime proof

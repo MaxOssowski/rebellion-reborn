@@ -113,8 +113,8 @@ cua-driver serve &             # standard permission mode
     earlier point (traced: "a fleet cannot move into itself"). Only one
     Move of several went through. `move_cursor` moves the agent cursor
     overlay only and sends nothing to the game; `drag` uses a uinput
-    pointer, so it is not for the user's desktop. A nested X server with
-    `xdotool` (not installed) would give real motion.
+    pointer, so it is not for the user's desktop. Use the nested X
+    server below instead.
   - The `"session"` ends after a while idle; calls then fail with "session
     has ended". `call start_session '{"session":"rebel"}'` revives it.
   - The muted intro can still stick on film 001; Escape skips it. Escape in
@@ -122,6 +122,35 @@ cua-driver serve &             # standard permission mode
   - Quitting on the NVIDIA driver aborts after the game's cleanup
     (`buffer overflow detected`, `xcb_dri3_free_syncobj` in NVIDIA's EGL
     exit destructor).
+
+### Linux: a nested X server with xdotool (proven 2026-11-28)
+
+When a check needs a target picked (Move onto a fleet, Confirmed Move,
+a mission release, a drag), run the game on its own X server and drive it
+with `xdotool`, which sends real pointer motion. The user's desktop is
+never touched. Packages: `xorg-server-xvfb` (`xorg-server-xephyr` to watch
+it in a window) and `xdotool`.
+
+```bash
+Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp &
+DISPLAY=:99 setsid scripts/launch-native.sh --seed 42 --evidence DIR --commands FILE </dev/null
+DISPLAY=:99 xdotool mousemove X Y sleep 0.3 mousemove X+3 Y+3 sleep 0.3 click 3
+DISPLAY=:99 import -window root shot.png      # ImageMagick
+```
+
+- The game fills the screen; the 640 by 480 cockpit is scaled to
+  1066 by 800 at (107, 0). Screen pixels in a capture are click pixels.
+- Rendering is Mesa's software GL (about 8 cores busy), so films play
+  slowly. A left click in the picture skips each one; the developer
+  commands wait until it ends. Stop clicking once `[dev-command] done` is
+  logged, or a click lands on the cockpit (C-3PO opens the Message Index).
+- Move the pointer twice before every press so egui sees it arrive. A
+  target pick is `mousedown 1`, a one-pixel move and back, `mouseup 1`.
+- Keys (F3, F6, Escape) reach the game when the pointer is over it; there
+  is no window manager to focus.
+- Launch with `setsid`; a launcher left in a tool's process group dies
+  with it.
+- The game exits cleanly on Mesa (no NVIDIA abort).
 
 ### Run a check
 

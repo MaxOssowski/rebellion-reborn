@@ -1,4 +1,4 @@
-# Native check of the player's orders (partial)
+# Native check of the player's orders
 
 Date: 2026-11-28. These are agent checks, not human ones. Roadmap M1 and
 the tracker item "Natywne sprawdzenie rozkazów gracza" ask that Move,
@@ -42,7 +42,7 @@ Gamorr window listed nothing (`visible_fleets` gates on `side_explored`);
 on arrival the copy went live and explored. Whether the original lists an
 own fleet in hyperspace at an unexplored destination was not checked.
 
-## Not checked: Confirmed Move, the troop load, the mission entry
+## The first try: cua-driver could not place a target
 
 The background input cannot place a target reliably. The game reads the
 targeting release from egui's latest pointer position (`main.rs`
@@ -66,9 +66,56 @@ A real mouse sends motion before every press, so this is a limit of the
 harness, not a finding against the game. `cua-driver`'s `drag` tool
 (a uinput pointer) was not used on the user's desktop, and
 `move_cursor` only moves the driver's own cursor overlay: a hover over a
-menu item with it left the item unlit (tested). A nested X server
-with `xdotool` (neither installed) would give real pointer motion without
-touching the desktop.
+menu item with it left the item unlit (tested). The second run below used a nested X server with `xdotool`.
+
+## Second run: Xvfb and xdotool, all four pass
+
+Later on 2026-11-28 the owner installed `xorg-server-xvfb`,
+`xorg-server-xephyr` and `xdotool`. The same binary
+(`66d6c811...`, now from `b5a5f023`; the commits since `3f72dcec` are
+documentation only) ran on `Xvfb :99` (1280 by 1024, Mesa software GL),
+seed 42, Alliance, started with `Start game: Alliance` and
+`Open Fleet window: Yavin`. `xdotool` sent real pointer motion before every
+press. Screenshots are under
+`.artifacts/native-checks/2026-11-28-player-orders/xvfb/` (hashes in
+`xvfb-screenshots.sha256`; original artwork, not committed).
+
+1. **Confirmed Move passes.** A right click on Fleet 1 opened its menu
+   (`07`), and Confirmed Move turned the pointer into the targeting cross.
+   A release over the galaxy map's Corellian sector picked nothing, as a
+   sector is not a system. With the Corellian sector window open, the
+   cross framed Selonia (`15`). The release opened the confirmation window
+   "Transit time in days / Fleet 1: 92" (`16`). The check mark sent the
+   fleet: Fleet 1 left the Yavin window and a fleet icon stood at Selonia
+   (`17`).
+2. **A troop load refused for want of room.** Corfai's Fleet 4 is one
+   Corellian Corvette. An Alliance Army Regiment's Move released on it was
+   refused (the advisor's refusal reaction; `26`). CAPSHPSD gives the
+   Corellian Corvette (id 69, TEXTSTRA 10053) `troop_capacity` 0, so the
+   refusal is right.
+3. **The unload and the troop load pass.** The Fleet Finder (F3, Display)
+   opened Hoth's Fleet 2: a Medium Transport (capacity 2) and a Corellian
+   Corvette, with two Alliance Fleet Regiments aboard (2/2, `37`).
+   - A drag from the Troops tab onto Hoth's Defenses window put one
+     regiment on the planet: the fleet shows 1/2 and the Trooper Regiments
+     page lists five (`40`).
+   - An Alliance Army Regiment's pop-up Move released on Fleet 2's entry
+     in the Fleet window boarded it: the Troops tab lists it, the fleet
+     shows 2/2 and the planet four (`43`). No refusal was logged.
+   - An aboard regiment's pop-up menu greys Move and Confirmed Move
+     (`38`); the unload goes by drag, as `ghidra/notes/regiment-unload.md`
+     and the browser gate's `unload` case have it.
+4. **The mission entry passes.** Mon Mothma's Mission, released on Hoth's
+   Defenses window, opened Create Mission with Recruitment and the target
+   Hoth (`48`). The check mark started it: she left the Personnel page
+   (`49`) and the Rebel mission icon appeared at Hoth in the Churba sector
+   window (`51`). An earlier Mission for the Bothan Spies released on
+   Lelmra, an unexplored neutral system, opened no dialog. The original
+   opens none when the team has no kind for the target (`FUN_0042a320`).
+   That release was not traced further.
+5. **Quitting is clean on Mesa.** Escape to the main menu and Escape again
+   logged `[quit] audio_stopped=true cleanup=complete` and the process
+   ended with no abort, unlike the NVIDIA runs below.
 
 ## Finding: abort at exit on NVIDIA
 
@@ -92,6 +139,7 @@ leave with `_exit` after cleanup) is a platform choice left to the owner.
 
 ## Conclusion
 
-Move passes natively. Confirmed Move, the troop load and the mission entry
-stay unchecked in the native window: the harness cannot place a target
-reliably. The item stays open.
+All four orders pass in the native Linux window: Move with `cua-driver`,
+and Confirmed Move, the troop load (with the unload and a capacity
+refusal) and the mission entry with `Xvfb` and `xdotool`. The NVIDIA exit
+abort stays open as a platform finding; it does not occur on Mesa.
