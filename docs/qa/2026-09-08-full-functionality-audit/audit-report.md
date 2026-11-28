@@ -466,6 +466,13 @@ cross-runtime proof remain open
   orders now pass natively on the Alliance side; the Empire side is not
   checked natively. Quitting on Mesa is clean, so the exit abort is
   NVIDIA-specific.
+- 2026-11-28, third native run (same harness, Empire, seed 42): a
+  regiment's Move onto Coruscant's full Fleet 1 (3/3) is refused; a drag
+  unloads one (2/3) and a Move boards one again (3/3). Darth Vader's Mission
+  opens Create Mission (Recruitment, Coruscant) and starts it. Fleet 1's
+  Confirmed Move opens the transit-days window (6) and the fleet reaches
+  Chandrila; Fleet 2's Move leaves Bortras for Balmorra. All four player
+  orders now pass natively on both sides.
 - Acceptance remains open: fleet, transit, and player troop-dispatch bounds
   pass. Faction liveness, target diversity, battle diagnostics, complete
   capture/evasion, the wider campaign loop, and five-seed cross-runtime proof

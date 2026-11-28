@@ -445,9 +445,8 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   original Move order (below) restores it: menu Move, Confirmed Move, and the
   system window drag pass a two-sided browser gate (2026-10-02), and the
   blockade bit follows the original. Regiments load through the Fleet window
-  (2026-10-04, below). Native Linux, Alliance (2026-11-28): Move and
-  Confirmed Move pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)); the Empire side is not yet
-  checked natively.
+  (2026-10-04, below). Native Linux, both sides (2026-11-28): Move and
+  Confirmed Move pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)).
 - [x] Resolve every hostile task force at a system as one bounded engagement,
   persist fighter attrition, correct fighter launch and shield handling, and
   suppress unchanged five-tick stalemates. Seed 42 now reports two decisive
@@ -475,10 +474,9 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   regiments onto a fleet. Restored 2026-10-04 through the original order: a
   regiment's Move released on the Fleet window's fleet, opened from the
   sector window's fleet icon; the `fleet-window.mjs` gate passes both sides
-  (load, hold, move, land, full-fleet refusal). Native Linux, Alliance
+  (load, hold, move, land, full-fleet refusal). Native Linux, both sides
   (2026-11-28, Xvfb and xdotool): the load, the unload by drag and a
-  no-room refusal pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)); the Empire side is not yet
-  checked natively.
+  no-room refusal pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)).
 - [x] Establish a cited historical campaign baseline from the original manual,
   contemporary guides, and player testimony. It separates binding mechanics,
   observed original-AI behavior, reverse-engineered behavior, desired

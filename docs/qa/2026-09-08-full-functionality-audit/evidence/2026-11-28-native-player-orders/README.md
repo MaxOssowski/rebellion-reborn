@@ -117,6 +117,35 @@ press. Screenshots are under
    logged `[quit] audio_stopped=true cleanup=complete` and the process
    ended with no abort, unlike the NVIDIA runs below.
 
+## Third run: the Empire side, all four pass
+
+Same binary and harness, seed 42, `Start game: Empire` only. Screenshots
+under `.artifacts/native-checks/2026-11-28-player-orders/xvfb-empire/`
+(hashes in `xvfb-empire-screenshots.sha256`).
+
+1. **The troop load and unload pass.** The Fleet Finder's Imperial filter
+   and Display opened Coruscant's Fleet 1 (an Imperial Star Destroyer and
+   escorts) with three Stormtrooper Regiments aboard, 3/3 (`08`).
+   - A planet regiment's Move released on the full fleet was refused (one
+     advisor refusal logged; nothing moved, `13`).
+   - A drag from the Troops tab onto Coruscant's Defenses window landed one
+     regiment: 2/3, seven on the planet (`14`).
+   - A planet regiment's Move onto Fleet 1 boarded it: 3/3, six on the
+     planet, no refusal (`15`).
+2. **The mission entry passes.** Darth Vader's Mission released on
+   Coruscant's Defenses window opened Create Mission (Recruitment,
+   Coruscant, `17`). The check mark started it: Vader left the Personnel
+   page (`18`) and the Imperial mission icon stood at Coruscant (`19`).
+3. **Confirmed Move passes.** Fleet 1's Confirmed Move released on
+   Chandrila in the Sesswenna sector window opened "Transit time in days /
+   Fleet 1: 6" over the Imperial picture (`21`). The check mark sent it on
+   day 10 (`22`); by day 18 Fleet 1 stood in Chandrila's Fleet window
+   (`29`).
+4. **Move passes.** Fleet 2's Move from the Bortras Fleet window, released
+   on Balmorra, sent it at once: Bortras lost its fleet icon and one stood
+   at Balmorra (`26`).
+5. Quitting through the main menu was clean again.
+
 ## Finding: abort at exit on NVIDIA
 
 Quitting through the main menu (Escape from the galaxy, then Escape) ends
@@ -139,7 +168,7 @@ leave with `_exit` after cleanup) is a platform choice left to the owner.
 
 ## Conclusion
 
-All four orders pass in the native Linux window: Move with `cua-driver`,
-and Confirmed Move, the troop load (with the unload and a capacity
-refusal) and the mission entry with `Xvfb` and `xdotool`. The NVIDIA exit
-abort stays open as a platform finding; it does not occur on Mesa.
+All four orders pass in the native Linux window on both sides: on the
+Alliance side Move with `cua-driver` and the other three with `Xvfb` and
+`xdotool`; on the Empire side all four with `Xvfb` and `xdotool`. The NVIDIA
+exit abort stays open as a platform finding; it does not occur on Mesa.
