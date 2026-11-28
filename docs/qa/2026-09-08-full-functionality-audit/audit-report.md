@@ -1635,6 +1635,10 @@ cross-runtime proof remain open
   file Evacuation Losses with the port's texts. The production halt stays
   without A0: an edited Suspended bit skips the state-4 transition
   (`ghidra/notes/original-save-format.md`).
+- A0 production halt (2026-11-29, same folder, part 22): in an unedited game
+  an uprising, which sets the same Suspended bit through `FUN_0050bbb0`,
+  stopped a Carrack due on day 108 (no "Shipyard Idle" by day 128; the
+  control filed it by day 110), as the port suspends the yards.
 - Acceptance: a regiment carried into a blockaded system without a KDY-150
   rolls against the recovered percent when it leaves, garrisons and
   surface-loaded regiments are never rolled, and a browser pass shows the

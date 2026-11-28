@@ -13,7 +13,7 @@ edited save. The owner approved edited saves on 2026-11-16 and this approach on
 
 Original REBEXE.EXE (sha256 b3fe3997...), Windows 10 VM, QMP screendumps
 (640x480). Captures, the edited saves and the tools are in `.artifacts/a0-vm/`
-(parts 19, 20, 21, each with a README and `SHA256SUMS`); they are not
+(parts 19, 20, 21 and `2026-11-29-production-halt-22`, each with a README and `SHA256SUMS`); they are not
 committed.
 
 ## Results
@@ -34,13 +34,23 @@ committed.
    100 none was lost (b-04, b-05). The port rolls a regiment that leaves alone
    against its percent and files the same text (TEXTSTRA 0x70a8..0x70aa). The
    loss rate itself was set by hand and is not evidence.
-3. **Production halt: still without A0.** Setting the blockade bits by hand
+3. **Production halt: matches the port.** Setting the blockade bits by hand
    makes the training Status read "Estimated Day of Completion: 0" and greys
    Build (f-03..f-05), but cycles already running finished on time (f-06,
-   f-07). The trace explains it: only the bit's transition puts a facility in
-   state 4 (`FUN_0053a7f0` -> slot `+0x1d4` -> `FUN_0053b2a0` ->
-   `FUN_0053ab10`), and the edit skips it. Five attempts to let the game make
-   the transition gave no blockade (part 21). The port follows the trace.
+   f-07): only the bit's transition puts a facility in state 4
+   (`FUN_0053a7f0` -> slot `+0x1d4` -> `FUN_0053b2a0` -> `FUN_0053ab10`), and
+   the edit skips it. The game would not begin a blockade over a moved fleet
+   (part 21, six attempts). So the transition was made by the game itself
+   through an uprising, which sets the same Suspended bit through the same
+   function (`FUN_0050bbb0`, system `+0x88 & 0x24`): part 22, an unedited new
+   Empire game, a Carrack queued at Balmorra (due day 108), two regiments
+   scrapped below the garrison requirement. "Uprising Begins on Balmorra",
+   the Status reads 0, and no "Shipyard Idle on Balmorra" came by day 128,
+   when Balmorra changed hands; the same order without the uprising filed
+   "Shipyard Idle on Balmorra" by day 110. A suspended yard's running cycle
+   stops, as the port does (`production_cycle::suspended_systems`). The
+   blockade itself was not the trigger in this capture; it reaches the same
+   setter.
 4. **Part 19 (no edit):** on the day "Coruscant Under Blockade" was filed, a
    character's Move from Coruscant showed no warning, but no Imperial fleet
    was visible there; the bit was most likely already clear. Not evidence
@@ -93,3 +103,17 @@ committed.
 | `2026-11-29-blockade-21/d-02-balm3-eta109-d27.png` | `0fd90a2d4dfb33d02d158b8e3d7d6b0fd57366431ac6702711f9cfcb9afbbc44` |
 | `2026-11-29-blockade-21/d-03-balm3-index-d110-216-no-blockade-shipyard-idle.png` | `53b2d690acace10a5892454a306c65445e1546406bebb0b48977f460aaceecfc` |
 | `2026-11-29-blockade-21/z-00-guest-six-slots-identical.png` | `425684f32730208fe645ebce5882058d62b7c3413c1ffbd56644f2ff8d6367f4` |
+| `2026-11-29-production-halt-22/a-00-stde-balmorra-carrack-eta108-d4.png` | `ba65162e0cfbc0fd4bb482739453688193c841ff1916a33e3547769f34c81f2e` |
+| `2026-11-29-production-halt-22/a-01-coruscant-fleet1-scrapped-maintenance-374-d4.png` | `59cbf2b3abbbf9a961605ad8dc5971cea2886bb39cbbe0ddf977b01b9001a3d9` |
+| `2026-11-29-production-halt-22/a-02-regiments-scrapped-uprising-begins-eta0-maint180-d4.png` | `a5fe2e44afba6954bcd2f80a92a4e9a3a31f1b9491b3b83d8836b97735193569` |
+| `2026-11-29-production-halt-22/b-00-index-rounds-d93-257.png` | `a0f6af295532e93751f895ea0e5f8d241277430cbb2100d5a928bb52e047d54b` |
+| `2026-11-29-production-halt-22/b-01-index-d97-128-no-shipyard-idle-uprising-ends-d128.png` | `94a4624df5c0f704ad7f6c9364545226bb1c4ea58ef5c3afda8cdf1cd49aa024` |
+| `2026-11-29-production-halt-22/b-02-balmorra-alliance-shipyard-idle-no-carrack-d261-264.png` | `785a18c8b20786138fad92e98f321c624f49336e05dd8137947c3bd05b1cf6cb` |
+| `2026-11-29-production-halt-22/c-00-control-balm3-shipyard-idle-on-balmorra-by-d110.png` | `53b2d690acace10a5892454a306c65445e1546406bebb0b48977f460aaceecfc` |
+| `2026-11-29-production-halt-22/c-01-first-uprising-run-eta0-build-greyed-d6.png` | `3750760130fc9408e3d01aed2954145f92007beced06715bb0a5ee16a495b2f2` |
+| `2026-11-29-production-halt-22/z-00-guest-six-slots-identical.png` | `56e6d6d4d4f64b89fc9dfd462642b682bf11b21a77136c91591c83e12651c50d` |
+| `2026-11-29-blockade-21/e-00-corf-facility-eta44-d4.png` | `68b0b1d7d4bfb2fc3f0e45711f05695396dbf7d0022b0bb796c85cd4b8ed0029` |
+| `2026-11-29-blockade-21/e-01-corf-orbit-only-alliance-fleet4-visible-d4.png` | `e0aa83c9d7882679ea619288a146a490bc01b589c1ae860a585e75563d2b45ad` |
+| `2026-11-29-blockade-21/e-02-corf-eta45-days6-8.png` | `9adb4ec45137fd0a52716fc9414565a8b0e0bfa8047644a6cf1928bb9007ede3` |
+| `2026-11-29-blockade-21/e-03-corf-index-only-fleet-arrives-d8.png` | `167ca242ad74b1515620df898780d3661f08e2cccd4166584add9e1c08397019` |
+| `2026-11-29-blockade-21/z-01-guest-six-slots-identical-after-corf.png` | `a04b646691006657b1a3cbaa9a38956afb5b013a7d6683b786911c5343ca3687` |
