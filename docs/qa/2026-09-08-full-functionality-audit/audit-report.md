@@ -1628,6 +1628,13 @@ cross-runtime proof remain open
   makes its side present (`FUN_00509710` → `FUN_00503a50`), so the holder's
   squadrons turn an enemy fleet's blockade into a battle. Save v46
   (`evidence/2026-10-15-planet-squadrons/`).
+- A0 with edited saves (2026-11-28,
+  `evidence/2026-11-28-blockade-edited-saves-a0/`): with an Imperial fleet
+  moved over the Alliance's Drall, a plain Move and a Confirmed Move of a
+  regiment ask with the evacuation warning, and regiments lost on leaving
+  file Evacuation Losses with the port's texts. The production halt stays
+  without A0: an edited Suspended bit skips the state-4 transition
+  (`ghidra/notes/original-save-format.md`).
 - Acceptance: a regiment carried into a blockaded system without a KDY-150
   rolls against the recovered percent when it leaves, garrisons and
   surface-loaded regiments are never rolled, and a browser pass shows the
