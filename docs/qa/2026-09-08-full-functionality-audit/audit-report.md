@@ -764,6 +764,15 @@ cross-runtime proof remain open
   checkpoints; the invalid-query, missing-pack, and normal-startup browser
   cases were not rerun. Evidence is retained in
   `evidence/2026-10-14-seed42-golden/README.md`.
+- 2026-11-28 (`evidence/2026-11-28-native-session-replay/`): Check Session
+  Replay ran against games played with the pointer on Xvfb for the first
+  time. Before `5f483db8` no session matched, with or without player
+  orders: the replay runs no frame clock (accumulator, sub-tick count),
+  keeps no open day's rolls and posts none of the agent's advice, and
+  nothing else differed. `5f483db8` compares the save forms without those
+  five parts (`session::SESSION_UNCOMPARED`) and names differing paths.
+  Eight player orders then match the game on days 8 and 35. Player battles
+  are still not in the session log, and the browser has no session check.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
