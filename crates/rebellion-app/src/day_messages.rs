@@ -522,6 +522,79 @@ pub(super) fn escape_messages_of(
     }
 }
 
+/// Notification 0x1e0's capture messages (`FUN_00490340` cases 3 and 4), one
+/// for each side, for `captive` taken by the Alliance or the Empire at
+/// `at_system`.
+pub(super) fn capture_messages(
+    world: &GameWorld,
+    captive: CharacterKey,
+    captor_is_alliance: bool,
+    at_system: SystemKey,
+    tick: u64,
+    log: &mut MessageLog,
+    texts: &std::collections::HashMap<u16, String>,
+) {
+    let Some(captive) = world.characters.get(captive) else {
+        return;
+    };
+    let place = world
+        .systems
+        .get(at_system)
+        .map_or("", |system| system.name.as_str());
+    for reader in [CockpitFaction::Alliance, CockpitFaction::Empire] {
+        if let Some(message) = rebellion_render::story_messages::captured_message(
+            Some(at_system),
+            captive,
+            captor_is_alliance,
+            place,
+            reader,
+            tick,
+            texts,
+        ) {
+            log.push(message);
+        }
+    }
+}
+
+/// The Final Battle's messages, from the world after its hook
+/// (`FUN_0054b040`): The Final Battle (`FUN_0048e3c0` on `0x220`), then, when
+/// Luke wins, notification `0x1e0` for Luke going free from the Empire and
+/// for Vader and the Emperor captured by the Alliance. A0 2026-11-29
+/// final-battle-24 (w10 frame 10, day 367..369): the Alliance's index lists
+/// The Final Battle, Luke Skywalker Escaped, Darth Vader Captured, Emperor
+/// Palpatine Captured, in that order, on one day.
+pub(super) fn final_battle_messages(
+    world: &GameWorld,
+    battle: &rebellion_core::final_battle::FinalBattle,
+    log: &mut MessageLog,
+    texts: &std::collections::HashMap<u16, String>,
+) {
+    if let Some(message) = rebellion_render::story_messages::final_battle_message(
+        world,
+        battle.luke,
+        battle.tick,
+        texts,
+    ) {
+        log.push(message);
+    }
+    if battle.outcome != rebellion_core::final_battle::Outcome::LukeWins {
+        return;
+    }
+    let Some(system) = battle.system else {
+        return;
+    };
+    let place = world
+        .systems
+        .get(system)
+        .map_or_else(String::new, |s| s.name.clone());
+    if let Some(luke) = world.characters.get(battle.luke) {
+        escape_messages_of(luke, false, Some(system), &place, battle.tick, log, texts);
+    }
+    for captive in [battle.vader, battle.emperor] {
+        capture_messages(world, captive, true, system, battle.tick, log, texts);
+    }
+}
+
 /// Unit Arrival case 4 (`FUN_004981c0`): the Headquarters reaching its
 /// new system, to the Alliance's Defense rail (category `0x40`) over
 /// `0x3fe`, advisor event 6.

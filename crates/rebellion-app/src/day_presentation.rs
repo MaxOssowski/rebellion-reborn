@@ -344,25 +344,17 @@ impl AppDayPresentation<'_> {
                     ) {
                         self.log.push(message);
                     }
-                } else if let Some(captive) = world.characters.get(*character) {
+                } else {
                     // Notification 0x1e0 (FUN_00490340), each side's message.
-                    let place = world
-                        .systems
-                        .get(*at_system)
-                        .map_or("", |system| system.name.as_str());
-                    for reader in [CockpitFaction::Alliance, CockpitFaction::Empire] {
-                        if let Some(message) = rebellion_render::story_messages::captured_message(
-                            Some(*at_system),
-                            captive,
-                            *captured_by == MissionFaction::Alliance,
-                            place,
-                            reader,
-                            current_tick,
-                            message_texts,
-                        ) {
-                            self.log.push(message);
-                        }
-                    }
+                    super::day_messages::capture_messages(
+                        world,
+                        *character,
+                        *captured_by == MissionFaction::Alliance,
+                        *at_system,
+                        current_tick,
+                        self.log,
+                        message_texts,
+                    );
                 }
             }
         }
@@ -1013,14 +1005,12 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
             // FUN_0048e3c0 on 0x220.
             (DayStep::FinalBattle(step), StepPhase::After) => {
                 if let rebellion_core::final_battle::FinalBattleStep::Battle(battle) = step {
-                    if let Some(message) = rebellion_render::story_messages::final_battle_message(
+                    super::day_messages::final_battle_messages(
                         world,
-                        battle.luke,
-                        battle.tick,
+                        battle,
+                        self.log,
                         message_texts,
-                    ) {
-                        self.log.push(message);
-                    }
+                    );
                 }
             }
             // Notification 0x200 (FUN_0048c4c0), Rescue Attempt. port: posted

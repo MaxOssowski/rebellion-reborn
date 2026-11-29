@@ -17,7 +17,7 @@ use day_presentation::{AppDayPresentation, DayStash};
 mod day_messages;
 use day_messages::{push_character_health, AdvanceForceChange, advance_force_changes, push_advance_messages, system_joins_message, jabba_delivers_message, push_foiled_missions, push_personnel_arrivals, escape_character, escape_messages, headquarters_arrival_message, push_force_discoveries, return_place_name, report_names, report_title_and_text, informants_message, maintenance_message, research_complete_message, fleet_arrival_message, saboteurs_strike_message, ship_damaged, ship_repaired_message, squadron_full_strength_message, force_level, push_force_growth, uprising_message_rail, uprising_event, filed, system_audience, blockade_messages};
 #[cfg(test)]
-use day_messages::{blockade_event, joins_event};
+use day_messages::{blockade_event, final_battle_messages, joins_event};
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
 use day_messages::blockade_started_message;
 mod outcomes;

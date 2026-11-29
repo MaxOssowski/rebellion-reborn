@@ -1201,3 +1201,82 @@ fn a_foiled_mission_posts_enemy_mission_foiled_to_its_opponent() {
     assert_eq!(log.messages().len(), 1);
     assert_eq!(log.messages()[0].audience, RailAudience::Empire);
 }
+
+#[test]
+fn luke_winning_the_final_battle_posts_his_escape_and_both_captures_after_it() {
+    // FUN_0054b040 frees Luke and captures Vader and the Emperor; each
+    // change raises notification 0x1e0 (FUN_00490340). A0 2026-11-29
+    // final-battle-24 (w10 frame 10): the Alliance's index lists The Final
+    // Battle, Luke Skywalker Escaped, Darth Vader Captured, Emperor Palpatine
+    // Captured, in that order, on one day.
+    use rebellion_core::final_battle::{FinalBattle, Outcome};
+    let mut world = GameWorld::default();
+    let mut person = |name: &str, alliance: bool, captive: bool| {
+        world.characters.insert(rebellion_core::world::Character {
+            name: name.into(),
+            is_alliance: alliance,
+            is_empire: !alliance,
+            is_captive: captive,
+            captured_by: captive.then_some(Faction::Alliance),
+            ..rebellion_core::world::Character::default()
+        })
+    };
+    let luke = person("Luke Skywalker", true, false);
+    let vader = person("Darth Vader", false, true);
+    let emperor = person("Emperor Palpatine", false, true);
+    let texts = std::collections::HashMap::from([
+        (0x71e0, "The Final Battle".to_owned()),
+        (0x71e1, "Luke confronted and overcame the Emperor.".to_owned()),
+        (0x71e2, "Luke lost.".to_owned()),
+        (0x7158, "{1:1} Captured".to_owned()),
+        (0x7159, "{1:1} was captured by the {3:1} at {2:1}.".to_owned()),
+        (0x715a, "{1:1} Captured".to_owned()),
+        (0x715b, "{1:1} was captured at {2:1}.".to_owned()),
+        (0x715c, "{1:1} Escaped".to_owned()),
+        (0x715d, "{1:1} escaped from the {3:1} at {2:1}.".to_owned()),
+        (0x715e, "{1:1} Escaped".to_owned()),
+        (0x715f, "{1:1} has escaped from imprisonment at {2:1}.".to_owned()),
+    ]);
+    let mut battle = FinalBattle {
+        luke,
+        vader,
+        emperor,
+        system: Some(rebellion_core::ids::SystemKey::default()),
+        at_system: true,
+        outcome: Outcome::LukeWins,
+        tick: 369,
+    };
+    let alliance_titles = |log: &MessageLog| -> Vec<String> {
+        log.messages()
+            .iter()
+            .filter(|m| matches!(m.audience, RailAudience::Alliance | RailAudience::Both))
+            .map(|m| m.title.clone().unwrap_or_default())
+            .collect()
+    };
+    let mut log = MessageLog::new();
+    final_battle_messages(&world, &battle, &mut log, &texts);
+    assert_eq!(
+        alliance_titles(&log),
+        [
+            "The Final Battle",
+            "Luke Skywalker Escaped",
+            "Darth Vader Captured",
+            "Emperor Palpatine Captured"
+        ]
+    );
+    assert!(log.messages().iter().all(|m| m.tick == 369));
+    // The Empire reads Luke's escape from its prisons and its leaders taken.
+    assert_eq!(
+        log.messages()
+            .iter()
+            .filter(|m| m.audience == RailAudience::Empire)
+            .count(),
+        3
+    );
+    // When the Empire wins, nobody changes hands: only The Final Battle.
+    battle.outcome = Outcome::EmpireWins { injury: 5 };
+    let mut log = MessageLog::new();
+    final_battle_messages(&world, &battle, &mut log, &texts);
+    assert_eq!(alliance_titles(&log), ["The Final Battle"]);
+    assert_eq!(log.messages().len(), 1);
+}

@@ -43,7 +43,7 @@ The characters are found by record, each with its location key
 usable (`+0x50` bit 0), not autorouting (`+0x50` bit `0x1000`), and not
 adrift (`+0x78` bit `0x40`) (`dagobah.md`).
 
-## Luke's own FinalBattleReady (`+0xb0` bit 2)
+## Luke's own FinalBattleReady (`+0xb0` mask `0x2`)
 
 `FUN_0056f7a0` sets it (`Luke_SetFinalBattleReady`, `FUN_0056f6c0`) to
 `KnowsHeritage` (`+0xb0` bit 0) and Force `+0x8c` >= GNPRTB 3078 (60).
@@ -61,7 +61,7 @@ of the following hold, and to 0 otherwise:
 - Luke is captured (`+0xac` bit 0), usable (`+0x50` bit 0), neither on a
   mission nor adrift (`+0x78 & 0xc0` clear), and not autorouting;
 - Luke is not held in Jabba's Palace (location `0x98000481`);
-- Luke's own FinalBattleReady (`+0xb0` bit 2) is set.
+- Luke's own FinalBattleReady (`+0xb0` mask `0x2`, `FUN_0053a640(2, ...)` in `FUN_0056f6c0`; `FUN_00544da0` tests `& 2`) is set. A0 2026-11-29 (`.artifacts/a0-vm/2026-11-29-final-battle-24`): a save edited with mask `0x4` never started the chain, one with `0x2` did.
 
 So the chain starts once a captured Luke knows his heritage and has Force
 60 or more.

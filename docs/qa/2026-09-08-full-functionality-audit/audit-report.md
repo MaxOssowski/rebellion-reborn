@@ -3844,6 +3844,18 @@ cross-runtime proof remain open
     no story event id, so none meets the timers `0x380`..`0x396`, and a test
     guards the range (2026-10-19). The unmapped story message classes are
     message presentation (the interface ledger), not part of this acceptance.
+  - 2026-11-29 A0 final battle (`evidence/2026-11-29-final-battle-a0/`,
+    edited save `FB-luke3-d2`): a captive Luke at Coruscant who knows his
+    heritage (Force 120, `+0xb0` mask `0x2` FinalBattleReady, which
+    `FUN_00544da0` tests) and a Leia mission to raise the story checks. The
+    original sent Vader to Coruscant, and once the three stood free there
+    (day 367..369 in one run, by day 315 in another) Luke won: he went free,
+    Vader and the Emperor were captured, and the three moved to Svivren. The
+    Alliance's index lists The Final Battle, Luke Skywalker Escaped, Darth
+    Vader Captured and Emperor Palpatine Captured on one day, with no film or
+    pop-up; the Standard game goes on. The port posted only The Final Battle
+    and now posts notification `0x1e0`'s escape and capture messages after it
+    (`final_battle_messages`).
 - Acceptance: Character timers are ported, story events are recovered from the
   original or tagged port:, and event ids no longer collide with timer ids.
 
