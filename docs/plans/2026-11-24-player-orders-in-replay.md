@@ -132,3 +132,17 @@ outcome, as the player's command, through the same function as the app.
    battle), the outcome is applied and logged, and the log replays to the
    app's state; the existing `apply_results` tests keep passing through the
    new function.
+
+Done 2026-11-29: `TacticalOutcome<F>` names fleets by key in the app and by
+creation serial in the log (`by_serial`, `by_key`); a squadron docked on a
+ship the session does not list is left out, as the commit passes it by.
+`apply_tactical_losses` is `apply_results`' body and `apply_tactical_outcome`
+adds the aftermath; the app's `tactical_flow::finish_tactical_battle`
+records `ReplayCommand::PlayerTacticalBattle` and applies it, and the
+replay applies it to the battle its day start took. The test
+`the_battle_the_player_commands_lands_in_the_session_log_and_replays`
+plays two seed-42 battles headless with Observe Battle (the first no side
+presses, so the player withdraws after 20 000 steps) and replays the log
+to the app's state; it fails without the record (one entry instead of
+three) and without the replay's application (the second battle's fleet is
+gone).

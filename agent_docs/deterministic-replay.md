@@ -35,6 +35,7 @@ it does not yet make the app and playtest simulation loops equivalent.
 | Player orders as replay commands | Stages 1-3e, 2026-11-24 | `ReplayCommand::Player` for every app order, Planetary Bombardment and Assault included (`player_command`), each through the function the app calls, with the order's aftermath (`after_order`); `docs/plans/2026-11-24-player-orders-in-replay.md` |
 | App session as a replay | Stage 2, 2026-11-24 | `session::SessionLog`: the app logs each order with its day and moment (between days, or after so many AI passes) and speed changes; `SessionLog::replay`; palette "Check Session Replay" |
 | The player's answered battle in a session | Stage 5, 2026-11-29 | A battle the app takes and the player answers with Simulate Results or Retreat: `player_battle::resolve_player_battle` for the app (`tactical_flow::answer_battle_alert`) and the replay (`ReplayCommand::PlayerBattle`); `SessionLog::record_battle`; tests in `session.rs` and `shared_day_tests.rs` |
+| The player's commanded battle in a session | Stage 6, 2026-11-29 | Take Command's outcome (`player_battle::TacticalOutcome`: ships, squadrons, Death Star, winner, the battle's rand stream) applied by `apply_tactical_outcome` for the app (`tactical_flow::finish_tactical_battle`) and the replay (`ReplayCommand::PlayerTacticalBattle`); `SessionLog::record_tactical_battle`; test in `shared_day_tests.rs` |
 | Session check in the browser | 2026-11-29 | `?session-check=1` and `open_rebellion_session_check()` (`web_session.rs`); gate `session-check.mjs` |
 
 ## Format v2

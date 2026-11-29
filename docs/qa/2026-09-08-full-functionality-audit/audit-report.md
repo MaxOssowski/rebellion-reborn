@@ -803,6 +803,16 @@ cross-runtime proof remain open
   `session-check.mjs`: a new Empire game replays to the game's state in
   Chromium on day 0 and, after a speed change, on day 3. Left: the played
   tactical battle.
+- 2026-11-29 (stage 6): the battle the player commands (Take Command) is
+  in the session log as its outcome, as `FUN_0040c780` commits it
+  (`player_battle::TacticalOutcome`: ships, squadrons, the Death Star, the
+  winner, the battle's rand stream). `apply_tactical_outcome` commits it
+  with its aftermath for the app (`tactical_flow::finish_tactical_battle`)
+  and the replay (`ReplayCommand::PlayerTacticalBattle`).
+  `the_battle_the_player_commands_lands_in_the_session_log_and_replays`
+  plays two seed-42 battles headless with Observe Battle and replays the
+  log to the app's state; it fails without the record and without the
+  replay's application. No battle is counted as unrecorded any more.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
