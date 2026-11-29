@@ -49,6 +49,8 @@ mod web_accessibility;
 #[cfg(target_arch = "wasm32")]
 mod web_replay;
 #[cfg(target_arch = "wasm32")]
+mod web_session;
+#[cfg(target_arch = "wasm32")]
 mod own_data;
 
 use ::rand::Rng;
@@ -8422,6 +8424,15 @@ async fn main() {
             clock.holding(),
             panel_actions,
         );
+        // The page's session check (?session-check=1, web_session).
+        #[cfg(target_arch = "wasm32")]
+        let panel_actions = {
+            let mut actions = panel_actions;
+            if web_session::take_request() {
+                actions.push(PanelAction::CheckSessionReplay);
+            }
+            actions
+        };
         for action in panel_actions {
             match action {
                 PanelAction::CheckSessionReplay => {
@@ -8464,6 +8475,8 @@ async fn main() {
                     .snapshot();
                     let text = session_check(&session_log, &live, order_moment(&ai_day));
                     macroquad::logging::info!("[session] {}", text);
+                    #[cfg(target_arch = "wasm32")]
+                    web_session::emit(&text);
                     msg_log.push(GameMessage::new(clock.tick, text, MessageCategory::Event));
                 }
                 PanelAction::SaveGame { slot, name } => {

@@ -797,6 +797,12 @@ cross-runtime proof remain open
   ways and replays the log to the app's state; without the record it
   fails. A pointer-driven Xvfb game found no space battle (the app's
   `--seed 42` galaxy is not the fixture's; 354 days gave only an assault).
+- 2026-11-29 (`evidence/2026-11-29-browser-session-check/`): the browser
+  build gets the session check (`?session-check=1`,
+  `open_rebellion_session_check()`, `web_session.rs`). Gate
+  `session-check.mjs`: a new Empire game replays to the game's state in
+  Chromium on day 0 and, after a speed change, on day 3. Left: the played
+  tactical battle.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
