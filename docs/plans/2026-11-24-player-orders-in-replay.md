@@ -104,3 +104,31 @@ Done 2026-11-29: `rebellion_data::player_battle` holds the answer, the app
 and the replay call it, and `SessionLog::record_battle` keeps it; the
 session test `a_battle_the_player_answered_replays_to_the_game_s_state`
 (seed 42, Simulate Results and Retreat) reaches the game's state.
+
+## Stage 6: the played tactical battle (2026-11-29 plan)
+
+Take Command plays the battle in the tactical engine (`rebellion-render`,
+`TacticalState`), whose course depends on the player's clicks frame by
+frame. The replay does not run that engine; it applies the battle's
+outcome, as the player's command, through the same function as the app.
+
+1. `rebellion_data::player_battle::TacticalOutcome`: what
+   `tactical_flow::apply_results` reads from the finished session, with
+   stable names: each ship by its fleet's serial and roster place (hull,
+   hit counters, alive, escaped), each squadron by its fleet's serial and
+   fighter place (craft left, docked carrier, in a hangar), the Death
+   Star's fate, the winner and the passengers' injury rolls (the battle's
+   rand stream after it).
+2. `apply_tactical_outcome` in rebellion-data: `apply_results`' body (the
+   losses, the squadrons' commit, stranded passengers and their injuries,
+   cargo, loyalty), then the sorties' return, the loser's withdrawal and
+   the blockade's hook, as the frame loop does after it. The app builds the
+   outcome from the session (`tactical_flow`), records it as
+   `ReplayCommand::PlayerTacticalBattle { system, outcome }` and applies it
+   through the same function; the replay applies it to the battle its day
+   start took.
+3. Test: the app's presentation takes a seed-42 battle, the tactical
+   session runs headless to its end (Observe Battle, as the sweep's staged
+   battle), the outcome is applied and logged, and the log replays to the
+   app's state; the existing `apply_results` tests keep passing through the
+   new function.
