@@ -74,3 +74,26 @@ added (a file with a player command fails closed on an older reader).
   differently before and after a save and load. Replays run in one live
   runtime, so they are unaffected; a fingerprint across a save and load
   is not a game comparison until keys are normalised.
+
+## Stage 5: the player's battle (2026-11-29 plan)
+
+The app takes a day's first battle for the player (`take_battle`, during
+`close_simulation_day`): it opens the battle alert, stores the sorties,
+marks the system's combat cooldown, and the day's other battles wait. The
+player then answers: Simulate Results or Retreat resolve the abstract
+battle with 256 rolls from `sim_rng` (part of the save), or Take Command
+plays the tactical battle. The headless runner fought the battle at once
+with the day's rolls, so a session with a battle never replayed.
+
+1. A shared `resolve_player_battle` in rebellion-data (the app's
+   AutoResolve arm without its messages and advisor): rolls from the
+   state's `sim_rng`, the AI's retreat orders and the player's, the abstract
+   battle, losses, sortie recovery, loyalty, the loser's withdrawal and the
+   blockade's withdrawal hook.
+2. The session log records each battle the app takes (day and system) and
+   the player's answer as `PlayerCommand::ResolveBattle { system, retreat }`
+   at its moment; a played tactical battle is counted as unrecorded.
+3. The replay's day close takes the same battles (a presentation that
+   answers `take_battle` for the recorded day and system, marks the
+   cooldown and keeps the sorties) and applies the answer through the
+   shared function.
