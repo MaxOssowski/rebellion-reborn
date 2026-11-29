@@ -42,6 +42,7 @@ pub mod encyclopedia_topics;
 pub mod install;
 pub mod integrator;
 pub mod mods;
+pub mod player_battle;
 pub mod player_command;
 pub mod replay;
 pub mod replay_fixture;

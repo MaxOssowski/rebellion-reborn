@@ -492,35 +492,6 @@ pub(super) fn apply_mission_result(
 // Combat effect application helpers
 // ---------------------------------------------------------------------------
 
-/// Delegate to integrator's shared implementation.
-/// The side that won a battle of `attacker_is_alliance`'s fleet against
-/// another side's (`FUN_0050a040`), or none for a draw.
-pub(super) fn battle_winner(
-    winner: CombatSide,
-    attacker_is_alliance: Option<bool>,
-) -> Option<Faction> {
-    let attacker = attacker_is_alliance?;
-    match winner {
-        CombatSide::Attacker => Some(Faction::of_alliance(attacker)),
-        CombatSide::Defender => Some(Faction::of_alliance(!attacker)),
-        CombatSide::Draw => None,
-    }
-}
-
-pub(super) fn apply_space_combat_result(
-    result: &rebellion_core::combat::SpaceCombatResult,
-    world: &mut GameWorld,
-    combat_rolls: &[f64],
-) {
-    // The abstract battle's seed takes the first roll; the lost ships'
-    // passengers draw their injuries from the rest.
-    rebellion_data::integrator::apply_space_combat_result_inner(
-        result,
-        world,
-        combat_rolls.get(1..).unwrap_or_default(),
-    );
-}
-
 /// The messages a bombardment leaves: what it destroyed, and the Rebel
 /// HQ's destruction (notification `0x1f`).
 pub(super) fn log_bombardment(

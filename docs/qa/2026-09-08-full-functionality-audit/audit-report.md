@@ -780,6 +780,16 @@ cross-runtime proof remain open
   five parts (`session::SESSION_UNCOMPARED`) and names differing paths.
   Eight player orders then match the game on days 8 and 35. Player battles
   are still not in the session log, and the browser has no session check.
+- 2026-11-29: a battle the app takes for the player and the player answers
+  with Simulate Results (0x65) or Retreat (0x67) is now in the session log.
+  `rebellion_data::player_battle::resolve_player_battle` is the answer for
+  the app and the replay (`ReplayCommand::PlayerBattle`);
+  `SessionLog::record_battle` keeps the day the battle was taken and its
+  system, and the replay's day start takes the same battle.
+  `a_battle_the_player_answered_replays_to_the_game_s_state` (seed 42, both
+  answers) reaches the game's state and fails without the replay's taker.
+  A played tactical battle is counted as unrecorded. Not yet checked in a
+  game played on Xvfb; the browser has no session check.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.

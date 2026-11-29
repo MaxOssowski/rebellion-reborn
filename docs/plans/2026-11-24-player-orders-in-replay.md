@@ -77,8 +77,8 @@ added (a file with a player command fails closed on an older reader).
 
 ## Stage 5: the player's battle (2026-11-29 plan)
 
-The app takes a day's first battle for the player (`take_battle`, during
-`close_simulation_day`): it opens the battle alert, stores the sorties,
+The app takes a day's first battle for the player (`take_battle`, at the
+combat step of `day_head`, the start of the day): it opens the battle alert, stores the sorties,
 marks the system's combat cooldown, and the day's other battles wait. The
 player then answers: Simulate Results or Retreat resolve the abstract
 battle with 256 rolls from `sim_rng` (part of the save), or Take Command
@@ -92,8 +92,15 @@ with the day's rolls, so a session with a battle never replayed.
    blockade's withdrawal hook.
 2. The session log records each battle the app takes (day and system) and
    the player's answer as `PlayerCommand::ResolveBattle { system, retreat }`
-   at its moment; a played tactical battle is counted as unrecorded.
-3. The replay's day close takes the same battles (a presentation that
+   at its moment (`ReplayCommand::PlayerBattle`; a player command would
+   need the AI states and `sim_rng`); a played tactical battle is counted
+   as unrecorded.
+3. The replay's day start takes the same battles (a presentation that
    answers `take_battle` for the recorded day and system, marks the
    cooldown and keeps the sorties) and applies the answer through the
    shared function.
+
+Done 2026-11-29: `rebellion_data::player_battle` holds the answer, the app
+and the replay call it, and `SessionLog::record_battle` keeps it; the
+session test `a_battle_the_player_answered_replays_to_the_game_s_state`
+(seed 42, Simulate Results and Retreat) reaches the game's state.

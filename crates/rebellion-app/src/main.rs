@@ -21,7 +21,7 @@ use day_messages::{blockade_event, final_battle_messages, joins_event};
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
 use day_messages::blockade_started_message;
 mod outcomes;
-use outcomes::{apply_mission_result, battle_winner, apply_space_combat_result, log_bombardment, log_assault, present_assault_reports, destroyed_planet_messages};
+use outcomes::{apply_mission_result, log_bombardment, log_assault, present_assault_reports, destroyed_planet_messages};
 mod orders;
 use orders::{FleetMoveContext, DefensesMoveContext, issue_defenses_move, FleetDropOrder, fleet_drop_order, ship_move_action, TeamMenuOrder, team_menu_order, product_confirmation, team_squadron_place, team_gates, team_confirmation, defenses_selection_team, issue_team_move, issue_fleet_move, confirm_character_move, confirm_ship_move, move_out_of_blockade_asks, confirm_troop_move, order_headquarters_move, confirm_squadron_move, confirm_special_force_move, order_gates, retire_check, bombard_team, UNTRACED_REFUSAL, OTHER_SIDE_REFUSAL, RefusedOrder, refusal_status};
 mod advisor_actions;
@@ -8083,78 +8083,39 @@ async fn main() {
                         // then the original Battle Results window.
                         let mut result_presented = false;
                         if let Some(session) = tactical_state.session.clone() {
-                            let battle_before =
-                                rebellion_core::loyalty::battle_watch(&world, session.system);
-                            let attacker_is_alliance = world
-                                .fleets
-                                .get(session.attacker_fleet)
-                                .map(|f| f.is_alliance);
-                            let combat_rolls: Vec<f64> =
-                                (0..256).map(|_| sim_rng.gen::<f64>()).collect();
-                            // FUN_004362b0: the AI side's retreat order
-                            // (FUN_00485d50) and the player's button.
-                            let ais: Vec<&AIState> =
-                                std::iter::once(&ai_state).chain(&secondary_ai_state).collect();
-                            let mut retreat_allowed = rebellion_core::ai_strategy::retreat_orders(
-                                &ais,
-                                &world,
-                                &movement_state,
-                                &troop_transport_state,
-                                session.system,
-                            );
                             let player_is_alliance =
                                 session.player_is_attacker == session.attacker_is_alliance;
-                            retreat_allowed[usize::from(!player_is_alliance)] = player_retreats;
-                            // Every fleet of both sides fights (FUN_0040c780).
-                            let (space_result, _) =
-                                rebellion_core::abstract_battle::resolve_space_battle(
-                                    &world,
-                                    session.system,
-                                    &rebellion_core::abstract_battle::side_fleets(
-                                        &world,
-                                        session.system,
-                                        session.attacker_fleet,
-                                    ),
-                                    &rebellion_core::abstract_battle::side_fleets(
-                                        &world,
-                                        session.system,
-                                        session.defender_fleet,
-                                    ),
-                                    rebellion_core::abstract_battle::abstract_seed(&combat_rolls),
-                                    session.start_tick,
-                                    retreat_allowed,
-                                );
-                            apply_space_combat_result(&space_result, &mut world, &combat_rolls);
-                            rebellion_core::squadrons::recover(
-                                &mut world,
-                                &std::mem::take(&mut battle_sorties),
-                            );
-                            let winner = battle_winner(space_result.winner, attacker_is_alliance);
-                            rebellion_core::loyalty::settle_battle(
-                                &mut world,
-                                battle_before,
-                                session.system,
-                                winner,
-                            );
-                            // FUN_00516ef0: the loser's fleets and planet
-                            // squadrons leave on Autorouting.
-                            let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
-                                &mut world,
-                                &mut movement_state,
-                                &mut troop_transport_state.squadrons,
-                                session.system,
-                                winner,
+                            // The session log keeps the answer (stage 5 of
+                            // docs/plans/2026-11-24-player-orders-in-replay.md).
+                            session_log.record_battle(
+                                session.start_tick,
+                                world.systems.get(session.system).map(|system| system.dat_id),
                                 clock.tick,
+                                order_moment(&ai_day),
+                                player_is_alliance,
+                                player_retreats,
                             );
-                            // FUN_0050a0b0 -> FUN_00510b80: the side that withdrew changes,
-                            // and the garrison takes the system's withdraw percent.
-                            BlockadeSystem::after_withdrawal(
-                                &mut blockade_state,
-                                &world,
-                                session.system,
-                                &withdrawals,
+                            let space_result = rebellion_data::player_battle::resolve_player_battle(
+                                &mut world,
+                                rebellion_data::player_battle::BattleStates {
+                                    ai: &ai_state,
+                                    ai2: secondary_ai_state.as_ref(),
+                                    movement: &mut movement_state,
+                                    troop_transport: &mut troop_transport_state,
+                                    blockade: &mut blockade_state,
+                                    tick: clock.tick,
+                                },
+                                &rebellion_data::player_battle::PendingBattle {
+                                    system: session.system,
+                                    attacker_fleet: session.attacker_fleet,
+                                    defender_fleet: session.defender_fleet,
+                                    start_tick: session.start_tick,
+                                    sorties: std::mem::take(&mut battle_sorties),
+                                },
+                                player_is_alliance,
+                                player_retreats,
+                                &mut sim_rng,
                             );
-                            troop_transport_state.destroy_untransportable_cargo(&mut world);
 
                             let winner_str = match space_result.winner {
                                 CombatSide::Attacker if session.attacker_is_alliance => {
@@ -8274,6 +8235,8 @@ async fn main() {
                 let battle_return = if strategic_results_applied {
                     tactical_flow::summarize_results(&session)
                 } else {
+                    // A played tactical battle has no replay command yet.
+                    session_log.mark_unrecorded();
                     let before = tactical_flow::persistence_snapshot(&session, &world);
                     let result = tactical_flow::apply_results(
                         &session,

@@ -184,6 +184,13 @@ pub enum ReplayCommand {
     Player {
         command: crate::player_command::PlayerCommand,
     },
+    /// The player's answer to the battle the day's close took at `system`
+    /// for them: Simulate Results, or Retreat when `retreat`
+    /// ([`crate::player_battle`]).
+    PlayerBattle {
+        system: rebellion_core::ids::DatId,
+        retreat: bool,
+    },
 }
 
 impl ReplayCommand {
@@ -208,7 +215,9 @@ impl ReplayCommand {
         {
             bail!("engine control command cannot be issued by {actor:?}");
         }
-        if matches!(self, Self::Player { .. }) && actor == ReplayActor::Engine {
+        if matches!(self, Self::Player { .. } | Self::PlayerBattle { .. })
+            && actor == ReplayActor::Engine
+        {
             bail!("a player order needs a side, not the engine");
         }
         Ok(())
@@ -757,6 +766,55 @@ pub struct CampaignDay {
     pub events: Vec<rebellion_core::game_events::GameEventRecord>,
 }
 
+/// The replay's side of the app's `take_battle`: it takes the battles the
+/// app took, by day and system, as the app does (the first fleet of each
+/// side, the system's combat cooldown, the sorties kept for the answer).
+/// port: the session replay's own presentation.
+struct BattleTaker<'a> {
+    take: &'a [(u64, rebellion_core::ids::DatId)],
+    pending: &'a mut Option<crate::player_battle::PendingBattle>,
+}
+
+impl crate::simulation::DayPresentation for BattleTaker<'_> {
+    fn take_battle(
+        &mut self,
+        world: &mut GameWorld,
+        states: &mut SimulationStates,
+        system: rebellion_core::ids::SystemKey,
+        sorties: &[rebellion_core::squadrons::Sortie],
+        _roll: f64,
+    ) -> bool {
+        let tick = states.clock.tick;
+        let Some(value) = world.systems.get(system) else {
+            return false;
+        };
+        if !self.take.contains(&(tick, value.dat_id)) {
+            return false;
+        }
+        let first_fleet = |alliance: bool| {
+            value.fleets.iter().copied().find(|&key| {
+                world
+                    .fleets
+                    .get(key)
+                    .is_some_and(|fleet| fleet.is_alliance == alliance)
+            })
+        };
+        let (Some(attacker_fleet), Some(defender_fleet)) = (first_fleet(true), first_fleet(false))
+        else {
+            return false;
+        };
+        states.combat_cooldowns.insert(system, tick);
+        *self.pending = Some(crate::player_battle::PendingBattle {
+            system,
+            attacker_fleet,
+            defender_fleet,
+            start_tick: tick,
+            sorties: sorties.to_vec(),
+        });
+        true
+    }
+}
+
 /// A replay runtime advanced one day at a time outside a replay artifact.
 ///
 /// Each day draws the replay's fixed roll budget, so a day run here equals
@@ -790,6 +848,13 @@ impl CampaignDayRunner {
     pub fn apply_as(&mut self, actor: ReplayActor, command: &ReplayCommand) -> anyhow::Result<()> {
         command.validate(actor)?;
         self.runtime.apply_command(actor, command)
+    }
+
+    /// Take the battles `battles` names (day, system) for the player at the
+    /// day's start (the combat step of `day_head`), as the app took them, to wait for a
+    /// [`ReplayCommand::PlayerBattle`].
+    pub fn take_battles(&mut self, battles: &[(u64, rebellion_core::ids::DatId)]) {
+        self.runtime.battles_to_take = battles.to_vec();
     }
 
     /// Run the next day through `driver`, with the day's tick and the rolls
@@ -840,12 +905,17 @@ impl CampaignDayRunner {
         self.runtime.states.clock.tick = tick;
         let tick_events: Vec<TickEvent> = (first..=tick).map(|tick| TickEvent { tick }).collect();
         let mut integrator = crate::integrator::PerceptionIntegrator::new(tick, tick);
-        crate::simulation::begin_simulation_day(
+        let mut taker = BattleTaker {
+            take: &self.runtime.battles_to_take,
+            pending: &mut self.runtime.pending_battle,
+        };
+        crate::simulation::begin_simulation_day_with(
             &mut self.runtime.world,
             &mut self.runtime.states,
             &tick_events,
             &rolls,
             &mut integrator,
+            &mut taker,
         );
         let passes = self.runtime.states.ai_day.passes;
         for upto in 0..=passes {
@@ -954,6 +1024,20 @@ impl CampaignDayRunner {
         (&mut self.runtime.world, &mut self.runtime.states)
     }
 
+    /// The battle a day's start took and no answer has resolved yet.
+    #[must_use]
+    pub fn pending_battle(&self) -> Option<&crate::player_battle::PendingBattle> {
+        self.runtime.pending_battle.as_ref()
+    }
+
+    /// [`Self::parts_mut`] with the save's `sim_rng`, which the app's
+    /// answers outside the day draw from (a battle's Simulate Results).
+    pub fn parts_with_rng_mut(
+        &mut self,
+    ) -> (&mut GameWorld, &mut SimulationStates, &mut rand_xoshiro::Xoshiro256PlusPlus) {
+        (&mut self.runtime.world, &mut self.runtime.states, &mut self.runtime.sim_rng)
+    }
+
     /// The whole state reached, as a save holds it.
     #[must_use]
     pub fn state(&self) -> SaveState {
@@ -981,6 +1065,11 @@ struct ReplayRuntime {
     player_is_alliance: bool,
     sim_rng: rand_xoshiro::Xoshiro256PlusPlus,
     player_agent: rebellion_core::agent_automation::PlayerAgent,
+    /// The battles a day's start takes for the player: the day and the
+    /// system, as the app took them (a session's [`ReplayCommand::PlayerBattle`]).
+    battles_to_take: Vec<(u64, rebellion_core::ids::DatId)>,
+    /// The battle taken and not yet answered.
+    pending_battle: Option<crate::player_battle::PendingBattle>,
 }
 
 impl ReplayRuntime {
@@ -1102,6 +1191,8 @@ impl ReplayRuntime {
             player_is_alliance,
             sim_rng,
             player_agent,
+            battles_to_take: Vec::new(),
+            pending_battle: None,
         }
     }
 
@@ -1158,6 +1249,33 @@ impl ReplayRuntime {
                         tick,
                     );
                 }
+            }
+            ReplayCommand::PlayerBattle { system, retreat } => {
+                let battle = self
+                    .pending_battle
+                    .take()
+                    .filter(|battle| {
+                        self.world
+                            .systems
+                            .get(battle.system)
+                            .is_some_and(|value| value.dat_id == *system)
+                    })
+                    .with_context(|| format!("no battle waits at system {system:?}"))?;
+                crate::player_battle::resolve_player_battle(
+                    &mut self.world,
+                    crate::player_battle::BattleStates {
+                        ai: &self.states.ai,
+                        ai2: self.states.ai2.as_ref(),
+                        movement: &mut self.states.movement,
+                        troop_transport: &mut self.states.troop_transport,
+                        blockade: &mut self.states.blockade,
+                        tick: self.states.clock.tick,
+                    },
+                    &battle,
+                    actor == ReplayActor::Alliance,
+                    *retreat,
+                    &mut self.sim_rng,
+                );
             }
             ReplayCommand::SetSpeed { speed } => self.states.clock.set_speed(*speed),
             ReplayCommand::ToggleDualAi => {

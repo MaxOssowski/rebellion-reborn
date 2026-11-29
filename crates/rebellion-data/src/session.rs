@@ -14,6 +14,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::player_command::{CommandIdError, PlayerCommand};
+use rebellion_core::ids::DatId;
 use crate::replay::{CampaignDayRunner, ReplayActor, ReplayCommand};
 use crate::save::SaveState;
 
@@ -47,6 +48,9 @@ pub struct SessionLog {
     /// than one, such as a background tab's long frame): the first and how
     /// many.
     together: Vec<(u64, u64)>,
+    /// Battles the app took for the player and the player answered: the
+    /// day each was taken and its system.
+    battles: Vec<(u64, DatId)>,
 }
 
 impl SessionLog {
@@ -56,6 +60,7 @@ impl SessionLog {
         self.entries.clear();
         self.unrecorded = 0;
         self.together.clear();
+        self.battles.clear();
     }
 
     /// Note that the app began `count` days from `first` together.
@@ -72,6 +77,7 @@ impl SessionLog {
         self.entries.clear();
         self.unrecorded = 0;
         self.together.clear();
+        self.battles.clear();
     }
 
     /// Count an order the log cannot keep (one the replay has no command
@@ -103,6 +109,34 @@ impl SessionLog {
             }),
             Err(_) => self.unrecorded += 1,
         }
+    }
+
+    /// Record the player's answer to a battle the app took on day `taken`
+    /// at `system`: Simulate Results, or Retreat when `retreat`
+    /// ([`crate::player_battle`]). A system with no id is unrecorded.
+    pub fn record_battle(
+        &mut self,
+        taken: u64,
+        system: Option<DatId>,
+        tick: u64,
+        moment: OrderMoment,
+        is_alliance: bool,
+        retreat: bool,
+    ) {
+        if self.start.is_none() {
+            return;
+        }
+        let Some(system) = system else {
+            self.unrecorded += 1;
+            return;
+        };
+        self.battles.push((taken, system));
+        self.entries.push(SessionEntry {
+            tick,
+            moment,
+            actor: side(is_alliance),
+            command: ReplayCommand::PlayerBattle { system, retreat },
+        });
     }
 
     /// Record a game-speed change by the player.
@@ -151,6 +185,7 @@ impl SessionLog {
             .clone()
             .ok_or_else(|| anyhow::anyhow!("the session has no start"))?;
         let mut runner = CampaignDayRunner::new(start);
+        runner.take_battles(&self.battles);
         let between = |runner: &mut CampaignDayRunner, tick: u64| -> anyhow::Result<()> {
             for entry in self
                 .entries
@@ -296,7 +331,8 @@ mod tests {
     use super::*;
     use crate::player_command::{after_order, dispatch_fleet, dispatch_fleet_command};
     use crate::simulation::{
-        begin_simulation_day, close_simulation_day, run_ai_passes, NoPresentation, SliceRolls,
+        begin_simulation_day, begin_simulation_day_with, close_simulation_day, run_ai_passes,
+        NoPresentation, SliceRolls,
     };
     use rebellion_core::ids::{FleetKey, SystemKey};
     use rebellion_core::tick::GameSpeed;
@@ -393,6 +429,7 @@ mod tests {
         log.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Fast);
         log.record_order(0, OrderMoment::BetweenDays, true, Err(CommandIdError::Unnamed));
         log.mark_unrecorded();
+        log.record_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, false);
         assert!(log.entries().is_empty());
         assert_eq!(log.unrecorded(), 0);
         assert!(log.replay(0, OrderMoment::BetweenDays).is_err(), "no start");
@@ -403,6 +440,8 @@ mod tests {
         log.record_order(0, OrderMoment::BetweenDays, true, Err(CommandIdError::Unnamed));
         log.mark_unrecorded();
         log.mark_unrecorded();
+        // A battle at a system with no id cannot be replayed.
+        log.record_battle(0, None, 0, OrderMoment::BetweenDays, true, true);
         assert_eq!(
             log.entries(),
             &[SessionEntry {
@@ -412,7 +451,7 @@ mod tests {
                 command: ReplayCommand::SetSpeed { speed: GameSpeed::Fast },
             }]
         );
-        assert_eq!(log.unrecorded(), 3);
+        assert_eq!(log.unrecorded(), 4);
         log.clear();
         assert!(!log.has_start());
         assert!(log.entries().is_empty());
@@ -540,5 +579,173 @@ mod tests {
         by_hand.run_day_with_orders(&[], Some(2)).unwrap();
         assert_eq!(open.fingerprint().unwrap(), by_hand.fingerprint().unwrap());
         assert_ne!(open.fingerprint().unwrap(), closed.fingerprint().unwrap(), "the day stays open");
+    }
+
+    /// The app's `take_battle` (`day_presentation.rs`): the first battle
+    /// with a fleet of each side, its cooldown, its sorties kept.
+    struct FirstBattle(Option<crate::player_battle::PendingBattle>);
+
+    impl crate::simulation::DayPresentation for FirstBattle {
+        fn take_battle(
+            &mut self,
+            world: &mut rebellion_core::world::GameWorld,
+            states: &mut crate::simulation::SimulationStates,
+            system: SystemKey,
+            sorties: &[rebellion_core::squadrons::Sortie],
+            _roll: f64,
+        ) -> bool {
+            let first = |alliance: bool| {
+                world.systems[system]
+                    .fleets
+                    .iter()
+                    .copied()
+                    .find(|&f| world.fleets[f].is_alliance == alliance)
+            };
+            let (Some(attacker_fleet), Some(defender_fleet)) = (first(true), first(false)) else {
+                return false;
+            };
+            states.combat_cooldowns.insert(system, states.clock.tick);
+            self.0 = Some(crate::player_battle::PendingBattle {
+                system,
+                attacker_fleet,
+                defender_fleet,
+                start_tick: states.clock.tick,
+                sorties: sorties.to_vec(),
+            });
+            true
+        }
+    }
+
+    #[test]
+    #[ignore = "requires original data/base DAT files"]
+    fn a_battle_the_player_answered_replays_to_the_game_s_state() {
+        // Stage 5: the day's start takes a battle for the player and the
+        // answer (Simulate Results, 0x65, or Retreat, 0x67) resolves it
+        // from the save's sim_rng later; the log keeps the battle and the
+        // answer, and its replay takes and answers the same battle.
+        for retreat in [false, true] {
+            let initial = seed42();
+            let mut log = SessionLog::default();
+            log.restart(initial.clone());
+            let mut app = CampaignDayRunner::new(initial.clone());
+            let speed = ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
+            app.apply_as(ReplayActor::Alliance, &speed).unwrap();
+            log.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
+            // Every Alliance fleet that can go to a system an Empire fleet
+            // holds goes there.
+            let (world, sim) = app.parts_mut();
+            let mut fleets: Vec<FleetKey> = world
+                .fleets
+                .iter()
+                .filter(|(_, f)| f.is_alliance && f.ship_count() > 0)
+                .map(|(k, _)| k)
+                .collect();
+            fleets.sort_by_key(|&f| world.fleet_serial(f));
+            let mut targets: Vec<(u32, SystemKey)> = world
+                .systems
+                .iter()
+                .filter(|(_, s)| s.fleets.iter().any(|&f| !world.fleets[f].is_alliance))
+                .map(|(k, s)| (s.dat_id.0, k))
+                .collect();
+            targets.sort_unstable();
+            for fleet in fleets {
+                let Some(&(_, to)) = targets.iter().find(|&&(_, s)| {
+                    rebellion_core::movement::validate_fleet_dispatch(&sim.movement, world, fleet, s, true)
+                        .is_ok()
+                }) else {
+                    continue;
+                };
+                let command = dispatch_fleet_command(world, fleet, to, &[]);
+                dispatch_fleet(world, &mut sim.movement, &mut sim.troop_transport, fleet, to, &[], true)
+                    .unwrap();
+                after_order(world, &sim.manufacturing, &sim.troop_transport);
+                log.record_order(0, OrderMoment::BetweenDays, true, command);
+            }
+            let mut answered = 0;
+            let mut last = 0;
+            let mut first_taken = None;
+            for _ in 0..90 {
+                let mut taker = FirstBattle(None);
+                app.run_day_with(&mut |world, sim, ticks, rolls| {
+                    let mut integrator =
+                        crate::integrator::PerceptionIntegrator::new(ticks[0].tick, 0);
+                    begin_simulation_day_with(world, sim, ticks, rolls, &mut integrator, &mut taker);
+                    for upto in 1..=sim.ai_day.passes {
+                        run_ai_passes(world, sim, &mut integrator, &mut NoPresentation, upto);
+                    }
+                    let cursor = sim.ai_day.roll_cursor as usize;
+                    close_simulation_day(world, sim, &mut SliceRolls::at(rolls, cursor), &mut integrator, &mut NoPresentation);
+                });
+                last = app.tick();
+                if let Some(battle) = taker.0 {
+                    let (world, sim, rng) = app.parts_with_rng_mut();
+                    first_taken.get_or_insert((
+                        battle.start_tick,
+                        world.fleet_serial(battle.attacker_fleet),
+                        world.fleet_serial(battle.defender_fleet),
+                    ));
+                    log.record_battle(
+                        battle.start_tick,
+                        Some(world.systems[battle.system].dat_id),
+                        sim.clock.tick,
+                        OrderMoment::BetweenDays,
+                        true,
+                        retreat,
+                    );
+                    let fought = crate::player_battle::resolve_player_battle(
+                        world,
+                        crate::player_battle::BattleStates {
+                            ai: &sim.ai,
+                            ai2: sim.ai2.as_ref(),
+                            movement: &mut sim.movement,
+                            troop_transport: &mut sim.troop_transport,
+                            blockade: &mut sim.blockade,
+                            tick: sim.clock.tick,
+                        },
+                        &battle,
+                        true,
+                        retreat,
+                        rng,
+                    );
+                    // Retreat (0x67) gives the player's side's retreat
+                    // order (FUN_00450540 -> FUN_00487830): the Alliance's
+                    // attacking fleets leave and the Empire holds. Simulate
+                    // Results fights it out (seed 42: the Alliance wins).
+                    let staying = world.systems[battle.system]
+                        .fleets
+                        .iter()
+                        .filter(|&&f| world.fleets[f].is_alliance)
+                        .count();
+                    if retreat {
+                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Defender);
+                        assert_eq!(staying, 0, "the Alliance's fleets left");
+                    } else {
+                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Attacker);
+                        assert!(staying > 0, "the Alliance's fleets hold the system");
+                    }
+                    answered += 1;
+                    if answered == 2 {
+                        break;
+                    }
+                }
+            }
+            assert!(answered > 0, "a battle was taken (retreat {retreat})");
+            assert_eq!(log.unrecorded(), 0);
+            let replayed = log.replay(last, OrderMoment::BetweenDays).unwrap();
+            assert_eq!(
+                session_differences(&replayed.state(), &app.state(), 8).unwrap(),
+                Vec::<String>::new(),
+                "retreat {retreat}"
+            );
+            assert_eq!(replayed.fingerprint().unwrap(), app.fingerprint().unwrap());
+            // Before its answer the replay holds the battle the app took:
+            // the Alliance's first fleet attacks the Empire's.
+            let (taken, attacker, defender) = first_taken.unwrap();
+            let open = log.replay(taken, OrderMoment::InDay { passes_done: 0 }).unwrap();
+            let pending = open.pending_battle().expect("the replay took the battle");
+            assert_eq!(pending.start_tick, taken);
+            assert_eq!(open.world().fleet_serial(pending.attacker_fleet), attacker);
+            assert_eq!(open.world().fleet_serial(pending.defender_fleet), defender);
+        }
     }
 }
