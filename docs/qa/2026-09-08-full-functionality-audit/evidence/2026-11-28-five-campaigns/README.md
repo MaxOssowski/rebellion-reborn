@@ -105,3 +105,8 @@ state. Without telemetry from the original, a 10% guide (set for the
 retired heuristic AI, 2026-09-10) cannot be shown to hold for the
 original. The item stays open for the owner's decision on the transit
 threshold; no rule was added to hold fleets still.
+
+Update 2026-11-29: the original measured in
+`../2026-11-29-original-transit/` keeps 3.7% of the Empire AI's fleets in
+transit on average (at most 18%); the port in the same setup 23% (up to
+71%).
