@@ -139,6 +139,35 @@ impl SessionLog {
         });
     }
 
+    /// Record the outcome of a battle the app took on day `taken` at
+    /// `system`, which the player commanded (Take Command,
+    /// [`crate::player_battle::TacticalOutcome`]). A system with no id or
+    /// an outcome with an unnamed fleet is unrecorded.
+    pub fn record_tactical_battle(
+        &mut self,
+        taken: u64,
+        system: Option<DatId>,
+        tick: u64,
+        moment: OrderMoment,
+        is_alliance: bool,
+        outcome: Option<crate::player_battle::TacticalOutcome>,
+    ) {
+        if self.start.is_none() {
+            return;
+        }
+        let (Some(system), Some(outcome)) = (system, outcome) else {
+            self.unrecorded += 1;
+            return;
+        };
+        self.battles.push((taken, system));
+        self.entries.push(SessionEntry {
+            tick,
+            moment,
+            actor: side(is_alliance),
+            command: ReplayCommand::PlayerTacticalBattle { system, outcome },
+        });
+    }
+
     /// Record a game-speed change by the player.
     pub fn record_speed(
         &mut self,
@@ -421,6 +450,18 @@ mod tests {
         crate::replay_fixture::seed42_initial_state(world).unwrap()
     }
 
+    fn outcome() -> crate::player_battle::TacticalOutcome {
+        crate::player_battle::TacticalOutcome {
+            fleets: vec![1, 2],
+            attacker_is_alliance: true,
+            ships: Vec::new(),
+            squadrons: Vec::new(),
+            death_star: None,
+            winner: None,
+            rng_state: 7,
+        }
+    }
+
     #[test]
     #[ignore = "requires original data/base DAT files"]
     fn the_log_keeps_orders_only_with_a_start() {
@@ -430,6 +471,7 @@ mod tests {
         log.record_order(0, OrderMoment::BetweenDays, true, Err(CommandIdError::Unnamed));
         log.mark_unrecorded();
         log.record_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, false);
+        log.record_tactical_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, Some(outcome()));
         assert!(log.entries().is_empty());
         assert_eq!(log.unrecorded(), 0);
         assert!(log.replay(0, OrderMoment::BetweenDays).is_err(), "no start");
@@ -442,6 +484,9 @@ mod tests {
         log.mark_unrecorded();
         // A battle at a system with no id cannot be replayed.
         log.record_battle(0, None, 0, OrderMoment::BetweenDays, true, true);
+        // So is one with no id, or whose outcome names an unnamed fleet.
+        log.record_tactical_battle(0, None, 0, OrderMoment::BetweenDays, true, Some(outcome()));
+        log.record_tactical_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, None);
         assert_eq!(
             log.entries(),
             &[SessionEntry {
@@ -451,7 +496,19 @@ mod tests {
                 command: ReplayCommand::SetSpeed { speed: GameSpeed::Fast },
             }]
         );
-        assert_eq!(log.unrecorded(), 4);
+        assert_eq!(log.unrecorded(), 6);
+        assert!(log.battles.is_empty());
+        log.record_tactical_battle(3, Some(DatId(1)), 4, OrderMoment::BetweenDays, true, Some(outcome()));
+        assert_eq!(log.battles, [(3, DatId(1))]);
+        assert_eq!(
+            log.entries()[1],
+            SessionEntry {
+                tick: 4,
+                moment: OrderMoment::BetweenDays,
+                actor: ReplayActor::Alliance,
+                command: ReplayCommand::PlayerTacticalBattle { system: DatId(1), outcome: outcome() },
+            }
+        );
         log.clear();
         assert!(!log.has_start());
         assert!(log.entries().is_empty());

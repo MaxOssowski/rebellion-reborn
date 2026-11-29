@@ -62,7 +62,7 @@ use std::path::{Path, PathBuf};
 
 use rebellion_core::ai::{AIAction, AIState, AiFaction, FleetMoveReason};
 use rebellion_core::ai_schedule::AiDay;
-use rebellion_core::blockade::{BlockadeState, BlockadeSystem};
+use rebellion_core::blockade::BlockadeState;
 use rebellion_core::combat::CombatSide;
 use rebellion_core::agent_automation::{AutomationModule, PlayerAgent};
 use rebellion_core::dat::Faction;
@@ -8221,13 +8221,26 @@ async fn main() {
                 let battle_return = if strategic_results_applied {
                     tactical_flow::summarize_results(&session)
                 } else {
-                    // A played tactical battle has no replay command yet.
-                    session_log.mark_unrecorded();
                     let before = tactical_flow::persistence_snapshot(&session, &world);
-                    let result = tactical_flow::apply_results(
-                        &session,
+                    // The played battle's outcome goes to the session log,
+                    // then to the galaxy with the sorties' return, the
+                    // loser's withdrawal (FUN_00516ef0, state 9 follows
+                    // the tactical battle too) and the blockade's change
+                    // (FUN_0050a0b0 -> FUN_00510b80).
+                    tactical_flow::finish_tactical_battle(
                         &mut world,
-                        &mut troop_transport_state,
+                        &session,
+                        tactical_flow::AnswerStates {
+                            ai: &ai_state,
+                            ai2: secondary_ai_state.as_ref(),
+                            movement: &mut movement_state,
+                            troop_transport: &mut troop_transport_state,
+                            blockade: &mut blockade_state,
+                            sorties: &mut battle_sorties,
+                            session_log: &mut session_log,
+                            tick: clock.tick,
+                            moment: order_moment(&ai_day),
+                        },
                     );
                     let after = tactical_flow::persistence_snapshot(&session, &world);
                     macroquad::logging::info!(
@@ -8249,40 +8262,14 @@ async fn main() {
                         before.defender_has_death_star,
                         after.defender_has_death_star,
                     );
-                    result
+                    tactical_flow::summarize_results(&session)
                 };
-                rebellion_core::squadrons::recover(
-                    &mut world,
-                    &std::mem::take(&mut battle_sorties),
-                );
-                if !strategic_results_applied {
-                    // FUN_00516ef0 (state 9 follows the tactical
-                    // battle too): the loser's fleets leave.
-                    let winner = match battle_return.winner {
-                        Some(rebellion_render::CombatWinner::Attacker) => {
-                            Some(Faction::of_alliance(session.attacker_is_alliance))
-                        }
-                        Some(rebellion_render::CombatWinner::Defender) => {
-                            Some(Faction::of_alliance(!session.attacker_is_alliance))
-                        }
-                        Some(rebellion_render::CombatWinner::Draw) | None => None,
-                    };
-                    let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
+                if strategic_results_applied {
+                    rebellion_core::squadrons::recover(
                         &mut world,
-                        &mut movement_state,
-                        &mut troop_transport_state.squadrons,
-                        session.system,
-                        winner,
-                        clock.tick,
+                        &std::mem::take(&mut battle_sorties),
                     );
-                    // FUN_0050a0b0 -> FUN_00510b80: the side that withdrew changes,
-                    // and the garrison takes the system's withdraw percent.
-                    BlockadeSystem::after_withdrawal(
-                        &mut blockade_state,
-                        &world,
-                        session.system,
-                        &withdrawals,
-                    );
+                } else {
                     let winner_str = match battle_return.winner {
                         Some(rebellion_render::CombatWinner::Attacker) => {
                             "Attacker victory"

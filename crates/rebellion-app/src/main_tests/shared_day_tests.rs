@@ -481,3 +481,150 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
         );
     }
 }
+
+#[test]
+#[ignore = "requires original data/base DAT files"]
+fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
+    // Stage 6: the app's day presentation takes the day's battle for the
+    // player (take_battle, Galaxy mode); Take Command plays it on the
+    // tactical engine, here headless with Observe Battle (command 0x7b,
+    // FUN_0059fd40) so it runs to its end; finish_tactical_battle keeps its
+    // outcome in the session log and commits it (FUN_0040c780); the log's
+    // replay reaches the app's state.
+    use rebellion_data::session::{OrderMoment, SessionLog};
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/base");
+    let world = rebellion_data::load_game_data_with_options(
+        &data,
+        &rebellion_data::replay_fixture::seed42_seed_options(),
+    )
+    .expect("load original campaign data");
+    let initial = rebellion_data::replay_fixture::seed42_initial_state(world).unwrap();
+    let mut session = SessionLog::default();
+    session.restart(initial.clone());
+    let mut app = rebellion_data::replay::CampaignDayRunner::new(initial);
+    let speed = rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
+    app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed).unwrap();
+    session.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
+
+    let message_texts = std::collections::HashMap::new();
+    let mut log = MessageLog::default();
+    let mut battled = std::collections::HashSet::new();
+    let mut pending_ending = None;
+    let mut player_agent = PlayerAgent::default();
+    let mut advisor = AdvisorState::new(AdvisorFaction::Alliance);
+    let mut game_mode = GameMode::Galaxy;
+    let mut tactical_state = TacticalState::new();
+    let mut battle_sorties = Vec::new();
+    let mut other_fog = FogState::new(Faction::Empire);
+    let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
+    let mut played = 0;
+    let mut ships_lost = 0;
+    for _ in 0..120 {
+        app.run_day_with(&mut |world, sim, ticks, rolls| {
+            let mut presentation = AppDayPresentation {
+                log: &mut log,
+                battled: &mut battled,
+                message_texts: &message_texts,
+                cockpit_faction: CockpitFaction::Alliance,
+                advisor_schedule: None,
+                advisor_now: 0,
+                pending_ending: &mut pending_ending,
+                player_faction: MissionFaction::Alliance,
+                player_agent: &mut player_agent,
+                advisor: &mut advisor,
+                stash: DayStash::default(),
+                game_mode: &mut game_mode,
+                tactical_state: &mut tactical_state,
+                battle_sorties: &mut battle_sorties,
+                tactical_flags: [true; 5],
+                other_fog: &mut other_fog,
+                assault_summary: &mut assault_summary,
+                audio: None,
+            };
+            let mut integrator = PerceptionIntegrator::new(ticks[0].tick, 0);
+            begin_simulation_day_with(world, sim, ticks, rolls, &mut integrator, &mut presentation);
+            for upto in 1..=sim.ai_day.passes {
+                run_ai_passes(world, sim, &mut integrator, &mut presentation, upto);
+            }
+            let cursor = sim.ai_day.roll_cursor as usize;
+            close_simulation_day(
+                world,
+                sim,
+                &mut SliceRolls::at(rolls, cursor),
+                &mut integrator,
+                &mut presentation,
+            );
+        });
+        if game_mode != GameMode::TacticalCombat {
+            continue;
+        }
+        // Take Command; the player's commander fights the player's side.
+        let battle = tactical_state.session.as_mut().expect("the alert's battle");
+        battle.set_player_observing(true);
+        battle.paused = false;
+        let mut ended = false;
+        for step in 0..200_000 {
+            // A battle no side presses: the player withdraws (Retreat,
+            // FUN_005af910).
+            if step == 20_000 {
+                battle.begin_player_withdrawal();
+            }
+            ended = battle.step();
+            if ended {
+                break;
+            }
+        }
+        assert!(
+            ended,
+            "the commanded battle ended: phase {:?} paused {} tick {} ships {:?}",
+            battle.phase,
+            battle.paused,
+            battle.combat_tick,
+            battle.ships.iter().map(|ship| (ship.is_attacker, ship.alive, ship.hull_current)).collect::<Vec<_>>()
+        );
+        let battle = tactical_state.end_battle().expect("the finished battle");
+        let (world, sim) = app.parts_mut();
+        let ships_before: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
+        tactical_flow::finish_tactical_battle(
+            world,
+            &battle,
+            tactical_flow::AnswerStates {
+                ai: &sim.ai,
+                ai2: sim.ai2.as_ref(),
+                movement: &mut sim.movement,
+                troop_transport: &mut sim.troop_transport,
+                blockade: &mut sim.blockade,
+                sorties: &mut battle_sorties,
+                session_log: &mut session,
+                tick: sim.clock.tick,
+                moment: OrderMoment::BetweenDays,
+            },
+        );
+        let ships_after: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
+        ships_lost += ships_before - ships_after;
+        assert!(battle_sorties.is_empty(), "the battle's end took the sorties");
+        game_mode = GameMode::Galaxy;
+        played += 1;
+        if played == 2 {
+            break;
+        }
+    }
+    assert!(played > 0, "the app took a battle");
+    assert!(ships_lost > 0, "the commanded battles cost ships");
+    assert_eq!(session.entries().len(), 1 + played, "the speed and each battle");
+    assert_eq!(session.unrecorded(), 0);
+    // The outcome is the player's side's (the Alliance attacks here).
+    assert!(session.entries()[1..].iter().all(|entry| {
+        entry.actor == rebellion_data::replay::ReplayActor::Alliance
+            && matches!(
+                entry.command,
+                rebellion_data::replay::ReplayCommand::PlayerTacticalBattle { .. }
+            )
+    }));
+    let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
+    assert_eq!(
+        rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),
+        Vec::<String>::new()
+    );
+    assert_eq!(replayed.fingerprint().unwrap(), app.fingerprint().unwrap());
+}

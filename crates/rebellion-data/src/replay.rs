@@ -191,6 +191,12 @@ pub enum ReplayCommand {
         system: rebellion_core::ids::DatId,
         retreat: bool,
     },
+    /// The outcome of the battle the day's start took at `system`, which the
+    /// player commanded (Take Command, [`crate::player_battle`]).
+    PlayerTacticalBattle {
+        system: rebellion_core::ids::DatId,
+        outcome: crate::player_battle::TacticalOutcome,
+    },
 }
 
 impl ReplayCommand {
@@ -215,8 +221,10 @@ impl ReplayCommand {
         {
             bail!("engine control command cannot be issued by {actor:?}");
         }
-        if matches!(self, Self::Player { .. } | Self::PlayerBattle { .. })
-            && actor == ReplayActor::Engine
+        if matches!(
+            self,
+            Self::Player { .. } | Self::PlayerBattle { .. } | Self::PlayerTacticalBattle { .. }
+        ) && actor == ReplayActor::Engine
         {
             bail!("a player order needs a side, not the engine");
         }
@@ -1210,6 +1218,23 @@ impl ReplayRuntime {
         self.states.clock.tick
     }
 
+    /// The battle the day's start took at `system`, waiting for the
+    /// player's answer.
+    fn take_pending_battle(
+        &mut self,
+        system: rebellion_core::ids::DatId,
+    ) -> anyhow::Result<crate::player_battle::PendingBattle> {
+        self.pending_battle
+            .take()
+            .filter(|battle| {
+                self.world
+                    .systems
+                    .get(battle.system)
+                    .is_some_and(|value| value.dat_id == system)
+            })
+            .with_context(|| format!("no battle waits at system {system:?}"))
+    }
+
     fn apply_command(&mut self, actor: ReplayActor, command: &ReplayCommand) -> anyhow::Result<()> {
         match command {
             ReplayCommand::Player { command } => {
@@ -1251,16 +1276,7 @@ impl ReplayRuntime {
                 }
             }
             ReplayCommand::PlayerBattle { system, retreat } => {
-                let battle = self
-                    .pending_battle
-                    .take()
-                    .filter(|battle| {
-                        self.world
-                            .systems
-                            .get(battle.system)
-                            .is_some_and(|value| value.dat_id == *system)
-                    })
-                    .with_context(|| format!("no battle waits at system {system:?}"))?;
+                let battle = self.take_pending_battle(*system)?;
                 crate::player_battle::resolve_player_battle(
                     &mut self.world,
                     crate::player_battle::BattleStates {
@@ -1275,6 +1291,25 @@ impl ReplayRuntime {
                     actor == ReplayActor::Alliance,
                     *retreat,
                     &mut self.sim_rng,
+                );
+            }
+            ReplayCommand::PlayerTacticalBattle { system, outcome } => {
+                let battle = self.take_pending_battle(*system)?;
+                let outcome = outcome
+                    .by_key(&self.world)
+                    .with_context(|| format!("a fleet of the battle at {system:?} is gone"))?;
+                crate::player_battle::apply_tactical_outcome(
+                    &mut self.world,
+                    crate::player_battle::BattleStates {
+                        ai: &self.states.ai,
+                        ai2: self.states.ai2.as_ref(),
+                        movement: &mut self.states.movement,
+                        troop_transport: &mut self.states.troop_transport,
+                        blockade: &mut self.states.blockade,
+                        tick: self.states.clock.tick,
+                    },
+                    &battle,
+                    &outcome,
                 );
             }
             ReplayCommand::SetSpeed { speed } => self.states.clock.set_speed(*speed),
