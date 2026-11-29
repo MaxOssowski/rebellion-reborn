@@ -810,11 +810,22 @@ cross-runtime proof remain open
 ### F-012: Interactive and headless simulation loops diverge
 
 - Severity: P0
-- Status: confirmed design divergence
-- Evidence: the app duplicates simulation sequencing instead of calling the
-  headless tick entry point. Ground follow-up, bombardment, battle-memory
-  updates, AI availability, Death Star effects, telemetry, and `AdvanceTicks`
-  behavior differ between paths.
+- Status: partially remediated (2026-11-29; was a confirmed design
+  divergence)
+- Evidence (2026-09-08): the app duplicated simulation sequencing instead of
+  calling the headless tick entry point.
+- Verified tranches: since 2026-11-20 the app runs the runner's day
+  (`begin_day`, `start_ai_day`, `run_ai_passes`, `close_simulation_day`) on
+  its packed states with the same day rolls, its presentation through
+  `DayPresentation` (`dac89db7`, `a4fe30c0`);
+  `the_app_s_day_with_its_presentation_matches_the_headless_runner` gives
+  both the same fingerprint, and `AdvanceTicks` runs real days
+  (`78c39acd`). The sweep matches native and WASM. Through F-011 the
+  player's orders and, from 2026-11-29, the Battle Alert's answers are
+  replay commands, and played sessions replay to the game's state natively
+  and in the browser.
+- Remaining: a played tactical battle has no replay command; automatic
+  and tactical battles are different engines, in the original too.
 - Acceptance: one authoritative simulation entry point produces identical
   results from the same seed and commands in app, playtest, native, and WASM.
 

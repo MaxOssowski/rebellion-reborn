@@ -34,6 +34,8 @@ it does not yet make the app and playtest simulation loops equivalent.
 | Automatic = tactical outcome | Not comparable | Different engines (see below) |
 | Player orders as replay commands | Stages 1-3e, 2026-11-24 | `ReplayCommand::Player` for every app order, Planetary Bombardment and Assault included (`player_command`), each through the function the app calls, with the order's aftermath (`after_order`); `docs/plans/2026-11-24-player-orders-in-replay.md` |
 | App session as a replay | Stage 2, 2026-11-24 | `session::SessionLog`: the app logs each order with its day and moment (between days, or after so many AI passes) and speed changes; `SessionLog::replay`; palette "Check Session Replay" |
+| The player's answered battle in a session | Stage 5, 2026-11-29 | A battle the app takes and the player answers with Simulate Results or Retreat: `player_battle::resolve_player_battle` for the app (`tactical_flow::answer_battle_alert`) and the replay (`ReplayCommand::PlayerBattle`); `SessionLog::record_battle`; tests in `session.rs` and `shared_day_tests.rs` |
+| Session check in the browser | 2026-11-29 | `?session-check=1` and `open_rebellion_session_check()` (`web_session.rs`); gate `session-check.mjs` |
 
 ## Format v2
 
@@ -220,10 +222,10 @@ battle on each combat engine. The app and the runner now share one day
 (F-012), checked natively by
 `the_app_s_day_with_its_presentation_matches_the_headless_runner`; the sweep
 runs that day's AI passes spread in WASM but not the app's own presentation
-host. Still open: a battle alert's
-choice and a played tactical battle are not logged (the app takes the
-player's battle into the tactical flow, the runner resolves it
-automatically); the session check is native and developer-only. Days a
+host. Since 2026-11-29 a battle alert's Simulate Results or Retreat is logged
+and replayed, and the session check also runs in the browser
+(`?session-check=1`). Still open: a played tactical battle is counted as
+unrecorded. Days a
 long frame begins together are logged and replayed together
 (`SessionLog::record_days_together`, `run_days_with_orders`); a played tactical
 battle has no recorded command stream; and the sweep has run on Linux

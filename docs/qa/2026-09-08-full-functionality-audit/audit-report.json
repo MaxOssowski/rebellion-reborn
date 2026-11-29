@@ -1300,12 +1300,21 @@
     {
       "id": "F-012",
       "severity": "P0",
-      "status": "confirmed_design_divergence",
+      "status": "partially_remediated",
       "title": "Interactive and headless simulation loops diverge",
       "evidence": [
         "crates/rebellion-app/src/main.rs:3628",
         "crates/rebellion-app/src/main.rs:3764",
         "crates/rebellion-core/src/simulation.rs"
+      ],
+      "verified_tranches": [
+        "2026-11-20 (dac89db7, a4fe30c0; ghidra/notes/ai-scheduling.md \"Status\"): the app runs the headless runner's day (begin_day, start_ai_day, run_ai_passes, close_simulation_day) on its packed states with the same day rolls; its messages, movies, sounds and the tactical battle are DayPresentation hooks. the_app_s_day_with_its_presentation_matches_the_headless_runner (seed 42, 40 days) gives the app and the runner the same fingerprint. AdvanceTicks runs real days (78c39acd, 2026-10-14).",
+        "2026-11-20: the sweep-v1 gate matches native and WASM on seeds 1-3 over 200 days, burst and spread, and one staged battle on each combat engine.",
+        "2026-11-24..29 (F-011): every player order, speed changes, days begun together and, from 2026-11-29, the Battle Alert's Simulate Results and Retreat are replay commands; a played native session (Xvfb, 28.11) and a new browser game (session-check.mjs, 29.11) replay to the game's state."
+      ],
+      "remaining": [
+        "A played tactical battle (Take Command) has no replay command and is counted as unrecorded.",
+        "Automatic and tactical battles are different engines in the original too; their outcomes are not comparable."
       ],
       "acceptance": "One authoritative simulation entry point produces identical results for the same seed and commands in app, playtest, native, and WASM."
     },

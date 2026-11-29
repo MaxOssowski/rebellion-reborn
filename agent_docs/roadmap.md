@@ -655,6 +655,10 @@ would tune around known simulation feedback defects.
 ### M2: One Authoritative Game Engine — 3 weeks
 
 - [ ] Route the app and playtest through one simulation tick API and event sink.
+  2026-11-20: one day implementation (F-012, `dac89db7`): the app and the
+  playtest run the same day functions; the app's presentation is
+  `DayPresentation`. The app's events still reach its messages through
+  those hooks rather than one shared event sink.
 - [x] Move the panel-action handling out of `rebellion-app/src/main.rs` into
   modules native tests reach; every mutation run leaves survivors there. Done 2026-11-22 (`332a74b6`, `26d9ccfd`, `971f9e43`).
 - [ ] Make automatic, tactical, and ground combat share resumable core state and calculations. Tactical ground damage and occupation capture now persist.
@@ -664,7 +668,8 @@ would tune around known simulation feedback defects.
   2026-11-20: the `sweep-v1` gate matches native and WASM on seeds 1-3 over
   200 days with the AI passes burst and spread, and on one staged battle on
   each combat engine (`portable_math` fixed a tactical `f32` divergence).
-  Open: the app's player commands, played tactical
+  2026-11-29: the app's player commands and Battle Alert answers replay
+  (session log), natively and in the browser. Open: played tactical
   battles, and automatic = tactical, which are different engines
   (`deterministic-replay.md`).
 
