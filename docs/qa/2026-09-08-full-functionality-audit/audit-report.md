@@ -813,6 +813,15 @@ cross-runtime proof remain open
   plays two seed-42 battles headless with Observe Battle and replays the
   log to the app's state; it fails without the record and without the
   replay's application. No battle is counted as unrecorded any more.
+- 2026-11-29 (`evidence/2026-11-29-native-tactical-session/`): a native
+  release game on Xvfb (seed 42, Alliance) takes command of a battle at
+  Bortras and plays it out; Check Session Replay matches the game (6
+  commands, day 86, 0 unrecorded). Fixed on the way: a planet's sortie
+  group has no creation serial and is named by its place among the sorties
+  (`FleetName::Sortie`); the session replay advances the other side's fog
+  as the app's day presentation does. The palette's See Everything (debug)
+  changes `object_views::side_explored`, which the AI reads, so a session
+  check is not valid with it on.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
