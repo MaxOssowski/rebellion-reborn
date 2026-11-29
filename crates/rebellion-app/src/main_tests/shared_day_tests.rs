@@ -356,3 +356,128 @@ fn the_app_s_orders_land_in_the_session_log_and_replay_to_the_same_state() {
     let app = rebellion_data::replay::CampaignDayRunner::new(state);
     assert_eq!(replayed.fingerprint().unwrap(), app.fingerprint().unwrap());
 }
+
+#[test]
+#[ignore = "requires original data/base DAT files"]
+fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
+    // Stage 5: the app's day presentation takes the day's battle for the
+    // player (take_battle, Galaxy mode); the Battle Alert's Simulate
+    // Results (0x65) or Retreat (0x67) answers it through
+    // answer_battle_alert, which keeps it in the session log; the log's
+    // replay reaches the app's state.
+    use rebellion_data::session::{OrderMoment, SessionLog};
+    let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/base");
+    let world = rebellion_data::load_game_data_with_options(
+        &data,
+        &rebellion_data::replay_fixture::seed42_seed_options(),
+    )
+    .expect("load original campaign data");
+    let initial = rebellion_data::replay_fixture::seed42_initial_state(world).unwrap();
+    for retreat in [false, true] {
+        let mut session = SessionLog::default();
+        session.restart(initial.clone());
+        let mut app = rebellion_data::replay::CampaignDayRunner::new(initial.clone());
+        let speed = rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
+        app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed).unwrap();
+        session.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
+
+        let message_texts = std::collections::HashMap::new();
+        let mut log = MessageLog::default();
+        let mut battled = std::collections::HashSet::new();
+        let mut pending_ending = None;
+        let mut player_agent = PlayerAgent::default();
+        let mut advisor = AdvisorState::new(AdvisorFaction::Alliance);
+        let mut game_mode = GameMode::Galaxy;
+        let mut tactical_state = TacticalState::new();
+        let mut battle_sorties = Vec::new();
+        let mut other_fog = FogState::new(Faction::Empire);
+        let mut assault_summary =
+            rebellion_render::assault_summary::AssaultSummaryState::default();
+        let mut answered = 0;
+        for _ in 0..120 {
+            app.run_day_with(&mut |world, sim, ticks, rolls| {
+                let mut presentation = AppDayPresentation {
+                    log: &mut log,
+                    battled: &mut battled,
+                    message_texts: &message_texts,
+                    cockpit_faction: CockpitFaction::Alliance,
+                    advisor_schedule: None,
+                    advisor_now: 0,
+                    pending_ending: &mut pending_ending,
+                    player_faction: MissionFaction::Alliance,
+                    player_agent: &mut player_agent,
+                    advisor: &mut advisor,
+                    stash: DayStash::default(),
+                    game_mode: &mut game_mode,
+                    tactical_state: &mut tactical_state,
+                    battle_sorties: &mut battle_sorties,
+                    tactical_flags: [true; 5],
+                    other_fog: &mut other_fog,
+                    assault_summary: &mut assault_summary,
+                    audio: None,
+                };
+                let mut integrator = PerceptionIntegrator::new(ticks[0].tick, 0);
+                begin_simulation_day_with(world, sim, ticks, rolls, &mut integrator, &mut presentation);
+                for upto in 1..=sim.ai_day.passes {
+                    run_ai_passes(world, sim, &mut integrator, &mut presentation, upto);
+                }
+                let cursor = sim.ai_day.roll_cursor as usize;
+                close_simulation_day(
+                    world,
+                    sim,
+                    &mut SliceRolls::at(rolls, cursor),
+                    &mut integrator,
+                    &mut presentation,
+                );
+            });
+            if game_mode != GameMode::TacticalCombat {
+                continue;
+            }
+            // The Battle Alert is up; the player answers between days.
+            let battle = tactical_state.session.clone().expect("the alert's battle");
+            let (world, sim, rng) = app.parts_with_rng_mut();
+            tactical_flow::answer_battle_alert(
+                world,
+                &battle,
+                retreat,
+                tactical_flow::AnswerStates {
+                    ai: &sim.ai,
+                    ai2: sim.ai2.as_ref(),
+                    movement: &mut sim.movement,
+                    troop_transport: &mut sim.troop_transport,
+                    blockade: &mut sim.blockade,
+                    sorties: &mut battle_sorties,
+                    session_log: &mut session,
+                    tick: sim.clock.tick,
+                    moment: OrderMoment::BetweenDays,
+                },
+                rng,
+            );
+            assert!(battle_sorties.is_empty(), "the answer took the sorties");
+            tactical_state.end_battle();
+            game_mode = GameMode::Galaxy;
+            answered += 1;
+            if answered == 2 {
+                break;
+            }
+        }
+        assert!(answered > 0, "the app took a battle (retreat {retreat})");
+        assert_eq!(session.entries().len(), 1 + answered, "the speed and each answer");
+        assert_eq!(session.unrecorded(), 0);
+        // The answer is the player's side's (the Alliance attacks here).
+        assert!(session.entries()[1..].iter().all(|entry| {
+            entry.actor == rebellion_data::replay::ReplayActor::Alliance
+                && matches!(
+                    entry.command,
+                    rebellion_data::replay::ReplayCommand::PlayerBattle { retreat: answer, .. }
+                        if answer == retreat
+                )
+        }));
+        let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
+        assert_eq!(
+            rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),
+            Vec::<String>::new(),
+            "retreat {retreat}"
+        );
+    }
+}

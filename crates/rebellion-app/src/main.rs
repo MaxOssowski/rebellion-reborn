@@ -8083,37 +8083,21 @@ async fn main() {
                         // then the original Battle Results window.
                         let mut result_presented = false;
                         if let Some(session) = tactical_state.session.clone() {
-                            let player_is_alliance =
-                                session.player_is_attacker == session.attacker_is_alliance;
-                            // The session log keeps the answer (stage 5 of
-                            // docs/plans/2026-11-24-player-orders-in-replay.md).
-                            session_log.record_battle(
-                                session.start_tick,
-                                world.systems.get(session.system).map(|system| system.dat_id),
-                                clock.tick,
-                                order_moment(&ai_day),
-                                player_is_alliance,
-                                player_retreats,
-                            );
-                            let space_result = rebellion_data::player_battle::resolve_player_battle(
+                            let space_result = tactical_flow::answer_battle_alert(
                                 &mut world,
-                                rebellion_data::player_battle::BattleStates {
+                                &session,
+                                player_retreats,
+                                tactical_flow::AnswerStates {
                                     ai: &ai_state,
                                     ai2: secondary_ai_state.as_ref(),
                                     movement: &mut movement_state,
                                     troop_transport: &mut troop_transport_state,
                                     blockade: &mut blockade_state,
+                                    sorties: &mut battle_sorties,
+                                    session_log: &mut session_log,
                                     tick: clock.tick,
+                                    moment: order_moment(&ai_day),
                                 },
-                                &rebellion_data::player_battle::PendingBattle {
-                                    system: session.system,
-                                    attacker_fleet: session.attacker_fleet,
-                                    defender_fleet: session.defender_fleet,
-                                    start_tick: session.start_tick,
-                                    sorties: std::mem::take(&mut battle_sorties),
-                                },
-                                player_is_alliance,
-                                player_retreats,
                                 &mut sim_rng,
                             );
 

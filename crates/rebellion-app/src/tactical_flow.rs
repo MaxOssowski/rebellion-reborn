@@ -165,6 +165,65 @@ pub(crate) fn begin_player_battle(
     Ok(())
 }
 
+/// The states the Battle Alert's answer changes.
+pub(crate) struct AnswerStates<'a> {
+    pub ai: &'a rebellion_core::ai::AIState,
+    pub ai2: Option<&'a rebellion_core::ai::AIState>,
+    pub movement: &'a mut rebellion_core::movement::MovementState,
+    pub troop_transport: &'a mut TroopTransportState,
+    pub blockade: &'a mut rebellion_core::blockade::BlockadeState,
+    /// The planet squadrons that took off for the battle (taken).
+    pub sorties: &'a mut Vec<rebellion_core::squadrons::Sortie>,
+    pub session_log: &'a mut rebellion_data::session::SessionLog,
+    /// The day and the place in it of the answer.
+    pub tick: u64,
+    pub moment: rebellion_data::session::OrderMoment,
+}
+
+/// The Battle Alert's Simulate Results (0x65) or, with `player_retreats`,
+/// Retreat (0x67): the abstract battle (FUN_004362b0 answer 1, state 8)
+/// from `rng` (the save's `sim_rng`), kept in the session log so its
+/// replay answers the same battle (stage 5 of
+/// `docs/plans/2026-11-24-player-orders-in-replay.md`).
+pub(crate) fn answer_battle_alert(
+    world: &mut GameWorld,
+    session: &BattleSession,
+    player_retreats: bool,
+    states: AnswerStates<'_>,
+    rng: &mut impl rand::Rng,
+) -> rebellion_core::combat::SpaceCombatResult {
+    let player_is_alliance = session.player_is_attacker == session.attacker_is_alliance;
+    states.session_log.record_battle(
+        session.start_tick,
+        world.systems.get(session.system).map(|system| system.dat_id),
+        states.tick,
+        states.moment,
+        player_is_alliance,
+        player_retreats,
+    );
+    rebellion_data::player_battle::resolve_player_battle(
+        world,
+        rebellion_data::player_battle::BattleStates {
+            ai: states.ai,
+            ai2: states.ai2,
+            movement: states.movement,
+            troop_transport: states.troop_transport,
+            blockade: states.blockade,
+            tick: states.tick,
+        },
+        &rebellion_data::player_battle::PendingBattle {
+            system: session.system,
+            attacker_fleet: session.attacker_fleet,
+            defender_fleet: session.defender_fleet,
+            start_tick: session.start_tick,
+            sorties: std::mem::take(states.sorties),
+        },
+        player_is_alliance,
+        player_retreats,
+        rng,
+    )
+}
+
 /// Apply the production tactical session back to the strategic world.
 /// Campaign entry and the direct test launcher share this exact identity and
 /// loss transport instead of maintaining fixture-specific return logic.

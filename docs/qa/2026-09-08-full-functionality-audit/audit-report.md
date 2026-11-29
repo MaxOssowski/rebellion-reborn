@@ -790,6 +790,13 @@ cross-runtime proof remain open
   answers) reaches the game's state and fails without the replay's taker.
   A played tactical battle is counted as unrecorded. Not yet checked in a
   game played on Xvfb; the browser has no session check.
+- 2026-11-29 (app side): the Battle Alert's answer is
+  `tactical_flow::answer_battle_alert`, which records it before resolving.
+  `the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays`
+  runs the app's own day presentation (seed 42), answers its battles both
+  ways and replays the log to the app's state; without the record it
+  fails. A pointer-driven Xvfb game found no space battle (the app's
+  `--seed 42` galaxy is not the fixture's; 354 days gave only an assault).
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
