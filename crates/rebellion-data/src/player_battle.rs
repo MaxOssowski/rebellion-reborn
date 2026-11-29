@@ -115,11 +115,11 @@ pub fn resolve_player_battle(
 /// What the tactical battle the player commanded left behind, as
 /// `FUN_0040c780` commits it to the galaxy. The tactical engine's course
 /// depends on the player's clicks frame by frame, so a replay applies this
-/// instead of running it. Fleets are `F`: keys in the app, creation serials
-/// ([`GameWorld::fleet_serial`]) in a session log.
+/// instead of running it. Fleets are `F`: keys in the app, [`FleetName`]s
+/// in a session log.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct TacticalOutcome<F = u64> {
+pub struct TacticalOutcome<F = FleetName> {
     /// Every fleet that fought, in the commit's order: the two that named
     /// the battle, then each other fleet whose units took part.
     pub fleets: Vec<F>,
@@ -139,7 +139,7 @@ pub struct TacticalOutcome<F = u64> {
 /// A ship by its fleet and its place in the fleet's roster.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct ShipPlace<F = u64> {
+pub struct ShipPlace<F = FleetName> {
     pub fleet: F,
     pub place: usize,
 }
@@ -147,7 +147,7 @@ pub struct ShipPlace<F = u64> {
 /// One ship as the battle left it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct TacticalShip<F = u64> {
+pub struct TacticalShip<F = FleetName> {
     pub ship: ShipPlace<F>,
     /// The hull, within 0 and the ship's maximum.
     pub hull: i32,
@@ -163,7 +163,7 @@ pub struct TacticalShip<F = u64> {
 /// fleet's squadrons.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct TacticalSquadron<F = u64> {
+pub struct TacticalSquadron<F = FleetName> {
     pub fleet: F,
     pub place: usize,
     /// The craft that came back.
@@ -173,6 +173,18 @@ pub struct TacticalSquadron<F = u64> {
     /// The ship it docked on, when it docked on one.
     pub dock: Option<ShipPlace<F>>,
     pub in_hangar: bool,
+}
+
+/// A fleet of the battle as the session log names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FleetName {
+    /// By its creation serial ([`GameWorld::fleet_serial`]).
+    Serial(u64),
+    /// A group of a planet's squadrons made for the battle
+    /// (`squadrons::scramble`), which has no serial, by its place among
+    /// the battle's sorties.
+    Sortie(usize),
 }
 
 /// The Death Star's fate in the battle.
@@ -248,27 +260,36 @@ impl<F: Copy> TacticalOutcome<F> {
 }
 
 impl TacticalOutcome<FleetKey> {
-    /// The outcome with each fleet by its creation serial, for the session
-    /// log; `None` when a fleet has none.
+    /// The outcome with each fleet named for the session log: by its
+    /// creation serial, or a sortie's group by its place among `sorties`;
+    /// `None` when a fleet has neither.
     #[must_use]
-    pub fn by_serial(&self, world: &GameWorld) -> Option<TacticalOutcome> {
+    pub fn by_name(&self, world: &GameWorld, sorties: &[Sortie]) -> Option<TacticalOutcome> {
         self.map_fleets(|fleet| match world.fleet_serial(fleet) {
-            0 => None,
-            serial => Some(serial),
+            0 => sorties
+                .iter()
+                .position(|sortie| sortie.fleet == fleet)
+                .map(FleetName::Sortie),
+            serial => Some(FleetName::Serial(serial)),
         })
     }
 }
 
 impl TacticalOutcome {
-    /// The outcome with each fleet by its key in `world`; `None` when a
-    /// serial names no fleet.
+    /// The outcome with each fleet by its key in `world`, a sortie's group
+    /// by `sorties`; `None` when a name finds no fleet.
     #[must_use]
-    pub fn by_key(&self, world: &GameWorld) -> Option<TacticalOutcome<FleetKey>> {
-        self.map_fleets(|serial| {
-            world
+    pub fn by_key(
+        &self,
+        world: &GameWorld,
+        sorties: &[Sortie],
+    ) -> Option<TacticalOutcome<FleetKey>> {
+        self.map_fleets(|name| match name {
+            FleetName::Serial(serial) => world
                 .fleets
                 .keys()
-                .find(|&fleet| world.fleet_serial(fleet) == serial)
+                .find(|&fleet| world.fleet_serial(fleet) == serial),
+            FleetName::Sortie(place) => sorties.get(place).map(|sortie| sortie.fleet),
         })
     }
 }
@@ -497,6 +518,82 @@ fn commit_squadrons(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn outcome_of(fleets: Vec<FleetKey>) -> TacticalOutcome<FleetKey> {
+        TacticalOutcome {
+            ships: vec![TacticalShip {
+                ship: ShipPlace {
+                    fleet: fleets[0],
+                    place: 1,
+                },
+                hull: 5,
+                hits: Some(2),
+                alive: true,
+                escaped: false,
+            }],
+            squadrons: vec![TacticalSquadron {
+                fleet: fleets[1],
+                place: 0,
+                craft: 3,
+                docked: true,
+                dock: Some(ShipPlace {
+                    fleet: fleets[0],
+                    place: 1,
+                }),
+                in_hangar: false,
+            }],
+            fleets,
+            attacker_is_alliance: true,
+            death_star: None,
+            winner: Some(CombatSide::Attacker),
+            rng_state: 9,
+        }
+    }
+
+    #[test]
+    fn a_sortie_s_group_is_named_by_its_place_among_the_sorties() {
+        // port: the session log's names. A group of a planet's squadrons
+        // made for the battle (squadrons::scramble) has no creation serial.
+        let mut world = GameWorld::default();
+        let serialed = world.insert_fleet(rebellion_core::world::Fleet::default());
+        let other = world.insert_fleet(rebellion_core::world::Fleet::default());
+        let group = world.fleets.insert(rebellion_core::world::Fleet::default());
+        let stray = world.fleets.insert(rebellion_core::world::Fleet::default());
+        let sortie = |fleet| Sortie {
+            system: SystemKey::default(),
+            fleet,
+            group: true,
+            launched: Vec::new(),
+        };
+        let sorties = [sortie(other), sortie(group)];
+        let outcome = outcome_of(vec![serialed, group]);
+        let named = outcome
+            .by_name(&world, &sorties)
+            .expect("every fleet named");
+        assert_eq!(
+            named.fleets,
+            [
+                FleetName::Serial(world.fleet_serial(serialed)),
+                FleetName::Sortie(1)
+            ]
+        );
+        assert_eq!(named.squadrons[0].fleet, FleetName::Sortie(1));
+        assert_eq!(
+            named.ships[0].ship.fleet,
+            FleetName::Serial(world.fleet_serial(serialed))
+        );
+        assert_eq!(named.by_key(&world, &sorties), Some(outcome));
+        // A fleet with neither a serial nor a sortie has no name, and a
+        // name that finds no fleet has no key.
+        assert_eq!(
+            outcome_of(vec![serialed, stray]).by_name(&world, &sorties),
+            None
+        );
+        assert_eq!(named.by_key(&world, &sorties[..1]), None);
+        let mut lost = named.clone();
+        lost.fleets[0] = FleetName::Serial(99);
+        assert_eq!(lost.by_key(&world, &sorties), None);
+    }
 
     #[test]
     fn the_winner_is_the_attacker_s_side_or_the_other_and_no_one_in_a_draw() {

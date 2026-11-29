@@ -473,6 +473,9 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
                         if answer == retreat
                 )
         }));
+        // The app's presentation advances the Empire's fog each day
+        // (DayStep::FogAdvanced), the game's own.
+        *app.other_fog_mut() = other_fog.clone();
         let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
         assert_eq!(
             rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),
@@ -621,6 +624,9 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
                 rebellion_data::replay::ReplayCommand::PlayerTacticalBattle { .. }
             )
     }));
+    // The app's presentation advances the Empire's fog each day
+    // (DayStep::FogAdvanced), the game's own.
+    *app.other_fog_mut() = other_fog.clone();
     let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
     assert_eq!(
         rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),

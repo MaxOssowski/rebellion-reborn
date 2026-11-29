@@ -360,7 +360,7 @@ pub(crate) fn finish_tactical_battle(
         states.tick,
         states.moment,
         session.player_is_attacker == session.attacker_is_alliance,
-        outcome.by_serial(world),
+        outcome.by_name(world, states.sorties),
     );
     rebellion_data::player_battle::apply_tactical_outcome(
         world,

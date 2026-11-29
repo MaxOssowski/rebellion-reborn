@@ -777,13 +777,36 @@ pub struct CampaignDay {
 /// The replay's side of the app's `take_battle`: it takes the battles the
 /// app took, by day and system, as the app does (the first fleet of each
 /// side, the system's combat cooldown, the sorties kept for the answer).
+/// It also advances the other side's fog as the app's presentation does
+/// (`AppDayPresentation`, `DayStep::FogAdvanced`).
 /// port: the session replay's own presentation.
 struct BattleTaker<'a> {
     take: &'a [(u64, rebellion_core::ids::DatId)],
     pending: &'a mut Option<crate::player_battle::PendingBattle>,
+    other_fog: &'a mut FogState,
 }
 
 impl crate::simulation::DayPresentation for BattleTaker<'_> {
+    // port: the fog only records where each side's fleets have stood
+    // (ghidra/notes/fog-of-war.md); the day's step advances the player's.
+    fn step(
+        &mut self,
+        world: &GameWorld,
+        states: &SimulationStates,
+        step: &crate::simulation::DayStep<'_>,
+        phase: crate::simulation::StepPhase,
+    ) {
+        if matches!(
+            (step, phase),
+            (
+                crate::simulation::DayStep::FogAdvanced,
+                crate::simulation::StepPhase::After
+            )
+        ) {
+            rebellion_core::fog::FogSystem::advance(self.other_fog, world, &states.movement);
+        }
+    }
+
     fn take_battle(
         &mut self,
         world: &mut GameWorld,
@@ -916,6 +939,7 @@ impl CampaignDayRunner {
         let mut taker = BattleTaker {
             take: &self.runtime.battles_to_take,
             pending: &mut self.runtime.pending_battle,
+            other_fog: &mut self.runtime.inactive_fog,
         };
         crate::simulation::begin_simulation_day_with(
             &mut self.runtime.world,
@@ -1024,6 +1048,12 @@ impl CampaignDayRunner {
     #[must_use]
     pub fn tick(&self) -> u64 {
         self.runtime.current_tick()
+    }
+
+    /// The side's fog the player does not play, which the app's day
+    /// presentation advances (`DayStep::FogAdvanced`).
+    pub fn other_fog_mut(&mut self) -> &mut FogState {
+        &mut self.runtime.inactive_fog
     }
 
     /// The galaxy and the simulation states, for fixtures and tests that
@@ -1296,7 +1326,7 @@ impl ReplayRuntime {
             ReplayCommand::PlayerTacticalBattle { system, outcome } => {
                 let battle = self.take_pending_battle(*system)?;
                 let outcome = outcome
-                    .by_key(&self.world)
+                    .by_key(&self.world, &battle.sorties)
                     .with_context(|| format!("a fleet of the battle at {system:?} is gone"))?;
                 crate::player_battle::apply_tactical_outcome(
                     &mut self.world,

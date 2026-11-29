@@ -452,7 +452,10 @@ mod tests {
 
     fn outcome() -> crate::player_battle::TacticalOutcome {
         crate::player_battle::TacticalOutcome {
-            fleets: vec![1, 2],
+            fleets: vec![
+                crate::player_battle::FleetName::Serial(1),
+                crate::player_battle::FleetName::Sortie(0),
+            ],
             attacker_is_alliance: true,
             ships: Vec::new(),
             squadrons: Vec::new(),
@@ -640,9 +643,26 @@ mod tests {
 
     /// The app's `take_battle` (`day_presentation.rs`): the first battle
     /// with a fleet of each side, its cooldown, its sorties kept.
-    struct FirstBattle(Option<crate::player_battle::PendingBattle>);
+    /// The app's presentation for the test: it takes the day's first
+    /// battle and advances the other side's fog (DayStep::FogAdvanced).
+    struct FirstBattle(Option<crate::player_battle::PendingBattle>, rebellion_core::fog::FogState);
 
     impl crate::simulation::DayPresentation for FirstBattle {
+        fn step(
+            &mut self,
+            world: &rebellion_core::world::GameWorld,
+            states: &crate::simulation::SimulationStates,
+            step: &crate::simulation::DayStep<'_>,
+            phase: crate::simulation::StepPhase,
+        ) {
+            if matches!(
+                (step, phase),
+                (crate::simulation::DayStep::FogAdvanced, crate::simulation::StepPhase::After)
+            ) {
+                rebellion_core::fog::FogSystem::advance(&mut self.1, world, &states.movement);
+            }
+        }
+
         fn take_battle(
             &mut self,
             world: &mut rebellion_core::world::GameWorld,
@@ -722,7 +742,7 @@ mod tests {
             let mut last = 0;
             let mut first_taken = None;
             for _ in 0..90 {
-                let mut taker = FirstBattle(None);
+                let mut taker = FirstBattle(None, app.other_fog_mut().clone());
                 app.run_day_with(&mut |world, sim, ticks, rolls| {
                     let mut integrator =
                         crate::integrator::PerceptionIntegrator::new(ticks[0].tick, 0);
@@ -734,6 +754,7 @@ mod tests {
                     close_simulation_day(world, sim, &mut SliceRolls::at(rolls, cursor), &mut integrator, &mut NoPresentation);
                 });
                 last = app.tick();
+                *app.other_fog_mut() = taker.1;
                 if let Some(battle) = taker.0 {
                     let (world, sim, rng) = app.parts_with_rng_mut();
                     first_taken.get_or_insert((
