@@ -108,5 +108,5 @@ threshold; no rule was added to hold fleets still.
 
 Update 2026-11-29: the original measured in
 `../2026-11-29-original-transit/` keeps 3.7% of the Empire AI's fleets in
-transit on average (at most 18%); the port in the same setup 23% (up to
-71%).
+transit on average (at most 18%); the port on the same 150-system
+galaxy 17.8% (up to 75%).

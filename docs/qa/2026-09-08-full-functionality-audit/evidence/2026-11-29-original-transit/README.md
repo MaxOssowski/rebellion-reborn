@@ -49,10 +49,21 @@ holding anything, per side, and of their movement orders
 
 All five: 266 of 1,162, 22.9%.
 
+## Port on the same galaxy (correction)
+
+The original's middle galaxy icon ("Standard") makes 150 systems (15
+sectors); the port's playtest default `GalaxySize::Standard` makes 100. The
+port's 150-system galaxy is `GalaxySize::Large`. The same five seeds on it
+(temporary `GALAXY=large` switch, days 50 to 1400): 257 of 1,441, 17.8%
+in transit (most 50% to 75% per seed); fleets that changed system between
+50-day samples 14.2% (original 8.4%, `tools/moves.py`); days left of a trip
+in flight, median 13 (original 8: the en-route fleet's `+0x44` is its
+arrival day, `FUN_00556430`; `original-remaining.txt`).
+
 ## Result
 
 The original's AI keeps far fewer fleets in transit: 3.7% on average and
-at most 18%, against 23% on average and up to 71% in the port. A 10% guide
+at most 18%, against 18% on average and up to 75% in the port on the same galaxy. A 10% guide
 on the mean holds for the original and fails for the port. The port's
 Empire also has fewer fleets (4 to 17 against 9 to 28). Both point at the
 port's AI fleet planning (`ai_plan.rs` moves, see
