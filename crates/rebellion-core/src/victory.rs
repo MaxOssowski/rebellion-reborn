@@ -690,6 +690,28 @@ mod tests {
     }
 
     #[test]
+    fn a_destroyed_coruscant_wins_the_standard_game_for_the_alliance_only_with_both_leaders_held() {
+        // FUN_005180e0, game type 0, bit 0x200. A0 2026-11-29
+        // (.artifacts/a0-vm/2026-11-29-coruscant-destroyed-23): the Death
+        // Star destroyed an Alliance-held Coruscant; with Vader and the
+        // Emperor free the game went on, with both captive it ended in
+        // the Alliance's victory.
+        let standard = VictoryConditions::Standard;
+        let (mut world, state, [_, _, vader, emperor]) = word_world();
+        world.systems[state.empire_hq].is_destroyed = true;
+        assert!(VictorySystem::check(&state, &world, &[tick(1)], standard).is_none());
+        world.characters[vader].is_captive = true;
+        world.characters[emperor].is_captive = true;
+        assert!(matches!(
+            VictorySystem::check(&state, &world, &[tick(1)], standard),
+            Some(VictoryOutcome::HqCaptured {
+                winner: Faction::Alliance,
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn no_game_ends_without_its_four_characters_and_coruscant() {
         // FUN_005180e0 builds no word while one of them is missing.
         let (mut world, state, [luke, ..]) = word_world();

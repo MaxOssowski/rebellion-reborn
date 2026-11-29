@@ -274,6 +274,13 @@ cross-runtime proof remain open
   at day 4744 (Vader and the Emperor captured, Coruscant taken). They
   are the port's first AI games to end
   (`evidence/2026-10-19-long-campaigns/`).
+- 2026-11-29 A0 with edited saves
+  (`evidence/2026-11-29-coruscant-destroyed-a0/`): the Death Star destroys
+  an Alliance-held Coruscant (Planetary Bombardment, Destroy System). In a
+  Standard game with the Imperial leaders free the game goes on with no
+  film; with Vader and the Emperor captive it ends at once in the
+  Alliance's victory (advisor, defeat film, crawl, main menu), as the port
+  decides from the word.
 - Acceptance: every win and loss route reaches the result UI, freezes play,
   follows the accepted cutscene policy, and returns cleanly to the menu.
 
