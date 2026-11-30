@@ -332,7 +332,7 @@ impl<'a> SystemContents<'a> {
         system: SystemKey,
     ) -> Option<Self> {
         // The player's copy's explored bit (ghidra/notes/fog-of-war.md).
-        if !rebellion_core::object_views::side_explored(world, player, system) {
+        if !rebellion_core::object_views::shown_explored(world, player, system) {
             return None;
         }
         let frozen = match crate::viewed_contents::system_sight(world, fog, player, system) {

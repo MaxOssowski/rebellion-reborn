@@ -1830,13 +1830,28 @@ pub fn side_explored(world: &GameWorld, side: Faction, system: SystemKey) -> boo
     let Some(value) = world.systems.get(system) else {
         return false;
     };
-    let own = value.control.is_controlled_by(side);
-    if own || world.object_views.see_everything {
-        return own || value.exploration_status == crate::dat::ExplorationStatus::Explored;
+    if value.control.is_controlled_by(side) {
+        return true;
     }
     match world.object_views.system_bits.get(side, value.dat_id) {
         Some(bits) => bits.explored,
         None => value.exploration_status == crate::dat::ExplorationStatus::Explored,
+    }
+}
+
+/// [`side_explored`] as the windows show it: the debug "see everything"
+/// mode reads the system's own bit (a side's own system is explored to
+/// it). port: the debug mode is the windows' only (owner 2026-11-29); the
+/// AI and the orders read [`side_explored`], so the mode changes nothing a
+/// session replay must repeat.
+#[must_use]
+pub fn shown_explored(world: &GameWorld, side: Faction, system: SystemKey) -> bool {
+    match world.systems.get(system) {
+        Some(value) if world.object_views.see_everything => {
+            value.control.is_controlled_by(side)
+                || value.exploration_status == crate::dat::ExplorationStatus::Explored
+        }
+        _ => side_explored(world, side, system),
     }
 }
 
@@ -1848,7 +1863,7 @@ pub fn side_destroyed(world: &GameWorld, side: Faction, system: SystemKey) -> bo
     let Some(value) = world.systems.get(system) else {
         return false;
     };
-    if value.control.is_controlled_by(side) || world.object_views.see_everything {
+    if value.control.is_controlled_by(side) {
         return value.is_destroyed;
     }
     world
@@ -1856,6 +1871,16 @@ pub fn side_destroyed(world: &GameWorld, side: Faction, system: SystemKey) -> bo
         .system_bits
         .get(side, value.dat_id)
         .map_or(value.is_destroyed, |bits| bits.destroyed)
+}
+
+/// [`side_destroyed`] as the windows show it: the debug mode shows the
+/// system's own state ([`shown_explored`]).
+#[must_use]
+pub fn shown_destroyed(world: &GameWorld, side: Faction, system: SystemKey) -> bool {
+    match world.systems.get(system) {
+        Some(value) if world.object_views.see_everything => value.is_destroyed,
+        _ => side_destroyed(world, side, system),
+    }
 }
 
 /// Whether `system` is a core system (SYSTEMSD family `0x90..0x91`,
@@ -2166,9 +2191,8 @@ pub fn seed_uprisings(world: &mut GameWorld, uprisings: &crate::uprising::Uprisi
 }
 
 /// Whether `side` sees `system` in uprising (`+0x88` bit 2 of the viewer's
-/// copy: `FUN_0045bbb0`'s marks 905/906, `FUN_0042b330`). Its own system, a
-/// live copy and the debug mode show the system's own bit; a frozen copy
-/// its own. port: a system the side holds no copy of (a test's or a
+/// copy: `FUN_0045bbb0`'s marks 905/906, `FUN_0042b330`). Its own system
+/// and a live copy show the system's own bit; a frozen copy its own. port: a system the side holds no copy of (a test's or a
 /// fixture's world) shows the system's own.
 #[must_use]
 pub fn side_uprising(
@@ -2181,13 +2205,28 @@ pub fn side_uprising(
         return false;
     };
     let own = uprisings.is_uprising(system);
-    if value.control.is_controlled_by(side) || world.object_views.see_everything {
+    if value.control.is_controlled_by(side) {
         return own;
     }
     match world.object_views.system(side, value.dat_id) {
         Some(view) if !view.live => world.object_views.system_uprisings.get(side, value.dat_id),
         _ => own,
     }
+}
+
+/// [`side_uprising`] as the windows show it: the debug mode shows the
+/// system's own bit ([`shown_explored`]).
+#[must_use]
+pub fn shown_uprising(
+    world: &GameWorld,
+    side: Faction,
+    system: SystemKey,
+    uprisings: &crate::uprising::UprisingState,
+) -> bool {
+    if world.object_views.see_everything && world.systems.contains_key(system) {
+        return uprisings.is_uprising(system);
+    }
+    side_uprising(world, side, system, uprisings)
 }
 
 /// Seeds the views from the current state for the systems each side's fog

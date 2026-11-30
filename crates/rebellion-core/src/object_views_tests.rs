@@ -2017,10 +2017,10 @@ fn explored_without_bits_follows_the_system() {
     setup.world.systems[rim].exploration_status = ExplorationStatus::Explored;
     assert!(side_explored(&setup.world, Faction::Alliance, rim));
     setup.world.systems[rim].exploration_status = ExplorationStatus::Unexplored;
-    // The debug mode reads the system's own bit; a side's own system is
+    // The debug mode shows the system's own bit; a side's own system is
     // explored to it.
     setup.world.object_views.see_everything = true;
-    assert!(!side_explored(&setup.world, Faction::Alliance, rim));
+    assert!(!shown_explored(&setup.world, Faction::Alliance, rim));
     setup.world.object_views.see_everything = false;
     setup.world.systems[rim].control = ControlKind::Controlled(Faction::Empire);
     assert!(side_explored(&setup.world, Faction::Empire, rim));
@@ -2189,7 +2189,8 @@ fn a_live_copy_shows_a_revolt_that_starts_in_sight() {
     assert!(side_uprising(&setup.world, Faction::Alliance, chandrila, &uprisings));
 }
 
-// port: the debug "see everything" mode shows each system's own bit.
+// port: the debug "see everything" mode shows each system's own bit in
+// the windows only.
 #[test]
 fn seeing_everything_shows_the_systems_own_uprising() {
     let mut setup = setup();
@@ -2197,9 +2198,57 @@ fn seeing_everything_shows_the_systems_own_uprising() {
     let mut uprisings = crate::uprising::UprisingState::default();
     super::setup(&mut setup.world);
     revolt(&mut uprisings, chandrila);
-    assert!(!side_uprising(&setup.world, Faction::Alliance, chandrila, &uprisings));
+    assert!(!shown_uprising(&setup.world, Faction::Alliance, chandrila, &uprisings));
     setup.world.object_views.see_everything = true;
-    assert!(side_uprising(&setup.world, Faction::Alliance, chandrila, &uprisings));
+    assert!(shown_uprising(&setup.world, Faction::Alliance, chandrila, &uprisings));
+}
+
+// port: the debug mode is the windows' only (owner 2026-11-29): what the
+// AI and the orders read of a side's copy stays the copy's, so a session
+// replay, which never has the mode, repeats the game.
+#[test]
+fn seeing_everything_leaves_the_sides_copies_as_the_ai_reads_them() {
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let mut uprisings = crate::uprising::UprisingState::default();
+    super::setup(&mut setup.world);
+    revolt(&mut uprisings, chandrila);
+    let rim = rim_system(&mut setup.world, 3, "Kessel", ControlKind::Uncontrolled);
+    let id = setup.world.systems[rim].dat_id;
+    setup
+        .world
+        .object_views
+        .alliance_systems
+        .insert(id, SystemView::bare());
+    setup
+        .world
+        .object_views
+        .system_bits
+        .alliance
+        .insert(id, SystemCopyBits::default());
+    setup.world.systems[rim].exploration_status = ExplorationStatus::Explored;
+    setup.world.systems[rim].is_destroyed = true;
+    // Without the mode the windows show the copy, as the AI reads it.
+    assert!(!shown_explored(&setup.world, Faction::Alliance, rim));
+    assert!(!shown_destroyed(&setup.world, Faction::Alliance, rim));
+    setup.world.object_views.see_everything = true;
+
+    assert!(shown_explored(&setup.world, Faction::Alliance, rim));
+    assert!(!side_explored(&setup.world, Faction::Alliance, rim));
+    assert!(shown_uprising(
+        &setup.world,
+        Faction::Alliance,
+        chandrila,
+        &uprisings
+    ));
+    assert!(!side_uprising(
+        &setup.world,
+        Faction::Alliance,
+        chandrila,
+        &uprisings
+    ));
+    assert!(shown_destroyed(&setup.world, Faction::Alliance, rim));
+    assert!(!side_destroyed(&setup.world, Faction::Alliance, rim));
 }
 
 // FUN_0051b990: a new campaign's start gives each side its setup copies.

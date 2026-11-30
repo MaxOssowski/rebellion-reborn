@@ -965,7 +965,7 @@ fn page_rows(
 ) -> Vec<DefensesRow> {
     // The player's copy's explored bit (ghidra/notes/fog-of-war.md); a
     // missing system is unexplored.
-    if !rebellion_core::object_views::side_explored(world, player, system) {
+    if !rebellion_core::object_views::shown_explored(world, player, system) {
         return Vec::new();
     }
     let sight = crate::viewed_contents::system_sight(world, fog, player, system);

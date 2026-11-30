@@ -1510,7 +1510,7 @@ fn uprising_mark(
 ) -> Option<u32> {
     let value = crate::viewed_contents::apparent_system(world, player, system)?;
     if value.is_destroyed
-        || !rebellion_core::object_views::side_uprising(world, player, system, uprisings)
+        || !rebellion_core::object_views::shown_uprising(world, player, system, uprisings)
     {
         return None;
     }

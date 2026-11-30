@@ -863,6 +863,44 @@ impl FleetRecord {
         Some(r)
     }
 
+    /// The record of the other side's fleet as a frozen copy holds it
+    /// (`FUN_005404d0`: the copy keeps the values it had): its ships'
+    /// classes at full hull, standing in the system, nothing aboard.
+    /// port: the copy keeps the living ships' classes only
+    /// ([`crate::object_views::FleetCopy`]).
+    #[must_use]
+    pub fn of_copy(
+        world: &GameWorld,
+        classes: &ClassRecords,
+        copy: &crate::object_views::FleetCopy,
+    ) -> Self {
+        let mut r = Self {
+            flags: FLEET_FREE,
+            values: [0; 30],
+            ships: Vec::new(),
+            owner: 0,
+            plan: 0,
+            target: None,
+        };
+        // ship_record reads the fleet only for the cargo, which a copy
+        // does not carry.
+        let fleet = crate::world::Fleet::default();
+        for id in &copy.ships {
+            let Some((key, class)) = world
+                .capital_ship_classes
+                .iter()
+                .find(|(_, class)| class.dat_id == *id)
+            else {
+                continue;
+            };
+            let hull = i32::try_from(class.hull).unwrap_or(i32::MAX);
+            let ship = crate::world::ShipInstance::new(key, hull, copy.is_alliance);
+            let (flags, v) = ship_record(world, classes, &ship, &fleet, false, None);
+            r.add_ship(flags, &v);
+        }
+        r
+    }
+
     /// `FUN_00433780`: one ship record's flags `f` and values `s` into the
     /// fleet's (`values[i]` = `+0x50 + 4i`).
     fn add_ship(&mut self, f: u32, s: &ShipValues) {
@@ -1114,10 +1152,11 @@ impl SystemRecord {
     /// (`+0x28 & 0x3e00000`) and the `+0x30` bits `kind & 0x35ff0000`.
     ///
     /// port: every unit and facility in the port is active (object `+0x50`
-    /// bit 0); the side's view of the system is the world's (the port's AI
-    /// sees the whole galaxy); a system is explored when the side's copy
-    /// says so (`object_views::side_explored`; hyp: the record reads the
-    /// side's copy, as every other reader, `ghidra/notes/fog-of-war.md`);
+    /// bit 0); the other side's fleets are those of the side's copy of the
+    /// system, its other contents the world's; a system is explored when
+    /// the side's copy says so (`object_views::side_explored`; hyp: the
+    /// record reads the side's copy, as every other reader,
+    /// `ghidra/notes/fog-of-war.md`);
     /// a yard area is idle when its queue is empty (manager `+0x58`).
     /// The thresholds the record reads at `+0x40` (`+0x24`, `+0x28`; the
     /// controller's object at `+0x138`) are [`ClassFloors`]'
@@ -1280,8 +1319,31 @@ impl SystemRecord {
                 v[18] += 1;
             }
         }
-        // FUN_004ffe70: the fleets (0x08..0x0f).
-        for fleet in sys.fleets.iter().filter_map(|f| inputs.fleets.get(f)) {
+        // FUN_004ffe70: the fleets (0x08..0x0f), the other side's as the
+        // viewer's copy holds them: a frozen copy keeps the fleets it saw
+        // (`FUN_004f9a60`; `object_views::SystemExtras`), a live one is the
+        // system's own. port: a system with no copy (a test's or a
+        // fixture's world) shows its own fleets.
+        let frozen = world
+            .object_views
+            .extras(viewer)
+            .and_then(|extras| extras.get(&sys.dat_id))
+            .filter(|extras| !extras.live);
+        let copies: Vec<FleetRecord> = frozen.map_or_else(Vec::new, |extras| {
+            extras
+                .fleets
+                .iter()
+                .filter(|copy| copy.is_alliance != inputs.is_alliance)
+                .map(|copy| FleetRecord::of_copy(world, inputs.classes, copy))
+                .collect()
+        });
+        let fleets = sys
+            .fleets
+            .iter()
+            .filter_map(|f| inputs.fleets.get(f))
+            .filter(|fleet| frozen.is_none() || fleet.flags & FLEET_OWN != 0)
+            .chain(&copies);
+        for fleet in fleets {
             let ff = fleet.flags;
             if ff & FLEET_OWN == 0 && ff & FLEET_STANDING != 0 {
                 v[39] += fleet.values[25];
@@ -3808,6 +3870,79 @@ mod tests {
             0,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn a_frozen_copy_gives_the_other_sides_fleets_it_saw_not_those_there_now() {
+        // FUN_004f9a60 / FUN_005404d0: a side's copy of a system it no
+        // longer sees is frozen with the fleets it held; the record walks
+        // the viewer's copy (FUN_004ffe70 through FUN_004f2d10), so a fleet
+        // that came later is unknown and one that left still counts.
+        let mut fixture = system_fixture();
+        let class = fixture.world.capital_ship_classes.insert(CapitalShipClass {
+            dat_id: crate::ids::DatId::new(0x1400_0007),
+            hull: 500,
+            turbolaser_fore: 4,
+            weapon_recharge_rate: 40,
+            ..CapitalShipClass::default()
+        });
+        let newcomer = fixture.world.fleets.insert(crate::world::Fleet {
+            location: fixture.system,
+            capital_ships: vec![crate::world::ShipInstance::new(class, 500, false)],
+            ..Default::default()
+        });
+        fixture.world.systems[fixture.system].fleets = vec![newcomer];
+        let classes = ClassRecords::build(&fixture.world);
+        let mut standing = FleetRecord::of_copy(
+            &fixture.world,
+            &classes,
+            &crate::object_views::FleetCopy {
+                serial: 1,
+                name: String::new(),
+                is_alliance: false,
+                ships: vec![crate::ids::DatId::new(0x1400_0007)],
+            },
+        );
+        standing.flags = FLEET_FREE;
+        let attack = classes.ship(class).unwrap().values[0];
+        assert!(attack > 0);
+        let fleets = HashMap::from([(
+            newcomer,
+            FleetRecord {
+                flags: FLEET_FREE | FLEET_STANDING,
+                ..standing.clone()
+            },
+        )]);
+        let manufacturing = crate::manufacturing::ManufacturingState::new();
+        let live = record_with(&fixture, true, &fleets, &|_| None, &manufacturing);
+        assert_eq!(live.values[39], attack);
+
+        let id = fixture.world.systems[fixture.system].dat_id;
+        let mut extras = crate::object_views::SystemExtras::default();
+        extras.fleets.push(crate::object_views::FleetCopy {
+            serial: 1,
+            name: String::new(),
+            is_alliance: false,
+            ships: vec![crate::ids::DatId::new(0x1400_0007); 2],
+        });
+        fixture
+            .world
+            .object_views
+            .alliance_extras
+            .insert(id, extras);
+        let frozen = record_with(&fixture, true, &fleets, &|_| None, &manufacturing);
+        assert_eq!(frozen.values[39], 2 * attack);
+        assert_ne!(frozen.kind & 0x200, 0);
+
+        fixture
+            .world
+            .object_views
+            .alliance_extras
+            .get_mut(&id)
+            .unwrap()
+            .live = true;
+        let seen = record_with(&fixture, true, &fleets, &|_| None, &manufacturing);
+        assert_eq!(seen.values[39], attack);
     }
 
     #[test]

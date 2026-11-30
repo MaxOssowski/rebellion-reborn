@@ -151,7 +151,7 @@ pub(crate) fn see_live(world: &mut GameWorld, side: Faction, system: SystemKey) 
 /// lists stay the system's own; the GID's counters read the copy's
 /// facilities, regiments and squadrons (`GidContents`) and the uprising
 /// mark the copy's bit
-/// (`object_views::side_uprising`).
+/// (`object_views::shown_uprising`).
 #[must_use]
 pub fn apparent_system<'a>(
     world: &'a GameWorld,
@@ -179,11 +179,11 @@ pub fn apparent_system<'a>(
             shown.is_populated = view.is_populated;
             shown.total_energy = view.total_energy;
             shown.raw_materials = view.raw_materials;
-            shown.exploration_status = explored(rebellion_core::object_views::side_explored(
+            shown.exploration_status = explored(rebellion_core::object_views::shown_explored(
                 world, player, system,
             ));
             shown.is_destroyed =
-                rebellion_core::object_views::side_destroyed(world, player, system);
+                rebellion_core::object_views::shown_destroyed(world, player, system);
             shown.is_headquarters = view
                 .manufacturing_facilities
                 .iter()
@@ -195,7 +195,7 @@ pub fn apparent_system<'a>(
         // it was synced: hyp, the master is explored for every system,
         // ghidra/notes/fog-of-war.md).
         Some(_) => {
-            let status = explored(rebellion_core::object_views::side_explored(
+            let status = explored(rebellion_core::object_views::shown_explored(
                 world, player, system,
             ));
             if value.exploration_status == status {

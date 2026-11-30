@@ -597,7 +597,7 @@ fn listed_members(
         .map(|(member, side, hidden)| (member, side, hidden, false))
         .collect();
     // The player's copy's explored bit (ghidra/notes/fog-of-war.md).
-    if !rebellion_core::object_views::side_explored(world, player, system) {
+    if !rebellion_core::object_views::shown_explored(world, player, system) {
         return members;
     }
     let opposing_visible =

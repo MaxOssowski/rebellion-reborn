@@ -648,7 +648,7 @@ pub fn shown_page_cells(
     page: FacilityPage,
 ) -> Vec<FacilityCell> {
     // The player's copy's explored bit (ghidra/notes/fog-of-war.md).
-    let explored = rebellion_core::object_views::side_explored(world, player, system);
+    let explored = rebellion_core::object_views::shown_explored(world, player, system);
     match crate::viewed_contents::system_sight(world, fog, player, system) {
         crate::viewed_contents::SystemSight::Frozen(view) if explored => {
             frozen_page_cells(view, page)
@@ -674,7 +674,7 @@ pub fn contents_visible(
     player: rebellion_core::dat::Faction,
     system: SystemKey,
 ) -> bool {
-    rebellion_core::object_views::side_explored(world, player, system)
+    rebellion_core::object_views::shown_explored(world, player, system)
         && opposing_contents_visible(world, fog, player, system)
 }
 

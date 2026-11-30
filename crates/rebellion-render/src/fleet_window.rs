@@ -2082,7 +2082,7 @@ fn visible_fleets(
 ) -> Vec<FleetKey> {
     // The player's copy's explored bit (ghidra/notes/fog-of-war.md); a
     // missing system is unexplored.
-    if !rebellion_core::object_views::side_explored(world, player, system) {
+    if !rebellion_core::object_views::shown_explored(world, player, system) {
         return Vec::new();
     }
     let opposing_visible = opposing_contents_visible(world, fog, player, system);
