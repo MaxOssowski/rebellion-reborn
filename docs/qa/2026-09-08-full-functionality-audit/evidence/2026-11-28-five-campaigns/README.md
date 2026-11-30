@@ -106,7 +106,10 @@ retired heuristic AI, 2026-09-10) cannot be shown to hold for the
 original. The item stays open for the owner's decision on the transit
 threshold; no rule was added to hold fleets still.
 
-Update 2026-11-29: the original measured in
-`../2026-11-29-original-transit/` keeps 3.7% of the Empire AI's fleets in
-transit on average (at most 18%); the port on the same 150-system
-galaxy 17.8% (up to 75%).
+Update 2026-11-29, corrected 2026-11-30: counted by ship, the original
+measured in `../2026-11-29-original-transit/` keeps 18.0% of the Empire
+AI's ships in transit (21.7% mean of samples); the port on the same
+150-system galaxy 13.4% (6% to 24% per game). The first count (3.7% of
+fleets) read only the fleet's bit, which the original sets on whole-fleet
+moves; ships moved by Create Fleet travel inside a fleet without it. A 10%
+guide fails for the original as well.
