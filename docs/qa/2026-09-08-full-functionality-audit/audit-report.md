@@ -661,6 +661,11 @@ cross-runtime proof remain open
   briefing frames, EData images, cutscene playback, mods, advisor action/voice,
   and parts of audio integration still use stubs, empty collections, inferred
   behavior, or immediate completion.
+- 2026-11-29: the browser films' colours match A0 for the intro, the credits
+  and the opening of the new-game films; later in the new-game films A0 loses
+  the palette (at most 44 colours) while the game sets up behind the film.
+  The owner accepted the port's film colours as a palette deviation
+  (`evidence/2026-11-29-film-colours-a0/`).
 - Acceptance: implement and demonstrate each feature, or explicitly exclude it
   from the supported browser contract and qualify all completion claims.
 

@@ -57,3 +57,7 @@ holds while the game sets up behind the film; whether a real 8-bit
 Windows 9x display loses the palette the same way cannot be checked on
 this VM. Recorded as a palette deviation with a note (owner rule of
 2026-10-30: palette-step deviations are accepted with a note).
+
+Owner decision 2026-11-29: the deviation is accepted. The port keeps each
+film's own colours throughout; the A0 palette loss in the later frames of
+the new-game films is not reproduced.

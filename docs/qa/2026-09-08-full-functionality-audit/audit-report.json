@@ -947,7 +947,8 @@
         "docs/qa/2026-09-10-interface-parity-audit/evidence/2026-09-30-encyclopedia-index-catalog.md",
         "docs/qa/2026-09-10-interface-parity-audit/evidence/2026-10-01-encyclopedia-topic-source-bindings.md",
         "crates/rebellion-render/src/video_player.rs:404",
-        "crates/rebellion-data/src/mods.rs:584"
+        "crates/rebellion-data/src/mods.rs:584",
+        "docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-29-film-colours-a0/README.md: the owner accepted the film palette deviation (2026-11-29)"
       ],
       "acceptance": "Each feature works in browser or is explicitly excluded from the supported browser contract."
     },
