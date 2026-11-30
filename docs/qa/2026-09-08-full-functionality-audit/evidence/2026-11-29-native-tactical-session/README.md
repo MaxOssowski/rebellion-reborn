@@ -46,3 +46,37 @@ committed; screenshots show original art). SHA-256 (first 16 hex digits):
 
 Binary: `0f7f46d2ea1b0133cd6208755a1ba903882ce5023e059fcd42d234a0555646ff`,
 source 989e01b3 with the two fixes uncommitted (`binary.txt`).
+
+## 2026-11-30: the same run with See Everything on
+
+The first row of the table above recorded that the check is not valid with
+the debug view. Since c8b05495 the debug view is the windows' only: the AI,
+the missions and the orders read the side's copies (`object_views::side_*`),
+the windows `shown_*`. The run was repeated with `battlerun-se.sh`, which
+differs from `battlerun.sh` only in its command file: `Start game: Alliance`
+then `See Everything (debug)` (`[dev-command] done` in the log).
+
+```
+[battle_alert] command=take_command resource=10725 status=paused_tactical
+[session] Session replay matches the game: 6 commands, day 86, 0 unrecorded
+```
+
+The battle alert, the summary lines and the session line are the same as
+in the run without the debug view (their log lines hash alike,
+`5d4ee41a4836` by md5 in both logs).
+
+Files in `.artifacts/native-session/2026-11-30-see-everything/` (not
+committed; screenshots show original art). SHA-256 (first 16 hex digits):
+
+| File | SHA-256 |
+|---|---|
+| `game.log` | `5eb40ee3db48cc19` |
+| `ordered.png` | `7b5c2883e8d79aaf` |
+| `alert.png` | `a8f29d884481c400` |
+| `summary.png` | `0c73734d094256a4` |
+| `check.png` | `31e493f7f124a78f` |
+| `battlerun-se.sh` | `0ab7bf73e5133a76` |
+
+Binary: `81b6a30245f1362ccfaca76be0035684b8e46de7b10f21c8680ca102a90fcb81`,
+source 2086585f (the crates clean; the tree held only the untracked files
+and the staged `web/open-rebellion.wasm`).
