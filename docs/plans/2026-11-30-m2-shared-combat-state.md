@@ -1,0 +1,79 @@
+# M2: one battle state for the automatic and the tactical battle
+
+Owner approval: 2026-11-29 ("M2 tak"), started 2026-11-30. Roadmap M2,
+"Make automatic, tactical, and ground combat share resumable core state and
+calculations".
+
+## What the original does
+
+- One battle object per battle. States 7 (tactical) and 8 (abstract) of
+  `FUN_0040a050` both build it with `FUN_0040afa0` and `FUN_0040b0e0` ->
+  `FUN_00595d60`, the same units for either mode; only the module's `+0x668`
+  flag differs (`ghidra/notes/battle-flow.md`).
+- The abstract mode steps those units through its own manager and side
+  commanders (`DAT_006bc4a8`, `FUN_005ae9c0`, `FUN_005d14d0`); the tactical
+  mode through the tactical manager (`DAT_006bc4a0`, `FUN_005c8780`). The
+  two managers are separate code (`abstract-battle.md`, correction s55), so
+  their calculations are not all shared.
+- One reader applies either mode's result to the galaxy: `FUN_0040c780`
+  (states `0x16` and `0x17`), then state 9's withdrawal (`FUN_00516ef0`) and
+  loyalty (`FUN_00517270`).
+- A tactical battle that names no winner and sets word 6 is run again as the
+  abstract battle (state `0x16` back to 8) on the same units.
+- Ground fighting is a separate event (Planetary Assault, `FUN_00563390`;
+  `ground-combat.md`), not part of the space battle.
+
+## What the port has (2026-11-30 map)
+
+- Already shared: the units. `AbstractBattle` wraps the tactical
+  `BattleSession`, built by `BattleSession::new_for_fleets`; capital damage,
+  recharge, maneuverability, arc strengths, commander targeting and the
+  withdrawal test are shared functions.
+- Not shared:
+  1. Two result records and two loss writers:
+     `SpaceCombatResult` + `integrator::apply_space_combat_result_inner`
+     (alive-hull index, Death Star by class, squadrons by craft only,
+     passenger rolls from `sim_rng`) and `player_battle::TacticalOutcome` +
+     `apply_tactical_losses` (roster place, Death Star fate, docking and
+     carriers, rolls from the battle's rand stream).
+  2. Three copies of the aftermath: `simulation.rs` (headless day),
+     `player_battle::resolve_player_battle` (Simulate/Retreat, replay),
+     `player_battle::apply_tactical_outcome` (Take Command).
+  3. Simulate Results discards the session built at the alert and builds a
+     new one with another seed.
+  4. A tactical battle with no winner ends as a draw; nothing continues it
+     as abstract (`abstract_battle::resolve_abstract` has no caller).
+  5. No battle can be saved and resumed: `BattleSession` and
+     `AbstractBattle` have no serde, and the save has no battle or sortie
+     field.
+  6. Calculation pairs per mode: fighter damage, fractional capital damage,
+     weapon fire, target choice, retreat, Death Star, trench run, winner.
+
+## Stages
+
+Each stage is committed on its own, with a test that fails without it.
+
+1. **One result, one commit.** The automatic battle's finished session gives
+   the same `TacticalOutcome` as a commanded battle, and one function
+   commits any battle (losses, sorties' return, loyalty, withdrawal,
+   blockade) for the headless day, Simulate/Retreat, the replay and Take
+   Command. `SpaceCombatResult` stays only as the telemetry and
+   presentation record.
+2. **Simulate keeps the alert's battle.** The answer at the Battle Alert
+   resolves the session already built (state 8 on the same object), not a
+   rebuilt one.
+3. **No winner: on as abstract.** A commanded battle that ends without a
+   winner continues as the abstract battle on its units (state `0x16` ->
+   8), after reading word 6's condition from the decompile.
+4. **A battle in the save.** `BattleSession`, `AbstractBattle` and the
+   sorties serialize; a save made during a battle (Game Options in the
+   battle) restores it. Save-format bump, named in the commit.
+5. **Calculation pairs.** For each pair in "Not shared" 6, read both the
+   abstract and the tactical function in the decompile. Merge only those the
+   original shares; record the others as the original's own split.
+6. **Ground.** Check what of the assault the original runs inside the battle
+   object (none is known); record the finding. Planetary defenses in the
+   space battle are checked against `FUN_00595d60`'s arguments.
+
+The roadmap's other M2 checks (identical fingerprints for auto and
+tactical) follow from stages 1 to 3 where the original's rules allow.
