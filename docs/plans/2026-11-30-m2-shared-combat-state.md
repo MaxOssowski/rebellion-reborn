@@ -84,6 +84,22 @@ Each stage is committed on its own, with a test that fails without it.
 3. **No winner: on as abstract.** A commanded battle that ends without a
    winner continues as the abstract battle on its units (state `0x16` ->
    8), after reading word 6's condition from the decompile.
+   Read 2026-11-30: word 6 is the tactical manager's `+0xa08`, set only by
+   its slot `+0x20` (`FUN_005bf290`, which also ends the battle at once,
+   `+0x8c4`), called by command `0x7c` in `FUN_0059fd40`: Simulate
+   Remainder in the battle options. The manager's update then returns at
+   once (`FUN_005a9ec0`, `FUN_005bea30`), so the result words stay as the
+   battle left them. `FUN_0040c780` gives a winner from words 1 and 3 when
+   a side is out; otherwise it stores none, applies the losses so far to
+   the fleets and sends state `0x16` back to 8, which builds the abstract
+   battle from the fleets as they now stand and applies its result before
+   state 9. The port's Simulate Remainder instead answers like the alert's
+   Simulate Results: it fights a new abstract battle from the fleets as
+   they stood before the commanded one, so the commanded battle's losses
+   are undone. Fix: commit the commanded battle's losses, then (without a
+   winner) fight the abstract battle from the galaxy, with the battle's
+   rand stream continued (`port:` the original's one rand stream), commit
+   it with the aftermath, and record both in the session log.
 4. **A battle in the save.** `BattleSession`, `AbstractBattle` and the
    sorties serialize; a save made during a battle (Game Options in the
    battle) restores it. Save-format bump, named in the commit.
