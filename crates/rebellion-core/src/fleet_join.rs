@@ -505,6 +505,7 @@ pub fn join_fleet(
         &ships,
         destination,
         expected_is_alliance,
+        false,
     )?;
     movement.set_join(departing, target);
     Ok(FleetOrderOutcome::Departed(departing))
@@ -577,7 +578,8 @@ pub fn join_confirms(
 /// A capital ship's own move to a system (`0x201`): a system holds no
 /// capital ships (`FUN_00507750`), so the ships go into a fleet of their
 /// own there (`FUN_005097d0`, the bit-1 spare); in their own system that is
-/// Create Fleet.
+/// Create Fleet. When every ship goes the fleet itself travels: the AI's
+/// fleet Move (`FUN_004b0f90`) comes this way.
 ///
 /// # Errors
 /// As [`create_fleet`], and a refused departure.
@@ -594,6 +596,62 @@ pub fn move_ships_to_system(
     chosen: u64,
     system: SystemKey,
     expected_is_alliance: bool,
+) -> Result<FleetOrderOutcome, FleetOrderError> {
+    move_ships(
+        world,
+        movement,
+        troop_transport,
+        (fleet, ships, chosen),
+        system,
+        expected_is_alliance,
+        false,
+    )
+}
+
+/// The AI's Create Fleet (`0x270`) with a destination (`FUN_004782a0`,
+/// `FUN_00478690`, `FUN_00478aa0` set it from `FUN_00479220`): the ships
+/// go into the side's spare (`FUN_00509b40`), so in their own system it is
+/// [`create_fleet`]'s, and elsewhere they leave as a new fleet even when
+/// every ship goes; the emptied fleet disbands (`FUN_004fe630`;
+/// `ghidra/notes/fleet-join-split.md`).
+///
+/// # Errors
+/// As [`move_ships_to_system`].
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The order's state, its ships with their roster, and its destination and side."
+)]
+pub fn create_fleet_for(
+    world: &mut GameWorld,
+    movement: &mut MovementState,
+    troop_transport: &mut TroopTransportState,
+    fleet: FleetKey,
+    ships: &[usize],
+    chosen: u64,
+    system: SystemKey,
+    expected_is_alliance: bool,
+) -> Result<FleetOrderOutcome, FleetOrderError> {
+    move_ships(
+        world,
+        movement,
+        troop_transport,
+        (fleet, ships, chosen),
+        system,
+        expected_is_alliance,
+        true,
+    )
+}
+
+/// [`move_ships_to_system`]; with `ships_move` every ship leaving goes as
+/// a new fleet rather than the fleet itself ([`depart`]).
+fn move_ships(
+    world: &mut GameWorld,
+    movement: &mut MovementState,
+    troop_transport: &mut TroopTransportState,
+    (fleet, ships, chosen): (FleetKey, &[usize], u64),
+    system: SystemKey,
+    expected_is_alliance: bool,
+    ships_move: bool,
 ) -> Result<FleetOrderOutcome, FleetOrderError> {
     let source = movable(world, movement, fleet, expected_is_alliance)?;
     let ships = mover_ships(
@@ -634,6 +692,7 @@ pub fn move_ships_to_system(
         &ships,
         system,
         expected_is_alliance,
+        ships_move,
     )
     .map(FleetOrderOutcome::Departed)
 }
@@ -646,7 +705,7 @@ pub fn move_ships_to_system(
 /// In their own system that is [`move_ships_to_system`]'s; elsewhere they
 /// leave as a fleet that joins the spare on arrival, or becomes it
 /// ([`MovementState::set_join_spare`]). Every ship leaving empties the old
-/// fleet, which disbands (`FUN_004fe630`); port: the whole fleet travels.
+/// fleet, which disbands (`FUN_004fe630`): the ships leave as a new fleet.
 ///
 /// # Errors
 /// As [`move_ships_to_system`].
@@ -664,15 +723,14 @@ pub fn move_ships_into_spare(
     system: SystemKey,
     expected_is_alliance: bool,
 ) -> Result<FleetOrderOutcome, FleetOrderError> {
-    let outcome = move_ships_to_system(
+    let outcome = move_ships(
         world,
         movement,
         troop_transport,
-        fleet,
-        ships,
-        chosen,
+        (fleet, ships, chosen),
         system,
         expected_is_alliance,
+        true,
     )?;
     if let FleetOrderOutcome::Departed(departing) = outcome {
         movement.set_join_spare(departing);
@@ -704,7 +762,13 @@ fn undo_split(
 }
 
 /// Send the ships to `destination` as a fleet of their own. A split that
-/// cannot depart is undone, so a refusal changes nothing.
+/// cannot depart is undone, so a refusal changes nothing. When every ship
+/// goes, the fleet itself travels, unless `ships_move` (the ships' own
+/// move to a system rather than the fleet's).
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The order's state, its ships, its destination and side, and whose move it is."
+)]
 fn depart(
     world: &mut GameWorld,
     movement: &mut MovementState,
@@ -713,12 +777,31 @@ fn depart(
     ships: &[usize],
     destination: SystemKey,
     expected_is_alliance: bool,
+    ships_move: bool,
 ) -> Result<FleetKey, FleetOrderError> {
     let whole = ships.len() == world.fleets[fleet].capital_ships.len();
-    if whole {
+    if whole && !ships_move {
         begin_faction_fleet_transit(movement, world, fleet, destination, expected_is_alliance)
             .map_err(FleetOrderError::Dispatch)?;
         return Ok(fleet);
+    }
+    if whole {
+        // Every ship leaves for the destination's spare, a new fleet
+        // (`FUN_00509b40`, `FUN_005097d0`), and the emptied fleet disbands
+        // (`FUN_004fe630`; `ghidra/notes/fleet-join-split.md`). port: the
+        // new fleet takes all the old one held, as a whole fleet would.
+        validate_fleet_dispatch(movement, world, fleet, destination, expected_is_alliance)
+            .map_err(FleetOrderError::Dispatch)?;
+        let departing = split_off(world, troop_transport, fleet, ships);
+        begin_faction_fleet_transit(
+            movement,
+            world,
+            departing,
+            destination,
+            expected_is_alliance,
+        )
+        .map_err(FleetOrderError::Dispatch)?;
+        return Ok(departing);
     }
     let departing = split_off(world, troop_transport, fleet, ships);
     if let Err(error) = validate_fleet_dispatch(
@@ -2103,13 +2186,16 @@ mod tests {
         arrive_all(&mut setup.world, &mut movement);
         assert_eq!(setup.world.ship_spare(there, true), Some(first));
 
-        // Every ship left: the fleet travels whole and joins the spare.
+        // Every ship left: they leave as a new fleet and the emptied one
+        // disbands (FUN_004fe630; fleet-join-split.md "A Create Fleet of
+        // every ship in a fleet empties it, so it disbands").
         let Ok(FleetOrderOutcome::Departed(second)) =
             move_into_spare(&mut setup.world, &mut movement, source, &[0, 1], there)
         else {
             panic!("the other ships depart");
         };
-        assert_eq!(second, source);
+        assert_ne!(second, source);
+        assert!(!setup.world.fleets.contains_key(source));
         arrive_all(&mut setup.world, &mut movement);
         assert_eq!(hulls(&setup.world, first), [10, 20, 30]);
         assert!(!setup.world.fleets.contains_key(source));
@@ -2170,6 +2256,76 @@ mod tests {
             panic!("the ship forms a fleet: {outcome:?}");
         };
         assert_eq!(hulls(&setup.world, created), [20]);
+        assert!(movement.is_empty());
+    }
+
+    #[test]
+    fn create_fleet_of_every_ship_for_elsewhere_leaves_as_a_new_fleet_and_the_old_disbands() {
+        // fleet-join-split.md: Create Fleet (0x270) moves the ships into
+        // the side's spare (FUN_00509b40), a new fleet, and "a Create Fleet
+        // of every ship in a fleet empties it, so it disbands"
+        // (FUN_004fe630). The AI's Create Fleet with a destination
+        // (FUN_004782a0 -> FUN_00479220) takes that path.
+        let mut setup = setup();
+        let (here, there) = (setup.here, setup.there);
+        let source = fleet(&mut setup, here, &[10, 20], true);
+        let mut movement = MovementState::new();
+        let mut transport = TroopTransportState::default();
+        let troop = embark(&mut setup, &mut transport, source);
+        let chosen = roster(&setup.world, source).unwrap();
+
+        let outcome = create_fleet_for(
+            &mut setup.world,
+            &mut movement,
+            &mut transport,
+            source,
+            &[0, 1],
+            chosen,
+            there,
+            true,
+        );
+
+        let Ok(FleetOrderOutcome::Departed(departing)) = outcome else {
+            panic!("the ships depart: {outcome:?}");
+        };
+        assert_ne!(departing, source);
+        assert!(!setup.world.fleets.contains_key(source));
+        assert_eq!(setup.world.systems[here].fleets, Vec::<FleetKey>::new());
+        assert_eq!(hulls(&setup.world, departing), [10, 20]);
+        assert_eq!(transport.cargo(departing), [troop]);
+        assert!(movement.get(departing).is_some());
+    }
+
+    #[test]
+    fn create_fleet_of_every_ship_for_a_refused_destination_changes_nothing() {
+        // FUN_005073d0: a destroyed destination refuses (0x22); the fleet
+        // keeps its ships and stays.
+        let mut setup = setup();
+        let (here, there) = (setup.here, setup.there);
+        let source = fleet(&mut setup, here, &[10, 20], true);
+        setup.world.systems[there].is_destroyed = true;
+        let mut movement = MovementState::new();
+        let chosen = roster(&setup.world, source).unwrap();
+
+        let outcome = create_fleet_for(
+            &mut setup.world,
+            &mut movement,
+            &mut TroopTransportState::default(),
+            source,
+            &[0, 1],
+            chosen,
+            there,
+            true,
+        );
+
+        assert_eq!(
+            outcome,
+            Err(FleetOrderError::Dispatch(
+                FleetDispatchError::DestinationDestroyed
+            ))
+        );
+        assert_eq!(setup.world.systems[here].fleets, [source]);
+        assert_eq!(hulls(&setup.world, source), [10, 20]);
         assert!(movement.is_empty());
     }
 

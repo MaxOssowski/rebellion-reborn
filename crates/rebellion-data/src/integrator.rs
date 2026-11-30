@@ -2737,7 +2737,7 @@ fn apply_ai_actions_inner(
                     )
                     .is_ok()
                 } else {
-                    rebellion_core::fleet_join::move_ships_to_system(
+                    rebellion_core::fleet_join::create_fleet_for(
                         world,
                         movement_state,
                         troop_transport,
