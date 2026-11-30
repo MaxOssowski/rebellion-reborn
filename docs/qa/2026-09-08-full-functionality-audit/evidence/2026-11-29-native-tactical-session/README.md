@@ -79,4 +79,4 @@ committed; screenshots show original art). SHA-256 (first 16 hex digits):
 
 Binary: `81b6a30245f1362ccfaca76be0035684b8e46de7b10f21c8680ca102a90fcb81`,
 source 2086585f (the crates clean; the tree held only the untracked files
-and the staged `web/open-rebellion.wasm`).
+and the modified, uncommitted `web/open-rebellion.wasm`).
