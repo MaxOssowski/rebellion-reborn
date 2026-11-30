@@ -8142,6 +8142,77 @@ async fn main() {
                             game_mode = GameMode::Galaxy;
                         }
                     }
+                    // Simulate Remainder (0x7c -> FUN_005bf290, word 6):
+                    // the battle ends as it stands; FUN_0040c780 commits its
+                    // losses and, with no winner yet, state 8 finishes it as
+                    // the abstract battle; then the Battle Results.
+                    TacticalAction::SimulateRemainder => {
+                        let mut result_presented = false;
+                        let named = tactical_state
+                            .session
+                            .as_mut()
+                            .map(rebellion_core::tactical::BattleSession::end_for_the_remainder);
+                        if let Some(session) = tactical_state.session.clone() {
+                            let commit = tactical_flow::finish_tactical_battle(
+                                &mut world,
+                                &session,
+                                tactical_flow::AnswerStates {
+                                    ai: &ai_state,
+                                    ai2: secondary_ai_state.as_ref(),
+                                    movement: &mut movement_state,
+                                    troop_transport: &mut troop_transport_state,
+                                    blockade: &mut blockade_state,
+                                    sorties: &mut battle_sorties,
+                                    session_log: &mut session_log,
+                                    tick: clock.tick,
+                                    moment: order_moment(&ai_day),
+                                },
+                            );
+                            if let (Some(live), Some(remainder)) =
+                                (tactical_state.session.as_mut(), commit.remainder.as_ref())
+                            {
+                                tactical_flow::project_remainder(live, remainder);
+                            }
+                            let winner = tactical_flow::session_winner(
+                                commit.winner,
+                                session.attacker_is_alliance,
+                            );
+                            let winner_str = match commit.winner {
+                                Some(rebellion_core::dat::Faction::Alliance) => "Alliance victory",
+                                Some(_) => "Empire victory",
+                                None => "Draw",
+                            };
+                            msg_log.push(GameMessage::at_system(
+                                session.start_tick,
+                                format!(
+                                    "Space battle at {} — {} (remainder simulated)",
+                                    session.system_name, winner_str
+                                ),
+                                MessageCategory::Combat,
+                                session.system,
+                            ));
+                            let player_won = match winner {
+                                rebellion_render::CombatWinner::Attacker => {
+                                    session.player_is_attacker
+                                }
+                                rebellion_render::CombatWinner::Defender => {
+                                    !session.player_is_attacker
+                                }
+                                rebellion_render::CombatWinner::Draw => false,
+                            };
+                            advisor_combat_result(
+                                &mut advisor_state,
+                                &session.system_name,
+                                player_won,
+                            );
+                            result_presented = tactical_state.present_simulated_remainder(
+                                named.flatten().is_none().then_some(winner),
+                            );
+                        }
+                        if !result_presented {
+                            game_mode = GameMode::Galaxy;
+                        }
+                    }
                     action @ (TacticalAction::ReturnToGalaxy
                     | TacticalAction::OpenBattleSystem(_)
                     | TacticalAction::OpenBattleFleet(_)) => {

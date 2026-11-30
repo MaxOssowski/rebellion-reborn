@@ -488,6 +488,22 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
 #[test]
 #[ignore = "requires original data/base DAT files"]
 fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
+    play_commanded_battles(None);
+}
+
+// Simulate Remainder (command 0x7c -> FUN_005bf290, word 6) in the middle
+// of the commanded battle: FUN_0040c780 commits the losses so far and,
+// with no winner, state 8 finishes the battle as the abstract battle
+// (ghidra/notes/battle-flow.md); the replay fights it again from the log.
+#[test]
+#[ignore = "requires original data/base DAT files"]
+fn a_battle_left_to_simulate_remainder_keeps_its_losses_and_replays() {
+    play_commanded_battles(Some(3_000));
+}
+
+/// Take Command on the seed-42 game's first battles, each played until its
+/// end or, with `remainder_at`, left to Simulate Remainder at that step.
+fn play_commanded_battles(remainder_at: Option<u32>) {
     // Stage 6: the app's day presentation takes the day's battle for the
     // player (take_battle, Galaxy mode); Take Command plays it on the
     // tactical engine, here headless with Observe Battle (command 0x7b,
@@ -521,6 +537,7 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
     let mut other_fog = FogState::new(Faction::Empire);
     let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
     let mut played = 0;
+    let mut left = 0;
     let mut ships_lost = 0;
     for _ in 0..120 {
         app.run_day_with(&mut |world, sim, ticks, rolls| {
@@ -566,11 +583,18 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
         battle.set_player_observing(true);
         battle.paused = false;
         let mut ended = false;
+        let mut left_lost = None;
         for step in 0..200_000 {
             // A battle no side presses: the player withdraws (Retreat,
             // FUN_005af910).
             if step == 20_000 {
                 battle.begin_player_withdrawal();
+            }
+            if remainder_at == Some(step) {
+                let lost = battle.ships.iter().filter(|ship| !ship.alive && !ship.retreated).count();
+                left_lost = battle.end_for_the_remainder().is_none().then_some(lost);
+                ended = true;
+                break;
             }
             ended = battle.step();
             if ended {
@@ -588,7 +612,7 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
         let battle = tactical_state.end_battle().expect("the finished battle");
         let (world, sim) = app.parts_mut();
         let ships_before: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
-        tactical_flow::finish_tactical_battle(
+        let commit = tactical_flow::finish_tactical_battle(
             world,
             &battle,
             tactical_flow::AnswerStates {
@@ -605,6 +629,14 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
         );
         let ships_after: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
         ships_lost += ships_before - ships_after;
+        if let Some(left_lost) = left_lost {
+            left += 1;
+            assert!(commit.remainder.is_some(), "the abstract battle finished it");
+            assert!(
+                ships_before - ships_after >= left_lost,
+                "the commanded battle's {left_lost} lost ships stay lost"
+            );
+        }
         assert!(battle_sorties.is_empty(), "the battle's end took the sorties");
         game_mode = GameMode::Galaxy;
         played += 1;
@@ -614,6 +646,7 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
     }
     assert!(played > 0, "the app took a battle");
     assert!(ships_lost > 0, "the commanded battles cost ships");
+    assert_eq!(remainder_at.is_some(), left > 0, "a battle was left to the remainder");
     assert_eq!(session.entries().len(), 1 + played, "the speed and each battle");
     assert_eq!(session.unrecorded(), 0);
     // The outcome is the player's side's (the Alliance attacks here).

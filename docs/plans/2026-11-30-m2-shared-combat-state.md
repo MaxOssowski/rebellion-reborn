@@ -100,6 +100,18 @@ Each stage is committed on its own, with a test that fails without it.
    winner) fight the abstract battle from the galaxy, with the battle's
    rand stream continued (`port:` the original's one rand stream), commit
    it with the aftermath, and record both in the session log.
+   Done 2026-11-30: Simulate Remainder ends the session at once
+   (`BattleSession::end_for_the_remainder`: a winner only when the end
+   wait runs, else none) and the app commits it at once. `commit_battle`
+   takes an outcome with no winner as word 6: it commits the losses, then
+   fights the abstract battle on every fleet of both sides still at the
+   system, from the battle's rand stream after the injuries, with the AI
+   side's retreat order read before the losses (the galaxy as at the
+   alert) and the player's cleared (Take Command), commits that, then the
+   aftermath once. The session log keeps the commanded outcome (winner
+   `null`), and its replay fights the abstract battle again the same way.
+   The Battle Results show the abstract battle's result on the commanded
+   battle's units (`port:`, the original's report after it is not traced).
 4. **A battle in the save.** `BattleSession`, `AbstractBattle` and the
    sorties serialize; a save made during a battle (Game Options in the
    battle) restores it. Save-format bump, named in the commit.

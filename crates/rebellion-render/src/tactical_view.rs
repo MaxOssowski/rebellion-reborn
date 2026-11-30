@@ -2570,6 +2570,38 @@ impl TacticalState {
             AutoResolveSide::Defender => CombatWinner::Defender,
             AutoResolveSide::Draw => CombatWinner::Draw,
         };
+        self.show_abstract_result(Some(winner))
+    }
+
+    /// The Battle Results after Simulate Remainder, the session already
+    /// showing the battle's end (`app` projects the abstract battle's
+    /// result onto it): `abstract_winner` is the abstract battle's winner,
+    /// `None` when the commanded battle named its own.
+    pub fn present_simulated_remainder(&mut self, abstract_winner: Option<CombatWinner>) -> bool {
+        self.show_abstract_result(abstract_winner)
+    }
+
+    fn show_abstract_result(&mut self, abstract_winner: Option<CombatWinner>) -> bool {
+        let Some(session) = self.session.as_mut() else {
+            return false;
+        };
+        if let Some(winner) = abstract_winner {
+            Self::mark_abstract_loser(session, winner);
+            session.queue_battle_outcome_voice(winner);
+            session.winner = Some(winner);
+        }
+        session.phase = BattlePhase::Results;
+        session.paused = true;
+        session.selected_ship = None;
+        session.selected_fighter_group = None;
+        self.battle_result_tab = BattleResultTab::Summary;
+        self.battle_result_category = BattleResultCategory::CapitalShips;
+        self.battle_result_scroll = 0;
+        self.strategic_results_applied = true;
+        true
+    }
+
+    fn mark_abstract_loser(session: &mut BattleSession, winner: CombatWinner) {
         // The abstract battle ends a side only when it has no active unit
         // left (FUN_005ae9c0 words 1 and 3), so a loser's hull that is still
         // whole escaped (state 9, FUN_005af910). FUN_00516ef0 then sends the
@@ -2590,17 +2622,6 @@ impl TacticalState {
                 ship.retreated = true;
             }
         }
-        session.queue_battle_outcome_voice(winner);
-        session.winner = Some(winner);
-        session.phase = BattlePhase::Results;
-        session.paused = true;
-        session.selected_ship = None;
-        session.selected_fighter_group = None;
-        self.battle_result_tab = BattleResultTab::Summary;
-        self.battle_result_category = BattleResultCategory::CapitalShips;
-        self.battle_result_scroll = 0;
-        self.strategic_results_applied = true;
-        true
     }
 
     /// The Battle Summary's headline and body as the report builds them
@@ -2739,6 +2760,9 @@ pub enum TacticalAction {
     BeginCombat,
     /// Player clicked "Auto-Resolve" — skip tactical view, auto-resolve.
     AutoResolve,
+    /// Simulate Remainder in the battle options (`0x7c`, `FUN_005bf290`):
+    /// the battle ends as it stands and the abstract battle finishes it.
+    SimulateRemainder,
     /// Battle is over or player clicked "Return to Galaxy" — transition back.
     ReturnToGalaxy,
     /// Leave the Battle Results window and open the battle system.
@@ -6546,7 +6570,7 @@ fn activate_tactical_battle_options(
         }
         TacticalBattleOptionsControl::SimulateRemainder => {
             macroquad::logging::info!("[tactical_options] command=simulate_remainder");
-            TacticalAction::AutoResolve
+            TacticalAction::SimulateRemainder
         }
         TacticalBattleOptionsControl::ObserveToggle => {
             state.player_observing = !state.player_observing;

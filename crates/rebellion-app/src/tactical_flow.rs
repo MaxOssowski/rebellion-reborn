@@ -272,13 +272,16 @@ pub(crate) fn apply_results(
 /// session log, then to the galaxy with its aftermath (the sorties' return,
 /// the loser's withdrawal, the blockade's change), through the function
 /// the session replay applies it with (stage 6 of
-/// `docs/plans/2026-11-24-player-orders-in-replay.md`). Returns the winning
-/// side.
+/// `docs/plans/2026-11-24-player-orders-in-replay.md`). A battle left
+/// without a winner (Simulate Remainder) is finished by the abstract
+/// battle in the same commit, and the replay fights it again from the
+/// logged outcome.
 pub(crate) fn finish_tactical_battle(
     world: &mut GameWorld,
     session: &BattleSession,
     states: AnswerStates<'_>,
-) -> Option<Faction> {
+) -> rebellion_data::player_battle::BattleCommit {
+    let player_is_alliance = session.player_is_attacker == session.attacker_is_alliance;
     let outcome = tactical_outcome(session, world);
     states.session_log.record_tactical_battle(
         session.start_tick,
@@ -288,7 +291,7 @@ pub(crate) fn finish_tactical_battle(
             .map(|system| system.dat_id),
         states.tick,
         states.moment,
-        session.player_is_attacker == session.attacker_is_alliance,
+        player_is_alliance,
         outcome.by_name(world, states.sorties),
     );
     rebellion_data::player_battle::apply_tactical_outcome(
@@ -304,7 +307,74 @@ pub(crate) fn finish_tactical_battle(
         // The commanded battle is fought; no battle is built from a seed.
         &pending_battle(session, std::mem::take(states.sorties), 0),
         &outcome,
+        player_is_alliance,
     )
+}
+
+/// The side that won as the battle's session names it.
+pub(crate) fn session_winner(winner: Option<Faction>, attacker_is_alliance: bool) -> CombatWinner {
+    match winner {
+        Some(faction) if (faction == Faction::Alliance) == attacker_is_alliance => {
+            CombatWinner::Attacker
+        }
+        Some(_) => CombatWinner::Defender,
+        None => CombatWinner::Draw,
+    }
+}
+
+/// The abstract battle that finished a commanded battle, onto the
+/// commanded battle's session for its Battle Results: each ship it fought
+/// by its place, and each squadron by its fleet and class in the battle's
+/// order. port: the original's report after Simulate Remainder is not
+/// traced. A unit the commanded battle already lost, or saw leave, stays
+/// as it was; one still in it that the abstract battle did not field
+/// (lost, or left in a lost carrier) is lost.
+pub(crate) fn project_remainder(
+    session: &mut BattleSession,
+    remainder: &rebellion_data::player_battle::Remainder,
+) {
+    for ship in session
+        .ships
+        .iter_mut()
+        .filter(|ship| ship.alive && !ship.retreated)
+    {
+        let fought = remainder.ships.iter().find(|fought| {
+            fought.ship.fleet == ship.fleet && fought.ship.place == ship.fleet_ship_index
+        });
+        let (hull, alive, escaped) = fought.map_or((0, false, false), |fought| {
+            (fought.hull, fought.alive, fought.escaped)
+        });
+        ship.hull_current = hull.clamp(0, ship.hull_max);
+        ship.alive = alive;
+        ship.retreated = escaped;
+        if !ship.alive {
+            ship.shield = 0;
+        }
+        ship.refresh_subsystem_condition();
+    }
+    let mut craft: HashMap<
+        (FleetKey, rebellion_core::ids::FighterKey),
+        std::collections::VecDeque<u32>,
+    > = HashMap::new();
+    for &(fleet, class, count) in &remainder.squadrons {
+        craft.entry((fleet, class)).or_default().push_back(count);
+    }
+    for fighter in session
+        .fighters
+        .iter_mut()
+        .filter(|fighter| fighter.alive && fighter.squad_count > 0)
+    {
+        let count = craft
+            .get_mut(&(fighter.fleet, fighter.class_key))
+            .and_then(std::collections::VecDeque::pop_front)
+            .unwrap_or(0);
+        fighter.squad_count = count;
+        if count == 0 {
+            fighter.alive = false;
+            fighter.hull_current = 0.0;
+            fighter.shield = 0.0;
+        }
+    }
 }
 
 /// A planet with regiments takes the holder the economy gives it
@@ -673,6 +743,184 @@ mod tests {
             // The alert keeps its day's seed for Simulate Results' battle.
             assert_eq!(tactical.battle_seed, 0x1111_0001);
         }
+    }
+
+    #[test]
+    fn the_remainder_s_result_lands_on_the_ships_by_their_place() {
+        // port: the abstract battle after Simulate Remainder names each ship
+        // by its place before the commanded battle's losses; a ship it did
+        // not field is lost, one already lost stays as it was.
+        let (mut world, system, attacker, defender) = opposing_empty_fleets();
+        let class = world.capital_ship_classes.insert(CapitalShipClass {
+            dat_id: DatId::new(0x1400_0001),
+            name: "Corvette".into(),
+            hull: 100,
+            ..Default::default()
+        });
+        for fleet in [attacker, defender] {
+            let is_alliance = world.fleets[fleet].is_alliance;
+            world.fleets[fleet].capital_ships.extend(ShipInstance::make(
+                class,
+                100,
+                is_alliance,
+                3,
+            ));
+        }
+        let mut tactical = TacticalState::default();
+        begin_player_battle(
+            &world,
+            &TroopTransportState::default(),
+            BattleEntry {
+                system,
+                attacker,
+                defender,
+                player_is_attacker: true,
+                tick: 17,
+                rng_seed: 0x1111_0005,
+            },
+            &mut tactical,
+            &mut HashMap::new(),
+            &mut MessageLog::default(),
+            &mut GameMode::Galaxy,
+        )
+        .unwrap();
+        let mut session = tactical.session.clone().unwrap();
+        let at = |session: &BattleSession, fleet: FleetKey, place: usize| {
+            session
+                .ships
+                .iter()
+                .position(|ship| ship.fleet == fleet && ship.fleet_ship_index == place)
+                .unwrap()
+        };
+        for ship in &mut session.ships {
+            ship.shield = 5;
+        }
+        let lost = at(&session, defender, 0);
+        session.ships[lost].alive = false;
+        session.ships[lost].hull_current = 0;
+        // One that escaped the commanded battle stays as it left.
+        let gone = at(&session, attacker, 1);
+        session.ships[gone].retreated = true;
+        session.ships[gone].hull_current = 60;
+        let place = |fleet: FleetKey, place: usize, hull: i32, escaped: bool| {
+            rebellion_data::player_battle::TacticalShip {
+                ship: rebellion_data::player_battle::ShipPlace { fleet, place },
+                hull,
+                hits: None,
+                alive: hull > 0 && !escaped,
+                escaped,
+            }
+        };
+        let remainder = rebellion_data::player_battle::Remainder {
+            result: rebellion_core::combat::SpaceCombatResult {
+                attacker_fleet: attacker,
+                defender_fleet: defender,
+                system,
+                winner: rebellion_core::combat::CombatSide::Attacker,
+                ship_damage: Vec::new(),
+                fighter_losses: Vec::new(),
+                tick: 17,
+            },
+            ships: vec![
+                place(defender, 1, 30, false),
+                place(defender, 2, 0, false),
+                place(attacker, 0, 70, true),
+                place(attacker, 2, 100, false),
+            ],
+            squadrons: Vec::new(),
+        };
+        project_remainder(&mut session, &remainder);
+
+        let state = |fleet, index| {
+            let ship = &session.ships[at(&session, fleet, index)];
+            (ship.alive, ship.retreated, ship.hull_current)
+        };
+        assert_eq!(state(defender, 0), (false, false, 0));
+        assert_eq!(state(defender, 1), (true, false, 30));
+        assert_eq!(state(defender, 2), (false, false, 0));
+        assert_eq!(state(attacker, 0), (false, true, 70));
+        assert_eq!(state(attacker, 1), (true, true, 60));
+        assert_eq!(state(attacker, 2), (true, false, 100));
+        let shield = |fleet, index| session.ships[at(&session, fleet, index)].shield;
+        assert_eq!(shield(defender, 2), 0);
+        assert_ne!(shield(attacker, 2), 0);
+    }
+
+    #[test]
+    fn the_remainder_s_squadrons_land_by_fleet_and_class_in_order() {
+        // port: each squadron the abstract battle fielded, by its fleet and
+        // class in the battle's order; one it did not field is lost.
+        let (mut world, system, attacker, defender) = opposing_empty_fleets();
+        let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0001),
+            is_alliance: true,
+            squadron_size: 12,
+            ..Default::default()
+        });
+        world.fleets[attacker].fighters.push(rebellion_core::world::FighterEntry {
+            class: wing,
+            count: 4,
+            carrier: None,
+            damage: None,
+        });
+        let mut tactical = TacticalState::default();
+        begin_player_battle(
+            &world,
+            &TroopTransportState::default(),
+            BattleEntry {
+                system,
+                attacker,
+                defender,
+                player_is_attacker: true,
+                tick: 17,
+                rng_seed: 0x1111_0005,
+            },
+            &mut tactical,
+            &mut HashMap::new(),
+            &mut MessageLog::default(),
+            &mut GameMode::Galaxy,
+        )
+        .unwrap();
+        let mut session = tactical.session.clone().unwrap();
+        assert_eq!(session.fighters.len(), 4);
+        // The first squadron was lost in the commanded battle, the third
+        // has no craft left in the field.
+        session.fighters[0].alive = false;
+        session.fighters[2].squad_count = 0;
+        let remainder = rebellion_data::player_battle::Remainder {
+            result: rebellion_core::combat::SpaceCombatResult {
+                attacker_fleet: attacker,
+                defender_fleet: defender,
+                system,
+                winner: rebellion_core::combat::CombatSide::Attacker,
+                ship_damage: Vec::new(),
+                fighter_losses: Vec::new(),
+                tick: 17,
+            },
+            ships: Vec::new(),
+            squadrons: vec![(defender, wing, 9), (attacker, wing, 5)],
+        };
+        project_remainder(&mut session, &remainder);
+        let fighters: Vec<(bool, u32)> = session
+            .fighters
+            .iter()
+            .map(|fighter| (fighter.alive, fighter.squad_count))
+            .collect();
+        let full = fighters[0].1;
+        assert!(full > 0);
+        assert_eq!(fighters, [(false, full), (true, 5), (true, 0), (false, 0)]);
+        assert_eq!(session.fighters[3].hull_current, 0.0);
+        assert_eq!(session.fighters[3].shield, 0.0);
+        assert_ne!(session.fighters[1].hull_current, 0.0);
+    }
+
+    #[test]
+    fn the_winning_side_is_named_by_the_attacker_s_side() {
+        assert_eq!(session_winner(Some(Faction::Alliance), true), CombatWinner::Attacker);
+        assert_eq!(session_winner(Some(Faction::Empire), true), CombatWinner::Defender);
+        assert_eq!(session_winner(Some(Faction::Alliance), false), CombatWinner::Defender);
+        assert_eq!(session_winner(Some(Faction::Empire), false), CombatWinner::Attacker);
+        assert_eq!(session_winner(None, true), CombatWinner::Draw);
     }
 
     #[test]

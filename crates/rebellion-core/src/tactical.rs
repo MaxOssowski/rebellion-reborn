@@ -7199,6 +7199,19 @@ impl BattleSession {
         !attacker || !defender
     }
 
+    /// Simulate Remainder in the battle options (command `0x7c` ->
+    /// `FUN_005bf290`, the manager's slot `+0x20`): it sets word 6
+    /// (`+0xa08`) and ends the battle at once (`+0x8c4`). The result words
+    /// stay as the battle left them: words 1 and 3 name a winner only once
+    /// a side is out (the end wait, the state 4 -> 5 step). Returns that
+    /// winner, `None` when the abstract battle is to finish it.
+    pub fn end_for_the_remainder(&mut self) -> Option<CombatWinner> {
+        self.winner = self.end_wait_ms.map(|_| self.battle_end_winner());
+        self.phase = BattlePhase::Results;
+        self.paused = true;
+        self.winner
+    }
+
     fn battle_end_winner(&self) -> CombatWinner {
         match self.sides_remaining() {
             (true, false) => CombatWinner::Attacker,

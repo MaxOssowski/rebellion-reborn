@@ -89,7 +89,7 @@ pub fn resolve_player_battle(
     );
     let space_result = fought.result(world);
     let outcome = abstract_outcome(&fought, world);
-    commit_battle(world, states, battle, &outcome);
+    commit_battle(world, states, battle, &outcome, player_is_alliance);
     space_result
 }
 
@@ -375,16 +375,17 @@ impl TacticalOutcome {
     }
 }
 
-/// Commit any battle's `outcome` to the galaxy (`FUN_0040c780`, the same
-/// for the abstract and the commanded battle), then its aftermath
-/// ([`battle_aftermath`]). Returns the winning side.
+/// Commit the commanded battle's `outcome` to the galaxy
+/// ([`commit_battle`], the same for the abstract and the commanded battle),
+/// then its aftermath, for the player of `player_is_alliance`'s side.
 pub fn apply_tactical_outcome(
     world: &mut GameWorld,
     states: BattleStates<'_>,
     battle: &PendingBattle,
     outcome: &TacticalOutcome<FleetKey>,
-) -> Option<Faction> {
-    commit_battle(world, states, battle, outcome).winner
+    player_is_alliance: bool,
+) -> BattleCommit {
+    commit_battle(world, states, battle, outcome, player_is_alliance)
 }
 
 /// What a committed battle changed besides the losses.
@@ -396,22 +397,88 @@ pub struct BattleCommit {
     pub loyalty: Option<rebellion_core::loyalty::LoyaltyShift>,
     /// The loser's units sent away (`FUN_00516ef0`).
     pub withdrawals: Vec<rebellion_core::abstract_battle::Withdrawal>,
+    /// The abstract battle that finished a commanded battle left without a
+    /// winner (Simulate Remainder).
+    pub remainder: Option<Remainder>,
+}
+
+/// The abstract battle that finished a commanded battle (`FUN_0040c780`
+/// with no winner and word 6: state `0x16` back to 8).
+#[derive(Debug, Clone)]
+pub struct Remainder {
+    /// Its report against the galaxy after the commanded battle's losses.
+    pub result: SpaceCombatResult,
+    /// Each ship as it left it, by its place before the commanded
+    /// battle's losses (the place the commanded battle knew it by).
+    pub ships: Vec<TacticalShip<FleetKey>>,
+    /// Each squadron as it left it: its fleet, class and craft, in the
+    /// battle's order.
+    pub squadrons: Vec<(FleetKey, rebellion_core::ids::FighterKey, u32)>,
 }
 
 /// [`commit_losses`], then [`battle_aftermath`], then the cargo no ship
 /// can carry any more.
+///
+/// An outcome with no winner is a commanded battle the player left to the
+/// abstract battle (Simulate Remainder, command `0x7c` -> `FUN_005bf290`,
+/// word 6). `FUN_0040c780` then stores no winner, commits the losses so
+/// far and sends state `0x16` back to 8, which builds the abstract battle
+/// from the fleets as they now stand; its result is committed, and state 9
+/// follows once ([`Remainder`]).
 pub fn commit_battle(
     world: &mut GameWorld,
     states: BattleStates<'_>,
     battle: &PendingBattle,
     outcome: &TacticalOutcome<FleetKey>,
+    player_is_alliance: bool,
 ) -> BattleCommit {
     let before = rebellion_core::loyalty::battle_watch(world, battle.system);
-    commit_losses(world, outcome);
-    let winner = outcome
+    let retreat_allowed = outcome
         .winner
-        .and_then(|winner| battle_winner(winner, Some(outcome.attacker_is_alliance)));
-    let commit = battle_aftermath(
+        .is_none()
+        .then(|| remainder_retreat(world, &states, battle.system, player_is_alliance));
+    let places = surviving_places(world, outcome);
+    let rng_state = commit_losses(world, outcome);
+    let mut remainder = None;
+    let mut winner = outcome.winner;
+    if let Some(retreat_allowed) = retreat_allowed {
+        states.troop_transport.destroy_untransportable_cargo(world);
+        let fought = fight_remainder(world, battle, outcome, rng_state, retreat_allowed);
+        winner = Some(match fought {
+            None => remainder_side_left(world, battle.system, outcome.attacker_is_alliance),
+            Some(fought) => {
+                let result = fought.result(world);
+                let finished = abstract_outcome(&fought, world);
+                let ships = finished
+                    .ships
+                    .iter()
+                    .filter_map(|ship| {
+                        let place = *places.get(&(ship.ship.fleet, ship.ship.place))?;
+                        Some(TacticalShip {
+                            ship: place,
+                            ..*ship
+                        })
+                    })
+                    .collect();
+                let squadrons = fought
+                    .session
+                    .fighters
+                    .iter()
+                    .map(|fighter| (fighter.fleet, fighter.class_key, fighter.squad_count))
+                    .collect();
+                commit_losses(world, &finished);
+                remainder = Some(Remainder {
+                    result,
+                    ships,
+                    squadrons,
+                });
+                finished.winner.unwrap_or(CombatSide::Draw)
+            }
+        });
+    }
+    let winner =
+        winner.and_then(|winner| battle_winner(winner, Some(outcome.attacker_is_alliance)));
+    let mut commit = battle_aftermath(
         world,
         states.movement,
         states.troop_transport,
@@ -422,7 +489,137 @@ pub fn commit_battle(
         states.tick,
     );
     states.troop_transport.destroy_untransportable_cargo(world);
+    commit.remainder = remainder;
     commit
+}
+
+/// The retreat words (Alliance, Empire) state 8 reads for the abstract
+/// battle after a commanded one: the answers to the alert
+/// (`FUN_004362b0`), the AI side's from the galaxy as it was then (no day
+/// passes in a battle, so it is read before the losses), and the player's
+/// Take Command, which clears its word (`+0x3c` 0).
+fn remainder_retreat(
+    world: &GameWorld,
+    states: &BattleStates<'_>,
+    system: SystemKey,
+    player_is_alliance: bool,
+) -> [bool; 2] {
+    let ais: Vec<&AIState> = std::iter::once(states.ai).chain(states.ai2).collect();
+    let mut orders = rebellion_core::ai_strategy::retreat_orders(
+        &ais,
+        world,
+        states.movement,
+        states.troop_transport,
+        system,
+    );
+    orders[usize::from(!player_is_alliance)] = false;
+    orders
+}
+
+/// The abstract battle state 8 builds again after a commanded battle with
+/// no winner: every fleet of both sides still at the system, the first of
+/// each side naming it (the battle's own two while they stand). port: its
+/// rand stream continues the commanded battle's (`rng_state`, after the
+/// injuries), the original's one `FUN_0061a310` stream. `None` when a side
+/// has no fleet left.
+fn fight_remainder(
+    world: &GameWorld,
+    battle: &PendingBattle,
+    outcome: &TacticalOutcome<FleetKey>,
+    rng_state: u32,
+    retreat_allowed: [bool; 2],
+) -> Option<rebellion_core::abstract_battle::FoughtBattle> {
+    let lead = |named: FleetKey, is_alliance: bool| {
+        let at_system = |key: FleetKey| {
+            world.fleets.get(key).is_some_and(|fleet| {
+                fleet.location == battle.system && fleet.is_alliance == is_alliance
+            })
+        };
+        if at_system(named) {
+            return Some(named);
+        }
+        world
+            .systems
+            .get(battle.system)?
+            .fleets
+            .iter()
+            .copied()
+            .find(|&key| at_system(key))
+    };
+    let attacker = lead(battle.attacker_fleet, outcome.attacker_is_alliance)?;
+    let defender = lead(battle.defender_fleet, !outcome.attacker_is_alliance)?;
+    Some(rebellion_core::abstract_battle::fight_space_battle(
+        world,
+        battle.system,
+        &rebellion_core::abstract_battle::side_fleets(world, battle.system, attacker),
+        &rebellion_core::abstract_battle::side_fleets(world, battle.system, defender),
+        rng_state,
+        battle.start_tick,
+        retreat_allowed,
+    ))
+}
+
+/// The winner when a side has no fleet left for the abstract battle:
+/// the side that has one (`FUN_005ae9c0` beats a side with no active
+/// unit, words 1 and 3), or neither.
+fn remainder_side_left(
+    world: &GameWorld,
+    system: SystemKey,
+    attacker_is_alliance: bool,
+) -> CombatSide {
+    let present = |is_alliance: bool| {
+        world.systems.get(system).is_some_and(|value| {
+            value.fleets.iter().any(|&key| {
+                world
+                    .fleets
+                    .get(key)
+                    .is_some_and(|fleet| fleet.is_alliance == is_alliance)
+            })
+        })
+    };
+    match (
+        present(attacker_is_alliance),
+        present(!attacker_is_alliance),
+    ) {
+        (true, false) => CombatSide::Attacker,
+        (false, true) => CombatSide::Defender,
+        _ => CombatSide::Draw,
+    }
+}
+
+/// Where each ship the commit keeps will stand after it: its fleet and
+/// roster place then, to the place it has now. [`commit_losses`] keeps a
+/// ship alive with hull, or escaped with hull, and closes the roster's gaps.
+fn surviving_places(
+    world: &GameWorld,
+    outcome: &TacticalOutcome<FleetKey>,
+) -> std::collections::HashMap<(FleetKey, usize), ShipPlace<FleetKey>> {
+    let mut places = std::collections::HashMap::new();
+    for &fleet_key in &outcome.fleets {
+        let Some(fleet) = world.fleets.get(fleet_key) else {
+            continue;
+        };
+        let mut kept = 0;
+        for (place, ship) in fleet.capital_ships.iter().enumerate() {
+            let stays = ship.alive
+                && outcome
+                    .ships
+                    .iter()
+                    .find(|result| result.ship.fleet == fleet_key && result.ship.place == place)
+                    .is_none_or(|result| (result.alive || result.escaped) && result.hull > 0);
+            if stays {
+                places.insert(
+                    (fleet_key, kept),
+                    ShipPlace {
+                        fleet: fleet_key,
+                        place,
+                    },
+                );
+                kept += 1;
+            }
+        }
+    }
+    places
 }
 
 /// State 9 after a battle's losses: the sorties land back
@@ -460,14 +657,16 @@ pub fn battle_aftermath(
         winner,
         loyalty,
         withdrawals,
+        remainder: None,
     }
 }
 
 /// `FUN_0040c780`'s commit of a battle: each fleet's ships (hull, hit
 /// counters, alive) and the Death Star, the squadrons
 /// ([`commit_squadrons`]), and the lost ships' passengers and their
-/// injuries, drawn from the battle's rand stream.
-pub fn commit_losses(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) {
+/// injuries, drawn from the battle's rand stream. Returns the stream's
+/// state after the injuries.
+pub fn commit_losses(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) -> u32 {
     // CapShip_vt11c's injury step for the characters the losses strand: at
     // most four draws each (chance, two spreads, the death roll). port: they
     // continue the battle's rand stream (FUN_0061a310) as fractions.
@@ -477,6 +676,7 @@ pub fn commit_losses(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>)
             .map(|_| f64::from(rng.next_u15()) / 32_768.0)
             .collect()
     });
+    rng.state()
 }
 
 /// [`commit_losses`] with the injury rolls `rolls` gives for that many
@@ -1237,6 +1437,7 @@ mod tests {
             states(&ai, &mut movement, &mut transport, &mut blockade),
             &battle,
             &result,
+            true,
         );
         assert_eq!(commit.winner, Some(Faction::Alliance));
         assert!(!world.fleets.contains_key(defender));
@@ -1246,7 +1447,9 @@ mod tests {
                 states(&ai, &mut movement, &mut transport, &mut blockade),
                 &battle,
                 &result,
-            ),
+                true,
+            )
+            .winner,
             Some(Faction::Alliance)
         );
     }
@@ -1384,6 +1587,297 @@ mod tests {
         assert_eq!(answered, untaken);
         // The seed decides the battle: another draw fights another one.
         assert_ne!(fight(0x0bad_cafe).0, untaken);
+    }
+
+    // Simulate Remainder (command 0x7c -> FUN_005bf290, word 6) leaves the
+    // commanded battle without a winner: FUN_0040c780 commits its losses
+    // and state 0x16 goes back to 8, the abstract battle from the fleets as
+    // they now stand (ghidra/notes/battle-flow.md, "The winner").
+    #[test]
+    fn a_commanded_battle_left_without_a_winner_ends_as_the_abstract_battle() {
+        let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let armed = |world: &mut GameWorld, is_alliance: bool| {
+            let class = world.capital_ship_classes.insert(CapitalShipClass {
+                is_alliance,
+                is_empire: !is_alliance,
+                hull: 900,
+                turbolaser_fore: 6,
+                weapon_recharge_rate: 6,
+                ..CapitalShipClass::default()
+            });
+            let fleet = world.fleets.insert(Fleet {
+                location: system,
+                capital_ships: (0..3)
+                    .map(|_| ShipInstance::new(class, 900, is_alliance))
+                    .collect(),
+                is_alliance,
+                ..Default::default()
+            });
+            world.systems[system].fleets.push(fleet);
+            fleet
+        };
+        let alliance = armed(&mut world, true);
+        let empire = armed(&mut world, false);
+        let battle = PendingBattle {
+            system,
+            attacker_fleet: alliance,
+            defender_fleet: empire,
+            start_tick: 1,
+            sorties: Vec::new(),
+            seed: 0,
+        };
+        // The commanded battle sank the Empire's first ship and left the
+        // Alliance's second at 40.
+        let mut left = outcome(vec![alliance, empire]);
+        left.ships = vec![ship(empire, 0, 0, None), ship(alliance, 1, 40, None)];
+        left.winner = None;
+        left.rng_state = 0x0bad_cafe;
+        let mut expected_world = world.clone();
+        let seed = commit_losses(&mut expected_world, &left);
+        let expected = rebellion_core::abstract_battle::fight_space_battle(
+            &expected_world,
+            system,
+            &[alliance],
+            &[empire],
+            seed,
+            1,
+            [false; 2],
+        );
+        assert_eq!(expected_world.fleets[empire].capital_ships.len(), 2);
+        assert_eq!(
+            expected_world.fleets[alliance].capital_ships[1].hull_current,
+            40
+        );
+
+        let commit = commit_battle(
+            &mut world,
+            states(&ai, &mut movement, &mut transport, &mut blockade),
+            &battle,
+            &left,
+            true,
+        );
+        let remainder = commit.remainder.expect("the abstract battle finished it");
+        assert_eq!(
+            format!("{:?}", remainder.result),
+            format!("{:?}", expected.result(&expected_world))
+        );
+        let winner = abstract_outcome(&expected, &expected_world).winner;
+        assert_eq!(
+            commit.winner,
+            winner.and_then(|winner| battle_winner(winner, Some(true)))
+        );
+        // Each ship it fought is named by its place in the commanded battle:
+        // the Empire's two that stayed were its second and third.
+        let mut empire_places: Vec<usize> = remainder
+            .ships
+            .iter()
+            .filter(|ship| ship.ship.fleet == empire)
+            .map(|ship| ship.ship.place)
+            .collect();
+        empire_places.sort_unstable();
+        assert_eq!(empire_places, vec![1, 2]);
+    }
+
+    // FUN_004362b0: the AI side keeps the retreat word it answered the
+    // alert with (FUN_00485d50 -> its strategy's slot +0x10; away from its
+    // own system it retreats), the player's Take Command clears its own.
+    #[test]
+    fn the_remainder_keeps_the_ai_s_retreat_order_and_not_the_player_s() {
+        let mut empire = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        empire.strategy.kind = 1;
+        let mut alliance = AIState::new(rebellion_core::ai::AiFaction::Alliance);
+        alliance.strategy.kind = 1;
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let mut both = states(&empire, &mut movement, &mut transport, &mut blockade);
+        both.ai2 = Some(&alliance);
+        assert_eq!(
+            remainder_retreat(&world, &both, system, true),
+            [false, true]
+        );
+        assert_eq!(
+            remainder_retreat(&world, &both, system, false),
+            [true, false]
+        );
+    }
+
+    // surviving_places names each ship the commit keeps by its place
+    // before the commit, as commit_losses closes the roster's gaps.
+    #[test]
+    fn each_kept_ship_is_named_by_its_place_before_the_commit() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let fleet = ship_fleet(&mut world, system, true, 100);
+        let class = world.fleets[fleet].capital_ships[0].class;
+        world.fleets[fleet]
+            .capital_ships
+            .extend(ShipInstance::make(class, 100, true, 4));
+        let mut left = outcome(vec![fleet]);
+        let mut escaped = ship(fleet, 1, 50, None);
+        escaped.alive = false;
+        escaped.escaped = true;
+        let mut dead_with_hull = ship(fleet, 2, 50, None);
+        dead_with_hull.alive = false;
+        let mut alive_without_hull = ship(fleet, 3, 0, None);
+        alive_without_hull.alive = true;
+        left.ships = vec![
+            ship(fleet, 0, 10, None),
+            escaped,
+            dead_with_hull,
+            alive_without_hull,
+            ship(fleet, 4, 40, None),
+        ];
+        let places = surviving_places(&world, &left);
+        commit_losses(&mut world, &left);
+        let kept: Vec<i32> = world.fleets[fleet]
+            .capital_ships
+            .iter()
+            .map(|ship| ship.hull_current)
+            .collect();
+        assert_eq!(kept, [10, 50, 40]);
+        let named: Vec<usize> = (0..kept.len())
+            .map(|index| places[&(fleet, index)].place)
+            .collect();
+        assert_eq!(named, [0, 1, 4]);
+        assert_eq!(places.len(), 3);
+    }
+
+    // State 8 builds the battle from the fleets as they now stand: a side
+    // whose named fleet fell is named by its next fleet at the system.
+    #[test]
+    fn the_remainder_is_named_by_each_side_s_fleet_still_standing() {
+        let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let reserve = ship_fleet(&mut world, system, true, 100);
+        let battle = PendingBattle {
+            system,
+            attacker_fleet: attacker,
+            defender_fleet: defender,
+            start_tick: 1,
+            sorties: Vec::new(),
+            seed: 0,
+        };
+        let mut left = outcome(vec![attacker, defender, reserve]);
+        left.ships = vec![ship(attacker, 0, 0, None)];
+        left.winner = None;
+        let commit = commit_battle(
+            &mut world,
+            states(&ai, &mut movement, &mut transport, &mut blockade),
+            &battle,
+            &left,
+            true,
+        );
+        let remainder = commit.remainder.expect("the abstract battle");
+        assert_eq!(remainder.result.attacker_fleet, reserve);
+        assert_eq!(remainder.result.defender_fleet, defender);
+    }
+
+    // FUN_005ae9c0 beats a side with no active unit (words 1 and 3): with
+    // no fleet of one side left, the other wins without a battle.
+    #[test]
+    fn a_side_with_no_fleet_left_loses_the_remainder() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        assert_eq!(remainder_side_left(&world, system, true), CombatSide::Draw);
+        let alliance = ship_fleet(&mut world, system, true, 100);
+        assert_eq!(
+            remainder_side_left(&world, system, true),
+            CombatSide::Attacker
+        );
+        assert_eq!(
+            remainder_side_left(&world, system, false),
+            CombatSide::Defender
+        );
+        ship_fleet(&mut world, system, false, 100);
+        assert_eq!(remainder_side_left(&world, system, true), CombatSide::Draw);
+        world.systems[system].fleets.retain(|&key| key != alliance);
+        assert_eq!(
+            remainder_side_left(&world, system, true),
+            CombatSide::Defender
+        );
+
+        let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        let battle = PendingBattle {
+            system,
+            attacker_fleet: attacker,
+            defender_fleet: defender,
+            start_tick: 1,
+            sorties: Vec::new(),
+            seed: 0,
+        };
+        let mut left = outcome(vec![attacker, defender]);
+        left.ships = vec![ship(defender, 0, 0, None)];
+        left.winner = None;
+        let commit = commit_battle(
+            &mut world,
+            states(&ai, &mut movement, &mut transport, &mut blockade),
+            &battle,
+            &left,
+            true,
+        );
+        assert!(commit.remainder.is_none());
+        assert_eq!(commit.winner, Some(Faction::Alliance));
+    }
+
+    // A battle with a winner is committed as it is: no abstract battle.
+    #[test]
+    fn a_commanded_battle_with_a_winner_ends_there() {
+        let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        let battle = PendingBattle {
+            system,
+            attacker_fleet: attacker,
+            defender_fleet: defender,
+            start_tick: 1,
+            sorties: Vec::new(),
+            seed: 0,
+        };
+        let commit = commit_battle(
+            &mut world,
+            states(&ai, &mut movement, &mut transport, &mut blockade),
+            &battle,
+            &outcome(vec![attacker, defender]),
+            true,
+        );
+        assert!(commit.remainder.is_none());
+        assert_eq!(world.fleets[defender].capital_ships[0].hull_current, 100);
     }
 
     #[test]

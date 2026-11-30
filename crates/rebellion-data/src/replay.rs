@@ -1340,6 +1340,7 @@ impl ReplayRuntime {
                     },
                     &battle,
                     &outcome,
+                    actor == ReplayActor::Alliance,
                 );
             }
             ReplayCommand::SetSpeed { speed } => self.states.clock.set_speed(*speed),

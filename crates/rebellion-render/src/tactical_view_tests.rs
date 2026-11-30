@@ -9557,6 +9557,64 @@ fn original_tactical_controls_use_source_bitmap_hit_masks() {
     );
 }
 
+// Source: command 0x7c in FUN_0059fd40 calls the manager's slot +0x20
+// (FUN_005bf290): word 6 (+0xa08) and the battle's end at once (+0x8c4).
+// The result words stay as the battle left them, so a winner is named only
+// once a side is out (the end wait); otherwise FUN_0040c780 names none and
+// state 8 finishes the battle (ghidra/notes/battle-flow.md).
+#[test]
+fn simulate_remainder_ends_the_battle_and_names_a_winner_only_when_a_side_is_out() {
+    let mut state = TacticalState {
+        session: Some(test_session(
+            vec![test_ship(64, 0, true, true), test_ship(128, 0, false, true)],
+            Vec::new(),
+            true,
+        )),
+        ..TacticalState::default()
+    };
+    state.battle_options_open = true;
+    assert_eq!(
+        activate_tactical_battle_options(
+            &mut state,
+            TacticalBattleOptionsControl::SimulateRemainder
+        ),
+        TacticalAction::SimulateRemainder
+    );
+    let session = state.session.as_mut().unwrap();
+    assert_eq!(session.end_for_the_remainder(), None);
+    assert_eq!(session.winner, None);
+    assert_eq!(session.phase, BattlePhase::Results);
+
+    let mut waiting = battle_with_the_last_defender_just_destroyed();
+    assert!(!waiting.step());
+    assert_eq!(
+        waiting.end_for_the_remainder(),
+        Some(CombatWinner::Attacker)
+    );
+    assert_eq!(waiting.phase, BattlePhase::Results);
+}
+
+// The Battle Results after Simulate Remainder: the abstract battle's
+// winner, its loser's standing ships escaped (state 9, FUN_005af910), and
+// the galaxy already holds the result.
+#[test]
+fn the_remainder_s_results_name_the_abstract_battle_s_winner() {
+    let mut state = TacticalState::default();
+    assert!(!state.present_simulated_remainder(Some(CombatWinner::Defender)));
+    state.session = Some(test_session(
+        vec![test_ship(64, 0, true, true), test_ship(128, 0, false, true)],
+        Vec::new(),
+        true,
+    ));
+    assert!(state.present_simulated_remainder(Some(CombatWinner::Defender)));
+    let session = state.session.as_ref().unwrap();
+    assert_eq!(session.winner, Some(CombatWinner::Defender));
+    assert_eq!(session.phase, BattlePhase::Results);
+    assert!(session.ships[0].retreated);
+    assert!(!session.ships[1].retreated);
+    assert!(state.strategic_results_applied());
+}
+
 // Source: FUN_005f0c20 builds TACTICAL 1310, FUN_005f0f40 places confirm and
 // cancel, and FUN_005f1170 dispatches the withdrawal on confirm (P58-B13).
 #[test]
