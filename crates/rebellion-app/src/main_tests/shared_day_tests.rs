@@ -435,11 +435,12 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
             }
             // The Battle Alert is up; the player answers between days.
             let battle = tactical_state.session.clone().expect("the alert's battle");
-            let (world, sim, rng) = app.parts_with_rng_mut();
+            let (world, sim) = app.parts_mut();
             tactical_flow::answer_battle_alert(
                 world,
                 &battle,
                 retreat,
+                tactical_state.battle_seed,
                 tactical_flow::AnswerStates {
                     ai: &sim.ai,
                     ai2: sim.ai2.as_ref(),
@@ -451,7 +452,6 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
                     tick: sim.clock.tick,
                     moment: OrderMoment::BetweenDays,
                 },
-                rng,
             );
             assert!(battle_sorties.is_empty(), "the answer took the sorties");
             tactical_state.end_battle();

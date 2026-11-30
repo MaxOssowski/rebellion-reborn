@@ -813,7 +813,7 @@ impl crate::simulation::DayPresentation for BattleTaker<'_> {
         states: &mut SimulationStates,
         system: rebellion_core::ids::SystemKey,
         sorties: &[rebellion_core::squadrons::Sortie],
-        _roll: f64,
+        seed: u32,
     ) -> bool {
         let tick = states.clock.tick;
         let Some(value) = world.systems.get(system) else {
@@ -841,6 +841,7 @@ impl crate::simulation::DayPresentation for BattleTaker<'_> {
             defender_fleet,
             start_tick: tick,
             sorties: sorties.to_vec(),
+            seed,
         });
         true
     }
@@ -1320,7 +1321,6 @@ impl ReplayRuntime {
                     &battle,
                     actor == ReplayActor::Alliance,
                     *retreat,
-                    &mut self.sim_rng,
                 );
             }
             ReplayCommand::PlayerTacticalBattle { system, outcome } => {

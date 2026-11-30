@@ -8089,6 +8089,7 @@ async fn main() {
                                 &mut world,
                                 &session,
                                 player_retreats,
+                                tactical_state.battle_seed,
                                 tactical_flow::AnswerStates {
                                     ai: &ai_state,
                                     ai2: secondary_ai_state.as_ref(),
@@ -8100,7 +8101,6 @@ async fn main() {
                                     tick: clock.tick,
                                     moment: order_moment(&ai_day),
                                 },
-                                &mut sim_rng,
                             );
 
                             let winner_str = match space_result.winner {

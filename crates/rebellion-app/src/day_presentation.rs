@@ -1359,7 +1359,7 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
         states: &mut rebellion_data::simulation::SimulationStates,
         system: SystemKey,
         sorties: &[rebellion_core::squadrons::Sortie],
-        roll: f64,
+        rng_seed: u32,
     ) -> bool {
         // One player battle at a time, while the galaxy shows.
         if *self.game_mode != GameMode::Galaxy {
@@ -1379,12 +1379,6 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
             return false;
         };
         let player_is_alliance = self.player_faction == MissionFaction::Alliance;
-        #[expect(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a roll in 0..1 scaled to the battle's 32-bit seed"
-        )]
-        let rng_seed = (roll * f64::from(u32::MAX)) as u32;
         if let Err(error) = tactical_flow::begin_player_battle(
             world,
             &states.troop_transport,

@@ -4,7 +4,6 @@
 //! (`docs/plans/2026-11-24-player-orders-in-replay.md`, stage 5), and the
 //! outcome of the battle the player commanded (Take Command, stage 6).
 
-use rand::Rng;
 use rebellion_core::ai::AIState;
 use rebellion_core::blockade::{BlockadeState, BlockadeSystem};
 use rebellion_core::combat::{CombatSide, SpaceCombatResult};
@@ -26,6 +25,11 @@ pub struct PendingBattle {
     pub start_tick: u64,
     /// The planet squadrons that took off for it (`squadrons::scramble`).
     pub sorties: Vec<Sortie>,
+    /// The battle's rand seed, drawn by its day with the battle
+    /// ([`rebellion_core::abstract_battle::abstract_seed`] of the day's
+    /// combat rolls): the answer's battle (state 8, built after the answer)
+    /// starts its rand stream there, as the day's untaken battles do.
+    pub seed: u32,
 }
 
 /// The states the answer changes or reads.
@@ -52,7 +56,8 @@ pub fn battle_winner(winner: CombatSide, attacker_is_alliance: Option<bool>) -> 
 }
 
 /// Resolve the taken battle as the abstract battle (FUN_004362b0 answer
-/// 1, state 8): 256 rolls from `rng` (the save's `sim_rng`), the AI side's
+/// 1, state 8, which builds the battle after the answer): from the seed
+/// its day drew (`battle.seed`), the AI side's
 /// retreat order (FUN_00485d50) and the player's, every fleet of both
 /// sides (FUN_0040c780), the losses, the sorties' return, the winner's
 /// loyalty shift, the loser's withdrawal (FUN_00516ef0) and the blockade's
@@ -63,9 +68,7 @@ pub fn resolve_player_battle(
     battle: &PendingBattle,
     player_is_alliance: bool,
     player_retreats: bool,
-    rng: &mut impl Rng,
 ) -> SpaceCombatResult {
-    let combat_rolls: Vec<f64> = (0..256).map(|_| rng.gen::<f64>()).collect();
     let ais: Vec<&AIState> = std::iter::once(states.ai).chain(states.ai2).collect();
     let mut retreat_allowed = rebellion_core::ai_strategy::retreat_orders(
         &ais,
@@ -80,7 +83,7 @@ pub fn resolve_player_battle(
         battle.system,
         &rebellion_core::abstract_battle::side_fleets(world, battle.system, battle.attacker_fleet),
         &rebellion_core::abstract_battle::side_fleets(world, battle.system, battle.defender_fleet),
-        rebellion_core::abstract_battle::abstract_seed(&combat_rolls),
+        battle.seed,
         battle.start_tick,
         retreat_allowed,
     );
@@ -1223,6 +1226,7 @@ mod tests {
             defender_fleet: defender,
             start_tick: 1,
             sorties: Vec::new(),
+            seed: 0,
         };
         let mut result = outcome(vec![attacker, defender]);
         result.ships = vec![ship(defender, 0, 0, None)];
@@ -1290,15 +1294,14 @@ mod tests {
                 defender_fleet: empire,
                 start_tick: 1,
                 sorties: Vec::new(),
+                seed: 5,
             };
-            let mut rng = <rand::rngs::StdRng as rand::SeedableRng>::seed_from_u64(5);
             let result = resolve_player_battle(
                 &mut world,
                 states(&ai, &mut movement, &mut transport, &mut blockade),
                 &battle,
                 true,
                 retreats,
-                &mut rng,
             );
             let alive = world
                 .fleets
@@ -1311,6 +1314,76 @@ mod tests {
         // it fights on and is destroyed.
         assert_eq!(fight(true), (true, CombatSide::Defender));
         assert_eq!(fight(false), (false, CombatSide::Defender));
+    }
+
+    // FUN_0040a050 state 8 builds the battle after the Battle Alert's
+    // answer (`ghidra/notes/battle-flow.md`), so Simulate Results fights
+    // the battle its day drew: the seed the day's untaken battles start
+    // their rand stream from (`abstract_seed` of the day's combat rolls).
+    #[test]
+    fn simulate_results_fights_the_battle_its_day_drew() {
+        let fight = |seed: u32| {
+            let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+            let (mut movement, mut transport, mut blockade) = (
+                MovementState::new(),
+                TroopTransportState::default(),
+                BlockadeState::default(),
+            );
+            let mut world = GameWorld::default();
+            let system = battle_system(&mut world);
+            let armed = |world: &mut GameWorld, is_alliance: bool| {
+                let class = world.capital_ship_classes.insert(CapitalShipClass {
+                    is_alliance,
+                    is_empire: !is_alliance,
+                    hull: 900,
+                    turbolaser_fore: 6,
+                    weapon_recharge_rate: 6,
+                    ..CapitalShipClass::default()
+                });
+                let fleet = world.fleets.insert(Fleet {
+                    location: system,
+                    capital_ships: (0..3)
+                        .map(|_| ShipInstance::new(class, 900, is_alliance))
+                        .collect(),
+                    is_alliance,
+                    ..Default::default()
+                });
+                world.systems[system].fleets.push(fleet);
+                fleet
+            };
+            let alliance = armed(&mut world, true);
+            let empire = armed(&mut world, false);
+            let (untaken, _) = rebellion_core::abstract_battle::resolve_space_battle(
+                &world,
+                system,
+                &[alliance],
+                &[empire],
+                seed,
+                1,
+                [false; 2],
+            );
+            let battle = PendingBattle {
+                system,
+                attacker_fleet: alliance,
+                defender_fleet: empire,
+                start_tick: 1,
+                sorties: Vec::new(),
+                seed,
+            };
+            let answered = resolve_player_battle(
+                &mut world,
+                states(&ai, &mut movement, &mut transport, &mut blockade),
+                &battle,
+                true,
+                false,
+            );
+            (format!("{untaken:?}"), format!("{answered:?}"))
+        };
+
+        let (untaken, answered) = fight(0x1234_5678);
+        assert_eq!(answered, untaken);
+        // The seed decides the battle: another draw fights another one.
+        assert_ne!(fight(0x0bad_cafe).0, untaken);
     }
 
     #[test]

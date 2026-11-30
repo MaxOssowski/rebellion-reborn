@@ -181,16 +181,16 @@ pub(crate) struct AnswerStates<'a> {
 }
 
 /// The Battle Alert's Simulate Results (0x65) or, with `player_retreats`,
-/// Retreat (0x67): the abstract battle (FUN_004362b0 answer 1, state 8)
-/// from `rng` (the save's `sim_rng`), kept in the session log so its
-/// replay answers the same battle (stage 5 of
+/// Retreat (0x67): the abstract battle (FUN_004362b0 answer 1, state 8,
+/// built after the answer) from `seed`, the seed its day drew with the
+/// battle, kept in the session log so its replay answers the same battle (stage 5 of
 /// `docs/plans/2026-11-24-player-orders-in-replay.md`).
 pub(crate) fn answer_battle_alert(
     world: &mut GameWorld,
     session: &BattleSession,
     player_retreats: bool,
+    seed: u32,
     states: AnswerStates<'_>,
-    rng: &mut impl rand::Rng,
 ) -> rebellion_core::combat::SpaceCombatResult {
     let player_is_alliance = session.player_is_attacker == session.attacker_is_alliance;
     states.session_log.record_battle(
@@ -214,10 +214,9 @@ pub(crate) fn answer_battle_alert(
             blockade: states.blockade,
             tick: states.tick,
         },
-        &pending_battle(session, std::mem::take(states.sorties)),
+        &pending_battle(session, std::mem::take(states.sorties), seed),
         player_is_alliance,
         player_retreats,
-        rng,
     )
 }
 
@@ -238,6 +237,7 @@ pub(crate) fn tactical_outcome(
 fn pending_battle(
     session: &BattleSession,
     sorties: Vec<rebellion_core::squadrons::Sortie>,
+    seed: u32,
 ) -> rebellion_data::player_battle::PendingBattle {
     rebellion_data::player_battle::PendingBattle {
         system: session.system,
@@ -245,6 +245,7 @@ fn pending_battle(
         defender_fleet: session.defender_fleet,
         start_tick: session.start_tick,
         sorties,
+        seed,
     }
 }
 
@@ -300,7 +301,8 @@ pub(crate) fn finish_tactical_battle(
             blockade: states.blockade,
             tick: states.tick,
         },
-        &pending_battle(session, std::mem::take(states.sorties)),
+        // The commanded battle is fought; no battle is built from a seed.
+        &pending_battle(session, std::mem::take(states.sorties), 0),
         &outcome,
     )
 }
@@ -668,6 +670,8 @@ mod tests {
             assert_eq!(session.player_is_attacker, player_is_attacker);
             assert_eq!(session.phase, rebellion_render::BattlePhase::Combat);
             assert!(session.paused, "the original Tactical Display opens paused");
+            // The alert keeps its day's seed for Simulate Results' battle.
+            assert_eq!(tactical.battle_seed, 0x1111_0001);
         }
     }
 

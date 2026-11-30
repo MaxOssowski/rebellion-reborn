@@ -39,8 +39,9 @@ calculations".
   2. Three copies of the aftermath: `simulation.rs` (headless day),
      `player_battle::resolve_player_battle` (Simulate/Retreat, replay),
      `player_battle::apply_tactical_outcome` (Take Command).
-  3. Simulate Results discards the session built at the alert and builds a
-     new one with another seed.
+  3. Simulate Results builds its battle from 256 new rolls of the save's
+     `sim_rng`, not from the seed its day drew for the battle (the one the
+     alert's session and an untaken battle use).
   4. A tactical battle with no winner ends as a draw; nothing continues it
      as abstract (`abstract_battle::resolve_abstract` has no caller).
   5. No battle can be saved and resumed: `BattleSession` and
@@ -68,9 +69,18 @@ Each stage is committed on its own, with a test that fails without it.
    automatic battle: injuries from the battle's rand stream, squadrons'
    docking and carriers, and a fleet whose Death Star ship fell loses its
    Death Star in both modes.
-2. **Simulate keeps the alert's battle.** The answer at the Battle Alert
-   resolves the session already built (state 8 on the same object), not a
-   rebuilt one.
+2. **Simulate fights the day's battle.** Correction 2026-11-30: the
+   original builds the battle object after the answer (state 8 builds it,
+   as state 7 does; `battle-flow.md`), not at the alert, so the answer
+   builds the battle again from the same fleets. What differed was its
+   rand: the answer drew 256 new rolls from `sim_rng`, giving another battle
+   than the day drew and moving every later day's rolls.
+   Done 2026-11-30: `PendingBattle::seed` carries the day's seed
+   (`abstract_seed` of the day's combat rolls, which `take_battle` now
+   receives); Simulate/Retreat, the session replay and the app use it and
+   draw nothing from `sim_rng`. A taken battle answered with Simulate
+   Results is the battle the day would have fought without the alert
+   (same orders).
 3. **No winner: on as abstract.** A commanded battle that ends without a
    winner continues as the abstract battle on its units (state `0x16` ->
    8), after reading word 6's condition from the decompile.

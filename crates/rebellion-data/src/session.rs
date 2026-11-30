@@ -669,7 +669,7 @@ mod tests {
             states: &mut crate::simulation::SimulationStates,
             system: SystemKey,
             sorties: &[rebellion_core::squadrons::Sortie],
-            _roll: f64,
+            seed: u32,
         ) -> bool {
             let first = |alliance: bool| {
                 world.systems[system]
@@ -688,6 +688,7 @@ mod tests {
                 defender_fleet,
                 start_tick: states.clock.tick,
                 sorties: sorties.to_vec(),
+                seed,
             });
             true
         }
@@ -756,7 +757,7 @@ mod tests {
                 last = app.tick();
                 *app.other_fog_mut() = taker.1;
                 if let Some(battle) = taker.0 {
-                    let (world, sim, rng) = app.parts_with_rng_mut();
+                    let (world, sim) = app.parts_mut();
                     first_taken.get_or_insert((
                         battle.start_tick,
                         world.fleet_serial(battle.attacker_fleet),
@@ -783,23 +784,29 @@ mod tests {
                         &battle,
                         true,
                         retreat,
-                        rng,
                     );
                     // Retreat (0x67) gives the player's side's retreat
                     // order (FUN_00450540 -> FUN_00487830): the Alliance's
-                    // attacking fleets leave and the Empire holds. Simulate
-                    // Results fights it out (seed 42: the Alliance wins).
+                    // attacking fleets leave unharmed and the Empire holds.
+                    // Simulate Results fights it out: the battle its day
+                    // drew (state 8 builds it after the answer) costs the
+                    // Alliance its ships there (seed 42, day 82).
                     let staying = world.systems[battle.system]
                         .fleets
                         .iter()
                         .filter(|&&f| world.fleets[f].is_alliance)
                         .count();
+                    let lost = fought
+                        .ship_damage
+                        .iter()
+                        .filter(|ship| ship.hull_after <= 0)
+                        .count();
+                    assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Defender);
+                    assert_eq!(staying, 0, "the Alliance's fleets left the system");
                     if retreat {
-                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Defender);
-                        assert_eq!(staying, 0, "the Alliance's fleets left");
+                        assert_eq!(lost, 0, "the retreating fleets escaped");
                     } else {
-                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Attacker);
-                        assert!(staying > 0, "the Alliance's fleets hold the system");
+                        assert!(lost > 0, "the fight cost the Alliance ships");
                     }
                     answered += 1;
                     if answered == 2 {

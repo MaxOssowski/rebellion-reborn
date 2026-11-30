@@ -741,6 +741,10 @@ enum TacticalCameraFollow {
 pub struct TacticalState {
     /// The current battle session (None when not in combat).
     pub session: Option<BattleSession>,
+    /// The rand seed the battle was taken with (its day's draw): the
+    /// Battle Alert's Simulate Results and Retreat build their battle from
+    /// it (state 8 builds the battle after the answer).
+    pub battle_seed: u32,
     /// The last strategy-view frame, copied by the app at the end of each
     /// galaxy frame: the Battle Alert and the Battle Results windows sit on
     /// the live command center (A0 battle-clean/00, message-rail/
@@ -921,6 +925,7 @@ impl Default for TacticalState {
     fn default() -> Self {
         Self {
             session: None,
+            battle_seed: 0,
             strategy_underlay: None,
             dragging_ship: None,
             drag_offset: (0.0, 0.0),
@@ -1033,6 +1038,7 @@ impl TacticalState {
             rng_seed,
         )
         .session;
+        self.battle_seed = rng_seed;
         let player_is_empire = player_is_attacker != session.attacker_is_alliance;
         self.asset_renderer
             .set_palette_selector(session.system_picture_id);

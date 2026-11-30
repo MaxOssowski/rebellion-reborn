@@ -587,7 +587,8 @@ pub fn day_head(
         let sorties = squadrons::scramble(world, sys_key);
         // A runner may fight the battle itself (the app's tactical battle
         // for the player's side); the day's other battles wait for it.
-        if presentation.take_battle(world, states, sys_key, &sorties, combat_rolls[0]) {
+        let seed = rebellion_core::abstract_battle::abstract_seed(&combat_rolls);
+        if presentation.take_battle(world, states, sys_key, &sorties, seed) {
             break;
         }
         let battle_before = rebellion_core::loyalty::battle_watch(world, sys_key);
@@ -1343,15 +1344,16 @@ pub trait DayPresentation {
 
     /// Whether this runner fights the battle at `system` itself (the app's
     /// tactical battle). When it does, the day's remaining battles wait;
-    /// otherwise the abstract battle resolves it. `roll` is the battle's
-    /// first roll. The headless runner fights none.
+    /// otherwise the abstract battle resolves it. `seed` is the battle's
+    /// rand seed, the one the abstract battle would start from
+    /// (`abstract_seed` of its rolls). The headless runner fights none.
     fn take_battle(
         &mut self,
         _world: &mut GameWorld,
         _states: &mut SimulationStates,
         _system: SystemKey,
         _sorties: &[rebellion_core::squadrons::Sortie],
-        _roll: f64,
+        _seed: u32,
     ) -> bool {
         false
     }
@@ -2121,7 +2123,7 @@ mod tests {
             _states: &mut SimulationStates,
             system: SystemKey,
             _sorties: &[rebellion_core::squadrons::Sortie],
-            _roll: f64,
+            _seed: u32,
         ) -> bool {
             self.taken.push(system);
             true
