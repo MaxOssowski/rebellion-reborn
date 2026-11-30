@@ -221,91 +221,18 @@ pub(crate) fn answer_battle_alert(
     )
 }
 
-/// The commanded battle's outcome as `FUN_0040c780` commits it, read from
-/// the finished session (`rebellion_data::player_battle::TacticalOutcome`).
+/// The commanded battle's outcome ([`rebellion_data::player_battle::battle_outcome`],
+/// shared with the abstract battle), with the winner the session named.
 pub(crate) fn tactical_outcome(
     session: &BattleSession,
     world: &GameWorld,
 ) -> rebellion_data::player_battle::TacticalOutcome<FleetKey> {
-    use rebellion_data::player_battle::{
-        DeathStarFate, ShipPlace, TacticalOutcome, TacticalShip, TacticalSquadron,
-    };
-    // Every fleet that fought: the two that named the battle, then each
-    // other fleet of either side whose units took part (FUN_0040c780).
-    let mut fleets = vec![session.attacker_fleet, session.defender_fleet];
-    for fleet in session
-        .ships
-        .iter()
-        .map(|ship| ship.fleet)
-        .chain(session.fighters.iter().map(|fighter| fighter.fleet))
-    {
-        if !fleets.contains(&fleet) {
-            fleets.push(fleet);
-        }
-    }
-    let ships = session
-        .ships
-        .iter()
-        .map(|ship| TacticalShip {
-            ship: ShipPlace {
-                fleet: ship.fleet,
-                place: ship.fleet_ship_index,
-            },
-            hull: ship.hull_current.clamp(0, ship.hull_max),
-            hits: world
-                .fleets
-                .get(ship.fleet)
-                .and_then(|fleet| fleet.capital_ships.get(ship.fleet_ship_index))
-                .and_then(|inst| world.capital_ship_classes.get(inst.class))
-                .map(|class| ship.strategic_hits(class)),
-            alive: ship.alive,
-            escaped: ship.retreated,
-        })
-        .collect();
-    // A squadron docked on a ship the session does not list is left out,
-    // as the commit passes it by.
-    let squadrons = session
-        .fighters
-        .iter()
-        .filter_map(|fighter| {
-            let docked = fighter.recovery_state
-                == rebellion_core::tactical::TacticalFighterRecoveryState::Recovered;
-            let dock = match fighter.recovery_target.filter(|_| docked) {
-                Some(index) => {
-                    let ship = session.ships.get(index)?;
-                    Some(ShipPlace {
-                        fleet: ship.fleet,
-                        place: ship.fleet_ship_index,
-                    })
-                }
-                None => None,
-            };
-            Some(TacticalSquadron {
-                fleet: fighter.fleet,
-                place: fighter.fleet_fighter_index,
-                craft: fighter.squad_count,
-                docked,
-                dock,
-                in_hangar: fighter.in_hangar,
-            })
-        })
-        .collect();
-    TacticalOutcome {
-        fleets,
-        attacker_is_alliance: session.attacker_is_alliance,
-        ships,
-        squadrons,
-        death_star: session.death_star.map(|death_star| DeathStarFate {
-            is_attacker: death_star.is_attacker,
-            destroyed: death_star.destroyed,
-        }),
-        winner: session.winner.map(|winner| match winner {
-            CombatWinner::Attacker => rebellion_core::combat::CombatSide::Attacker,
-            CombatWinner::Defender => rebellion_core::combat::CombatSide::Defender,
-            CombatWinner::Draw => rebellion_core::combat::CombatSide::Draw,
-        }),
-        rng_state: session.tactical_rng.state(),
-    }
+    let winner = session.winner.map(|winner| match winner {
+        CombatWinner::Attacker => rebellion_core::combat::CombatSide::Attacker,
+        CombatWinner::Defender => rebellion_core::combat::CombatSide::Defender,
+        CombatWinner::Draw => rebellion_core::combat::CombatSide::Draw,
+    });
+    rebellion_data::player_battle::battle_outcome(session, world, winner)
 }
 
 fn pending_battle(
@@ -330,12 +257,13 @@ pub(crate) fn apply_results(
     troop_transport: &mut TroopTransportState,
 ) -> BattleReturn {
     let outcome = tactical_outcome(session, world);
-    rebellion_data::player_battle::apply_tactical_losses(
-        world,
-        troop_transport,
-        &pending_battle(session, Vec::new()),
-        &outcome,
-    );
+    let before = rebellion_core::loyalty::battle_watch(world, session.system);
+    rebellion_data::player_battle::commit_losses(world, &outcome);
+    troop_transport.destroy_untransportable_cargo(world);
+    let winner = outcome.winner.and_then(|winner| {
+        rebellion_data::player_battle::battle_winner(winner, Some(outcome.attacker_is_alliance))
+    });
+    rebellion_core::loyalty::settle_battle(world, before, session.system, winner);
     summarize_results(session)
 }
 

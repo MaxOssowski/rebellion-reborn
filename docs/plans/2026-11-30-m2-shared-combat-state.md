@@ -59,6 +59,15 @@ Each stage is committed on its own, with a test that fails without it.
    blockade) for the headless day, Simulate/Retreat, the replay and Take
    Command. `SpaceCombatResult` stays only as the telemetry and
    presentation record.
+   Done 2026-11-30: `abstract_battle::fight_space_battle` returns the
+   finished session; `player_battle::battle_outcome` reads either mode's
+   session; `commit_losses` is the one loss writer (the old
+   `apply_space_combat_result_inner` is gone, its six tests moved onto it)
+   and `battle_aftermath` the one aftermath for the headless day,
+   Simulate/Retreat, the replay and Take Command. Changes for the
+   automatic battle: injuries from the battle's rand stream, squadrons'
+   docking and carriers, and a fleet whose Death Star ship fell loses its
+   Death Star in both modes.
 2. **Simulate keeps the alert's battle.** The answer at the Battle Alert
    resolves the session already built (state 8 on the same object), not a
    rebuilt one.

@@ -65,11 +65,6 @@ pub fn resolve_player_battle(
     player_retreats: bool,
     rng: &mut impl Rng,
 ) -> SpaceCombatResult {
-    let battle_before = rebellion_core::loyalty::battle_watch(world, battle.system);
-    let attacker_is_alliance = world
-        .fleets
-        .get(battle.attacker_fleet)
-        .map(|fleet| fleet.is_alliance);
     let combat_rolls: Vec<f64> = (0..256).map(|_| rng.gen::<f64>()).collect();
     let ais: Vec<&AIState> = std::iter::once(states.ai).chain(states.ai2).collect();
     let mut retreat_allowed = rebellion_core::ai_strategy::retreat_orders(
@@ -80,7 +75,7 @@ pub fn resolve_player_battle(
         battle.system,
     );
     retreat_allowed[usize::from(!player_is_alliance)] = player_retreats;
-    let (space_result, _) = rebellion_core::abstract_battle::resolve_space_battle(
+    let fought = rebellion_core::abstract_battle::fight_space_battle(
         world,
         battle.system,
         &rebellion_core::abstract_battle::side_fleets(world, battle.system, battle.attacker_fleet),
@@ -89,27 +84,110 @@ pub fn resolve_player_battle(
         battle.start_tick,
         retreat_allowed,
     );
-    // The abstract battle's seed takes the first roll; the lost ships'
-    // passengers draw their injuries from the rest.
-    crate::integrator::apply_space_combat_result_inner(
-        &space_result,
-        world,
-        combat_rolls.get(1..).unwrap_or_default(),
-    );
-    squadrons::recover(world, &battle.sorties);
-    let winner = battle_winner(space_result.winner, attacker_is_alliance);
-    rebellion_core::loyalty::settle_battle(world, battle_before, battle.system, winner);
-    let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
-        world,
-        states.movement,
-        &mut states.troop_transport.squadrons,
-        battle.system,
-        winner,
-        states.tick,
-    );
-    BlockadeSystem::after_withdrawal(states.blockade, world, battle.system, &withdrawals);
-    states.troop_transport.destroy_untransportable_cargo(world);
+    let space_result = fought.result(world);
+    let outcome = abstract_outcome(&fought, world);
+    commit_battle(world, states, battle, &outcome);
     space_result
+}
+
+/// The abstract battle's result as the commanded battle's
+/// ([`battle_outcome`]): `FUN_0040c780` reads the same module result for
+/// states `0x16` and `0x17`.
+#[must_use]
+pub fn abstract_outcome(
+    fought: &rebellion_core::abstract_battle::FoughtBattle,
+    world: &GameWorld,
+) -> TacticalOutcome<FleetKey> {
+    let winner = match fought.outcome.winner {
+        rebellion_core::tactical::CombatWinner::Attacker => CombatSide::Attacker,
+        rebellion_core::tactical::CombatWinner::Defender => CombatSide::Defender,
+        rebellion_core::tactical::CombatWinner::Draw => CombatSide::Draw,
+    };
+    battle_outcome(&fought.session, world, Some(winner))
+}
+
+/// What a battle's session left behind, in the roster places
+/// `FUN_0040c780` commits: every fleet that fought (the two that named the
+/// battle, then each other fleet whose units took part), each ship's hull,
+/// hit counters and fate, each squadron's craft and dock, the Death Star's
+/// fate (destroyed, or its hull spent by the trench run, `FUN_005ba420`),
+/// the winner and the battle's rand stream.
+#[must_use]
+pub fn battle_outcome(
+    session: &rebellion_core::tactical::BattleSession,
+    world: &GameWorld,
+    winner: Option<CombatSide>,
+) -> TacticalOutcome<FleetKey> {
+    let mut fleets = vec![session.attacker_fleet, session.defender_fleet];
+    for fleet in session
+        .ships
+        .iter()
+        .map(|ship| ship.fleet)
+        .chain(session.fighters.iter().map(|fighter| fighter.fleet))
+    {
+        if !fleets.contains(&fleet) {
+            fleets.push(fleet);
+        }
+    }
+    let ships = session
+        .ships
+        .iter()
+        .map(|ship| TacticalShip {
+            ship: ShipPlace {
+                fleet: ship.fleet,
+                place: ship.fleet_ship_index,
+            },
+            hull: ship.hull_current.clamp(0, ship.hull_max),
+            hits: world
+                .fleets
+                .get(ship.fleet)
+                .and_then(|fleet| fleet.capital_ships.get(ship.fleet_ship_index))
+                .and_then(|inst| world.capital_ship_classes.get(inst.class))
+                .map(|class| ship.strategic_hits(class)),
+            alive: ship.alive,
+            escaped: ship.retreated,
+        })
+        .collect();
+    // A squadron docked on a ship the session does not list is left out,
+    // as the commit passes it by.
+    let squadrons = session
+        .fighters
+        .iter()
+        .filter_map(|fighter| {
+            let docked = fighter.recovery_state
+                == rebellion_core::tactical::TacticalFighterRecoveryState::Recovered;
+            let dock = match fighter.recovery_target.filter(|_| docked) {
+                Some(index) => {
+                    let ship = session.ships.get(index)?;
+                    Some(ShipPlace {
+                        fleet: ship.fleet,
+                        place: ship.fleet_ship_index,
+                    })
+                }
+                None => None,
+            };
+            Some(TacticalSquadron {
+                fleet: fighter.fleet,
+                place: fighter.fleet_fighter_index,
+                craft: fighter.squad_count,
+                docked,
+                dock,
+                in_hangar: fighter.in_hangar,
+            })
+        })
+        .collect();
+    TacticalOutcome {
+        fleets,
+        attacker_is_alliance: session.attacker_is_alliance,
+        ships,
+        squadrons,
+        death_star: session.death_star.map(|death_star| DeathStarFate {
+            is_attacker: death_star.is_attacker,
+            destroyed: death_star.destroyed || death_star.hull <= 0.0,
+        }),
+        winner,
+        rng_state: session.tactical_rng.state(),
+    }
 }
 
 /// What the tactical battle the player commanded left behind, as
@@ -294,49 +372,117 @@ impl TacticalOutcome {
     }
 }
 
-/// Commit the commanded battle's `outcome` to the galaxy, then its
-/// aftermath as after the abstract battle: the sorties' return, the loser's
-/// withdrawal (FUN_00516ef0, state 9 follows the tactical battle too) and
-/// the blockade's change (FUN_0050a0b0 -> FUN_00510b80). Returns the
-/// winning side.
+/// Commit any battle's `outcome` to the galaxy (`FUN_0040c780`, the same
+/// for the abstract and the commanded battle), then its aftermath
+/// ([`battle_aftermath`]). Returns the winning side.
 pub fn apply_tactical_outcome(
     world: &mut GameWorld,
     states: BattleStates<'_>,
     battle: &PendingBattle,
     outcome: &TacticalOutcome<FleetKey>,
 ) -> Option<Faction> {
-    apply_tactical_losses(world, states.troop_transport, battle, outcome);
-    squadrons::recover(world, &battle.sorties);
+    commit_battle(world, states, battle, outcome).winner
+}
+
+/// What a committed battle changed besides the losses.
+#[derive(Debug, Clone, Default)]
+pub struct BattleCommit {
+    /// The side that won.
+    pub winner: Option<Faction>,
+    /// The winner's loyalty shift (`FUN_00560d00`).
+    pub loyalty: Option<rebellion_core::loyalty::LoyaltyShift>,
+    /// The loser's units sent away (`FUN_00516ef0`).
+    pub withdrawals: Vec<rebellion_core::abstract_battle::Withdrawal>,
+}
+
+/// [`commit_losses`], then [`battle_aftermath`], then the cargo no ship
+/// can carry any more.
+pub fn commit_battle(
+    world: &mut GameWorld,
+    states: BattleStates<'_>,
+    battle: &PendingBattle,
+    outcome: &TacticalOutcome<FleetKey>,
+) -> BattleCommit {
+    let before = rebellion_core::loyalty::battle_watch(world, battle.system);
+    commit_losses(world, outcome);
     let winner = outcome
         .winner
         .and_then(|winner| battle_winner(winner, Some(outcome.attacker_is_alliance)));
-    let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
+    let commit = battle_aftermath(
         world,
         states.movement,
-        &mut states.troop_transport.squadrons,
-        battle.system,
+        states.troop_transport,
+        states.blockade,
+        (battle.system, &battle.sorties),
         winner,
+        before,
         states.tick,
     );
-    BlockadeSystem::after_withdrawal(states.blockade, world, battle.system, &withdrawals);
-    winner
+    states.troop_transport.destroy_untransportable_cargo(world);
+    commit
 }
 
-/// `FUN_0040c780`'s commit of the commanded battle: each fleet's ships
-/// (hull, hit counters, alive) and the Death Star, the squadrons
-/// ([`commit_squadrons`]), the lost ships' passengers and their injuries,
-/// the cargo no ship can carry, and the winner's loyalty shift.
-pub fn apply_tactical_losses(
+/// State 9 after a battle's losses: the sorties land back
+/// (`squadrons::recover`), the winner's loyalty shift (`FUN_00517270` ->
+/// `FUN_00560d00`, from the losses since `before`), the loser's withdrawal
+/// (`FUN_00516ef0`) and the blockade's change (`FUN_0050a0b0` ->
+/// `FUN_00510b80`). The headless day, Simulate Results and the commanded
+/// battle all end here.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "The battle's place and sorties, its winner, the losses' watch and the states it changes."
+)]
+pub fn battle_aftermath(
     world: &mut GameWorld,
+    movement: &mut MovementState,
     troop_transport: &mut TroopTransportState,
-    battle: &PendingBattle,
+    blockade: &mut BlockadeState,
+    (system, sorties): (SystemKey, &[Sortie]),
+    winner: Option<Faction>,
+    before: rebellion_core::loyalty::BattleWatch,
+    tick: u64,
+) -> BattleCommit {
+    squadrons::recover(world, sorties);
+    let loyalty = rebellion_core::loyalty::settle_battle(world, before, system, winner);
+    let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
+        world,
+        movement,
+        &mut troop_transport.squadrons,
+        system,
+        winner,
+        tick,
+    );
+    BlockadeSystem::after_withdrawal(blockade, world, system, &withdrawals);
+    BattleCommit {
+        winner,
+        loyalty,
+        withdrawals,
+    }
+}
+
+/// `FUN_0040c780`'s commit of a battle: each fleet's ships (hull, hit
+/// counters, alive) and the Death Star, the squadrons
+/// ([`commit_squadrons`]), and the lost ships' passengers and their
+/// injuries, drawn from the battle's rand stream.
+pub fn commit_losses(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) {
+    // CapShip_vt11c's injury step for the characters the losses strand: at
+    // most four draws each (chance, two spreads, the death roll). port: they
+    // continue the battle's rand stream (FUN_0061a310) as fractions.
+    let mut rng = rebellion_core::tactical::OriginalTacticalRng::new(outcome.rng_state);
+    commit_losses_rolled(world, outcome, |count| {
+        (0..4 * count)
+            .map(|_| f64::from(rng.next_u15()) / 32_768.0)
+            .collect()
+    });
+}
+
+/// [`commit_losses`] with the injury rolls `rolls` gives for that many
+/// stranded characters.
+fn commit_losses_rolled(
+    world: &mut GameWorld,
     outcome: &TacticalOutcome<FleetKey>,
+    rolls: impl FnOnce(usize) -> Vec<f64>,
 ) {
-    let battle_before = rebellion_core::loyalty::battle_watch(world, battle.system);
-    let attacker_is_alliance = world
-        .fleets
-        .get(battle.attacker_fleet)
-        .map(|fleet| fleet.is_alliance);
     for &fleet_key in &outcome.fleets {
         let is_attacker = world
             .fleets
@@ -372,6 +518,23 @@ pub fn apply_tactical_losses(
                 }
             }
         }
+        // A fleet whose Death Star ship fell has no Death Star.
+        let death_star_ships = |alive: bool| {
+            fleet
+                .capital_ships
+                .iter()
+                .filter(|ship| !alive || ship.alive)
+                .filter(|ship| {
+                    world
+                        .capital_ship_classes
+                        .get(ship.class)
+                        .is_some_and(rebellion_core::world::CapitalShipClass::is_death_star)
+                })
+                .count()
+        };
+        if death_star_ships(false) > 0 && death_star_ships(true) == 0 {
+            fleet.has_death_star = false;
+        }
     }
     commit_squadrons(world, outcome);
     let mut stranded = Vec::new();
@@ -401,20 +564,8 @@ pub fn apply_tactical_losses(
             world.fleets.remove(fleet_key);
         }
     }
-    // CapShip_vt11c's injury step for the characters the losses stranded:
-    // at most four draws each (chance, two spreads, the death roll). port:
-    // they continue the battle's rand stream (FUN_0061a310) as fractions.
-    let mut rng = rebellion_core::tactical::OriginalTacticalRng::new(outcome.rng_state);
-    let rolls: Vec<f64> = (0..4 * stranded.len())
-        .map(|_| f64::from(rng.next_u15()) / 32_768.0)
-        .collect();
+    let rolls = rolls(stranded.len());
     rebellion_core::missions::injure_passengers(world, &stranded, &rolls);
-    troop_transport.destroy_untransportable_cargo(world);
-    // FUN_00517270 -> FUN_00560d00: the winner's loyalty shift.
-    let winner = outcome
-        .winner
-        .and_then(|winner| battle_winner(winner, attacker_is_alliance));
-    rebellion_core::loyalty::settle_battle(world, battle_before, battle.system, winner);
 }
 
 /// `FUN_0040c780`'s commit of the squadrons: each one's count
@@ -548,6 +699,618 @@ mod tests {
             winner: Some(CombatSide::Attacker),
             rng_state: 9,
         }
+    }
+
+    use rebellion_core::world::{CapitalShipClass, Character, Fleet, ShipInstance, System};
+
+    fn battle_system(world: &mut GameWorld) -> SystemKey {
+        world.systems.insert(System {
+            dat_id: rebellion_core::ids::DatId::new(0x9000_0001),
+            name: "Test System".into(),
+            ..Default::default()
+        })
+    }
+
+    fn ship_fleet(
+        world: &mut GameWorld,
+        system: SystemKey,
+        is_alliance: bool,
+        hull: i32,
+    ) -> FleetKey {
+        let class = world.capital_ship_classes.insert(CapitalShipClass {
+            is_alliance,
+            is_empire: !is_alliance,
+            hull: hull.cast_unsigned(),
+            ..CapitalShipClass::default()
+        });
+        let fleet = world.fleets.insert(Fleet {
+            location: system,
+            capital_ships: vec![ShipInstance::new(class, hull, is_alliance)],
+            is_alliance,
+            ..Default::default()
+        });
+        world.systems[system].fleets.push(fleet);
+        fleet
+    }
+
+    fn outcome(fleets: Vec<FleetKey>) -> TacticalOutcome<FleetKey> {
+        TacticalOutcome {
+            fleets,
+            attacker_is_alliance: true,
+            ships: Vec::new(),
+            squadrons: Vec::new(),
+            death_star: None,
+            winner: Some(CombatSide::Attacker),
+            rng_state: 1,
+        }
+    }
+
+    fn ship(fleet: FleetKey, place: usize, hull: i32, hits: Option<u32>) -> TacticalShip<FleetKey> {
+        TacticalShip {
+            ship: ShipPlace { fleet, place },
+            hull,
+            hits,
+            alive: hull > 0,
+            escaped: false,
+        }
+    }
+
+    fn squadron(fleet: FleetKey, craft: u32) -> TacticalSquadron<FleetKey> {
+        TacticalSquadron {
+            fleet,
+            place: 0,
+            craft,
+            docked: false,
+            dock: None,
+            in_hangar: false,
+        }
+    }
+
+    fn wing(world: &mut GameWorld, count: u32) -> Fleet {
+        let class = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass {
+                is_alliance: true,
+                squadron_size: 12,
+                ..rebellion_core::world::FighterClass::default()
+            });
+        Fleet {
+            fighters: vec![FighterEntry {
+                class,
+                count,
+                carrier: None,
+                damage: None,
+            }],
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_battle_leaves_each_surviving_squadron_its_lost_craft() {
+        // FUN_0040c780 -> FUN_0040d260: each squadron's losses (+0x60) are
+        // its size less the craft that came back.
+        let mut world = GameWorld::default();
+        let fleet = Fleet {
+            is_alliance: true,
+            ..wing(&mut world, 3)
+        };
+        let fleet = world.fleets.insert(fleet);
+        let mut result = outcome(vec![fleet]);
+        result.squadrons = vec![squadron(fleet, 12), squadron(fleet, 9)];
+
+        commit_losses(&mut world, &result);
+
+        let fighters = &world.fleets[fleet].fighters;
+        assert_eq!(squadrons::total(fighters), 2);
+        assert_eq!((fighters[0].count, fighters[0].damage), (1, None));
+        assert_eq!(
+            fighters[1].damage,
+            Some(SquadronDamage {
+                lost: 3,
+                repair: None
+            })
+        );
+        assert_eq!(fighters[1].craft(12), 9);
+    }
+
+    #[test]
+    fn fighter_losses_update_rosters_and_set_the_defeated_fleets_officers_adrift() {
+        let mut world = GameWorld::default();
+        let attacker = Fleet {
+            is_alliance: true,
+            ..wing(&mut world, 4)
+        };
+        let attacker = world.fleets.insert(attacker);
+        let defender = wing(&mut world, 3);
+        let defender = world.fleets.insert(defender);
+        let captive = world.characters.insert(Character {
+            name: "Defeated Officer".into(),
+            is_empire: true,
+            current_fleet: Some(defender),
+            ..Character::default()
+        });
+        world.fleets[defender].characters.push(captive);
+        let mut result = outcome(vec![attacker, defender]);
+        result.squadrons = vec![squadron(attacker, 12), squadron(attacker, 12)];
+
+        commit_losses(&mut world, &result);
+
+        assert_eq!(world.fleets[attacker].fighters[0].count, 2);
+        assert!(!world.fleets.contains_key(defender));
+        // FUN_00556710 -> FUN_004ef2e0: the officer of the destroyed fleet
+        // goes adrift where it stood, not captive (the capture this test
+        // once asserted had no source; mission-lifecycle.md, "Adrift").
+        let officer = &world.characters[captive];
+        assert!(officer.adrift && !officer.is_captive);
+        assert_eq!(officer.captured_by, None);
+        assert_eq!(
+            (officer.current_fleet, officer.current_system),
+            (None, Some(SystemKey::default()))
+        );
+    }
+
+    #[test]
+    fn a_destroyed_fleets_officer_leaves_the_battle_on_an_adrift_order() {
+        // FUN_00556710 -> FUN_004ef2e0 sets the officer adrift where its
+        // fleet was destroyed; the next mission step (FUN_0054c7d0 ->
+        // FUN_00549230) sends it on an Adrift order 0x44000004 to the
+        // nearest system of its side (FUN_00543040).
+        use rebellion_core::missions::{MissionKind, MissionState, MissionSystem};
+        use rebellion_core::world::ControlKind;
+        let mut world = GameWorld::default();
+        let battle = battle_system(&mut world);
+        world.systems[battle].control = ControlKind::Controlled(Faction::Alliance);
+        world.systems[battle].exploration_status = rebellion_core::dat::ExplorationStatus::Explored;
+        world.systems[battle].is_populated = true;
+        let mut home = world.systems[battle].clone();
+        home.x = 100;
+        home.control = ControlKind::Controlled(Faction::Empire);
+        let home = world.systems.insert(home);
+        let winner = Fleet {
+            location: battle,
+            is_alliance: true,
+            ..wing(&mut world, 4)
+        };
+        let winner = world.fleets.insert(winner);
+        let beaten = Fleet {
+            location: battle,
+            ..wing(&mut world, 3)
+        };
+        let beaten = world.fleets.insert(beaten);
+        let officer = world.characters.insert(Character {
+            name: "Officer".into(),
+            is_empire: true,
+            current_fleet: Some(beaten),
+            current_system: Some(battle),
+            ..Character::default()
+        });
+        world.fleets[beaten].characters.push(officer);
+        let mut result = outcome(vec![winner, beaten]);
+        result.squadrons = (0..4).map(|_| squadron(winner, 12)).collect();
+        commit_losses(&mut world, &result);
+        let mut missions = MissionState::new();
+
+        let advance = MissionSystem::advance(
+            &mut missions,
+            &world,
+            &rebellion_core::uprising::UprisingState::default(),
+            &rebellion_core::research::ResearchState::default(),
+            &[rebellion_core::tick::TickEvent { tick: 4 }],
+            &[],
+        );
+        rebellion_core::missions::apply_advance_effects(&mut world, &advance.effects);
+
+        let orders: Vec<_> = missions
+            .missions()
+            .iter()
+            .map(|m| (m.kind, m.target_system))
+            .collect();
+        assert_eq!(orders, [(MissionKind::Adrift, home)]);
+        let c = &world.characters[officer];
+        assert!(c.on_mission && c.adrift && !c.is_captive);
+    }
+
+    // FUN_0040c780: a fleet whose Death Star ship fell has no Death Star,
+    // also when the battle's Death Star object kept hull (the abstract
+    // battle's fire destroys the ship, FUN_005af7a0, not the object).
+    #[test]
+    fn destroyed_death_star_clears_fleet_flag_while_escort_survives() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let death_star_class = world.capital_ship_classes.insert(CapitalShipClass {
+            dat_id: rebellion_core::ids::DatId::new(rebellion_core::world::DEATH_STAR_CLASS_ID),
+            name: "Death Star".into(),
+            is_empire: true,
+            hull: 1_000,
+            ..CapitalShipClass::default()
+        });
+        let escort_class = world.capital_ship_classes.insert(CapitalShipClass {
+            name: "Escort".into(),
+            is_empire: true,
+            hull: 100,
+            ..CapitalShipClass::default()
+        });
+        let defender = world.fleets.insert(Fleet {
+            location: system,
+            capital_ships: vec![
+                ShipInstance::new(death_star_class, 1_000, false),
+                ShipInstance::new(escort_class, 100, false),
+            ],
+            has_death_star: true,
+            ..Default::default()
+        });
+        world.systems[system].fleets.push(defender);
+        let mut result = outcome(vec![attacker, defender]);
+        result.ships = vec![ship(defender, 0, 0, None), ship(defender, 1, 100, None)];
+        result.death_star = Some(DeathStarFate {
+            is_attacker: false,
+            destroyed: false,
+        });
+
+        commit_losses(&mut world, &result);
+
+        assert!(world.fleets.contains_key(defender));
+        assert!(!world.fleets[defender].has_death_star);
+        assert_eq!(world.fleets[defender].capital_ships.len(), 1);
+        assert_eq!(world.fleets[defender].capital_ships[0].class, escort_class);
+    }
+
+    // FUN_0040cfc0 -> FUN_00501ae0 (reason 0xc) destroys a lost ship; its
+    // GameObj_vt11c (FUN_004fb520) sets the characters aboard Adrift
+    // (FUN_004ef2e0) where the fleet stands. The others stay aboard theirs.
+    #[test]
+    fn a_lost_ships_characters_go_adrift_and_the_fleet_keeps_the_rest() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        let class = world.fleets[defender].capital_ships[0].class;
+        world.fleets[defender]
+            .capital_ships
+            .push(ShipInstance::new(class, 100, false));
+        world.number_ships();
+        let ids: Vec<u64> = world.fleets[defender]
+            .capital_ships
+            .iter()
+            .map(|ship| ship.id)
+            .collect();
+        let officers: Vec<_> = ids
+            .iter()
+            .map(|&ship| {
+                let key = world.characters.insert(Character {
+                    is_empire: true,
+                    current_fleet: Some(defender),
+                    current_system: Some(system),
+                    ship: Some(ship),
+                    ..Character::default()
+                });
+                world.fleets[defender].characters.push(key);
+                key
+            })
+            .collect();
+        let mut result = outcome(vec![attacker, defender]);
+        result.ships = vec![ship(defender, 0, 0, None)];
+
+        // The stranded officer's injury roll: chance 100, 50 + 15 + 1, and
+        // a death roll of 89 that misses GNPRTB 2577 (25).
+        commit_losses_rolled(&mut world, &result, |_| vec![0.0, 0.5, 0.5, 0.9]);
+
+        assert_eq!(world.fleets[defender].capital_ships.len(), 1);
+        assert_eq!(world.fleets[defender].characters, [officers[1]]);
+        let lost = &world.characters[officers[0]];
+        assert!(lost.adrift);
+        assert_eq!(lost.injury, 66);
+        assert!(!lost.is_killed);
+        assert_eq!(world.characters[officers[1]].injury, 0);
+        assert_eq!(
+            (lost.current_fleet, lost.current_system),
+            (None, Some(system))
+        );
+        assert!(!world.characters[officers[1]].adrift);
+    }
+
+    // FUN_0040cfc0: a surviving ship takes its hull and its +0x64 hit
+    // counters back from the battle.
+    #[test]
+    fn a_battle_writes_back_a_ships_hit_counters() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let fleet = ship_fleet(&mut world, system, true, 100);
+        let mut result = outcome(vec![fleet]);
+        result.ships = vec![ship(fleet, 0, 60, Some(0x0001_0203))];
+        commit_losses(&mut world, &result);
+        let ship = &world.fleets[fleet].capital_ships[0];
+        assert_eq!(ship.hull_current, 60);
+        assert_eq!(ship.subsystem_hits, 0x0001_0203);
+    }
+
+    /// An Alliance carrier with one squadron and an Imperial fleet with a
+    /// Death Star at one system, and the battle's session over them.
+    fn carrier_and_death_star() -> (
+        GameWorld,
+        FleetKey,
+        FleetKey,
+        rebellion_core::tactical::BattleSession,
+    ) {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let alliance = ship_fleet(&mut world, system, true, 100);
+        let carrier = world.fleets[alliance].capital_ships[0].class;
+        world.capital_ship_classes[carrier].fighter_capacity = 2;
+        let wing = wing(&mut world, 1).fighters;
+        world.fleets[alliance].fighters = wing;
+        let death_star = world.capital_ship_classes.insert(CapitalShipClass {
+            dat_id: rebellion_core::ids::DatId::new(rebellion_core::world::DEATH_STAR_CLASS_ID),
+            is_empire: true,
+            hull: 1_000,
+            ..CapitalShipClass::default()
+        });
+        let empire = world.fleets.insert(Fleet {
+            location: system,
+            capital_ships: vec![ShipInstance::new(death_star, 1_000, false)],
+            has_death_star: true,
+            ..Default::default()
+        });
+        world.systems[system].fleets.push(empire);
+        world.number_ships();
+        let session = rebellion_core::tactical::BattleSession::new_for_fleets(
+            &world,
+            system,
+            &[alliance],
+            &[empire],
+            true,
+            1,
+            7,
+        )
+        .session;
+        (world, alliance, empire, session)
+    }
+
+    // FUN_0040c780 reads a squadron recovered on a ship (state +0x170 5)
+    // as docked there; FUN_005ba420: a Death Star whose hull is spent (the
+    // abstract trench run) or that the displayed battle destroyed is gone.
+    #[test]
+    fn the_outcome_reads_a_docked_squadron_and_the_death_star_s_fate() {
+        use rebellion_core::tactical::TacticalFighterRecoveryState;
+        let (world, alliance, _, mut session) = carrier_and_death_star();
+        assert_eq!(session.fighters.len(), 1);
+        session.fighters[0].recovery_state = TacticalFighterRecoveryState::Recovered;
+        session.fighters[0].recovery_target = Some(0);
+        let outcome = battle_outcome(&session, &world, None);
+        assert!(outcome.squadrons[0].docked);
+        assert_eq!(
+            outcome.squadrons[0].dock,
+            Some(ShipPlace {
+                fleet: alliance,
+                place: 0
+            })
+        );
+        session.fighters[0].recovery_state = TacticalFighterRecoveryState::Docking;
+        let outcome = battle_outcome(&session, &world, None);
+        assert!(!outcome.squadrons[0].docked);
+        assert_eq!(outcome.squadrons[0].dock, None);
+
+        let fate = |session: &rebellion_core::tactical::BattleSession| {
+            battle_outcome(session, &world, None)
+                .death_star
+                .map(|ds| ds.destroyed)
+        };
+        let ds = session
+            .death_star
+            .as_mut()
+            .expect("the Imperial fleet's Death Star");
+        ds.hull = 5.0;
+        ds.destroyed = false;
+        assert_eq!(fate(&session), Some(false));
+        session.death_star.as_mut().unwrap().hull = 0.0;
+        assert_eq!(fate(&session), Some(true));
+        let ds = session.death_star.as_mut().unwrap();
+        ds.hull = 5.0;
+        ds.destroyed = true;
+        assert_eq!(fate(&session), Some(true));
+    }
+
+    // port: the lost ships' passengers draw their injuries from the
+    // battle's rand stream (FUN_0061a310) after the battle, as fractions of
+    // its 15-bit draws, four for each character.
+    #[test]
+    fn the_injuries_continue_the_battle_s_rand_stream() {
+        let fixture = || {
+            let mut world = GameWorld::default();
+            let system = battle_system(&mut world);
+            let attacker = ship_fleet(&mut world, system, true, 100);
+            let defender = ship_fleet(&mut world, system, false, 100);
+            let class = world.fleets[defender].capital_ships[0].class;
+            world.fleets[defender]
+                .capital_ships
+                .push(ShipInstance::new(class, 100, false));
+            world.number_ships();
+            let officers: Vec<_> = (0..2)
+                .map(|place| {
+                    let ship = world.fleets[defender].capital_ships[place].id;
+                    let key = world.characters.insert(Character {
+                        is_empire: true,
+                        current_fleet: Some(defender),
+                        current_system: Some(system),
+                        ship: Some(ship),
+                        ..Character::default()
+                    });
+                    world.fleets[defender].characters.push(key);
+                    key
+                })
+                .collect();
+            let mut result = outcome(vec![attacker, defender]);
+            result.ships = vec![ship(defender, 0, 0, None), ship(defender, 1, 0, None)];
+            result.rng_state = 0x1234;
+            (world, officers, result)
+        };
+        let fates = |world: &GameWorld, officers: &[rebellion_core::ids::CharacterKey]| {
+            officers
+                .iter()
+                .map(|&c| (world.characters[c].injury, world.characters[c].is_killed))
+                .collect::<Vec<_>>()
+        };
+        let (mut drawn, officers, result) = fixture();
+        commit_losses(&mut drawn, &result);
+        let (mut rolled, _, _) = fixture();
+        let mut rng = rebellion_core::tactical::OriginalTacticalRng::new(0x1234);
+        let rolls: Vec<f64> = (0..8)
+            .map(|_| f64::from(rng.next_u15()) / 32_768.0)
+            .collect();
+        commit_losses_rolled(&mut rolled, &result, |count| {
+            assert_eq!(count, 2);
+            rolls.clone()
+        });
+        assert_eq!(fates(&drawn, &officers), fates(&rolled, &officers));
+        assert_ne!(fates(&drawn, &officers), [(0, false), (0, false)]);
+    }
+
+    // port: a fleet's Death Star flag with no Death Star ship is the
+    // battle's separate Death Star object (fleet_join), which stays while
+    // the battle leaves it whole.
+    #[test]
+    fn a_death_star_flag_without_its_ship_stays_while_the_battle_spares_it() {
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        world.fleets[defender].has_death_star = true;
+        let mut result = outcome(vec![attacker, defender]);
+        result.death_star = Some(DeathStarFate {
+            is_attacker: false,
+            destroyed: false,
+        });
+
+        commit_losses(&mut world, &result);
+
+        assert!(world.fleets[defender].has_death_star);
+    }
+
+    fn states<'a>(
+        ai: &'a AIState,
+        movement: &'a mut MovementState,
+        troop_transport: &'a mut TroopTransportState,
+        blockade: &'a mut BlockadeState,
+    ) -> BattleStates<'a> {
+        BattleStates {
+            ai,
+            ai2: None,
+            movement,
+            troop_transport,
+            blockade,
+            tick: 3,
+        }
+    }
+
+    // State 9 after the commit (FUN_00516ef0, FUN_00517270): the battle's
+    // winner, the attacker's side when the result names the attacker.
+    #[test]
+    fn a_committed_battle_names_its_winner() {
+        let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+        let (mut movement, mut transport, mut blockade) = (
+            MovementState::new(),
+            TroopTransportState::default(),
+            BlockadeState::default(),
+        );
+        let mut world = GameWorld::default();
+        let system = battle_system(&mut world);
+        let attacker = ship_fleet(&mut world, system, true, 100);
+        let defender = ship_fleet(&mut world, system, false, 100);
+        let battle = PendingBattle {
+            system,
+            attacker_fleet: attacker,
+            defender_fleet: defender,
+            start_tick: 1,
+            sorties: Vec::new(),
+        };
+        let mut result = outcome(vec![attacker, defender]);
+        result.ships = vec![ship(defender, 0, 0, None)];
+        let mut copy = world.clone();
+
+        let commit = commit_battle(
+            &mut world,
+            states(&ai, &mut movement, &mut transport, &mut blockade),
+            &battle,
+            &result,
+        );
+        assert_eq!(commit.winner, Some(Faction::Alliance));
+        assert!(!world.fleets.contains_key(defender));
+        assert_eq!(
+            apply_tactical_outcome(
+                &mut copy,
+                states(&ai, &mut movement, &mut transport, &mut blockade),
+                &battle,
+                &result,
+            ),
+            Some(Faction::Alliance)
+        );
+    }
+
+    // FUN_004362b0: the player's answer gives the player's side its retreat
+    // order (the commander's +0x80, FUN_005afb30); a side outmatched below
+    // a third of the enemy's strength with a working hyperdrive leaves
+    // (FUN_005d19a0, FUN_005d0f50), its ships escaping (state 9).
+    #[test]
+    fn the_player_s_retreat_lets_the_player_s_side_escape() {
+        let fight = |retreats: bool| {
+            let ai = AIState::new(rebellion_core::ai::AiFaction::Empire);
+            let (mut movement, mut transport, mut blockade) = (
+                MovementState::new(),
+                TroopTransportState::default(),
+                BlockadeState::default(),
+            );
+            let mut world = GameWorld::default();
+            let system = battle_system(&mut world);
+            let armed = |world: &mut GameWorld, is_alliance: bool, hull: u32, attack: u32| {
+                let class = world.capital_ship_classes.insert(CapitalShipClass {
+                    is_alliance,
+                    is_empire: !is_alliance,
+                    hull,
+                    turbolaser_fore: attack,
+                    weapon_recharge_rate: attack,
+                    hyperdrive: 1,
+                    sub_light_engine: 1,
+                    ..CapitalShipClass::default()
+                });
+                let fleet = world.fleets.insert(Fleet {
+                    location: system,
+                    capital_ships: vec![ShipInstance::new(class, hull.cast_signed(), is_alliance)],
+                    is_alliance,
+                    ..Default::default()
+                });
+                world.systems[system].fleets.push(fleet);
+                fleet
+            };
+            let alliance = armed(&mut world, true, 400, 1);
+            let empire = armed(&mut world, false, 2_000, 8);
+            let battle = PendingBattle {
+                system,
+                attacker_fleet: alliance,
+                defender_fleet: empire,
+                start_tick: 1,
+                sorties: Vec::new(),
+            };
+            let mut rng = <rand::rngs::StdRng as rand::SeedableRng>::seed_from_u64(5);
+            let result = resolve_player_battle(
+                &mut world,
+                states(&ai, &mut movement, &mut transport, &mut blockade),
+                &battle,
+                true,
+                retreats,
+                &mut rng,
+            );
+            let alive = world
+                .fleets
+                .get(alliance)
+                .is_some_and(|fleet| fleet.capital_ships.iter().any(|ship| ship.alive));
+            (alive, result.winner)
+        };
+
+        // The Alliance leaves the field to the Empire; without the order
+        // it fights on and is destroyed.
+        assert_eq!(fight(true), (true, CombatSide::Defender));
+        assert_eq!(fight(false), (false, CombatSide::Defender));
     }
 
     #[test]

@@ -609,36 +609,21 @@ pub fn day_head(
             current_tick,
             retreat_allowed,
         );
-        squadrons::recover(world, &sorties);
-        // FUN_00517270 -> FUN_00560d00: the winner's loyalty shift for the
-        // battle's losses (Alliance attacks, Empire defends).
-        let battle_winner = match space_result.winner {
-            rebellion_core::combat::CombatSide::Attacker => {
-                Some(rebellion_core::dat::Faction::Alliance)
-            }
-            rebellion_core::combat::CombatSide::Defender => Some(rebellion_core::dat::Faction::Empire),
-            rebellion_core::combat::CombatSide::Draw => None,
-        };
-        let battle_shift = rebellion_core::loyalty::settle_battle(
-            world,
-            battle_before,
-            sys_key,
-            battle_winner,
-        );
-        integrator.record_loyalty_shifts(battle_shift.as_slice());
-        // FUN_00516ef0: the loser's fleets and planet squadrons leave on
-        // Autorouting.
-        let withdrawals = rebellion_core::abstract_battle::withdraw_loser(
+        // State 9 (FUN_00516ef0, FUN_00517270), as after every battle: the
+        // sorties land back, the winner's loyalty shift (Alliance attacks,
+        // Empire defends), the loser's withdrawal and the blockade.
+        let battle_winner = crate::player_battle::battle_winner(space_result.winner, Some(true));
+        let commit = crate::player_battle::battle_aftermath(
             world,
             &mut states.movement,
-            &mut states.troop_transport.squadrons,
-            sys_key,
+            &mut states.troop_transport,
+            &mut states.blockade,
+            (sys_key, &sorties),
             battle_winner,
+            battle_before,
             current_tick,
         );
-        // FUN_0050a0b0 -> FUN_00510b80: the side that withdrew changes, and
-        // the garrison takes the system's withdraw percent.
-        BlockadeSystem::after_withdrawal(&mut states.blockade, world, sys_key, &withdrawals);
+        integrator.record_loyalty_shifts(commit.loyalty.as_slice());
 
         integrator.emit_system_space_combat(world, &space_result);
         let step = DayStep::BattleFought(&space_result);

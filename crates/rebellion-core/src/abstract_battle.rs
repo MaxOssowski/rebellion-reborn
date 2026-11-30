@@ -1296,6 +1296,43 @@ pub fn resolve_space_battle(
     tick: u64,
     retreat_allowed: [bool; 2],
 ) -> (SpaceCombatResult, AbstractOutcome) {
+    let fought = fight_space_battle(
+        world,
+        system,
+        attackers,
+        defenders,
+        seed,
+        tick,
+        retreat_allowed,
+    );
+    (fought.result(world), fought.outcome)
+}
+
+/// An abstract battle fought to its end: the battle's units as it left
+/// them, in the session the tactical battle uses (`FUN_0040b0e0` builds the
+/// same units for states 7 and 8), and its outcome.
+#[derive(Debug, Clone)]
+pub struct FoughtBattle {
+    pub session: BattleSession,
+    pub ship_fleets: Vec<FleetKey>,
+    pub fighter_fleets: Vec<FleetKey>,
+    pub outcome: AbstractOutcome,
+    pub attacker_fleet: FleetKey,
+    pub defender_fleet: FleetKey,
+}
+
+/// [`resolve_space_battle`]'s battle without its report: `FUN_0040a050`
+/// state 8 on every fleet of both sides.
+#[must_use]
+pub fn fight_space_battle(
+    world: &GameWorld,
+    system: SystemKey,
+    attackers: &[FleetKey],
+    defenders: &[FleetKey],
+    seed: u32,
+    tick: u64,
+    retreat_allowed: [bool; 2],
+) -> FoughtBattle {
     let FleetBattle {
         session,
         ship_fleets,
@@ -1303,10 +1340,55 @@ pub fn resolve_space_battle(
     } = BattleSession::new_for_fleets(world, system, attackers, defenders, true, tick, seed);
     let mut battle = AbstractBattle::at_system(world, system, session, retreat_allowed);
     let outcome = battle.run();
-    let session = battle.session;
+    FoughtBattle {
+        session: battle.session,
+        ship_fleets,
+        fighter_fleets,
+        outcome,
+        attacker_fleet: attackers[0],
+        defender_fleet: defenders[0],
+    }
+}
 
+impl FoughtBattle {
+    /// The battle's report against `world` as it stood before the
+    /// battle's losses: the hulls and squadrons it changed, named after the
+    /// first fleet of each side.
+    #[must_use]
+    pub fn result(&self, world: &GameWorld) -> SpaceCombatResult {
+        let (session, ship_fleets, fighter_fleets, outcome) = (
+            &self.session,
+            &self.ship_fleets,
+            &self.fighter_fleets,
+            &self.outcome,
+        );
+        let (attackers, defenders, system, tick) = (
+            [self.attacker_fleet],
+            [self.defender_fleet],
+            session.system,
+            session.start_tick,
+        );
+        space_combat_result(
+            world,
+            session,
+            ship_fleets,
+            fighter_fleets,
+            outcome,
+            (&attackers, &defenders, system, tick),
+        )
+    }
+}
+
+fn space_combat_result(
+    world: &GameWorld,
+    session: &BattleSession,
+    ship_fleets: &[FleetKey],
+    fighter_fleets: &[FleetKey],
+    outcome: &AbstractOutcome,
+    (attackers, defenders, system, tick): (&[FleetKey], &[FleetKey], SystemKey, u64),
+) -> SpaceCombatResult {
     let mut ship_damage = Vec::new();
-    for (ship, &fleet_key) in session.ships.iter().zip(&ship_fleets) {
+    for (ship, &fleet_key) in session.ships.iter().zip(ship_fleets) {
         let Some(fleet) = world.fleets.get(fleet_key) else {
             continue;
         };
@@ -1346,7 +1428,7 @@ pub fn resolve_space_battle(
     // FUN_0040d260: each squadron's craft come back as a result word; one
     // with none is lost.
     let mut survivors: Vec<((FleetKey, usize), Vec<u32>)> = Vec::new();
-    for (fighter, &fleet_key) in session.fighters.iter().zip(&fighter_fleets) {
+    for (fighter, &fleet_key) in session.fighters.iter().zip(fighter_fleets) {
         let key = (fleet_key, fighter.fleet_fighter_index);
         // An escaped group keeps its craft.
         let craft = (fighter.squad_count > 0).then_some(fighter.squad_count);
@@ -1382,18 +1464,15 @@ pub fn resolve_space_battle(
         CombatWinner::Defender => CombatSide::Defender,
         CombatWinner::Draw => CombatSide::Draw,
     };
-    (
-        SpaceCombatResult {
-            attacker_fleet: attackers[0],
-            defender_fleet: defenders[0],
-            system,
-            winner,
-            ship_damage,
-            fighter_losses,
-            tick,
-        },
-        outcome,
-    )
+    SpaceCombatResult {
+        attacker_fleet: attackers[0],
+        defender_fleet: defenders[0],
+        system,
+        winner,
+        ship_damage,
+        fighter_losses,
+        tick,
+    }
 }
 
 /// One fleet of a battle's loser sent away (`FUN_00516ef0`).
