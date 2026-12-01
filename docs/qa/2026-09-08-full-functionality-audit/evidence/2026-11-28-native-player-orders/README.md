@@ -166,9 +166,14 @@ dies with SIGABRT and a core dump. The process held 97 descriptors, so it
 is not the `FD_SET` limit. A fix (end EGL before the X display closes, or
 leave with `_exit` after cleanup) is a platform choice left to the owner.
 
+Fixed 2026-12-01: the Linux build leaves with `_exit` after the quit's
+cleanup (`../2026-12-01-nvidia-exit/README.md`; 2 of 2 aborts before,
+3 of 3 clean exits after).
+
 ## Conclusion
 
 All four orders pass in the native Linux window on both sides: on the
 Alliance side Move with `cua-driver` and the other three with `Xvfb` and
 `xdotool`; on the Empire side all four with `Xvfb` and `xdotool`. The NVIDIA
-exit abort stays open as a platform finding; it does not occur on Mesa.
+exit abort stayed open as a platform finding (it does not occur on Mesa);
+it is fixed on 2026-12-01 (`../2026-12-01-nvidia-exit/`).

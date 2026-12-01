@@ -1239,6 +1239,21 @@ fn prewarm_galaxy_font_sizes(
     }
 }
 
+/// Ends the process after the quit's own cleanup, skipping the C library's
+/// exit handlers, among them the graphics driver's destructors.
+#[cfg(target_os = "linux")]
+fn leave_now() -> ! {
+    use std::io::Write;
+    extern "C" {
+        fn _exit(status: i32) -> !;
+    }
+    let _ = std::io::stdout().flush();
+    let _ = std::io::stderr().flush();
+    // SAFETY: `_exit` takes a plain status and ends the process; nothing
+    // after the quit's cleanup still needs to run.
+    unsafe { _exit(0) }
+}
+
 #[macroquad::main(window_conf)]
 async fn main() {
     #![expect(
@@ -8860,6 +8875,13 @@ async fn main() {
                 web_accessibility::show_quit();
             }
             macroquad::logging::info!("[quit] audio_stopped=true cleanup=complete");
+            // port: NVIDIA's EGL destructor (`__cxa_finalize` ->
+            // `xcb_dri3_free_syncobj`) writes to the closed X connection
+            // and aborts the process after a clean quit
+            // (evidence/2026-11-28-native-player-orders); leave before it.
+            #[cfg(target_os = "linux")]
+            leave_now();
+            #[cfg(not(target_os = "linux"))]
             break;
         }
 

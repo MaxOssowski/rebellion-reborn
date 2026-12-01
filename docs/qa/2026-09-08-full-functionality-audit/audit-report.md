@@ -480,6 +480,10 @@ cross-runtime proof remain open
   Confirmed Move opens the transit-days window (6) and the fleet reaches
   Chandrila; Fleet 2's Move leaves Bortras for Balmorra. All four player
   orders now pass natively on both sides.
+- 2026-12-01 (`evidence/2026-12-01-nvidia-exit/`): the NVIDIA exit abort is
+  fixed. After the quit's cleanup the Linux build leaves with `_exit`, before
+  NVIDIA's EGL destructor writes to the closed X connection: 2 of 2 aborts
+  before, 3 of 3 clean exits after on the NVIDIA display, clean on Mesa.
 - Acceptance remains open: fleet, transit, and player troop-dispatch bounds
   pass. Faction liveness, target diversity, battle diagnostics, complete
   capture/evasion, the wider campaign loop, and five-seed cross-runtime proof

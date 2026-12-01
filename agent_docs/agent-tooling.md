@@ -119,9 +119,10 @@ cua-driver serve &             # standard permission mode
     has ended". `call start_session '{"session":"rebel"}'` revives it.
   - The muted intro can still stick on film 001; Escape skips it. Escape in
     the galaxy goes back to the main menu, and Escape there quits.
-  - Quitting on the NVIDIA driver aborts after the game's cleanup
+  - Quitting on the NVIDIA driver aborted after the game's cleanup
     (`buffer overflow detected`, `xcb_dri3_free_syncobj` in NVIDIA's EGL
-    exit destructor).
+    exit destructor) until 2026-12-01; the Linux build now leaves with
+    `_exit` after cleanup, so a quit ends with status 0.
 
 ### Linux: a nested X server with xdotool (proven 2026-11-28)
 
