@@ -2467,9 +2467,20 @@ async fn main() {
     // ── Apply Star Wars theme ────────────────────────────────────────────
     // Must happen inside the macroquad async context, after first frame init.
     let mut theme_applied = false;
+    // The last pause state logged, so gates can see a pause begin and end.
+    let mut pause_logged = false;
 
     loop {
         let dt = get_frame_time();
+        if clock.pause_requested() != pause_logged {
+            pause_logged = clock.pause_requested();
+            macroquad::logging::info!(
+                "[clock] pause={} day={} holding={}",
+                pause_logged,
+                clock.tick,
+                clock.holding()
+            );
+        }
         let mut targeting_cursor_drawn = false;
         // The battle has ended: its Battle Summary is a window of the
         // Command Center (FUN_0042a640), drawn over the live strategy screen.

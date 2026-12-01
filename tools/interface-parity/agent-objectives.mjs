@@ -384,6 +384,25 @@ async function run(browser, base, faction) {
     // A reaction: Alt+G turns Manage Garrisons on (FUN_00439d60, 0x10);
     // once nothing is due, FUN_004c2dd0 / FUN_004c0d00 schedule message
     // 0x24 / 0x1d, which plays its sprite-DLL voice at the next idle end.
+    // The message is due for 10 sub-ticks (2.5 s at any speed); a frame
+    // longer than that under a loaded gate batch let it lapse and a quip
+    // play instead (b323, b324). Alt+P pauses first: the clock stops at the
+    // day's end and "Resume Game Play?" opens (FUN_0041d2f0, FUN_00415e60),
+    // so the sub-tick stands still and the message waits for the idle end.
+    const pauses = () => log.filter((line) => line.startsWith("[clock] pause="));
+    const pausesBefore = pauses().length;
+    await page.keyboard.down("Alt");
+    await frames(page);
+    await page.keyboard.down("KeyP");
+    await frames(page);
+    await page.keyboard.up("KeyP");
+    await page.keyboard.up("Alt");
+    await waitFor(page, log, "Alt+P asks for a pause",
+      () => pauses().slice(pausesBefore).some((line) => line.startsWith("[clock] pause=true")), 10_000);
+    const stopDay = Number(/day=(\d+)/.exec(pauses().at(-1))[1]) + 1;
+    await waitFor(page, log, "the pause holds at the day's end",
+      () => log.some((line) => line.startsWith(`[ai] day=${stopDay} `)), 30_000);
+    await frames(page, 10);
     await page.keyboard.down("Alt");
     await frames(page);
     await page.keyboard.down("KeyG");
@@ -394,6 +413,14 @@ async function run(browser, base, faction) {
       () => log.some((line) => line.includes("[advisor] reaction flags=0x10")), 5_000);
     await waitFor(page, log, "the droid answers the garrisons",
       () => log.some((line) => line.includes(`[advisor] clip voice ${faction.garrisonsVoice}`)), 30_000);
+    // Enter lifts the stop (FUN_004011a0); play goes on at Slow.
+    const resumed = () => pauses().at(-1)?.startsWith("[clock] pause=false");
+    for (let tries = 0; !resumed() && tries < 10; tries += 1) {
+      await page.keyboard.press("Enter");
+      await frames(page, 10);
+      await page.waitForTimeout(500);
+    }
+    await waitFor(page, log, "Enter resumes play", resumed, 1_000);
 
     // A quip: once fifty sub-ticks pass without a message, each idle end sets
     // 0x80000000 (FUN_00439ef0) and the advisor rolls FUN_005f5700(12)
