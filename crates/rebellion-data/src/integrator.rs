@@ -509,12 +509,26 @@ impl PerceptionIntegrator {
     }
 
     /// Emit campaign snapshot telemetry (no world mutations, read-only).
+    /// port: playtest telemetry, not a rule of the game.
     pub fn emit_campaign_snapshot(
         &mut self,
         world: &GameWorld,
-        movement_len: usize,
+        movement: &MovementState,
         economy: &EconomyState,
     ) {
+        // Capital ships per side and those in a fleet on its way: the
+        // measure the original's transit count uses (its ships carry the
+        // en-route bit, `evidence/2026-11-29-original-transit`).
+        let mut ships = [0usize; 2];
+        let mut ships_in_transit = [0usize; 2];
+        for (key, fleet) in &world.fleets {
+            let side = usize::from(!fleet.is_alliance);
+            ships[side] += fleet.capital_ships.len();
+            if movement.get(key).is_some() {
+                ships_in_transit[side] += fleet.capital_ships.len();
+            }
+        }
+
         let mut alliance_systems = 0u32;
         let mut empire_systems = 0u32;
         let mut neutral_systems = 0u32;
@@ -556,7 +570,12 @@ impl PerceptionIntegrator {
                 "empire_systems": empire_systems,
                 "neutral_systems": neutral_systems,
                 "fleets": world.fleets.len(),
-                "in_transit": movement_len,
+                "in_transit": movement.len(),
+                "ships": { "alliance": ships[0], "empire": ships[1] },
+                "ships_in_transit": {
+                    "alliance": ships_in_transit[0],
+                    "empire": ships_in_transit[1],
+                },
                 "systems": systems_map,
             }),
         );
@@ -5225,6 +5244,56 @@ mod tests {
         assert_eq!(applied, vec![false]);
         assert!(troop_transport.cargo(fleet).is_empty());
         assert!(world.systems[origin].ground_units.contains(&troop));
+    }
+
+    #[test]
+    fn the_snapshot_counts_each_side_s_ships_on_their_way() {
+        let mut world = GameWorld::default();
+        let origin = add_system(&mut world, "Origin");
+        let destination = add_system(&mut world, "Destination");
+        let class = world.capital_ship_classes.insert(CapitalShipClass {
+            hull: 100,
+            ..CapitalShipClass::default()
+        });
+        world.systems[origin].control = ControlKind::Controlled(Faction::Empire);
+        world.systems[destination].control = ControlKind::Controlled(Faction::Empire);
+        let rebel = add_system(&mut world, "Rebel");
+        world.systems[rebel].control = ControlKind::Controlled(Faction::Alliance);
+        let neutral = add_system(&mut world, "Neutral");
+        world.systems[neutral].control = ControlKind::Uncontrolled;
+        let ship = || ShipInstance::new(class, 100, false);
+        let mut fleet = |is_alliance: bool, count: usize| {
+            let key = world.fleets.insert(Fleet {
+                location: origin,
+                is_alliance,
+                capital_ships: (0..count).map(|_| ship()).collect(),
+                ..Default::default()
+            });
+            world.systems[origin].fleets.push(key);
+            key
+        };
+        let empire_moving = fleet(false, 3);
+        fleet(false, 2);
+        let alliance_moving = fleet(true, 1);
+        fleet(true, 4);
+        let mut movement = MovementState::new();
+        for moving in [empire_moving, alliance_moving] {
+            assert!(begin_fleet_transit(&mut movement, &mut world, moving, destination, 10));
+        }
+
+        let mut integrator = PerceptionIntegrator::new(1, 0);
+        integrator.emit_campaign_snapshot(&world, &movement, &EconomyState::default());
+
+        let event = integrator.events.last().expect("a snapshot");
+        assert_eq!(event.event_type, EVT_CAMPAIGN_SNAPSHOT);
+        assert_eq!(event.details["empire_systems"], 2);
+        assert_eq!(event.details["alliance_systems"], 1);
+        assert_eq!(event.details["neutral_systems"], 1);
+        assert_eq!(event.details["in_transit"], 2);
+        assert_eq!(event.details["ships"]["empire"], 5);
+        assert_eq!(event.details["ships"]["alliance"], 5);
+        assert_eq!(event.details["ships_in_transit"]["empire"], 3);
+        assert_eq!(event.details["ships_in_transit"]["alliance"], 1);
     }
 
     #[test]

@@ -1647,7 +1647,7 @@ pub fn close_simulation_day(
 
     // ── 15. Campaign snapshot (every 250 ticks) ────────────────────────
     if current_tick.is_multiple_of(250) && current_tick > 0 {
-        integrator.emit_campaign_snapshot(world, states.movement.len(), &states.economy);
+        integrator.emit_campaign_snapshot(world, &states.movement, &states.economy);
     }
 }
 
