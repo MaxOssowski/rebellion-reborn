@@ -128,7 +128,7 @@ The class `0x65b408` sets its bit `0x10` on `0x220`
 The flag pulses when all of the following hold:
 - Luke, Leia, Han, Chewbacca and Vader exist and have locations;
 - Luke, Leia and Han are captured;
-- Chewbacca is captured or `+0x50` bit 8 is set;
+- Chewbacca is captured or `+0x50` mask 8 (bit 3) is set (`FUN_005445d0`);
 - some character in Jabba's Palace (the galaxy's `+0xdc`,
   `FUN_00506ed0`, walked by `FUN_004f2640(palace, 1, 2)`) is captured;
 - Vader is free and not on a mission (`+0x78` bit `0x80`).
@@ -177,4 +177,4 @@ member Vader.
 - Status `+0x98` value 2 (Luke's slot `+0x218`); 0 is captured and 1 free
   (`decoy-roll.md`).
 - `FUN_00547480`'s extra argument from `FUN_005834d0`.
-- Character `+0x50` bit 8 (Chewbacca's alternative to captured).
+- Character `+0x50` mask 8, bit 3 (Chewbacca's alternative to captured).

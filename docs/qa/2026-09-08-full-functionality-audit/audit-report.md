@@ -3944,7 +3944,7 @@ cross-runtime proof remain open
 ### F-039: Ghidra notes and agent docs repeat unverified claims
 
 - Severity: P2
-- Status: partially remediated
+- Status: remediated (2026-12-01)
 - Evidence:
   - FUN_004927c0 is called the master tick and 0x1f0 the daily AI trigger
     (agent_docs/ghidra-re.md:155, ai-parity-tracker.md:52,92,123);
@@ -3988,8 +3988,16 @@ cross-runtime proof remain open
   (`0x00417780`, `0x0055e9a0`), and `0x00438220` lies mid-instruction in
   `FUN_00437f80` (production-destination.md now cites that). Each has a
   `ghidra/notes/FUN_*.c`, so every cited address resolves.
-- Open: other annotated-functions.md descriptions may still name a range by
-  its old label; that note says so.
+- Fix (2026-12-01): `annotated-functions.md` re-read against our typed
+  decompile. Every section that rested on the shifted family labels now
+  names what the function is and matches its `.c`: the MissionMgr story
+  checks (`FUN_00549910`, `FUN_005442f0`..`FUN_00544da0`, `FUN_00543b60`,
+  `FUN_00543d90`, `FUN_00534640`, `FUN_005457f0`), `FUN_00560d50` (container
+  change), `FUN_0050d5a0` (`Event319_Handle`), `FUN_005434b0`,
+  `FUN_005617b0` (seat of power), `FUN_00509620` and `FUN_004ee350`
+  (CommandKind setter). Claims the decompile does not support are removed
+  (the Alderaan guess, `0x98000481` as a battle context: it is Jabba's
+  Palace). `final-battle.md` names Chewbacca's `+0x50` test as mask 8.
 - Acceptance: Each false claim is corrected at its source and every note
   citation resolves to a .c line in our build.
 

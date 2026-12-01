@@ -1,44 +1,55 @@
 ---
-title: "REBEXE.EXE—Annotated Function Reference"
+title: "REBEXE.EXE — Annotated Function Reference"
 description: "Cross-referenced annotated function catalog from Ghidra decompilation"
 category: "ghidra"
 created: 2026-03-13
-updated: 2026-03-16
+updated: 2026-12-01
 ---
 
-# REBEXE.EXE—Annotated Function Reference
+# REBEXE.EXE — Annotated Function Reference
 
 Generated from Ghidra decompilation of REBEXE.EXE (Star Wars Rebellion 1998, LucasArts).
 Cross-referenced with: combat-formulas.md, space-combat.md, ground-combat.md, bombardment.md.
 
-Entity family byte quick reference (from `id >> 0x18`):
-- `0x08-0x0f`—Characters (major + minor)
-- `0x14-0x1b`—Troops / Special Forces
-- `0x30-0x3b`—Capital Ships + Fighters
-- `0x34`—Death Star (special ship)
-- `0x71`—Fighter squadron type (shield absorb alt-path, exact match only—NOT a range)
-- `0x73-0x74`—Special combat entity (combat result special path, see FUN_005445d0)
-- `0x90-0x98`—Star Systems
+Entity family byte quick reference (from `id >> 0x18`; corrected 2026-11-22
+from the DAT files, see `entity-system.md`; the old list shifted the labels.
+On 2026-12-01 the sections were re-read against our decompile
+(`rebexe-decompile/decompiled-typed`) and the readings built on the old
+labels were removed):
+- `0x08-0x0f` — Fleets
+- `0x10-0x13` — Regiments
+- `0x14-0x1b` — Capital ships (`0x18` the Death Star)
+- `0x1c-0x1f` — Fighter squadrons
+- `0x30-0x3b` — Characters (major `0x30..0x37`, minor `0x38..0x3b`)
+- `0x3c-0x3f` — Special forces
+- `0x40-0x7f` — Missions (MISSNSD): `0x71` Dagobah, `0x72` Vacation /
+  Sabbatical, `0x73` Pickup (tested in FUN_00544130 and FUN_005445d0).
+- `0x90-0x98` — Star Systems
 
 ---
 
-## Struct Layout: Entity Base Object
+## Struct Layout: Object Fields Used Below
 
-All combat entities share a common object layout. Fields identified across multiple functions:
+Fields read by the functions in this note (re-read 2026-12-01; the March
+2026 combat names for `+0x50`, `+0x58`, `+0x78`, `+0x96`, `+0xac` and
+`+0xb0` are replaced):
 
 | Offset | Type | Field Name | Notes |
 |--------|------|-----------|-------|
 | `+0x00` | `void*` | vtable | C++ vtable pointer |
-| `+0x50` | `uint` | status_flags | Bitmask: bit0=active, bit3=fighter_combat_eligible, bit12=special_disabled |
-| `+0x58` | `uint` | combat_phase_flags | Space combat bitfield (see space-combat.md) |
+| `+0x1c` | `void*` | container | the object holding this one (FUN_004f6b50) |
+| `+0x24` | `uint` | side bits | `& 0xc0`: `0x80` the Empire (FUN_005617b0) |
+| `+0x50` | `uint` | flags | bit 0 usable; mask `0x8` destroyed (`character-command.md`); mask `0x1000` autorouting (FUN_005439b0, `final-battle.md`) |
+| `+0x58` | `uint` | MissionMgr `Flags58` | story flags, see the next table |
 | `+0x60` | `int` | hull_current | Current hull / squad size (int for ships, int for squadrons) |
 | `+0x66` | `short` | loyalty_current | Character loyalty (0-100) |
-| `+0x78` | `byte` | capability_flags | Bit6+7=disabled, bit4=special_entity_flag, bit7=alt_shield_path |
+| `+0x68` | DatId | mission key | character: the mission it is on (FUN_0042d170) |
+| `+0x78` | `byte` | Role `Flags78` | `0x80` OnMission, `0x40` Adrift, `0x10` CanResignFromMission, `0x8` mission resign request (FUN_00534640) |
 | `+0x8a` | `short` | enhanced_loyalty | EnhancedLoyalty bonus value (0-100 clamped, also 0-0x7fff raw) |
-| `+0x96` | `short` | regiment_strength | Troop/ship regiment current strength |
+| `+0x96` | `short` | CommandKind | character command, 0 none (FUN_004ee350, `character-command.md`) |
 | `+0x9a` | `short` | hyperdrive_modifier | Mission hyperdrive speed bonus (Han Solo) |
-| `+0xac` | `byte` | alive_flag | bit0=alive/combat-eligible |
-| `+0xb0` | `byte` | combat_ready_flags | bit1=combat_ready_for_fleet_eval |
+| `+0xac` | `byte` | captured | character: bit 0 set when captured (FUN_005439b0, FUN_005442f0) |
+| `+0xb0` | `byte` | Luke's flags | mask `0x2` his FinalBattleReady (FUN_00544da0, `final-battle.md`) |
 
 ### Character Struct Additional Fields
 
@@ -59,23 +70,32 @@ Note: offset `+0x64` decimal is `0x40` hex = 64 decimal. The code uses `*(uint*)
 
 ---
 
-## Struct Layout: Space Combat State Object (`this` in combat functions)
+## Struct Layout: MissionMgr Story Flags (`+0x58`)
 
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `+0x00` | `void*` | vtable | vtable pointer |
-| `+0x24` | `uint` | difficulty_packed | bits 4-5 = difficulty level (0-3) |
-| `+0x50` | `uint` | fleet_status_flags | bit0=active, bit12=special_disable |
-| `+0x58` | `uint` | combat_phase_flags | Phase state machine (see space-combat.md) |
-| `+0x1c4` | `code*` | vtable_weapon_fire | vtable slot: weapon fire phase handler |
-| `+0x1c8` | `code*` | vtable_shield_absorb | vtable slot: shield absorption handler |
-| `+0x1d0` | `code*` | vtable_hull_damage | vtable slot: hull damage application |
-| `+0x1d4` | `code*` | vtable_fighter_engage | vtable slot: fighter engagement |
-| `+0x1d8` | `code*` | vtable_who_won | vtable slot: victory determination |
+The object the March 2026 reading called the "space combat state" is the
+mission manager (`MissionMgr`). Each setter calls
+`FUN_0053a640(mask, value, &Flags58)`; on a change it syncs both side
+copies and calls a hook slot (`final-battle.md` names the hooks):
+
+| Mask | Flag | Setter | Hook slot |
+|------|------|--------|-----------|
+| `0x4` | LukeDagobah | FUN_00543b60 | `+0x1c4` |
+| `0x20` | LukePalace | FUN_00543bd0 | `+0x1c8` |
+| `0x40` | HanCapturedAtPalace | FUN_00543c40 | `+0x1cc` |
+| `0x80` | LeiaPalace | FUN_00543cb0 | `+0x1d0` |
+| `0x100` | ChewbaccaPalace | FUN_00543d20 | `+0x1d4` |
+| `0x200` | DarthPickup | FUN_00543d90 | `+0x1d8` |
+| `0x400` | DarthToLukeFinalBattle | FUN_00543e00 | `+0x1dc` |
+| `0x800` | DarthToEmperorFinalBattle | FUN_00543e70 | `+0x1e0` |
+| `0x1000` | FinalBattleReady | FUN_00543ee0 | `+0x1e4` |
+| `0x2000` | FinalBattle | FUN_00543f50 | `+0x1e8` |
+
+`LukeDagobahRequired` (tested by FUN_00544030) is another `Flags58` bit;
+its mask is not read here.
 
 ---
 
-## FUN_0053a000—Entity Validity Check
+## FUN_0053a000 — Entity Validity Check
 
 **Purpose**: Validates that `this` is a live, valid entity object. Returns 0 if the entity is in an invalid/dead state. Used as the entry guard in virtually every setter function.
 
@@ -87,7 +107,7 @@ The `CONCAT31` + `extraout_var` pattern is Ghidra's way of expressing x86 `movsx
 
 ---
 
-## FUN_0053a010—Entity Validity Check (Notification Path)
+## FUN_0053a010 — Entity Validity Check (Notification Path)
 
 **Purpose**: Same as FUN_0053a000 but used by notification-dispatch functions (the ones that fire events without a range-check step). Slightly different signature (likely checks a different validity bit).
 
@@ -95,22 +115,22 @@ The `CONCAT31` + `extraout_var` pattern is Ghidra's way of expressing x86 `movsx
 
 ---
 
-## FUN_0053fc90—Range Validator
+## FUN_0053fc90 — Range Validator
 
-**Purpose**: `validate_range(value, min, max)`—checks that a value falls within [min, max]. Returns 0 if out of range.
+**Purpose**: `validate_range(value, min, max)` — checks that a value falls within [min, max]. Returns 0 if out of range.
 
 **Signature**: `int FUN_0053fc90(int value, int min, int max)`
 
 **Used by**: All validate functions for their range check step.
 
 **Key calls**:
-- `FUN_0053fc90(param_1, 0, 100)`—validates 0-100 range (loyalty, force percentages)
-- `FUN_0053fc90(param_1, 0, iVar3)`—validates 0 to entity-defined max (hull, squad size)
-- `FUN_0053fc90(param_1, 0, param_1)`—validates non-negative (troop strength, hyperdrive)
+- `FUN_0053fc90(param_1, 0, 100)` — validates 0-100 range (loyalty, force percentages)
+- `FUN_0053fc90(param_1, 0, iVar3)` — validates 0 to entity-defined max (hull, squad size)
+- `FUN_0053fc90(param_1, 0, param_1)` — validates non-negative (CommandKind, hyperdrive)
 
 ---
 
-## FUN_0053e0f0—Secondary Clamp
+## FUN_0053e0f0 — Secondary Clamp
 
 **Purpose**: Secondary clamp `clamp(value, min, 0x7fff)`. Applied after `FUN_0053fc90` in loyalty and enhanced loyalty functions to ensure the raw value never exceeds `0x7fff` (32767), likely for the underlying `short` storage.
 
@@ -118,29 +138,29 @@ The `CONCAT31` + `extraout_var` pattern is Ghidra's way of expressing x86 `movsx
 
 ---
 
-## FUN_00539fd0—Side Observer Getter
+## FUN_00539fd0 — Side Observer Getter
 
-**Purpose**: `get_side_observer(this, side)`—returns the notification observer object for a given combat side (1 = attacker, 2 = defender). Used before every notification dispatch.
+**Purpose**: `get_side_copy(this, side)` — returns the object's copy for side 1 or 2 (the per-side views, `per-side-object-views.md`). Setters sync both copies through it; FUN_0050d5a0 pushes into one.
 
 **Signature**: `void* FUN_00539fd0(void* this, int side)`
 
 **Pattern seen in all setter functions**:
 ```c
-pvVar4 = FUN_00539fd0(this, 1);  // get attacker observer
-FUN_005023b0(pvVar4, context);   // dispatch notification to attacker
-pvVar4 = FUN_00539fd0(this, 2);  // get defender observer
-FUN_005023b0(pvVar4, context);   // dispatch notification to defender
+pvVar4 = FUN_00539fd0(this, 1);  // side 1's copy
+FUN_005023b0(pvVar4, context);   // sync it
+pvVar4 = FUN_00539fd0(this, 2);  // side 2's copy
+FUN_005023b0(pvVar4, context);   // sync it
 ```
 
 ---
 
-## FUN_00501490—Hull Damage Validator / Setter
+## FUN_00501490 — Hull Damage Validator / Setter
 
 **File**: Likely `capship.cpp` or `combat.cpp`
-**Called by**: Hull damage phase (FUN_005443f0 → FUN_00543cb0 → vtable chain)
+**Called by**: FUN_00501ae0, FUN_00501b70 (not traced)
 **Calls**:
 - FUN_0053a000 (validity check)
-- vtable `*this+0x248` (get max hull—returns string for "Invalid_HullValueDamage_value_")
+- vtable `*this+0x248` (get max hull — returns string for "Invalid_HullValueDamage_value_")
 - FUN_0053fc90 (range check: 0 to max_hull)
 - FUN_00539fd0 (get side observers)
 - FUN_005023b0 (dispatch hull damage notification to each side)
@@ -165,8 +185,8 @@ int set_hull_damage(void* ship, int new_hull, void* context) {
         int old_hull = ship->hull_current;
         ship->hull_current = new_hull;
 
-        notify_side(get_observer(ship, 1), context);  // attacker
-        notify_side(get_observer(ship, 2), context);  // defender
+        notify_side(get_observer(ship, 1), context);  // side 1 copy
+        notify_side(get_observer(ship, 2), context);  // side 2 copy
 
         vtable[ship, 0x29c](old_hull, ship->hull_current, context);
     }
@@ -183,13 +203,13 @@ int set_hull_damage(void* ship, int new_hull, void* context) {
 
 ---
 
-## FUN_00501510—Shield Recharge Rate Validator / Setter
+## FUN_00501510 — Shield Recharge Rate Validator / Setter
 
 **File**: Likely `capship.cpp`
-**Called by**: Combat init, shield phase setup
+**Called by**: FUN_0040cfc0, FUN_00501c50 (not traced)
 **Calls**:
 - FUN_0053a000 (validity check)
-- FUN_00500670 (get max shield recharge—returns the 4-bit max, likely 15)
+- FUN_00500670 (get max shield recharge — returns the 4-bit max, likely 15)
 - FUN_0053fc90 (range check: 0 to max)
 - FUN_00539fd0 (get side observers)
 - FUN_00502430 (dispatch shield recharge notification)
@@ -232,10 +252,10 @@ int set_shield_recharge(void* ship, uint new_rate, void* context) {
 
 ---
 
-## FUN_005015a0—Weapon Recharge Rate Validator / Setter
+## FUN_005015a0 — Weapon Recharge Rate Validator / Setter
 
 **File**: Likely `capship.cpp`
-**Called by**: Combat init, weapon phase setup
+**Called by**: FUN_0040cfc0, FUN_00501c50 (not traced)
 **Calls**:
 - FUN_0053a000 (validity)
 - FUN_00500670 (get max weapon recharge)
@@ -289,13 +309,13 @@ Bit layout of *(uint*)((int)ship + 100):
 
 ---
 
-## FUN_005032c0—Squad Size Damage Validator / Setter
+## FUN_005032c0 — Squad Size Damage Validator / Setter
 
 **File**: Likely `fighter.cpp` or `squadron.cpp`
-**Called by**: Fighter combat phase (FUN_005444e0 → FUN_00543d20 chain)
+**Called by**: FUN_00503370, FUN_00503400 (not traced)
 **Calls**:
 - FUN_0053a000 (validity)
-- vtable `*this+0x244` (get max squad size—same pattern as hull, returns string "Invalid_SquadSizeDamage_value_")
+- vtable `*this+0x244` (get max squad size — same pattern as hull, returns string "Invalid_SquadSizeDamage_value_")
 - FUN_0053fc90 (range check)
 - FUN_00539fd0 (observers)
 - FUN_005037f0 (dispatch squad size damage notification)
@@ -304,7 +324,7 @@ Bit layout of *(uint*)((int)ship + 100):
 ### Key Offsets
 | Offset | Type | Field Name | Notes |
 |--------|------|-----------|-------|
-| `+0x60` | `int` | squad_size_current | Shares offset with hull_current—different object type |
+| `+0x60` | `int` | squad_size_current | Shares offset with hull_current — different object type |
 | vtable `+0x244` | `code*` | get_max_squad_size | Returns max size for range check |
 | vtable `+0x260` | `code*` | on_squad_changed | Event: (old_size, new_size, context) |
 
@@ -337,11 +357,11 @@ int set_squad_damage(void* squadron, int new_size, void* context) {
 - The error string `"Invalid_SquadSizeDamage_value_"` is at `0x006a97e0`
 
 ### Cross-Reference with FUN_00501490 (Hull)
-Both hull and squad use `+0x60` for current value—this confirms hull (ships) and size (squadrons) are the same field, polymorphically interpreted by object type.
+Both hull and squad use `+0x60` for current value — this confirms hull (ships) and size (squadrons) are the same field, polymorphically interpreted by object type.
 
 ---
 
-## FUN_004ee030—Enhanced Loyalty Validator / Setter
+## FUN_004ee030 — Enhanced Loyalty Validator / Setter
 
 **File**: Likely `character.cpp`
 **Called by**: EnhancedLoyalty mission outcome handler
@@ -384,12 +404,12 @@ int set_enhanced_loyalty(void* character, int new_loyalty, void* context) {
 - EnhancedLoyalty is stored as a `short` (16-bit) at offset `+0x8a`
 - Valid range: 0-100 (percentage)
 - Secondary 0x7fff clamp guards against short overflow (belt-and-suspenders)
-- This is the **mission bonus loyalty** field, not the base loyalty—distinct from FUN_005341a0
+- This is the **mission bonus loyalty** field, not the base loyalty — distinct from FUN_005341a0
 - vtable slot +0x318 distinguishes this from the base loyalty notifier at +0x238
 
 ---
 
-## FUN_005341a0—Base Loyalty Validator / Setter
+## FUN_005341a0 — Base Loyalty Validator / Setter
 
 **File**: Likely `character.cpp`
 **Called by**: Loyalty change events (diplomacy missions, betrayal)
@@ -408,26 +428,26 @@ int set_enhanced_loyalty(void* character, int new_loyalty, void* context) {
 | vtable `+0x238` | `code*` | on_loyalty_changed | Event: (old_value, new_value, context) |
 
 ### Game Rules Extracted
-- Base loyalty at `+0x66` vs enhanced loyalty at `+0x8a`—two separate fields
+- Base loyalty at `+0x66` vs enhanced loyalty at `+0x8a` — two separate fields
 - Both range-validated 0-100 with the same `0x7fff` secondary clamp
 - vtable `+0x238` vs `+0x318`: base vs enhanced use different event slots
 
 ### Cross-Reference: Loyalty System Offsets
 ```
-+0x66—base loyalty         (FUN_005341a0, vtable +0x238)
-+0x8a—enhanced loyalty     (FUN_004ee030, vtable +0x318)
++0x66 — base loyalty         (FUN_005341a0, vtable +0x238)
++0x8a — enhanced loyalty     (FUN_004ee030, vtable +0x318)
 ```
 
 ---
 
-## FUN_004ee470—Hyperdrive Modifier Setter (Han Solo Speed Bonus)
+## FUN_004ee470 — Hyperdrive Modifier Setter (Han Solo Speed Bonus)
 
 **File**: Likely `character.cpp`
 **Notif string**: `MissionHyperdriveModifier`
 **Called by**: Mission outcome when Han Solo completes a mission with hyperdrive bonus
 **Calls**:
 - FUN_0053a000 (validity)
-- FUN_0053fc90 (range check: 0 to param_1—self-bounded, non-negative check only)
+- FUN_0053fc90 (range check: 0 to param_1 — self-bounded, non-negative check only)
 - FUN_00539fd0 (observers)
 - FUN_004f0610 (dispatch HyperdriveModifier notification)
 - vtable `*this+0x338` (fire hyperdrive modifier change event)
@@ -459,66 +479,65 @@ int set_hyperdrive_modifier(void* character, int new_mod, void* context) {
 ```
 
 ### Game Rules Extracted
-- `FUN_0053fc90(param_1, 0, param_1)`: passing value as both value and max—this is a **non-negative check only**, not a 0-100 clamp. The modifier has no upper bound other than short max.
-- Stored as `short` at `+0x9a`—max 32767
+- `FUN_0053fc90(param_1, 0, param_1)`: passing value as both value and max — this is a **non-negative check only**, not a 0-100 clamp. The modifier has no upper bound other than short max.
+- Stored as `short` at `+0x9a` — max 32767
 - This is the `MissionHyperdriveModifier` bonus, applied to Han Solo's fleet movement speed
 - vtable `+0x338` is specific to hyperdrive changes
 - In `rebellion-core/movement.rs`: this value should be consulted when calculating `ticks_per_hop` for fleets containing Han Solo
 
 ---
 
-## FUN_004ee350—Regiment / Unit Strength Setter (Ground Combat Core)
+## FUN_004ee350 — Character CommandKind setter
 
-**File**: Likely `troop.cpp` or `unit.cpp`
-**Called by**: FUN_00560d50 (ground combat), direct during troop damage application
+> **Re-read 2026-12-01:** the range check's message is "Invalid
+> CommandKind value"; `+0x96` is the character's CommandKind
+> (`character-command.md`), not a regiment strength. The earlier "ground
+> combat" reading came from shifted family labels.
+
+**Called by**: FUN_00560d50 (with 0, when the holder moves); the Command
+orders in `character-command.md`
 **Calls**:
 - FUN_0053a000 (validity)
-- FUN_0053fc90 (range check: 0 to param_1—non-negative)
-- FUN_00539fd0 (observers)
-- FUN_004f04f0 (dispatch strength change notification)
-- vtable `*this+0x330` (fire strength change—fires HullValueDamage/SquadSizeDamage per unit type)
+- FUN_0053fc90(value, 0, value) (rejects a negative value)
+- FUN_00539fd0(1), FUN_00539fd0(2) with FUN_004f04f0 (sync both side copies)
+- vtable `*this+0x330` (old, new, ctx) (the name prefix, FUN_004f17f0 per `character-command.md`)
 
 ### Key Offsets
 | Offset | Type | Field Name | Notes |
 |--------|------|-----------|-------|
-| `+0x96` | `short` | regiment_strength | Current regiment strength (16-bit) |
-| vtable `+0x330` | `code*` | on_strength_changed | Dispatches damage notification |
+| `+0x96` | `short` | CommandKind | 0 none, 1 Commander, 2 Admiral, 3 General (`character-command.md`) |
+| vtable `+0x330` | `code*` | on_command_kind_changed | called with the old and new values |
 
 ### Pseudocode (annotated)
 ```c
-int set_regiment_strength(void* unit, int new_strength, void* context) {
-    if (!is_valid(unit)) return 0;
-
-    int valid = range_check(new_strength, 0, new_strength);  // non-negative only
-
-    if (valid && unit->regiment_strength != new_strength) {
-        short old_strength = unit->regiment_strength;
-        unit->regiment_strength = (short)new_strength;
-
-        notify_side(get_observer(unit, 1), context);
-        notify_side(get_observer(unit, 2), context);
-
-        vtable[unit, 0x330](old_strength, unit->regiment_strength, context);
+int set_command_kind(Character* c, int kind, void* ctx) {
+    int ok = 0;
+    if (is_valid(c))
+        ok = FUN_0053fc90(kind, 0, kind);   // "Invalid CommandKind value"
+    if (ok && c->command_kind != kind) {    // +0x96
+        short old = c->command_kind;
+        c->command_kind = (short)kind;
+        FUN_004f04f0(side_copy(c, 1), ctx);
+        FUN_004f04f0(side_copy(c, 2), ctx);
+        c->vtable[0x330](old, c->command_kind, ctx);
     }
-    return valid;
+    return ok;
 }
 ```
 
 ### Game Rules Extracted
-- Regiment strength is a `short` at `+0x96`, 0 = destroyed
-- No upper bound enforced here—the caller is responsible for providing valid max values
-- vtable `+0x330` fires the unit-type-appropriate notification (troops get different notification than ships)
-- This function is the ground combat damage application primitive—every troop hit passes through here
+- No upper bound is checked here.
+- Only a change syncs the copies and calls slot `+0x330`.
 
 ---
 
-## FUN_004f1e00—Force Experience Notification Dispatcher
+## FUN_004f1e00 — Force Experience Notification Dispatcher
 
 **File**: Likely `character.cpp` or `force.cpp`
 **Notif string**: `CharacterForceNotif` / `Force`
 **Called by**: Force-related events (Jedi training, Force use)
 **Calls**:
-- FUN_0053a010 (validity—notification path)
+- FUN_0053a010 (validity — notification path)
 - FUN_004f8980 (dispatch notification: CharacterForceNotif, "Force", param_2, param_1, null, param_3)
 - FUN_0053fcf0 (register event 0x1e1 = 481 decimal)
 
@@ -539,11 +558,11 @@ void fire_force_notification(void* character, uint4 new_value, uint4 old_value, 
 ### Game Rules Extracted
 - Event ID `0x1e1` (481) = Force experience change event
 - Uses FUN_004f8980 (the two-entity notification pattern: char + param)
-- This is a pure notification dispatcher—the actual Force value modification happens upstream
+- This is a pure notification dispatcher — the actual Force value modification happens upstream
 
 ---
 
-## FUN_004f1ea0—Force Training Notification Dispatcher
+## FUN_004f1ea0 — Force Training Notification Dispatcher
 
 **File**: Likely `character.cpp` or `force.cpp`
 **Notif string**: `CharacterForceTrainingNotif` / `ForceTraining`
@@ -555,7 +574,7 @@ void fire_force_notification(void* character, uint4 new_value, uint4 old_value, 
 
 ### Game Rules Extracted
 - Event ID `0x1e5` (485) = Force training event (distinct from 0x1e1 Force experience)
-- Training and experience are separate event channels—the game tracks them independently
+- Training and experience are separate event channels — the game tracks them independently
 - Both use FUN_004f8980 but with different notification strings
 
 ### Event ID Map (Force System)
@@ -566,7 +585,7 @@ void fire_force_notification(void* character, uint4 new_value, uint4 old_value, 
 
 ---
 
-## FUN_0058a3f0—Force User Detection
+## FUN_0058a3f0 — Force User Detection
 
 **File**: Likely `force.cpp` or `mission.cpp`
 **Called by**: Mission system when checking for Force-sensitive characters
@@ -607,7 +626,7 @@ int detect_force_user(void* detection_context,
 
     if (out1 != 0 && detector && target) {
         if (!(target[0x1e] & 1)) {
-            // Target is Jedi but unknown—flag for discovery
+            // Target is Jedi but unknown — flag for discovery
             detection_context->detection_pending = 1;
         }
 
@@ -623,14 +642,14 @@ int detect_force_user(void* detection_context,
 ```
 
 ### Game Rules Extracted
-- Force detection uses a **2-bit tier** extracted from `target[9] >> 6 & 3`—four Force potential levels (0-3), matching the game's "Low/Medium/High/Very High" Force sensitivity tiers
-- Force experience (`target[0x23]` as `short`) influences detectability—higher-experience Jedi are easier to detect
+- Force detection uses a **2-bit tier** extracted from `target[9] >> 6 & 3` — four Force potential levels (0-3), matching the game's "Low/Medium/High/Very High" Force sensitivity tiers
+- Force experience (`target[0x23]` as `short`) influences detectability — higher-experience Jedi are easier to detect
 - An undiscovered Jedi (`!(target[0x1e] & 1)`) triggers a `detection_pending` flag on the context, initiating the discovery event chain
 - Detection requires three conditions: `FUN_0055e4d0` (stat check), `FUN_0055ff60` (secondary check), and `FUN_0058a530` (finalization)
 
 ---
 
-## FUN_00504a00—Troop Destruction During Blockade
+## FUN_00504a00 — Troop Destruction During Blockade
 
 **File**: Likely `fleet.cpp` or `blockade.cpp`
 **Notif string**: `TroopRegDestroyedRunningBlockade` / `TroopRegDestroyedRunningBlockad`
@@ -663,14 +682,14 @@ int destroy_troop_in_blockade(void* context, int troop_entity, int battle_ctx) {
 ```
 
 ### Game Rules Extracted
-- Event ID `0x340` (832) = Troop regiment destroyed during blockade—specific event, not generic damage
-- The notification string confirms this is **troop destruction during blockade transit**—troops being transported through a blockaded system are destroyed
+- Event ID `0x340` (832) = Troop regiment destroyed during blockade — specific event, not generic damage
+- The notification string confirms this is **troop destruction during blockade transit** — troops being transported through a blockaded system are destroyed
 - Uses FUN_004f8aa0 (the 2-entity `this` + two-object notification, vs FUN_004f8980's single-object)
 - Two distinct notification strings (one slightly truncated) suggests the full name was trimmed in the binary resource
 
 ---
 
-## FUN_0049eea0—"Battle in Progress" UI Handler
+## FUN_0049eea0 — "Battle in Progress" UI Handler
 
 **File**: Likely `ui.cpp` or `strategy_view.cpp`
 **Called by**: Strategy view update loop when a battle is occurring
@@ -704,7 +723,7 @@ void draw_battle_in_progress(void* strategy_view) {
         return;
     }
 
-    // Battle in progress—set up GDI rendering
+    // Battle in progress — set up GDI rendering
     init_display_struct(display, "Battle in Progress...");
 
     HDC window_dc = GetDC(strategy_view->window_handle);
@@ -737,72 +756,65 @@ void draw_battle_in_progress(void* strategy_view) {
 ```
 
 ### Game Rules Extracted
-- `0xff` vs `0xff00` color selection based on `battle_info_ptr+0x9c == 1`—player side 1 = one color, side 2 = another (likely blue for Alliance, red for Empire)
-- This is purely a UI/rendering function—no game logic. Does not affect combat outcomes.
+- `0xff` vs `0xff00` color selection based on `battle_info_ptr+0x9c == 1` — player side 1 = one color, side 2 = another (likely blue for Alliance, red for Empire)
+- This is purely a UI/rendering function — no game logic. Does not affect combat outcomes.
 - The `0x1a00` suffix in `CONCAT22(DAT_0065d424, 0x1a00)` is a resource ID component
 - The "Battle in Progress" string at `0x006a879c` confirms this is the strategy view notification
 
 ---
 
-## FUN_005617b0—Death Star Planet Destruction Handler
+## FUN_005617b0 — Seat-of-power check (the Emperor at Coruscant)
 
-**File**: Likely `deathstar.cpp` or `system.cpp`
-**Called by**: FUN_00560d50 (ground/space combat) when family_id == 0x34
+> **Re-traced 2026-11-22 (audit F-039), re-read 2026-12-01:** our typed
+> decompile passes its result to `CharacterMgr::CharacterMgr_SetSeatOfPower`
+> (FUN_0055f650). Nothing here fires the Death Star; the earlier "planet
+> destruction" reading came from shifted family labels. The port is
+> `crates/rebellion-core/src/seat_of_power.rs`.
+
+**Called by**: FUN_00560d50 when the moved character is the Emperor
+(family `0x34`); `seat_of_power.rs` names further CharacterMgr handlers
 **Calls**:
-- FUN_005070d0 (get current system object)
-- FUN_004f6b50 (get system's parent / controlling faction)
-- FUN_004025b0 (get entity ID)
-- FUN_0055f650 (fire superlaser / apply Death Star effect)
-- FUN_00619730 (exception cleanup)
+- FUN_005070d0 (the Emperor's object, `FUN_0053efa0(0x34000280)`)
+- FUN_004f6b50 (his container, `+0x1c`)
+- FUN_004025b0 (the container's DatId)
+- FUN_0055f650 `CharacterMgr_SetSeatOfPower(value, ctx)` (CharacterMgr
+  `+0x58` mask 1; on change, hook slot `+0x1d8`)
 
 ### Key Offsets
 | Offset | Type | Field Name | Notes |
 |--------|------|-----------|-------|
-| `this_00+0xac` | `byte` | alive_flag | bit0: system target is alive |
-| `this_00+0x50` | `uint` | status_flags | bit0: active; must be 1 to fire |
-| `local_14 = 0x90000109` | `uint` | target_system_id | System DatId being targeted (family=0x90 = explored system) |
-| `local_18+0x24` bits 6-7 | bits | faction_control | 0x80 = Empire control, checked via `& 0xc0 == 0x80` |
+| Emperor `+0xac` bit 0 | bit | captured | must be clear |
+| Emperor `+0x50` bit 0 | bit | usable | must be set |
+| container DatId | `uint` | `0x90000109` | Coruscant (`crates/rebellion-data/src/seeds.rs`) |
+| container `+0x24` | `uint` | side bits | `& 0xc0 == 0x80`: held by the Empire |
 
 ### Pseudocode (annotated)
 ```c
-bool death_star_fire(void* death_star, void* context) {
-    void* system = get_current_system();
-    if (!system) return false;
+bool seat_of_power_check(CharacterMgr* mgr, void* ctx) {
+    Character* emperor = FUN_005070d0();           // 0x34000280
+    if (!emperor) return false;
+    void* where = 0;
+    bool ok = FUN_004f6b50(emperor, &where);       // container, +0x1c
+    if (!where) return ok;
 
-    void* controlling_faction = null;
-    bool has_faction = get_system_faction(system, &controlling_faction);
-    if (!has_faction || !system) return false;
-    if (!controlling_faction) return false;
-
-    // Check: target is alive and Death Star is active
-    bool ds_active = !(system->alive_flag & 1) && (system->status_flags & 1);
-
-    if (ds_active) {
-        uint target_id = 0x90000109;  // system DatId (family 0x90 = explored system, index 0x109)
-        uint* faction_id = get_entity_id(controlling_faction);
-
-        if (*faction_id == target_id &&
-            (controlling_faction->faction_control & 0xc0) == 0x80) {
-            // Empire controls this system—Death Star can fire
-            fire_superlaser = true;
-        }
-    }
-
-    int result = apply_death_star_effect(death_star, fire_superlaser, context);
-    return result && has_faction;
+    int seat = 0;
+    if (!(emperor->flags_ac & 1)                    // not captured
+        && (emperor->flags_50 & 1)                  // usable
+        && id_of(where) == 0x90000109               // Coruscant itself
+        && (where->side_24 & 0xc0) == 0x80)         // held by the Empire
+        seat = 1;
+    return CharacterMgr_SetSeatOfPower(mgr, seat, ctx) && ok;
 }
 ```
 
 ### Game Rules Extracted
-- The Death Star can only fire when: (a) target system is **not** already destroyed (`!(alive_flag & 1)`), AND (b) Death Star is active (`status_flags & 1`)
-- `0x90000109` = a specific system DatId (family 0x90 = explored system, sequential index 0x109 = 265). This is likely **Alderaan** hardcoded as the canonical target, or the system currently targeted.
-- Faction control check: `(faction_control & 0xc0) == 0x80`—the 0x80 bit in the high nibble of `+0x24` indicates Empire control
-- The check `(alive_flag & 1) == 0` means target system's bit0 is clear (eligible for destruction). Note: bit0 semantics may differ between entity types—for combat units bit0=alive, but for Death Star targets bit0=0 may mean "not yet destroyed" (inverted encoding). The pseudocode `!(alive_flag & 1)` is what the C code does.
-- `FUN_0055f650` is the actual superlaser effect applicator
+- The seat of power is on only while the Emperor is free, usable, and his
+  container is the Coruscant system itself (not a fleet there), held by
+  the Empire; otherwise it is set off.
 
 ---
 
-## FUN_005029a0—Hull Damage Notification Dispatcher
+## FUN_005029a0 — Hull Damage Notification Dispatcher
 
 **File**: `capship.cpp`
 **Notif string**: `CapShipHullValueDamageNotif` / `HullValueDamage`
@@ -819,21 +831,21 @@ bool death_star_fire(void* death_star, void* context) {
 
 ---
 
-## FUN_005029f0—Shield Recharge Rate Notification Dispatcher
+## FUN_005029f0 — Shield Recharge Rate Notification Dispatcher
 
 **Notif string**: `CapShipShieldRechargeRateCHAllocatedNotif` / `ShieldRechargeRateCHAllocated`
 **Event ID**: `0x1c1` (449)
 
 ---
 
-## FUN_00502a40—Weapon Recharge Rate Notification Dispatcher
+## FUN_00502a40 — Weapon Recharge Rate Notification Dispatcher
 
 **Notif string**: `CapShipWeaponRechargeRateCHAllocatedNotif` / `WeaponRechargeRateCHAllocated`
 **Event ID**: `0x1c2` (450)
 
 ---
 
-## FUN_005038e0—Squad Size Damage Notification Dispatcher
+## FUN_005038e0 — Squad Size Damage Notification Dispatcher
 
 **Notif string**: `FightSquadSquadSizeDamageNotif` / `SquadSizeDamage`
 **Event ID**: `0x1a0` (416)
@@ -848,80 +860,117 @@ bool death_star_fire(void* death_star, void* context) {
 
 ---
 
-## FUN_00509620—Combat Stat Extractor
+## FUN_00509620 — Class-record `+0x4c` getter (a system's map position)
 
-**File**: Likely `unit.cpp` or `combatobj.cpp`
-**Called by**: FUN_00555b30 (bombardment calculation) via FUN_00509620
-**Purpose**: Extracts a 4-byte combat stat from an entity's associated combat data block
+> **Re-read 2026-12-01:** not a combat or bombardment stat. Its traced
+> callers use the value as a packed `(x, y)` map position
+> (`build-delivery.md`, `ai-mission-planning.md`).
 
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `this+0x2c` | `void*` | combat_data_ptr | Pointer to associated combat data block |
-| `combat_data_ptr+0x4c` | `uint4` | combat_stat | The stat value (bombardment attack/defense) |
+**Called by**: FUN_00555b30 (transit ticks between two systems,
+`build-delivery.md`), FUN_00433b10 (the AI system record's `+0x34`,
+`ai-galaxy-records.md`); also FUN_00425d00, FUN_00441520, FUN_00459e30,
+FUN_004ebb90, FUN_00516730 and FUN_0058b060 (not traced)
 
 ### Pseudocode (annotated)
 ```c
-void get_combat_stat(void* entity, uint4* out_stat) {
-    if (entity->combat_data_ptr != null) {
-        *out_stat = entity->combat_data_ptr->combat_stat;  // at +0x4c
-    } else {
-        *out_stat = 0;  // no combat data = zero stat
-    }
+void get_record_4c(Object* obj, uint32_t* out) {
+    if (obj->record != 0)                  // +0x2c, the class record
+        *out = *(uint32_t*)(obj->record + 0x4c);
+    else
+        *out = 0;
+}
+```
+
+### Notes
+- For a system the class record sits 0x28 bytes past the SYSTEMSD record,
+  so `+0x4c` is SYSTEMSD `x_position`/`y_position` (offset `0x24`)
+  (`ai-mission-planning.md`).
+- An object without a class record gives 0.
+
+---
+
+> **Re-traced 2026-11-22 (audit F-039), re-read 2026-12-01: the sections
+> from here to FUN_00534640 are story checks, not combat.** The March 2026
+> reading called them a "7-phase space combat pipeline". Our typed
+> decompile makes them the mission manager's (`MissionMgr`) story checks,
+> their flag setters, and a Role setter; the port follows them in
+> `dagobah.rs`, `jabba.rs` and `final_battle.rs` (`final-battle.md`). A
+> battle is resolved by the tactical module (`battle-flow.md`).
+>
+> Helpers used below:
+> - the character lookups FUN_005434b0 (Luke), FUN_00543550 (Leia),
+>   FUN_005435f0 (Han), FUN_00543690 (Chewbacca), FUN_00543760 (Vader),
+>   FUN_00543800 (the Emperor): each gives the object, its container and
+>   the container's DatId (see FUN_005434b0);
+> - FUN_005439b0 "free": not captured (`+0xac` bit 0 clear), usable
+>   (`+0x50` bit 0), not autorouting (`+0x50 & 0x1000` clear), not adrift
+>   (`+0x78 & 0x40` clear);
+> - FUN_005439e0: free and not on a mission (`+0x78 & 0x80` clear);
+> - "pulse": the setter is called with 1, then with 0.
+
+## FUN_005457f0 — Story-check trigger for the six named characters
+
+**Called by**: FUN_00514a60 (`Event320_Handle`, an object changing
+container), before FUN_00560d50, with `(object, from, to, ctx)`
+**Calls**: FUN_005438a0, FUN_00549910
+
+### Pseudocode (annotated)
+```c
+int on_container_change_story(DatId* object, DatId* from, DatId* to, void* ctx) {
+    if (FUN_005438a0(object))       // one of the six named characters
+        return FUN_00549910(ctx);   // MissionMgr story checks
+    return 1;
 }
 ```
 
 ### Game Rules Extracted
-- Entities without a combat data block (`+0x2c == null`) contribute zero to combat calculations
-- The stat at `+0x4c` within the combat data block is used for bombardment calculations (per bombardment.md)
-- The `short[2]` that bombardment.md describes are likely packed into this `+0x4c` field
+- When Luke, Leia, Han, the Emperor, Vader or Chewbacca changes
+  container, the mission manager re-runs its story checks; any other
+  object returns 1.
 
 ---
 
-## FUN_005457f0—Space Combat Entry Point
+## FUN_00549910 — MissionMgr story checks
 
-**File**: Likely `fleet.cpp` or `spacebattle.cpp`
-**Called by**: System battle orchestrator (FUN_00514a60) for space combat
-**Calls**:
-- FUN_005438a0 (validate combat is space-eligible)
-- FUN_00549910 (run the 7-phase space combat pipeline)
+**Called by**: FUN_005457f0; per `final-battle.md` also the manager's
+event handlers (e.g. event `0x313` via FUN_00546e30)
 
-### Pseudocode (annotated)
-```c
-uint4 space_combat(void* battle_state, int* attacker, uint4 atk_id, uint4 def_id, void* context) {
-    uint4 result = 1;  // default success
-    if (validate_space_combat(attacker)) {
-        result = run_space_combat_pipeline(battle_state, context);
-    }
-    return result;
-}
-```
+Runs every check in this order and returns 1 only when all return
+nonzero:
 
-### Game Rules Extracted
-- Space combat is gated on `FUN_005438a0` which validates entity type codes
-- If validation fails, returns 1 (success, no-op)—non-space entities gracefully skip
+| Order | Function | Flag |
+|---|---|---|
+| 1 | FUN_005442f0 | HanCapturedAtPalace |
+| 2 | FUN_00544da0 | FinalBattleReady |
+| 3 | FUN_00544030 | LukeDagobah |
+| 4 | FUN_00544130 | LukePalace |
+| 5 | FUN_005443f0 | LeiaPalace |
+| 6 | FUN_005444e0 | ChewbaccaPalace |
+| 7 | FUN_005445d0 | DarthPickup |
+| 8 | FUN_00544a20 | DarthToLukeFinalBattle |
+| 9 | FUN_00544be0 | DarthToEmperorFinalBattle |
+| 10 | FUN_00544fc0 | FinalBattle |
 
 ---
 
-## FUN_005438a0—Space Combat Entity Validator
+## FUN_005438a0 — Named-Character Check
 
-**File**: Likely `spacebattle.cpp`
-**Called by**: FUN_005457f0 (space combat entry)
-**Purpose**: Checks if the given entity ID corresponds to a space-combat-eligible unit
+**Called by**: FUN_005457f0 (story-check trigger on a container change)
+**Purpose**: True if the given DatId is one of six named characters
 
-### Validated Entity Type Codes
+### Accepted Character Ids
 | Constant | Hex | Meaning |
 |----------|-----|---------|
-| `0x31000241` |—| Ship type 1 (likely Star Destroyer class) |
-| `0x32000242` |—| Ship type 2 |
-| `0x33000243` |—| Ship type 3 |
-| `0x35000281` |—| Ship type 5 |
-| `0x34000280` |—| Ship type 4 |
-| `0x38000343` |—| Ship type 8 (likely Mon Calamari Star Cruiser) |
+| `0x31000241` | — | Leia Organa (MJCHARSD, TEXTSTRA 10305) |
+| `0x32000242` | — | Luke Skywalker (TEXTSTRA 10306) |
+| `0x33000243` | — | Han Solo (TEXTSTRA 10307) |
+| `0x35000281` | — | Darth Vader (TEXTSTRA 10369) |
+| `0x34000280` | — | Emperor Palpatine (TEXTSTRA 10368) |
+| `0x38000343` | — | Chewbacca (MNCHARSD) |
 
 ### Pseudocode (annotated)
 ```c
-bool is_space_combat_eligible(int* entity_id) {
+bool is_named_character(int* entity_id) {
     int id = *entity_id;
     return id == 0x32000242 || id == 0x31000241 || id == 0x33000243 ||
            id == 0x38000343 || id == 0x35000281 || id == 0x34000280;
@@ -929,519 +978,306 @@ bool is_space_combat_eligible(int* entity_id) {
 ```
 
 ### Game Rules Extracted
-- Exactly 6 entity type codes are space-combat eligible
-- These appear to be specific DatId values, not family ranges—each is a specific unit type
-- High bytes `0x31-0x38` align with the `0x30-0x3b` capital ship family range from ground-combat.md
-- The `0x34` in `0x34000280` confirms the Death Star (family 0x34) is included in the space combat eligible set
+- Exactly six specific character DatIds pass: Leia, Luke, Han, the Emperor, Vader, and Chewbacca
+- Correction (2026-09-26): these were earlier read as ship types and `0x34000280` as the Death Star; MJCHARSD, MNCHARSD, and TEXTSTRA show they are characters
 
 ---
 
-## FUN_005442f0—Combat Initialization
+## FUN_005442f0 — HanCapturedAtPalace check
 
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 1 of the 7-phase space combat pipeline
-**Called by**: FUN_005457f0 → FUN_00549910
-**Calls**:
-- FUN_005435f0 (get 3rd stat type—specials/bombers)
-- FUN_004ece30/40 (reference counting)
-- FUN_00543c40 (apply init result)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `entity+0xac` bit0 | bit | alive | Must be 1 |
-| `entity+0x50` bit0 | bit | active | Must be 1 |
-| `entity+0x78` bits 6-7 | bits | capability_flags | Must be 00 (unit not disabled) |
-| `entity+0x50` bit12 | bit | special_disabled | Must be 0 |
-| `0x98000481` | `uint` | space_battle_id | Specific battle context DatId |
-
-### Pseudocode (annotated)
-```c
-bool combat_init(void* battle_state, void* context) {
-    auto [entity, count, battle_id] = get_special_stats();
-    if (!entity || !count) return valid;
-    if (!resolve_ref(battle_id)) return valid;
-
-    // Entity eligibility gate
-    bool eligible = entity->alive &&
-                    entity->active &&
-                    (entity->capability_flags & 0xc0) == 0 &&
-                    !(entity->special_disabled);
-
-    int init_value = 0;
-    if (eligible) {
-        if (battle_id == 0x98000481) {  // specific battle context check
-            init_value = 1;
-        }
-    }
-
-    return apply_init(battle_state, init_value, context);
-}
-```
-
-### Game Rules Extracted
-- `0x98000481` is a specific DatId checked during init—likely the battle context object itself
-- Four simultaneous conditions for combat eligibility: alive + active + not_disabled + not_special_disabled
-- `capability_flags & 0xc0 == 0` means neither bit6 nor bit7 can be set (both represent disabled states)
-
----
-
-## FUN_00544030—Weapon Fire Phase (Space Combat Phase 3)
-
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 3—Weapon Fire
-**Called by**: FUN_00549910 (space combat pipeline)
-**Calls**:
-- FUN_005434b0 (get weapon stats for both sides)
-- FUN_005439e0 (validate combat can proceed)
-- FUN_00543b60 (resolve weapon fire—side 1, then side 0)
-
-### Pseudocode (annotated)
-```c
-bool weapon_fire_phase(void* battle_state, void* context) {
-    // Gate: bit0=active AND bit6=disabled
-    if (!(battle_state->combat_phase_flags & 0x01) ||
-         (battle_state->combat_phase_flags & 0x40)) {
-        return true;  // skip, not applicable
-    }
-
-    auto [side1_entity, side2_entity, battle_ref] = get_weapon_stats();
-    if (!side1_entity || !side2_entity) return valid;
-    if (!resolve_ref(battle_ref)) return valid;
-
-    if (validate_weapon_fire(side1_entity)) {
-        fire_weapons(battle_state, side=1, context);  // attacker fires first
-        fire_weapons(battle_state, side=0, context);  // defender fires second
-    }
-    return valid;
-}
-```
-
-### Game Rules Extracted
-- Phase only runs when `combat_phase_flags & 0x01 != 0` AND `combat_phase_flags & 0x40 == 0`
-- Attacker (side=1) fires before defender (side=0)—initiative advantage
-- If `FUN_005439e0` returns 0 (combat cannot proceed), weapon fire is skipped entirely
-
----
-
-## FUN_00544130—Shield Absorption Phase (Space Combat Phase 4)
-
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 4—Shield Absorption
 **Called by**: FUN_00549910
-**Calls**:
-- FUN_005434b0 (get weapon stats)
-- FUN_005439b0 (validate shields exist)
-- FUN_00543bd0 (apply shield absorption—both sides)
-- FUN_0042d170 (get entity ID via temp buffer)
-- FUN_00505970 (resolve entity pointer)
-- vtable `piVar5+0x1d8` (special shield handler for non-standard units)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `entity+0x78` bit7 | bit | has_alt_shield | Triggers special shield path (0x80 check) |
-| `0x71-0x72` | family range | fighter_shield_types | Families eligible for standard shield absorb |
-| `piVar5[0x1a]` | int | unit_type_check | Must equal 8 for alt shield path |
+**Calls**: FUN_005435f0 (Han), FUN_00543c40 `MissionMgr_SetHanCapturedAtPalace`
 
 ### Game Rules Extracted
-- Standard path: `entity->capability_flags & 0x80 == 0`—most ships
-- Alternative path: `entity->capability_flags & 0x80 != 0`—triggers special handling
-- Alternative path checks family 0x71 (fighter type) and calls vtable `+0x1d8`
-- `piVar5[0x1a] == 8`—a specific unit type code for the alt shield path
-- Phase gate: `battle_state->combat_phase_flags & 0x40 == 0` means "shields not yet processed"
-- Returns `true` immediately if bit6 is NOT set in combat_phase_flags (shields not initialized)
+- When Han or his container is missing, the setter is not called.
+- Otherwise the flag is set to 1 when Han is captured (`+0xac` bit 0 set),
+  usable (`+0x50` bit 0), on no mission and not adrift (`+0x78 & 0xc0`
+  clear), not autorouting (`+0x50 & 0x1000` clear), and his container is
+  Jabba's Palace (`0x98000481`); else to 0.
+- Port: `jabba.rs` `han_captured_at_palace`.
 
 ---
 
-## FUN_005443f0—Hull Damage Application Phase (Space Combat Phase 5)
+## FUN_00544030 — LukeDagobah check
 
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 5—Hull Damage
 **Called by**: FUN_00549910
+**Calls**: FUN_005434b0 (Luke), FUN_005439e0, FUN_00543b60 `MissionMgr_SetLukeDagobah`
+
+### Game Rules Extracted
+- Runs only while `Flags58 & LukeDagobahRequired` is set and
+  `HanCapturedAtPalace` is clear.
+- When Luke is located and free and on no mission (FUN_005439e0), LukeDagobah
+  pulses.
+- Port: `dagobah.rs`.
+
+---
+
+## FUN_00544130 — LukePalace check (Jabba's palace story)
+
+**Called by**: FUN_00549910
+**Calls**: FUN_005434b0 (Luke), FUN_005439b0, FUN_00543bd0
+`MissionMgr_SetLukePalace`, FUN_0042d170 (the mission key `+0x68`),
+FUN_00505970 (the mission's object), the mission's vtable `+0x1d8`
+
+### Game Rules Extracted
+- Runs only while `HanCapturedAtPalace` is set; Luke must be located and
+  free (FUN_005439b0).
+- Luke on no mission (`+0x78 & 0x80` clear): LukePalace pulses.
+- Luke on a mission whose key is family `0x71` (Dagobah, MISSNSD): when
+  that mission object's `+0x68` is 8, its vtable `+0x1d8` is called (not
+  traced). On any other mission nothing happens. (The code builds the
+  range `0x71..0x72` but tests family `0x71` exactly.)
+- Port: `jabba.rs`.
+
+---
+
+## FUN_005443f0 — LeiaPalace check
+
+**Called by**: FUN_00549910
+**Calls**: FUN_00543550 (Leia), FUN_005439e0, FUN_00543cb0 `MissionMgr_SetLeiaPalace`
+
+### Game Rules Extracted
+- Runs only while `HanCapturedAtPalace` is set. When Leia is located and
+  free and on no mission, LeiaPalace pulses.
+- Port: `jabba.rs`.
+
+---
+
+## FUN_005444e0 — ChewbaccaPalace check
+
+**Called by**: FUN_00549910
+**Calls**: FUN_00543690 (Chewbacca), FUN_005439e0, FUN_00543d20 `MissionMgr_SetChewbaccaPalace`
+
+### Game Rules Extracted
+- Runs only while `HanCapturedAtPalace` is set. When Chewbacca is located
+  and free and on no mission, ChewbaccaPalace pulses.
+- Port: `jabba.rs`.
+
+---
+
+## FUN_005445d0 — DarthPickup check
+
+**Called by**: FUN_00549910
+**Calls**: FUN_005434b0, FUN_00543550, FUN_005435f0, FUN_00543690,
+FUN_00543760 (Luke, Leia, Han, Chewbacca, Vader); FUN_00506ed0 (Jabba's
+Palace: the global `DAT_006b2bb0 +0xdc`, named in `jabba.rs`);
+FUN_004f2640(palace, 1, 2) (walk the palace's characters, families
+`[0x30,0x3c)`); FUN_005439b0; FUN_00543d90 `MissionMgr_SetDarthPickup`;
+FUN_0042d170; FUN_00534640 `Role_SetMissionResignRequest`
+
+### Game Rules Extracted
+- Luke, Leia, Han, Chewbacca and Vader must all be located.
+- Luke, Leia and Han are captured (`+0xac` bit 0); Chewbacca is captured
+  or destroyed (`+0x50 & 0x8`).
+- Some character in Jabba's Palace is captured (the walk stops at the
+  first one with `+0xac` bit 0).
+- Vader is free (FUN_005439b0). Then:
+  - on no mission (`Flags78 & OnMission` clear): DarthPickup pulses;
+  - on a Pickup mission (key family `0x73`, MISSNSD): nothing;
+  - on another mission, when `Flags78 & CanResignFromMission` is set and
+    FUN_004ece60 returns nonzero (not traced): FUN_00534640 sets his
+    mission resign request.
+- Port: `jabba.rs` `darth_pickup` (the resign request is not ported).
+
+---
+
+## FUN_00544a20 — DarthToLukeFinalBattle check
+
+**Called by**: FUN_00549910
+**Calls**: FUN_005434b0 (Luke), FUN_00543760 (Vader), FUN_00543800 (the
+Emperor), FUN_00543e00 `MissionMgr_SetDarthToLukeFinalBattle`
+
+### Game Rules Extracted
+- Runs only while `FinalBattleReady` is set.
+- When Luke, Vader and the Emperor are located and Vader's container key
+  differs from Luke's, DarthToLukeFinalBattle pulses; its hook
+  (FUN_0054ac70) sends Vader to Luke (`final-battle.md`).
+- Port: `final_battle.rs`.
+
+---
+
+## FUN_00544da0 — FinalBattleReady check
+
+**Called by**: FUN_00549910
+**Calls**: FUN_005434b0 (Luke), FUN_00543760 (Vader), FUN_00543800 (the
+Emperor), FUN_005439e0, FUN_00543ee0 `MissionMgr_SetFinalBattleReady`
+
+### Game Rules Extracted
+- While `FinalBattle` is set, FinalBattleReady is set to 0.
+- Otherwise it is set to 1 only when Luke, Vader and the Emperor are
+  located; Vader and the Emperor pass FUN_005439e0; Luke is captured
+  (`+0xac` bit 0), usable (`+0x50` bit 0), on no mission and not adrift
+  (`+0x78 & 0xc0` clear) and not autorouting; Luke's container is not
+  Jabba's Palace (`0x98000481`); and Luke's `+0xb0 & 0x2` (his own
+  FinalBattleReady) is set. Else 0.
+- Port: `final_battle.rs`.
+
+---
+
+## FUN_00543b60 — MissionMgr_SetLukeDagobah
+
+**Called by**: FUN_00544030
+**Calls**: FUN_0053a000 (validity), FUN_0053a640(4, value, &Flags58),
+`MissionMgr_SyncLukeDagobah` on both side copies (FUN_00539fd0(1), (2)),
+hook vtable `+0x1c4(value, ctx)`
+
+### Game Rules Extracted
+- Sets `Flags58` mask `0x4`; only a change syncs the copies and runs the
+  hook.
+
+---
+
+## FUN_00543d90 — MissionMgr_SetDarthPickup
+
+**Called by**: FUN_005445d0
+**Calls**: FUN_0053a000, FUN_0053a640(0x200, value, &Flags58),
+`MissionMgr_SyncDarthPickup` on both side copies, hook vtable
+`+0x1d8(value, ctx)` (FUN_0054abc0 per `final-battle.md`)
+
+### Game Rules Extracted
+- Sets `Flags58` mask `0x200`; only a change syncs the copies and runs the
+  hook.
+
+---
+
+## FUN_00534640 — Role_SetMissionResignRequest
+
+> **Re-traced 2026-11-22 (audit F-039):** our typed decompile names it
+> `Role::Role_SetMissionResignRequest`. It is not a victory handler.
+
+**Called by**: FUN_005445d0 (asks Vader to leave a mission that is not a Pickup)
+**Calls**: FUN_0053a000, FUN_0053a640(8, value, &Flags78),
+`Role_SyncMissionResignRequest` on both side copies, vtable `+0x258` (600)
+`(value, ctx)`
+
+### Game Rules Extracted
+- Sets `Flags78` (`+0x78`) mask `0x8`, the mission resign request; only a
+  change syncs the copies and runs slot `+0x258`.
+
+---
+
+## FUN_00560d50 — Container change (event 0x320): command loss and the Emperor's seat of power
+
+> **Re-traced 2026-11-22 (audit F-039), re-read 2026-12-01:** not ground
+> combat. It takes a character's command (CommandKind `+0x96`) away when it
+> moves and runs the Emperor's seat-of-power check. See `ground-combat.md`
+> and `character-command.md`; the port is `Character::move_to` (command,
+> `character-command.md` stage 5) and `seat_of_power.rs`.
+
+**Called by**: FUN_00514a60 (`Event320_Handle`, an object changing
+container), after FUN_005457f0, as `FUN_00560d50(object, from, to, ctx)`
 **Calls**:
-- FUN_00543550 (get hull stats for both sides)
-- FUN_005439e0 (validate)
-- FUN_00543cb0 (apply hull damage—both sides)
+- FUN_00504f70 (the capital ship's object), FUN_00505190 (the character's object)
+- FUN_004f25c0(ship, 3) (walk the characters aboard, families `[0x30,0x3c)`)
+- FUN_004ee350 (CommandKind setter, called with 0)
+- FUN_005617b0 (the Emperor's seat-of-power check)
+- FUN_00504dc0, FUN_004f6b70 (the fleet of each capital ship container)
 
 ### Pseudocode (annotated)
 ```c
-bool hull_damage_phase(void* battle_state, void* context) {
-    if (!(battle_state->combat_phase_flags & 0x40)) return true;  // skip
+bool on_container_change(DatId* object, DatId* from, DatId* to, void* ctx) {
+    uint fam = *object >> 24;
 
-    auto [side1_hull, side2_hull, ref] = get_hull_stats();
-    if (!side1_hull || !side2_hull || !resolve_ref(ref)) return valid;
-
-    if (validate_hull_damage(side1_hull)) {
-        apply_hull_damage(battle_state, side=1, context);
-        apply_hull_damage(battle_state, side=0, context);
+    if (fam < 0x30 || fam > 0x3b) {                  // not a character
+        if (fam < 0x14 || fam > 0x1b) return true;    // nor a capital ship
+        CapShip* ship = FUN_00504f70(object);
+        if (!ship) return false;
+        if (family(ship) not in 0x14..0x1b) return false;
+        for (Character* c : FUN_004f25c0(ship, 3))    // characters aboard
+            if (c->command_kind != 0)                  // +0x96
+                FUN_004ee350(c, 0, ctx);               // lose the command
+        return ok;
     }
-    return valid;
+
+    Character* c = FUN_00505190(object);
+    if (!c) return false;
+    if (family(c) not in 0x30..0x3b) return false;
+    if (family(c) == 0x34)                             // the Emperor
+        ok &= FUN_005617b0(ctx);                       // seat of power
+    if (c->command_kind == 0) return ok;
+
+    bool clear = true;
+    if (family(*from) in 0x14..0x1b && family(*to) in 0x14..0x1b) {
+        DatId f1 = fleet_of(*from), f2 = fleet_of(*to);  // FUN_00504dc0, FUN_004f6b70
+        if (family(f1) in 0x08..0x0f && family(f2) in 0x08..0x0f && f1 == f2)
+            clear = false;                             // ship to ship in one fleet
+    }
+    if (clear) ok &= FUN_004ee350(c, 0, ctx);
+    return ok;
 }
 ```
 
 ### Game Rules Extracted
-- Hull damage phase gated on same `0x40` flag as shield and fighter phases
-- Same bilateral (both sides) resolution pattern as weapon fire
+- A capital ship (`0x14..0x1b`) that changes container clears the
+  command of every character aboard that holds one.
+- A character (`0x30..0x3b`) holding a command loses it when it changes
+  container, except when it moves between two capital ships of the same
+  fleet (`0x08..0x0f`).
+- The Emperor (family `0x34`, an exact check) re-runs the seat-of-power
+  check (FUN_005617b0) on every move.
+- Any other object returns true without effect.
 
 ---
 
-## FUN_005444e0—Fighter Engagement Phase (Space Combat Phase 6)
+## FUN_0050d5a0 — Event319_Handle: intelligence push into one side's copies
 
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 6—Fighter Engagement
-**Called by**: FUN_00549910
-**Calls**:
-- FUN_00543690 (get fighter stats)
-- FUN_005439e0 (validate)
-- FUN_00543d20 (resolve fighter engagement)
+> **Re-traced 2026-11-22 (audit F-039, commit 1932d72e), re-read
+> 2026-12-01:** our typed decompile names it `Event319_Handle`. It is not a
+> mission dispatcher: its switch is on a level, not a mission type, and its
+> ranges are child family ranges. The port follows it in `object_views.rs`
+> (`ObjectViews`), `informant.rs` and `final_battle.rs`; callers and
+> triggers are in `per-side-object-views.md`.
 
-### Game Rules Extracted
-- Fighter engagement is the final active phase (phase 6 of 7)
-- Same bilateral, gated-on-0x40 pattern as hull and shields
+**Signature**: `Event319_Handle(level, side, ctx)`, `this` a system.
+`side` 1 or 2 selects the system's copy for that side (FUN_00539fd0);
+any other side does nothing and returns true.
 
----
+**Calls**: `System_SyncExplored`, `System_SyncPopulated`, FUN_004f9ca0
+("fields" below); `System_SyncLoyaltyCausedCurrentControlKind`,
+`System_SyncControlData`, `System_SyncLoyalty`; `System_SyncUprising`,
+FUN_0050f840; `System_SyncSystemEnergy`, `System_SyncSystemRawMaterial`;
+the copy's vtable `+0x24` ("whole"); FUN_00520580 (add a family range);
+FUN_004f7e30 (sync a child); FUN_0050eea0; FUN_004ffe70(system, 4) and
+FUN_00502db0 (walk the system's fleets and their contents).
 
-## FUN_005445d0—Combat Result Determination
+### Levels (switch cases)
 
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 7—Result
-**Called by**: FUN_00549910
-**Calls**:
-- FUN_005434b0 (weapon stats)
-- FUN_00543550 (hull stats)
-- FUN_005435f0 (special/init stats)
-- FUN_00543690 (fighter stats)
-- FUN_00543760 (5th stat type—unknown)
-- FUN_00543800 (6th stat getter—post-combat)
-- FUN_004f2640 (iterate fleet units)
-- FUN_0052bed0 / FUN_005130d0 (iterator advance)
-- FUN_00543d90 (determine winner—side 1 then 0)
-- FUN_00534640 (special entity victory path)
+Ranges are half-open `[lo, hi)` on the family byte. Which of the three
+range lists each one fills is not traced.
 
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `entity+0xac` bit0 | bit | alive_flag | All 4 stat objects must show alive |
-| `entity+0x50` bit3 | bit | fighter_combat_eligible | Fighters can be alive via this even when `alive_flag==0` |
-| `0x73-0x74` | family | special_entity_types | Triggers FUN_00534640 special victory path |
-| `entity+0x78` bit7 | bit | has_special_entity_flag | Triggers family 0x73 check |
-| `entity+0x78` bit4 | bit | special_victory_eligible | Must be set for FUN_00534640 path |
+| Level | System part | Child family ranges |
+|---|---|---|
+| 0 | nothing | — |
+| 1 | fields; control kind, control data, loyalty | — |
+| 2 | fields; energy, raw material | — |
+| 3 | fields | `[0x10,0x20)` regiments, capital ships, fighter squadrons; `[0x22,0x28)` defenses |
+| 4 | fields | `[0xa0,0xb0)` (family not named here); `[0x28,0x30)` manufacturing and production facilities |
+| 5 | fields | `[0x08,0x10)` fleets; `[0x01,0xff)` |
+| 6 | fields; control kind, control data, loyalty; uprising; FUN_0050eea0 on the system and on each fleet item | `[0x08,0x10)`; `[0x01,0xff)` |
+| 7 | fields | `[0x08,0x10)`; `[0x01,0xff)` twice |
+| 8 | whole | `[0x20,0x30)`, `[0x10,0x20)` twice, `[0xa0,0xb0)`, `[0x08,0x10)`, `[0x01,0xff)` |
+| 9 | fields | `[0x30,0x40)` characters and special forces |
+| 10 | whole | `[0x01,0xff)` three times |
+| 11 | whole | `[0x10,0x40)`, `[0xa0,0xb0)` |
+| 12 | fields | `[0x20,0x30)` defenses and facilities |
+| other | nothing; returns false | — |
 
-### Pseudocode (annotated)
-```c
-int determine_combat_result(void* battle_state, void* context) {
-    // Gather all 5 stat types
-    auto [wpn_s1, wpn_s2, wpn_ref] = get_weapon_stats();
-    auto [hul_s1, hul_s2, hul_ref] = get_hull_stats();
-    auto [spc_s1, spc_s2, spc_ref] = get_special_stats();
-    auto [fgt_s1, fgt_s2, fgt_ref] = get_fighter_stats();
-    auto [unk_s1, unk_s2, unk_ref] = get_5th_stats();
-
-    // All stat objects must be valid
-    if (!all_valid) return 0;
-
-    // Check alive status across all stat types
-    bool all_alive = (wpn_s1->alive_flag & 1) &&
-                     (hul_s1->alive_flag & 1) &&
-                     (spc_s1->alive_flag & 1) &&
-                     ((fgt_s1->alive_flag & 1) || (fgt_s1->status_flags & 8));  // fighter exception
-
-    // Iterate remaining fleet units
-    iterate_fleet(fleet_iter, side=1, type=2);
-    while (has_next) {
-        uint alive = fleet_unit->combat_phase_flags;  // check for survivors
-        advance_iter();
-    }
-
-    if (has_survivors && all_alive) {
-        if (!(entity->capability_flags & 0x80)) {
-            // Standard victory determination
-            determine_winner(battle_state, side=1, context);
-            determine_winner(battle_state, side=0, context);
-        } else {
-            // Special entity path—check family 0x73
-            uint family = entity_id >> 24;
-            if (family == 0x73) {
-                special_entity_victory(entity, side=1, context);  // FUN_00534640
-            } else if (entity->capability_flags & 0x10) {
-                // Another special entity type
-                special_entity_victory_alt(entity, side=1, context);
-            }
-        }
-    }
-}
-```
-
-### Game Rules Extracted
-- Five stat types are gathered before determining the winner (weapon, hull, special, fighter, unknown 5th)
-- Fighter exception: dead fighters (`alive_flag & 1 == 0`) can still count as combat-eligible via `status_flags & 8`
-- Family `0x73` triggers `FUN_00534640`—this is the **special entity victory** path (likely Death Star win condition or unique win state)
-- Family `0x73` is distinct from `0x74` (also checked in alternate path at `local_30 = 0x74`)
-- Fleet iteration uses `FUN_004f2640` with `side=1, type=2`
-- The check `*(uint*)(iter + 0xac)` in the fleet loop reads the `alive_flag` field during iteration
+Known levels from the callers (`per-side-object-views.md`): Espionage 10,
+Reconnaissance 8, an encounter or the Final Battle 6, a bombardment 11, an
+informant incident its own level.
 
 ---
 
-## FUN_00544a20—Post-Combat Cleanup
-
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 8—Post-Combat
-**Called by**: FUN_00549910 (final phase)
-**Calls**:
-- FUN_005434b0 (weapon stats)
-- FUN_00543760 (5th stat type)
-- FUN_00543800 (6th/cleanup stat type)
-- FUN_00543e00 (apply post-combat—both sides)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `battle_state+0x58` bit12 | bit | post_combat_flag | `0x1000`—triggers post-combat |
-
-### Game Rules Extracted
-- Post-combat requires `combat_phase_flags & 0x1000 != 0` to run
-- Requires 3 stat getters to return valid data
-- `local_30 != local_2c` guard: the two stat identifiers must differ (not same entity)
-- Final bilateral pass via `FUN_00543e00`
-
----
-
-## FUN_00544da0—Fleet Evaluation (Pre-Combat)
-
-**File**: Likely `spacebattle.cpp`
-**Phase**: Phase 2—Fleet Evaluation
-**Called by**: FUN_00549910
-**Calls**:
-- FUN_005434b0 (weapon stats)
-- FUN_00543760 (5th stat type)
-- FUN_00543800 (6th stat)
-- FUN_005439e0 (validate both sides can engage)
-- FUN_00543ee0 (apply fleet evaluation)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `entity+0xac` bit0 | bit | alive | Must be 1 for eval |
-| `entity+0x50` bit0 | bit | active | Must be 1 |
-| `entity+0x78` bits 6-7 | bits | capability_flags | Must be 00 |
-| `entity+0x50` bit12 | bit | special_disable | Must be 0 |
-| `entity+0xb0` bit1 | bit | combat_ready | Must be 1 |
-| `entity+0x58` bit13 | bit | fleet_eval_skip | `0x2000`—skip eval if set |
-| `0x98000481` | DatId | battle_context_id | Fleet eval only runs for this battle type |
-
-### Game Rules Extracted
-- Fleet evaluation is skipped if `combat_phase_flags & 0x2000` is set
-- Full eligibility: alive + active + capability_flags_clear + not_special_disabled + **combat_ready (bit1 of +0xb0)**
-- The `combat_ready` bit (`+0xb0 & 2`) is the key differentiator—units must be explicitly combat-ready
-- `0x98000481` is checked again (same as in combat_init)—confirms this is the space battle context DatId
-- The fleet eval only calls `FUN_00543ee0` once (not bilateral)—this is asymmetric
-
----
-
-## FUN_00543b60—Weapon Fire Resolver (Per Side)
-
-**File**: Likely `spacebattle.cpp`
-**Called by**: FUN_00544030 (weapon fire phase) for side=1 and side=0
-**Calls**:
-- FUN_0053a000 (validity)
-- FUN_0053a640 (set phase flag: `4` = weapon fire type code into `this+0x58`)
-- FUN_00539fd0 (observers)
-- FUN_0054a1d0 (weapon damage notification)
-- vtable `*this+0x1c4` (dispatch weapon fire)
-
-### Pseudocode (annotated)
-```c
-int resolve_weapon_fire(void* battle_state, int side, void* context) {
-    if (!is_valid(battle_state)) return 0;
-
-    int result = set_phase_flag(flag=4, side=side, &battle_state->combat_phase_flags);
-    if (result != 0) {
-        weapon_damage_notif(get_observer(battle_state, 1), context);
-        weapon_damage_notif(get_observer(battle_state, 2), context);
-        vtable[battle_state, 0x1c4](side, context);
-    }
-    return is_valid_result;
-}
-```
-
-### Game Rules Extracted
-- `FUN_0053a640(4, side, flags_ptr)` sets the weapon fire flag (`0x04`) in the combat phase bitfield
-- vtable slot `+0x1c4` is the weapon fire handler—dispatches to the actual damage calculation
-- Both observers are notified even when only one side fires in a given call
-
----
-
-## FUN_00543d90—Victory Determinator (Who Won)
-
-**File**: Likely `spacebattle.cpp`
-**Called by**: FUN_005445d0 (combat result) for side=1 and side=0
-**Calls**:
-- FUN_0053a000 (validity)
-- FUN_0053a640 (set phase flag: `0x200` = victory flag into `this+0x58`)
-- FUN_00539fd0 (observers)
-- FUN_0054a4a0 (victory notification)
-- vtable `*this+0x1d8` (dispatch victory)
-
-### Game Rules Extracted
-- `0x200` (512) is the **victory flag** in combat_phase_flags—set when a side wins
-- vtable slot `+0x1d8` handles victory processing
-- Both sides receive victory notifications (one will be the winner, one the loser)
-
----
-
-## FUN_00534640—Special Entity Victory Handler
-
-**File**: Likely `spacebattle.cpp` or `deathstar.cpp`
-**Called by**: FUN_005445d0 (combat result, family 0x73 path)
-**Calls**:
-- FUN_0053a000 (validity)
-- FUN_0053a640 (set phase flag: `8` = special victory into `this+0x78`)
-- FUN_00539fd0 (observers)
-- FUN_00535a50 (special victory notification)
-- vtable `*this+600` = vtable `*this+0x258` (special victory dispatch)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `this+0x78` | `uint` | capability_flags | Flag `8` written here for special victory |
-| vtable `+0x258` | `code*` | on_special_victory | Special victory event handler |
-
-### Game Rules Extracted
-- `FUN_0053a640(8, side, &this->capability_flags)`—writes flag value 8 into the capability_flags bitfield
-- vtable offset 600 decimal = 0x258—specific to special entity victory
-- This path handles family 0x73 entities winning combat—likely the Death Star or a unique scenario win
-
----
-
-## FUN_00560d50—Ground Combat Resolution
-
-**File**: Likely `groundcombat.cpp`
-**Called by**: System battle orchestrator (FUN_00514a60)
-**Calls**:
-- FUN_00505190 (resolve ship entity from ID)
-- FUN_00504f70 (get parent entity)
-- FUN_004f25c0 (iterate all units at system, type=3)
-- FUN_004ee350 (apply regiment strength change)
-- FUN_005617b0 (Death Star handler for family 0x34)
-- FUN_00504dc0 (get faction side for unit)
-- FUN_004f6b70 (get character association)
-
-### Key Offsets
-| Offset | Type | Field Name | Notes |
-|--------|------|-----------|-------|
-| `entity_id >> 24` | byte | family_byte | Entity class (0x30-0x3b=ship, 0x14-0x1b=troop, 0x08-0x0f=char) |
-| `entity+0x96` | `short` | regiment_strength | Zero = non-combat unit |
-
-### Pseudocode (annotated)
-```c
-bool ground_combat(void* battle, uint* attacker_id, uint* defender_id,
-                   uint* context_id, void* combat_ctx) {
-    uint family = *attacker_id >> 24;
-
-    // Path 1: Ship—delegate to space combat
-    if (family >= 0x30 && family <= 0x3b) {
-        // Validate parent is also a ship
-        int* parent = get_ship_entity(attacker_id);
-        if (!parent) return false;
-
-        uint parent_family = vtable[parent](family_getter);
-        if (parent_family < 0x30 || parent_family > 0x3b) return false;
-
-        // Death Star check
-        uint special_family = vtable[parent](family_getter_2);
-        if (special_family == 0x34) {
-            death_star_fire(battle, combat_ctx);
-        }
-
-        // Regiment strength check
-        if (parent->regiment_strength == 0) return success;  // no combat unit
-
-        // Validate both sides are troops (0x14-0x1b)
-        if (defender_family in [0x14..0x1b] && context_family in [0x14..0x1b]) {
-            // Get faction sides—skip if same faction (no friendly fire)
-            void* atk_side = get_faction(defender_id);
-            void* def_side = get_faction(context_id);
-            if (same_faction(atk_side, def_side)) skip_combat;
-            apply_strength_change(parent, 0, combat_ctx);
-        }
-        return success;
-    }
-
-    // Path 2: Troop—ground combat
-    if (family >= 0x14 && family <= 0x1b) {
-        int* parent = get_parent_entity(attacker_id);
-        if (!parent) return false;
-
-        // Iterate all units at the system
-        iterate_units(system, type=3);
-        while (has_next) {
-            void* unit = get_current();
-            if (unit->regiment_strength != 0) {
-                apply_strength_change(unit, 0, combat_ctx);  // apply damage
-            }
-            advance();
-        }
-        return success;
-    }
-
-    return true;  // unrecognized family—pass through
-}
-```
-
-### Game Rules Extracted
-- **No friendly fire**: `param_2 == param_1` (same faction ID) causes the combat call to be skipped
-- **Regiment strength 0 = skip**: units with zero strength are non-combatants even during ground combat
-- **Death Star triggers at family 0x34**—the family check is exact, not ranged
-- Ground combat calls `FUN_004ee350(unit, 0, context)`—applying strength 0 (destroy) to each unit. The actual damage calculation must happen upstream, as this appears to be the kill step.
-- Both parent validation checks confirm entity family before operating—strong type safety at runtime
-
----
-
-## FUN_0050d5a0—Mission Dispatch (13-Case Switch)
-
-**File**: Likely `mission.cpp`
-**Called by**: Mission execution system
-**Purpose**: Dispatches mission-type-specific setup with appropriate filter criteria
-
-### Mission Type Codes (switch cases)
-| Case | Mission Type | Notes |
-|------|-------------|-------|
-| 0 | (no-op) |—|
-| 1 | Diplomacy / Recruitment | Sets fleet filter |
-| 2 | Special Forces Deployment | Sets unit filter |
-| 3 | Mission type 3 | Ranges 0x10-0x28, two filters |
-| 4 | Mission type 4 | Ranges 0xa0-0xb0, 0x28-0x30 |
-| 5 | Mission type 5 | Range 0x08-0x10, fleet range 1-255 |
-| 6 | Sabotage | Range 0x08-0x10, fleet 1-255, side filter, special_flag=true |
-| 7 | Assassination | Range 0x08-0x10, fleet 1-255, side+troop filters |
-| 8 | Mission type 8 | 4 separate range filters: 0x20-0x30, 0x10-0x20, 0xa0-0xb0, 0x08-0x10 + fleet/troop |
-| 9 | Mission type 9 | Range 0x30-0x40 |
-| 10 | Mission type 10 | Three fleet ranges: all 1-255 |
-| 11 | Mission type 11 | Range 0x10-0x40 + 0xa0-0xb0 |
-| 12 | Mission type 12 | Range 0x20-0x30 |
-| default | Invalid | Sets bVar9=false |
-
-### Game Rules Extracted
-- Mission type 6 (Sabotage) is the only case that sets `bVar3=true` (special entity flag)
-- Mission type 8 sets `bVar1=true` (uses a distinct execution path via vtable rather than FUN_0050fc80)
-- Cases with `bVar2=true` use the standard `FUN_0050fc80/FUN_0050fbf0/FUN_004f9ca0` validation chain
-- The range values (0x10, 0x20, 0x28, 0x30, 0xa0, 0xb0) are **entity type family ranges** used to filter eligible targets
-- Post-switch: iterates over fleet units and sub-units to find matching targets in the filtered ranges
-- `local_134=1, local_130=3` are constants set before the switch—likely min/max entity type specifiers
-
----
-
-## FUN_00532e00—Construction Yard Research Order Notification
+## FUN_00532e00 — Construction Yard Research Order Notification
 
 **Notif string**: `SideConstructionYardRdOrderNotif` / `ConstructionYardRdOrder`
 **Event ID**: `0x127` (295)
 
-Note: The original `_victory.c` filename is misleading—this function fires a **construction yard research order** notification, not a victory condition. The victory condition function is elsewhere.
+Note: The original `_victory.c` filename is misleading — this function fires a **construction yard research order** notification, not a victory condition. The victory condition function is elsewhere.
 
 ---
 
-## FUN_00532f40—Recruitment Done Notification
+## FUN_00532f40 — Recruitment Done Notification
 
 **Notif string**: `SideRecruitmentDoneNotif` / `RecruitmentDone`
 **Event ID**: `300` (0x12c)
@@ -1449,7 +1285,7 @@ Note: The original `_victory.c` filename is misleading—this function fires a *
 
 ---
 
-## FUN_00512280—System Battle Notification
+## FUN_00512280 — System Battle Notification
 
 **Notif string**: `SystemBattleNotif` / `Battle`
 **Event ID**: `0x14d` (333)
@@ -1457,21 +1293,21 @@ Note: The original `_victory.c` filename is misleading—this function fires a *
 
 ---
 
-## FUN_005122d0—System Blockade Notification
+## FUN_005122d0 — System Blockade Notification
 
 **Notif string**: `SystemBlockadeNotif` / `Blockade`
 **Event ID**: `0x14e` (334)
 
 ---
 
-## FUN_00512580—System Uprising Incident Notification
+## FUN_00512580 — System Uprising Incident Notification
 
 **Notif string**: `SystemUprisingIncidentNotif` / `UprisingIncident`
 **Event ID**: `0x152` (338)
 
 ---
 
-## FUN_0054b7b0—Luke Dagobah Mission Notification
+## FUN_0054b7b0 — Luke Dagobah Mission Notification
 
 **Notif string**: `MissionMgrLukeDagobahNotif` / `LukeDagobah`
 **Event ID**: `0x221` (545)
@@ -1479,18 +1315,18 @@ Note: The original `_victory.c` filename is misleading—this function fires a *
 
 ---
 
-## FUN_0056fc70—Dagobah Training Completed Notification
+## FUN_0056fc70 — Dagobah Training Completed Notification
 
 **Notif string**: `LukeDagobahCompletedNotif` / `DagobahCompleted`
 **Event ID**: `0x210` (528)
 **Called by**: Dagobah mission completion handler
 
 ### Game Rules Extracted
-- Dagobah completed (0x210 = 528) has a lower event ID than Luke Dagobah required (0x221 = 545)—completion is a sub-event of the prerequisite chain
+- Dagobah completed (0x210 = 528) has a lower event ID than Luke Dagobah required (0x221 = 545) — completion is a sub-event of the prerequisite chain
 
 ---
 
-## FUN_00572b40—Han Solo Bounty Attack Notification
+## FUN_00572b40 — Han Solo Bounty Attack Notification
 
 **Notif string**: `HanBountyAttackNotif` / `BountyAttack`
 **Event ID**: `0x212` (530)
@@ -1498,7 +1334,7 @@ Note: The original `_victory.c` filename is misleading—this function fires a *
 
 ---
 
-## FUN_005738f0—Mission Espionage Extra System Notification
+## FUN_005738f0 — Mission Espionage Extra System Notification
 
 **Notif string**: `MissionEspionageExtraSystemKeyNotif` / `ExtraSystem`
 **Event ID**: `0x370` (880)
@@ -1506,38 +1342,42 @@ Note: The original `_victory.c` filename is misleading—this function fires a *
 
 ---
 
-## FUN_005434b0—Weapon/Firepower Stat Getter
+## FUN_005434b0 — Luke lookup (object, container, container key)
 
-**File**: Likely `spacebattle.cpp`
-**Called by**: Weapon fire phase (FUN_00544030), shield absorb, fleet eval, post-combat
-**Purpose**: Returns pointers to both sides' weapon stat objects and resolves the battle reference
+> **Re-traced 2026-11-22 (audit F-039), re-read 2026-12-01:** not a combat
+> stat getter. FUN_005434b0 and its five siblings find one named character
+> each, as the port reads them (`dagobah.rs`, `jabba.rs`,
+> `final_battle.rs`):
+>
+> | Function | Character | Object lookup |
+> |---|---|---|
+> | FUN_005434b0 | Luke `0x32000242` | FUN_00507010 |
+> | FUN_00543550 | Leia `0x31000241` | FUN_00506fb0 |
+> | FUN_005435f0 | Han `0x33000243` | FUN_00506f50 |
+> | FUN_00543690 | Chewbacca `0x38000343` | FUN_005066a0 (minor character) |
+> | FUN_00543760 | Vader `0x35000281` | FUN_00507070 |
+> | FUN_00543800 | the Emperor `0x34000280` | FUN_005070d0 |
+
+**Called by**: the MissionMgr story checks (FUN_00544030, FUN_00544130,
+FUN_005445d0, FUN_00544a20, FUN_00544da0, FUN_00544be0, FUN_00544fc0)
 
 ### Pseudocode (annotated)
 ```c
-uint get_weapon_stats(void** out_entity, int* out_count, uint4* battle_ref) {
-    *out_entity = null;
-    *out_count = 0;
-    init_ref(battle_ref);
-
-    void* battle = get_current_battle();  // FUN_00507010
-    *out_entity = battle;
-    if (!battle) return 0;
-
-    int* count_ptr = null;
-    bool ok = get_weapon_count(battle, &count_ptr);
-    if (ok) {
-        uint* id = get_entity_id(count_ptr, &temp_id);
-        pack_ref(battle_ref, id);
-    }
-    return ok;
+int find_luke(Character** out_obj, void** out_container, Key* out_container_id) {
+    *out_obj = 0;
+    *out_container = 0;
+    Character* luke = FUN_00507010();      // FUN_0053efa0(0x32000242)
+    *out_obj = luke;
+    if (!luke) return 0;
+    int ok = FUN_004f6b50(luke, out_container);   // container = luke->+0x1c
+    if (ok)
+        FUN_004f26d0(out_container_id, FUN_004025b0(*out_container));  // its DatId
+    return ok;                              // nonzero when Luke has a container
 }
 ```
 
-### Game Rules Extracted
-- `FUN_00507010` is the "get current battle context" function
-- `FUN_004f6b50` gets the weapon count / secondary stat object
-- `FUN_004025b0` extracts the entity ID
-- `FUN_004f26d0` packs the ID into the reference
+The callers compare the container keys with each other (FUN_00544a20) or
+with Jabba's Palace `0x98000481` (FUN_005442f0, FUN_00544da0).
 
 ---
 
@@ -1557,20 +1397,20 @@ FUN_0053a000 (validity check)
 
 **Pattern B: Notify Only** (event dispatchers)
 ```
-FUN_0053a010 (validity check—notification path)
+FUN_0053a010 (validity check — notification path)
 → FUN_004f8980/FUN_004f8880/FUN_004f8aa0 (dispatch notification)
 → FUN_0053fcf0/FUN_0053fdd0/FUN_0053fe40 (register event with numeric ID)
 ```
 
 The three notification dispatchers differ in parameter count:
-- `FUN_004f8880`: `(this, notif_str, event_str, param1, null, context)`—1 entity param
-- `FUN_004f8980`: `(this, notif_str, event_str, param2, param1, null, context)`—2 entity params (reversed order)
-- `FUN_004f8aa0`: `(this, notif_str, event_str, param2_ref, param1_ref, null, context)`—2 entity ref params
+- `FUN_004f8880`: `(this, notif_str, event_str, param1, null, context)` — 1 entity param
+- `FUN_004f8980`: `(this, notif_str, event_str, param2, param1, null, context)` — 2 entity params (reversed order)
+- `FUN_004f8aa0`: `(this, notif_str, event_str, param2_ref, param1_ref, null, context)` — 2 entity ref params
 
 The three event registrars differ in parameter count:
-- `FUN_0053fcf0`: `(event_id, this, p1, p2, ctx)`—2 extra params
-- `FUN_0053fdd0`: `(event_id, this, p1, ctx)`—1 extra param
-- `FUN_0053fe40`: `(event_id, this, p1_ref, p2_ref, ctx)`—2 ref params
+- `FUN_0053fcf0`: `(event_id, this, p1, p2, ctx)` — 2 extra params
+- `FUN_0053fdd0`: `(event_id, this, p1, ctx)` — 1 extra param
+- `FUN_0053fe40`: `(event_id, this, p1_ref, p2_ref, ctx)` — 2 ref params
 
 ---
 
@@ -1578,40 +1418,42 @@ The three event registrars differ in parameter count:
 
 | Offset | Field | Functions |
 |--------|-------|-----------|
-| `+0x50` bits | status_flags | FUN_005442f0, FUN_00544da0, FUN_005617b0 |
-| `+0x58` bits | combat_phase_flags | FUN_00544030, FUN_00544130, FUN_005443f0, FUN_005444e0, FUN_00544a20, FUN_00544da0, FUN_00543b60, FUN_00543d90 |
+| `+0x1c` | container | FUN_004f6b50; the lookups FUN_005434b0, FUN_00543550, FUN_005435f0, FUN_00543690, FUN_00543760, FUN_00543800 |
+| `+0x24` | side bits (`& 0xc0`, `0x80` the Empire) | FUN_005617b0 |
+| `+0x2c` | class record | FUN_00509620 |
+| `+0x50` | flags (bit 0 usable, `0x8` destroyed, `0x1000` autorouting) | FUN_005439b0, FUN_005442f0, FUN_005445d0, FUN_00544da0, FUN_005617b0 |
+| `+0x58` | MissionMgr `Flags58` | FUN_00544030, FUN_00544130, FUN_005443f0, FUN_005444e0, FUN_00544a20, FUN_00544da0; setters FUN_00543b60..FUN_00543f50 |
 | `+0x60` int | hull_current / squad_size | FUN_00501490, FUN_005032c0 |
 | `+0x64` (100) packed | shield+weapon recharge | FUN_00501510, FUN_005015a0 |
 | `+0x66` short | base_loyalty | FUN_005341a0 |
-| `+0x78` bits | capability_flags | FUN_005442f0, FUN_00544130, FUN_005445d0, FUN_005617b0, FUN_00534640 |
+| `+0x68` | character: mission key (FUN_0042d170); mission object: compared with 8 | FUN_00544130, FUN_005445d0 |
+| `+0x78` | Role `Flags78` (`0x80` OnMission, `0x40` Adrift, `0x10` CanResignFromMission, `0x8` resign request) | FUN_005439b0, FUN_005439e0, FUN_005442f0, FUN_00544130, FUN_005445d0, FUN_00544da0, FUN_00534640 |
 | `+0x8a` short | enhanced_loyalty | FUN_004ee030 |
-| `+0x96` short | regiment_strength | FUN_004ee350, FUN_00560d50 |
+| `+0x96` short | CommandKind | FUN_004ee350, FUN_00560d50 |
 | `+0x9a` short | hyperdrive_modifier | FUN_004ee470 |
-| `+0xac` byte | alive_flag | FUN_005445d0, FUN_005617b0, FUN_005442f0 |
-| `+0xb0` bit1 | combat_ready | FUN_00544da0 |
+| `+0xac` bit 0 | captured | FUN_005439b0, FUN_005442f0, FUN_005445d0, FUN_00544da0, FUN_005617b0 |
+| `+0xb0` mask `0x2` | Luke's FinalBattleReady | FUN_00544da0 |
 
 ---
 
 ## Cross-Reference: vtable Slots
 
-| vtable Offset | Decimal | Function | Purpose |
-|--------------|---------|----------|---------|
-| `+0x238` | 568 | on_loyalty_changed | Base loyalty setter (FUN_005341a0) |
-| `+0x244` | 580 | get_max_squad_size | Squadron max size (FUN_005032c0) |
-| `+0x248` | 584 | get_max_hull | Ship max hull (FUN_00501490) |
-| `+0x258` | 600 | on_special_victory | Special entity win (FUN_00534640) |
-| `+0x260` | 608 | on_squad_changed | Squad size event (FUN_005032c0) |
-| `+0x29c` | 668 | on_hull_changed | Hull change event (FUN_00501490) |
-| `+0x2a0` | 672 | on_shield_recharge_changed | Shield recharge event (FUN_00501510) |
-| `+0x2a4` | 676 | on_weapon_recharge_changed | Weapon recharge event (FUN_005015a0) |
-| `+0x318` | 792 | on_enhanced_loyalty_changed | Enhanced loyalty (FUN_004ee030) |
-| `+0x330` | 816 | on_strength_changed | Regiment/troop strength (FUN_004ee350) |
-| `+0x338` | 824 | on_hyperdrive_changed | Hyperdrive modifier (FUN_004ee470) |
-| `+0x1c4` | 452 | weapon_fire_dispatch | Space combat weapon fire (FUN_00543b60) |
-| `+0x1c8` | 456 | shield_absorb_dispatch | Shield absorb (space-combat.md) |
-| `+0x1d0` | 464 | hull_damage_dispatch | Hull damage (space-combat.md) |
-| `+0x1d4` | 468 | fighter_engage_dispatch | Fighter engagement (space-combat.md) |
-| `+0x1d8` | 472 | victory_dispatch / alt_shield | Who won / alt shield path |
+| vtable Offset | Decimal | Class | Purpose |
+|--------------|---------|-------|---------|
+| `+0x238` | 568 | character | on_loyalty_changed (FUN_005341a0) |
+| `+0x244` | 580 | fighter squadron | get_max_squad_size (FUN_005032c0) |
+| `+0x248` | 584 | capital ship | get_max_hull (FUN_00501490) |
+| `+0x258` | 600 | Role | mission resign request changed (FUN_00534640) |
+| `+0x260` | 608 | fighter squadron | on_squad_changed (FUN_005032c0) |
+| `+0x29c` | 668 | capital ship | on_hull_changed (FUN_00501490) |
+| `+0x2a0` | 672 | capital ship | on_shield_recharge_changed (FUN_00501510) |
+| `+0x2a4` | 676 | capital ship | on_weapon_recharge_changed (FUN_005015a0) |
+| `+0x318` | 792 | character | on_enhanced_loyalty_changed (FUN_004ee030) |
+| `+0x330` | 816 | character | CommandKind changed: the name prefix (FUN_004ee350; FUN_004f17f0 per `character-command.md`) |
+| `+0x338` | 824 | character | on_hyperdrive_changed (FUN_004ee470) |
+| `+0x1c4`..`+0x1e8` | 452..488 | MissionMgr | story-flag hooks, one per `Flags58` bit (table near the top) |
+| `+0x1d8` | 472 | CharacterMgr | SeatOfPower changed (FUN_0055f650) |
+| `+0x1d8` | 472 | mission object | called by FUN_00544130 on a Dagobah mission whose `+0x68` is 8 (not traced) |
 
 ---
 
@@ -1633,6 +1475,8 @@ The three event registrars differ in parameter count:
 | 0x210 | 528 | DagobahCompleted | FUN_0056fc70 |
 | 0x212 | 530 | BountyAttack | FUN_00572b40 |
 | 0x221 | 545 | LukeDagobah | FUN_0054b7b0 |
+| 0x319 | 793 | intelligence push, handled by `Event319_Handle` | FUN_0050d5a0 |
+| 0x320 | 800 | an object changes container, handled by `Event320_Handle` | FUN_00514a60 (calls FUN_005457f0, FUN_00560d50) |
 | 0x340 | 832 | TroopRegDestroyedRunningBlockade | FUN_00504a00 |
 | 0x370 | 880 | MissionEspionageExtraSystem | FUN_005738f0 |
 
@@ -1640,31 +1484,34 @@ The three event registrars differ in parameter count:
 
 ## Implementation Notes for Open Rebellion
 
-### Combat System (rebellion-core)
+Re-written 2026-12-01. The March 2026 notes here described a space-combat
+phase order, ground-combat damage and a Death Star trigger; all of them
+came from shifted family labels and are removed. Battles are resolved by
+the tactical module (`battle-flow.md`).
 
-**Key findings for implementing space combat auto-resolve:**
+**Story checks:**
 
-1. **Phase order is strict**: Init → Fleet Eval → Weapon Fire → Shield Absorb → Hull Damage → Fighter Engage → Result → Post-Combat
-2. **Attacker fires first**: `FUN_00543b60(battle, side=1, ctx)` always before `side=0`
-3. **Phase gates**: `combat_phase_flags & 0x01` for weapon fire; `combat_phase_flags & 0x40` for shields/hull/fighters; `combat_phase_flags & 0x1000` for post-combat
-4. **Difficulty modifier**: extracted from `+0x24 bits 4-5`—2-bit value (0-3) feeding into `FUN_004fd600`
-5. **Victory detection**: iterates fleet survivors checking `alive_flag & 1` at `+0xac`, with fighter exception via `+0x50 & 8`
+1. The mission manager's story checks (FUN_00549910) run in a fixed order
+   and set the `Flags58` bits; the port follows them in `dagobah.rs`,
+   `jabba.rs` and `final_battle.rs` (`final-battle.md`).
+2. A named character (Luke, Leia, Han, the Emperor, Vader, Chewbacca)
+   changing container re-runs them (FUN_005457f0).
 
-**Key findings for ground combat:**
+**Character command and the seat of power:**
 
-1. No friendly fire: same-faction units do not fight
-2. Regiment strength `+0x96` (short)—zero means destroyed
-3. Troop damage = calling `FUN_004ee350(unit, 0, ctx)`—setting strength to 0
-4. Death Star (family 0x34) gets its own handler called before normal ground combat
+1. CommandKind is the character short `+0x96` (FUN_004ee350). A move
+   clears it, except between capital ships of one fleet (FUN_00560d50);
+   see `character-command.md`.
+2. The Emperor's move re-runs the seat-of-power check (FUN_005617b0); the
+   port is `seat_of_power.rs`.
 
-**Key findings for character system:**
+**Character system:**
 
-1. Loyalty: base at `+0x66`, enhanced bonus at `+0x8a`—both 0-100, stored as `short`
-2. Hyperdrive modifier: `+0x9a` (short), non-negative, no upper bound—affects Han Solo fleet speed
+1. Loyalty: base at `+0x66`, enhanced bonus at `+0x8a` — both 0-100, stored as `short`
+2. Hyperdrive modifier: `+0x9a` (short), non-negative, no upper bound — affects Han Solo fleet speed
 3. Force fields: `piVar4[0x23]` as `short` = Force experience; `[9] >> 6 & 3` = 2-bit Force tier
 4. Two distinct Jedi states: `+0x1e & 1` = is_jedi_but_not_discovered (triggers discovery event)
 
 **Object identity:**
-- `0x90000109`—a specific explored system DatId (the Death Star target)
-- `0x98000481`—the space battle context DatId (used as battle type identifier)
-- `0x98` family prefix is consistent with system-related objects (0x90-0x98 range)
+- `0x90000109` — Coruscant (`seeds.rs`), the Emperor's seat of power (FUN_005617b0)
+- `0x98000481` — Jabba's Palace (FUN_005442f0, FUN_00544da0; `jabba.rs`)
