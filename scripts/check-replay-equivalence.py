@@ -197,6 +197,30 @@ def browser_report(
         )
 
 
+def node_browser_report(port: int, *, browser: str, query: str, timeout: int) -> dict:
+    """The page's replay report from a browser agent-browser does not drive
+    (tools/interface-parity/replay-report.mjs, GATE_BROWSER)."""
+    environment = dict(os.environ)
+    environment["GATE_BROWSER"] = browser
+    result = subprocess.run(
+        [
+            "node",
+            "tools/interface-parity/replay-report.mjs",
+            f"http://127.0.0.1:{port}/{query}",
+            str(timeout),
+        ],
+        cwd=ROOT,
+        env=environment,
+        capture_output=True,
+        text=True,
+        timeout=timeout + 120,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"{browser} replay report failed:\n{result.stderr}\n{result.stdout}")
+    return parse_json_line(result.stdout)
+
+
 def request_paths(browser: dict, port: int) -> list[str]:
     paths = []
     for url in browser.get("requests", []):
@@ -393,6 +417,12 @@ def main() -> int:
         help="compare the multi-seed sweep (rebellion_data::replay_sweep) instead",
     )
     parser.add_argument(
+        "--browser",
+        choices=("chrome", "firefox"),
+        default="chrome",
+        help="with --sweep: chrome (agent-browser) or firefox (replay-report.mjs)",
+    )
+    parser.add_argument(
         "--site",
         type=Path,
         default=WEB,
@@ -420,13 +450,19 @@ def main() -> int:
             raise RuntimeError(f"local replay-gate server failed to start: {detail}")
         if args.sweep:
             native = native_report(sweep=True)
-            sweep_browser = browser_report(
-                args.port,
-                scenario="sweep",
-                query=f"?replay-check=sweep-v1&gate-run={os.getpid()}",
-                expect_report=True,
-                eval_timeout=900,
-            )
+            query = f"?replay-check=sweep-v1&gate-run={os.getpid()}"
+            if args.browser == "firefox":
+                sweep_browser = node_browser_report(
+                    args.port, browser="firefox", query=query, timeout=900
+                )
+            else:
+                sweep_browser = browser_report(
+                    args.port,
+                    scenario="sweep",
+                    query=query,
+                    expect_report=True,
+                    eval_timeout=900,
+                )
             result = verify_sweep(native, sweep_browser)
             if args.json:
                 print(json.dumps(result, indent=2))

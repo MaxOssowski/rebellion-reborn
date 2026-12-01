@@ -7,7 +7,8 @@
 //
 // Serves the release site in web/ (build first: ./scripts/build-wasm.sh).
 // Run:  node session-check.mjs [--out=DIR] [--case=NAME]
-// Env:  CHROMIUM_PATH (default /usr/bin/chromium)
+// Env:  CHROMIUM_PATH (default /usr/bin/chromium); GATE_BROWSER=firefox
+//       runs it in the installed Firefox (browser-under-test.mjs).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
@@ -15,6 +16,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
+import { browserName, launchUnderTest } from "./browser-under-test.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const SITE = path.join(ROOT, "web");
@@ -169,12 +171,13 @@ async function run(browser, base, name) {
 await fs.mkdir(OUT, { recursive: true });
 const server = await serve(SITE);
 const base = `http://127.0.0.1:${server.address().port}/`;
-const browser = await chromium.launch({
+const browser = browserName === "firefox" ? await launchUnderTest() : await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH ?? "/usr/bin/chromium",
   headless: true,
   args: ["--mute-audio", "--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
     "--autoplay-policy=no-user-gesture-required"],
 });
+const browserVersion = `${browserName} ${browser.version()}`;
 const results = [];
 try {
   for (const name of Object.keys(CASES).filter((name) => !args.case || args.case === name)) {
@@ -186,6 +189,7 @@ try {
 }
 const wasm = await fs.readFile(path.join(SITE, "open-rebellion.wasm"));
 const summary = {
+  browser: browserVersion,
   wasm_sha256: createHash("sha256").update(wasm).digest("hex"),
   results,
 };

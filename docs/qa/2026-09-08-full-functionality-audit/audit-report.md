@@ -837,6 +837,10 @@ cross-runtime proof remain open
   as the app's day presentation does. The palette's See Everything (debug)
   changes `object_views::side_explored`, which the AI reads, so a session
   check is not valid with it on.
+- 2026-12-01 (`evidence/2026-12-01-firefox-replay/`): the same checks in
+  Firefox 160: the native/WASM sweep (3 seeds, two schedules, 200 days, and
+  the battle case) and the browser session check both pass, so the replays
+  match natively, in Chromium and in Firefox. Both run in the gate batch.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
