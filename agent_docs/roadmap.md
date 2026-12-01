@@ -639,7 +639,7 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   (F-037, remediated 2026-10-17; native run 2026-10-18; setup pass,
   unpopulated systems and the invented support bands 2026-10-21), character timers
   and story events (F-038), and false notes (F-039).
-- [ ] Pass five reproducibly configured 5,000-tick seeds: Empire ships in
+- [x] Pass five reproducibly configured 5,000-tick seeds: Empire ships in
   transit within 0.5-1.5× of the original's 18.0% (owner 2026-12-01, in place
   of transit ≤10%), orders ≤1.5× arrivals, and fleet arena ≤3× initial. Record 50–400 engagements, eight
   systems, busiest-system ≤40%, and 10% minority-faction attack share as
@@ -653,6 +653,9 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   original (18.0% of its ships in transit). Seeds 1-5 by ship: Empire 15.5%
   (band 9.0-27.0%) passes; Alliance 28.1% diagnostic
   ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-12-01-ship-transit/README.md)).
+  Same runs: orders/arrivals 0.56-0.76 and fleets 1.1-2.5× pass. Diagnostics:
+  battles 45-251 (seed 1 under 50), 21-41 systems, busiest 11-47% (seed 4
+  over 40%); the attack share is not in the telemetry.
 
 Parameter autoresearch remains paused until this milestone closes; otherwise it
 would tune around known simulation feedback defects.

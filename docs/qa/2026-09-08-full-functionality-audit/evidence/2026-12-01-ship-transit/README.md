@@ -52,3 +52,26 @@ idle Alliance; these runs are 5,000 days on the Standard galaxy, both sides
 under the AI, with 250-day samples. On the Large galaxy with the Empire AI
 alone the port gave 13.4% (`../2026-11-29-original-transit/`), also inside
 the band.
+
+## The other M1 bounds on the same runs
+
+Measured as on 2026-11-28 (`../2026-11-28-five-campaigns/README.md`):
+fleet move orders are the AI actions `MoveShips`, `SetFleetDestination`
+and `MoveShipsIntoSpare` against `fleet_arrived`; fleets are the most at a
+snapshot against both sides' fleets on day 1 (`--ticks 1 --summary`).
+
+| Seed | Orders / arrivals | Fleets start / most (×) | Space + ground battles | Systems | Busiest |
+|---|---|---|---|---|---|
+| 1 | 169 / 264 (0.64) | 14 / 15 (1.1) | 23 + 22 | 21 | Corellia 13% |
+| 2 | 360 / 471 (0.76) | 13 / 33 (2.5) | 73 + 31 | 23 | Tralus 13% |
+| 3 | 395 / 518 (0.76) | 12 / 25 (2.1) | 59 + 38 | 27 | Corsin 11% |
+| 4 | 418 / 752 (0.56) | 12 / 25 (2.1) | 214 + 37 | 21 | Gentes 47% |
+| 5 | 648 / 1,001 (0.65) | 14 / 20 (1.4) | 179 + 66 | 41 | Agrilat 14% |
+
+- **Orders ≤1.5× arrivals: passes** (0.56 to 0.76).
+- **Fleets ≤3× start: passes** (1.1 to 2.5; snapshots 250 days apart).
+- **Ships in transit: passes** (above).
+- Diagnostics, not bounds: battles 45 to 251 (seed 1 below the 50 guide),
+  21 to 41 systems (all at least eight), busiest system 11% to 47% (seed 4
+  above the 40% guide). The minority side's attack share is not in the
+  telemetry (`combat_space`/`combat_ground` name no attacker).
