@@ -170,6 +170,28 @@ Each stage is committed on its own, with a test that fails without it.
 6. **Ground.** Check what of the assault the original runs inside the battle
    object (none is known); record the finding. Planetary defenses in the
    space battle are checked against `FUN_00595d60`'s arguments.
+   Read 2026-12-01. The assault (`FUN_00563390`) calls nothing of the
+   battle module (its callees: `FUN_004fd450`, `FUN_004fd4d0`,
+   `FUN_00506000`, `FUN_0058c0d0`, `FUN_0058c110`, `FUN_0058c1e0`), so
+   ground fighting shares no state with the space battle, in the original
+   as in the port. The battle build (`FUN_0040b0e0`) gives the people,
+   regiments and special forces aboard each ship an object of the module
+   (`FUN_0040c200`, `FUN_0040c4b0`, `FUN_0040c5f0` -> `FUN_005961e0` ->
+   `FUN_00596df0`, 0x4c bytes) in either mode; the port does not seat them
+   (`port:` at `original_jump_factor_index`), and their fate follows their
+   ship in the one loss writer (stage 1). No defence facility joins: the
+   planet's only input is the Death Star shield (`FUN_0040bcd0` ->
+   `FUN_0051c270`, `planet-squadrons-in-battle.md`), as in
+   `BattleSession::new_for_fleets`.
+
+## Result (2026-12-01)
+
+The two modes build one battle from the same units, commit through one
+reader and one aftermath, answer Simulate with the day's battle, finish a
+Simulate Remainder as the abstract battle, and share every calculation
+the original shares. The original saves no battle, so "resumable" has
+nothing to restore. Open `port:` items: the capital ship's integer hull
+and shield (stage 5), and the module objects of the passengers (stage 6).
 
 The roadmap's other M2 checks (identical fingerprints for auto and
 tactical) follow from stages 1 to 3 where the original's rules allow.

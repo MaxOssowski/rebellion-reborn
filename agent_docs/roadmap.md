@@ -661,7 +661,13 @@ would tune around known simulation feedback defects.
   those hooks rather than one shared event sink.
 - [x] Move the panel-action handling out of `rebellion-app/src/main.rs` into
   modules native tests reach; every mutation run leaves survivors there. Done 2026-11-22 (`332a74b6`, `26d9ccfd`, `971f9e43`).
-- [ ] Make automatic, tactical, and ground combat share resumable core state and calculations. Tactical ground damage and occupation capture now persist.
+- [x] Make automatic, tactical, and ground combat share resumable core state and calculations. Tactical ground damage and occupation capture now persist.
+  Done 2026-12-01 (`docs/plans/2026-11-30-m2-shared-combat-state.md`,
+  `cf831615`..`996dfbd4`): one battle, one loss writer and aftermath,
+  Simulate fights the day's battle, Simulate Remainder finishes as the
+  abstract battle, and the shared calculations are one function. The
+  original saves no battle (Save is grey in states `0x14`..`0x17`), and
+  its ground assault runs outside the battle module.
 - [x] Construct the victory modal and unify win/loss transitions. The tick-loop victory check now opens the modal (F-005 re-check, 2026-10-14); cutscene policy, defeat wording, and a browser pass remain. Done 2026-10-30 to 2026-11-23: the endings, films and their no-repeat rule follow A0 (`1886c2be`, `e3f4ee61`, `4ee3b09a`), and the ending cells pass the interface ledger.
 - [x] Remove `AdvanceTicks` or make it execute the real simulation. Done 2026-10-14: queued days run through the simulation (`78c39acd`).
 - [ ] Prove identical fingerprints for the same seed and command stream across app/playtest, native/WASM, and auto/tactical paths.
