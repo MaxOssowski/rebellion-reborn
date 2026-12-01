@@ -25,7 +25,7 @@ it does not yet make the app and playtest simulation loops equivalent.
 | Gap-free command ordering | F-011B2 complete | `{tick, sequence, actor}` validation |
 | Replay executor and recorder | F-011B3 complete | Per-command state checkpoints |
 | Fresh-process native replay | F-011B3 complete | Stable 25-tick original-data golden |
-| App/playtest tick convergence | Partial | One implementation of the day (`begin_day`, `start_ai_day`, `run_ai_passes`, `close_simulation_day`; F-012); same day rolls; the app's tactical battles are the one exception (`the_app_s_day_with_its_presentation_matches_the_headless_runner`) |
+| App/playtest tick convergence | Complete 2026-12-01 | One implementation of the day (`begin_day`, `start_ai_day`, `run_ai_passes`, `close_simulation_day`; F-012); same day rolls; one event sink (`PerceptionIntegrator`): the same state and the same events, one for one (`the_app_s_day_with_its_presentation_matches_the_headless_runner`); a commanded tactical battle replays through its recorded outcome (stage 6) |
 | Native/WASM checkpoint equality | F-011B4 complete | Exact seed-42 artifact, nine checkpoints |
 | Native/WASM multi-seed equality | Complete 2026-11-20 | Sweep: seeds 1-3, 200 days, burst and spread AI schedules |
 | App AI schedule (spread) = playtest (burst) | Complete 2026-11-20 | Native test and the sweep in both runtimes |
@@ -37,6 +37,7 @@ it does not yet make the app and playtest simulation loops equivalent.
 | The player's answered battle in a session | Stage 5, 2026-11-29 | A battle the app takes and the player answers with Simulate Results or Retreat: `player_battle::resolve_player_battle` for the app (`tactical_flow::answer_battle_alert`) and the replay (`ReplayCommand::PlayerBattle`); `SessionLog::record_battle`; tests in `session.rs` and `shared_day_tests.rs` |
 | The player's commanded battle in a session | Stage 6, 2026-11-29 | Take Command's outcome (`player_battle::TacticalOutcome`: ships, squadrons, Death Star, winner, the battle's rand stream) applied by `apply_tactical_outcome` for the app (`tactical_flow::finish_tactical_battle`) and the replay (`ReplayCommand::PlayerTacticalBattle`); `SessionLog::record_tactical_battle`; test in `shared_day_tests.rs` |
 | Session check in the browser | 2026-11-29 | `?session-check=1` and `open_rebellion_session_check()` (`web_session.rs`); gate `session-check.mjs` |
+| Native/WASM in Firefox | 2026-12-01 | The sweep (`check-replay-equivalence.py --sweep --browser firefox`, `replay-report.mjs`) and `GATE_BROWSER=firefox session-check.mjs`; both in the gate batch |
 
 ## Format v2
 

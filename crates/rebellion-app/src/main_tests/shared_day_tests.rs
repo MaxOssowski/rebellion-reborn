@@ -20,13 +20,19 @@ fn the_app_s_day_with_its_presentation_matches_the_headless_runner() {
     .expect("load original campaign data");
     let initial = rebellion_data::replay_fixture::seed42_initial_state(world).unwrap();
     let days = 40;
+    // The telemetry each runner's integrator collects: one event sink.
+    let event_line = |event: &rebellion_core::game_events::GameEventRecord| {
+        serde_json::to_string(event).expect("an event serializes")
+    };
+    let mut runner_events = Vec::new();
     let runner = rebellion_data::replay::drive_days(
         initial.clone(),
         GameSpeed::Medium,
         true,
         days,
         &mut |world, states, ticks, rolls| {
-            run_simulation_tick(world, states, ticks, rolls, 0);
+            let events = run_simulation_tick(world, states, ticks, rolls, 0);
+            runner_events.extend(events.iter().map(event_line));
         },
     )
     .unwrap();
@@ -43,6 +49,7 @@ fn the_app_s_day_with_its_presentation_matches_the_headless_runner() {
     let mut battle_sorties = Vec::new();
     let mut other_fog = FogState::new(Faction::Empire);
     let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
+    let mut app_events = Vec::new();
     let app = rebellion_data::replay::drive_days(
         initial,
         GameSpeed::Medium,
@@ -82,11 +89,17 @@ fn the_app_s_day_with_its_presentation_matches_the_headless_runner() {
                 &mut integrator,
                 &mut presentation,
             );
+            app_events.extend(integrator.finish().iter().map(event_line));
         },
     )
     .unwrap();
     assert!(!log.is_empty(), "the app's presentation posted its messages");
     assert_eq!(app, runner);
+    assert!(!runner_events.is_empty(), "the runner's day records its telemetry");
+    assert_eq!(app_events.len(), runner_events.len(), "one event sink, the same number of events");
+    for (index, (app_event, runner_event)) in app_events.iter().zip(&runner_events).enumerate() {
+        assert_eq!(app_event, runner_event, "event {index} differs");
+    }
 }
 
 #[test]

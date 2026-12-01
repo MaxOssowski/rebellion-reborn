@@ -662,11 +662,19 @@ would tune around known simulation feedback defects.
 
 ### M2: One Authoritative Game Engine — 3 weeks
 
-- [ ] Route the app and playtest through one simulation tick API and event sink.
+- [x] Route the app and playtest through one simulation tick API and event sink.
   2026-11-20: one day implementation (F-012, `dac89db7`): the app and the
   playtest run the same day functions; the app's presentation is
   `DayPresentation`. The app's events still reach its messages through
   those hooks rather than one shared event sink.
+  Done 2026-12-01: the day's API is `begin_simulation_day_with`,
+  `run_ai_passes` and `close_simulation_day` (`run_simulation_tick` is
+  their burst), and its one event sink is the `PerceptionIntegrator` both
+  runners pass in. `the_app_s_day_with_its_presentation_matches_the_headless_runner`
+  now also compares the integrator's events: over 40 days of seed 42 the
+  app's day with its presentation records the runner's events, one for
+  one, and reaches its state. The app's messages read the same step events
+  (`DayStep`) before they are applied; they are a view, not a second source.
 - [x] Move the panel-action handling out of `rebellion-app/src/main.rs` into
   modules native tests reach; every mutation run leaves survivors there. Done 2026-11-22 (`332a74b6`, `26d9ccfd`, `971f9e43`).
 - [x] Make automatic, tactical, and ground combat share resumable core state and calculations. Tactical ground damage and occupation capture now persist.
@@ -678,7 +686,7 @@ would tune around known simulation feedback defects.
   its ground assault runs outside the battle module.
 - [x] Construct the victory modal and unify win/loss transitions. The tick-loop victory check now opens the modal (F-005 re-check, 2026-10-14); cutscene policy, defeat wording, and a browser pass remain. Done 2026-10-30 to 2026-11-23: the endings, films and their no-repeat rule follow A0 (`1886c2be`, `e3f4ee61`, `4ee3b09a`), and the ending cells pass the interface ledger.
 - [x] Remove `AdvanceTicks` or make it execute the real simulation. Done 2026-10-14: queued days run through the simulation (`78c39acd`).
-- [ ] Prove identical fingerprints for the same seed and command stream across app/playtest, native/WASM, and auto/tactical paths.
+- [x] Prove identical fingerprints for the same seed and command stream across app/playtest, native/WASM, and auto/tactical paths.
   2026-11-20: the `sweep-v1` gate matches native and WASM on seeds 1-3 over
   200 days with the AI passes burst and spread, and on one staged battle on
   each combat engine (`portable_math` fixed a tactical `f32` divergence).
@@ -686,6 +694,15 @@ would tune around known simulation feedback defects.
   (session log), natively and in the browser. Open: played tactical
   battles, and automatic = tactical, which are different engines
   (`deterministic-replay.md`).
+  Done 2026-12-01: app = playtest (state and events, test above); native =
+  WASM in Chromium and Firefox (`sweep-v1`, both engines' staged battle;
+  `evidence/2026-12-01-firefox-replay/`); a played tactical battle replays
+  through its recorded outcome (2026-11-29, `apply_tactical_outcome`); and
+  the automatic path is one battle whether the day fights it or the Battle
+  Alert's Simulate does (`simulate_results_fights_the_battle_its_day_drew`,
+  M2 stage 2). Automatic and tactical stay two engines, as in the original
+  (M2 stage 5: `FUN_005b54d0` against the tactical damage slots), so no
+  fingerprint can be shared between them.
 
 ### M3: Exceptional Browser Runtime — 3 weeks
 

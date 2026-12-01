@@ -848,8 +848,8 @@ cross-runtime proof remain open
 ### F-012: Interactive and headless simulation loops diverge
 
 - Severity: P0
-- Status: partially remediated (2026-11-29; was a confirmed design
-  divergence)
+- Status: remediated (2026-12-01; partially remediated 2026-11-29; was a
+  confirmed design divergence)
 - Evidence (2026-09-08): the app duplicated simulation sequencing instead of
   calling the headless tick entry point.
 - Verified tranches: since 2026-11-20 the app runs the runner's day
@@ -864,6 +864,16 @@ cross-runtime proof remain open
   and in the browser.
 - Remaining: a played tactical battle has no replay command; automatic
   and tactical battles are different engines, in the original too.
+- 2026-12-01: remediated. A played tactical battle replays through its
+  recorded outcome (2026-11-29). The app and the playtest share the day's
+  API (`begin_simulation_day_with`, `run_ai_passes`,
+  `close_simulation_day`) and its event sink (`PerceptionIntegrator`):
+  `the_app_s_day_with_its_presentation_matches_the_headless_runner` gives
+  the same state and the same 40 days of events, one for one. Native and
+  WASM match in Chromium and Firefox (`evidence/2026-12-01-firefox-replay/`).
+  The Battle Alert's Simulate fights the day's own battle (M2 stage 2).
+  Automatic and tactical battles stay two engines, as the original's are
+  (M2 stage 5).
 - Acceptance: one authoritative simulation entry point produces identical
   results from the same seed and commands in app, playtest, native, and WASM.
 

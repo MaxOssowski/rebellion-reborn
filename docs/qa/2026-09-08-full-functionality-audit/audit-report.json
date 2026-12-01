@@ -1306,12 +1306,13 @@
     {
       "id": "F-012",
       "severity": "P0",
-      "status": "partially_remediated",
+      "status": "remediated",
       "title": "Interactive and headless simulation loops diverge",
       "evidence": [
         "crates/rebellion-app/src/main.rs:3628",
         "crates/rebellion-app/src/main.rs:3764",
-        "crates/rebellion-core/src/simulation.rs"
+        "crates/rebellion-core/src/simulation.rs",
+        "2026-12-01 remediated: app and playtest share the day's API (begin_simulation_day_with, run_ai_passes, close_simulation_day; run_simulation_tick is their burst) and its event sink (PerceptionIntegrator); the_app_s_day_with_its_presentation_matches_the_headless_runner gives the same state and the same 40 days of events one for one; native = WASM in Chromium and Firefox (evidence/2026-12-01-firefox-replay/); played tactical battles replay through their outcome (2026-11-29); Simulate fights the day's battle (M2 stage 2); automatic and tactical stay two engines as in the original (M2 stage 5)."
       ],
       "verified_tranches": [
         "2026-11-20 (dac89db7, a4fe30c0; ghidra/notes/ai-scheduling.md \"Status\"): the app runs the headless runner's day (begin_day, start_ai_day, run_ai_passes, close_simulation_day) on its packed states with the same day rolls; its messages, movies, sounds and the tactical battle are DayPresentation hooks. the_app_s_day_with_its_presentation_matches_the_headless_runner (seed 42, 40 days) gives the app and the runner the same fingerprint. AdvanceTicks runs real days (78c39acd, 2026-10-14).",
