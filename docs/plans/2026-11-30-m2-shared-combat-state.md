@@ -115,9 +115,58 @@ Each stage is committed on its own, with a test that fails without it.
 4. **A battle in the save.** `BattleSession`, `AbstractBattle` and the
    sorties serialize; a save made during a battle (Game Options in the
    battle) restores it. Save-format bump, named in the commit.
+   Closed 2026-12-01 without code: the original saves no battle.
+   `FUN_00407180` disables every Save row in states 0 and 20..23 (`0x14`
+   to `0x17`, the running and the applying battle; `game-options.md`), and
+   A0 TAC-06-C007 shows each Save grey in a battle's Game Options. The
+   abstract battle runs inside one day's states 8 -> `0x15` -> `0x17`, so
+   no save falls inside it either. The port does the same
+   (`GameOptionsOrigin::TacticalBattle`,
+   `tactical_options_reject_save_but_ask_load_and_restart`). Nothing to
+   resume, so no save-format change.
 5. **Calculation pairs.** For each pair in "Not shared" 6, read both the
    abstract and the tactical function in the decompile. Merge only those the
    original shares; record the others as the original's own split.
+   Read 2026-12-01. The abstract side step (`FUN_005d14d0`, strength
+   `FUN_005d0ce0`, retreat `FUN_005d19a0`, leave `FUN_005d0f50`) and the
+   tactical commander (`FUN_005c8780`) and turn (`FUN_005a9ec0`,
+   `FUN_005bea30`) call these functions in common:
+   - shared and already one function in the port: target choice
+     (`FUN_005c9200`, `abstract_battle::commander_targets`), side strength
+     (`FUN_005d0ce0` -> `FUN_005b7a80`, `side_strength`, also the
+     tactical withdrawal test), the superlaser target list
+     (`commander_superlaser_target`), Death Star operational and
+     attackable (`FUN_005ba420`, `FUN_005ba450`), hull ratio, recharge and
+     maneuverability (`FUN_005b1770`, slots `+0x60`/`+0x64`/`+0xbc`);
+   - shared but two copies in the port, merged: the superlaser charge
+     (`FUN_005ba7f0`, `TacticalDeathStar::charge_laser`, with the x87 sum
+     rounded once) and the working hyperdrive (`FUN_005b1b70` ->
+     `FUN_005b1bc0`: hits against installed drives;
+     `original_ship_hyperdrive_works`, which had read the displayed
+     condition in the tactical mode).
+   The original's own split, kept as two:
+   - fighter and capital damage: the abstract `FUN_005b54d0` (non-virtual,
+     subsystem hits through slot `+0xa0`, its rand `FUN_00596f30`) and the
+     tactical damage slots `FUN_005b5100`, `FUN_005b5b60`, `FUN_005b5f50`
+     (`Class_0066c560_vtd8`: maneuverability divides a fighter's damage,
+     subsystem hits posted as events `0x1e`..`0x22`, its rand
+     `FUN_005aaf90`);
+   - fractional capital damage: both keep shield `+0x3c0` and hull
+     `+0x3cc` as floats (`fstp` at `0x5b5518`); the port's capital ship
+     keeps integers, so the abstract carry and the tactical rounding
+     (`original_tactical_integer_damage`) stay `port:` until hull and
+     shield become floats;
+   - weapon fire: the abstract rate `FUN_005b7780` per step against the
+     tactical shots `FUN_005b3a40` -> `FUN_005b6530`;
+   - retreat: one strength, two tests (`FUN_005d19a0` and `FUN_005c8780`'s
+     review), both with the ratio `+0x24`;
+   - the superlaser shot: the abstract step destroys its target at once,
+     the tactical commander posts the beam (`FUN_005ba720`);
+   - trench run: `FUN_005aefc0` against the tactical run's states 6/7
+     (`FUN_005d03f0`);
+   - winner: each manager writes its own result words (`FUN_005ae9c0`
+     `0x5aec52`; the tactical end wait), and one reader takes them
+     (`FUN_0040c780`; the port's `commit_battle` since stage 1).
 6. **Ground.** Check what of the assault the original runs inside the battle
    object (none is known); record the finding. Planetary defenses in the
    space battle are checked against `FUN_00595d60`'s arguments.

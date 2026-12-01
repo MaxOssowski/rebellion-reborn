@@ -157,23 +157,25 @@ pub const ORIGINAL_WITHDRAWAL_MILLISECONDS: f32 = 30_000.0;
 /// `DAT_0066c234`: the Empire's withdrawal time while its Death Star is
 /// operational (`FUN_005a9330`, `FUN_005ba420`).
 pub const ORIGINAL_DEATH_STAR_WITHDRAWAL_MILLISECONDS: f32 = 150_000.0;
-/// `FUN_005b1b70` for a tactical ship: an installed hyperdrive that is not
-/// knocked out (`FUN_005b1bc0`) and engines with power (slot `+0x90`,
+/// `FUN_005b1b70` for a capital ship, in either mode: installed
+/// hyperdrives (`+0x3ec`) outnumber their hits (`+0x374`, `FUN_005b1bc0`)
+/// and the engines have power (slot `+0x90`,
 /// [`original_tactical_mobility`]).
 pub fn original_ship_hyperdrive_works(
     ships: &[TacticalShip],
     field_effects: &[TacticalFieldEffect],
     index: usize,
 ) -> bool {
-    ships.get(index).is_some_and(|ship| {
-        ship.subsystem_capacity.hyperdrive > 0 && ship.subsystem_condition.hyperdrive > 0
-    }) && original_tactical_mobility(ships, field_effects, index)
-        .is_some_and(|mobility| mobility.effective_engine_power != 0.0)
+    ships
+        .get(index)
+        .is_some_and(|ship| ship.subsystem_capacity.hyperdrive > ship.subsystem_damage.hyperdrive)
+        && original_tactical_mobility(ships, field_effects, index)
+            .is_some_and(|mobility| mobility.effective_engine_power != 0.0)
 }
 
-/// `FUN_005b1b70` for a fighter group: a hyperdrive and engine power (port:
-/// its sublight rating).
-fn original_fighter_hyperdrive_works(fighter: &TacticalFighter) -> bool {
+/// `FUN_005b1b70` for a fighter group, in either mode: a hyperdrive and
+/// engine power (port: its sublight rating).
+pub fn original_fighter_hyperdrive_works(fighter: &TacticalFighter) -> bool {
     fighter.has_hyperdrive && fighter.sublight_engine_power != 0.0
 }
 
@@ -231,9 +233,9 @@ fn original_jump_travel(factor: f32, from: f32, to: f32) -> f32 {
 /// it to 6.0 (`DAT_0066cba4`). It is called once a turn (slot `+0x80`,
 /// `0x005a9d10`), so it reviews every sixth turn.
 pub const ORIGINAL_COMMANDER_REVIEW_TURNS: u32 = 6;
-/// `FUN_005ba7f0` advances the tactical Death Star laser by elapsed
-/// milliseconds times one third times 0.001, capped at 100.
-pub const ORIGINAL_DEATH_STAR_LASER_CHARGE_PER_SECOND: f32 = 1.0 / 3.0;
+/// `FUN_005ba7f0`: the superlaser charge per unit of its `dt`, one third
+/// (`DAT_0066c708`) times 0.001 (`DAT_0066c718`).
+pub const ORIGINAL_DEATH_STAR_LASER_CHARGE_PER_DT: [f32; 2] = [1.0 / 3.0, 0.001];
 /// `FUN_005ba7f0` caps the charge at 100.
 pub const ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE: f32 = 100.0;
 /// The Death Star shield's family (DEFFACSD 4, TEXTSTRA 8832; `FUN_0051c0c0`).
@@ -1578,11 +1580,23 @@ impl TacticalDeathStar {
         }
     }
 
-    pub fn advance_laser_charge(&mut self, seconds: f32) {
-        if self.hull > 0.0 && !self.destroyed && seconds > 0.0 {
-            self.laser_charge = (self.laser_charge
-                + seconds * ORIGINAL_DEATH_STAR_LASER_CHARGE_PER_SECOND)
-                .min(ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE);
+    /// `FUN_005ba7f0`, the one charge of both modes: with hull (`+0x68`
+    /// above 0.0, `DAT_0066c710`) and not destroyed (`+0x74`), the charge
+    /// `+0x6c` grows by `dt` x 1/3 x 0.001, at most 100 (`DAT_0066c71c`).
+    /// The tactical commander passes the turn's milliseconds
+    /// (`0x005c88ec`), the abstract step 1.0 (`DAT_0066badc`). The x87 sum
+    /// is rounded to the float field once, as here.
+    pub fn charge_laser(&mut self, dt: f32) {
+        if self.hull > 0.0 && !self.destroyed {
+            let [third, milli] = ORIGINAL_DEATH_STAR_LASER_CHARGE_PER_DT;
+            let charge =
+                f64::from(self.laser_charge) + f64::from(dt) * f64::from(third) * f64::from(milli);
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "fstp rounds the x87 sum to the float field."
+            )]
+            let charge = charge as f32;
+            self.laser_charge = charge.min(ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE);
         }
     }
 }
@@ -7258,7 +7272,7 @@ impl BattleSession {
                 && death_star.laser_charge >= ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE
         });
         if let Some(death_star) = self.death_star.as_mut() {
-            death_star.advance_laser_charge(ORIGINAL_TACTICAL_TURN_SECONDS);
+            death_star.charge_laser(ORIGINAL_TACTICAL_TURN_MILLISECONDS);
         }
         if !death_star_was_ready
             && self.death_star.is_some_and(|death_star| {

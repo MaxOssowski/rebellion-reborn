@@ -27,11 +27,11 @@ use crate::world::GameWorld;
 
 use crate::tactical::{
     apply_original_capital_damage, original_capital_maneuverability,
-    original_tactical_damage_rolls, original_tactical_mobility, BattlePhase, BattleSession,
-    CombatWinner, FleetBattle, TacticalWeaponArc, ORIGINAL_CAPITAL_WEAPON_STRENGTH,
-    ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE, ORIGINAL_FIGHTER_TORPEDO_STRENGTH,
-    ORIGINAL_ION_VS_FIGHTER, ORIGINAL_LASER_VS_CAPITAL, ORIGINAL_LASER_VS_FIGHTER,
-    ORIGINAL_TURBOLASER_VS_FIGHTER,
+    original_fighter_hyperdrive_works, original_ship_hyperdrive_works,
+    original_tactical_damage_rolls, BattlePhase, BattleSession, CombatWinner, FleetBattle,
+    TacticalWeaponArc, ORIGINAL_CAPITAL_WEAPON_STRENGTH, ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE,
+    ORIGINAL_FIGHTER_TORPEDO_STRENGTH, ORIGINAL_ION_VS_FIGHTER, ORIGINAL_LASER_VS_CAPITAL,
+    ORIGINAL_LASER_VS_FIGHTER, ORIGINAL_TURBOLASER_VS_FIGHTER,
 };
 
 /// `DAT_0066badc`: the time `FUN_0059a530` passes to each abstract step.
@@ -73,7 +73,7 @@ pub const ABSTRACT_STEP_LIMIT: u32 = 100_000;
 /// `FUN_005ba7f0`: the superlaser charge a step adds, dt (`DAT_0066badc`,
 /// 1.0) x 1/3 (`DAT_0066c708`) x 0.001 (`DAT_0066c718`). The display passes
 /// milliseconds; the abstract step passes 1.0, so a full charge of 100
-/// takes 300,000 steps.
+/// takes about 300,000 steps.
 pub const ABSTRACT_DEATH_STAR_CHARGE_PER_STEP: f32 = ABSTRACT_STEP_SECONDS * (1.0 / 3.0) * 0.001;
 /// `FUN_005aefc0`: the trench run's visits before every member left is
 /// destroyed (`0x5af047`).
@@ -433,16 +433,9 @@ fn position(session: &BattleSession, unit: AbstractUnit) -> (f32, f32, f32) {
 fn hyperdrive_works(session: &BattleSession, unit: AbstractUnit) -> bool {
     match unit {
         AbstractUnit::Capital(index) => {
-            let ship = &session.ships[index];
-            ship.subsystem_capacity.hyperdrive > ship.subsystem_damage.hyperdrive
-                && original_tactical_mobility(&session.ships, &session.field_effects, index)
-                    .is_some_and(|mobility| mobility.effective_engine_power != 0.0)
+            original_ship_hyperdrive_works(&session.ships, &session.field_effects, index)
         }
-        AbstractUnit::Fighter(index) => {
-            let fighter = &session.fighters[index];
-            // port: a group's engine power is its sublight rating.
-            fighter.has_hyperdrive && fighter.sublight_engine_power != 0.0
-        }
+        AbstractUnit::Fighter(index) => original_fighter_hyperdrive_works(&session.fighters[index]),
     }
 }
 
@@ -988,10 +981,7 @@ impl AbstractBattle {
             // FUN_005ba7f0's own hull and +0x74 tests are within
             // operational (FUN_005ba420).
             let ds = self.session.death_star.as_mut().expect("checked above");
-            if ds.laser_charge != ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE {
-                ds.laser_charge = (ds.laser_charge + ABSTRACT_DEATH_STAR_CHARGE_PER_STEP)
-                    .min(ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE);
-            }
+            ds.charge_laser(ABSTRACT_STEP_SECONDS);
             if ds.laser_charge == ORIGINAL_DEATH_STAR_LASER_FULL_CHARGE {
                 let target = self
                     .ranked_enemies(false)
@@ -3617,6 +3607,36 @@ mod tests {
         ship
     }
 
+    /// A jumper's hyperdrive at `percent`, 100 or 0; at 0 its drive took
+    /// every hit it can (`FUN_005b1970`, case 4).
+    fn set_hyperdrive(ship: &mut TacticalShip, percent: u8) {
+        ship.subsystem_condition.hyperdrive = percent;
+        if percent == 0 {
+            ship.subsystem_damage.hyperdrive = ship.subsystem_capacity.hyperdrive;
+        }
+    }
+
+    // FUN_005b1b70 in both modes: FUN_005b1bc0 compares the installed
+    // hyperdrives (+0x3ec) with their hits (+0x374), not the displayed
+    // condition.
+    #[test]
+    fn both_modes_read_a_ship_s_hyperdrive_from_its_hits() {
+        let mut tactical = session(
+            vec![jumper(true, TacticalWeaponArc::default(), 0.0)],
+            Vec::new(),
+        );
+        tactical.ships[0].subsystem_condition.hyperdrive = 100;
+        let works = |t: &BattleSession| {
+            (
+                original_ship_hyperdrive_works(&t.ships, &t.field_effects, 0),
+                hyperdrive_works(t, AbstractUnit::Capital(0)),
+            )
+        };
+        assert_eq!(works(&tactical), (true, true));
+        tactical.ships[0].subsystem_damage.hyperdrive = 1;
+        assert_eq!(works(&tactical), (false, false));
+    }
+
     // FUN_005d19a0 and FUN_005d14d0 step 5: a side that may leave and falls
     // under 0.33 of the enemy's strength leaves; a ship with a working
     // hyperdrive escapes (state 9), one without is destroyed (FUN_005af7a0).
@@ -4438,6 +4458,32 @@ mod tests {
         assert_eq!(battle.session.death_star.unwrap().laser_charge, 0.0);
     }
 
+    // FUN_005ba7f0, the charge of both modes: dt x 1/3 x 0.001 is formed
+    // and added on the x87, then stored once (fstp), so a tactical turn of
+    // 1000 ms gives 0x3eaaaaac, not the float third 0x3eaaaaab; a destroyed
+    // Death Star (+0x74) or one with no hull (+0x68) charges nothing.
+    #[test]
+    fn both_modes_charge_the_superlaser_by_the_x87_sum() {
+        let mut death_star = imperial_death_star(false);
+        death_star.charge_laser(crate::tactical::ORIGINAL_TACTICAL_TURN_MILLISECONDS);
+        assert_eq!(death_star.laser_charge.to_bits(), 0x3eaa_aaac);
+        let mut battle = AbstractBattle::new(session(
+            vec![ship(true, TacticalWeaponArc::default(), 0.0)],
+            Vec::new(),
+        ));
+        battle.session.death_star = Some(death_star);
+        battle.death_star_step(false);
+        death_star.charge_laser(ABSTRACT_STEP_SECONDS);
+        assert_eq!(battle.session.death_star.unwrap().laser_charge, death_star.laser_charge);
+        for (destroyed, hull) in [(true, 1.0), (false, 0.0)] {
+            let mut spent = imperial_death_star(false);
+            spent.destroyed = destroyed;
+            spent.hull = hull;
+            spent.charge_laser(1000.0);
+            assert_eq!(spent.laser_charge, 0.0);
+        }
+    }
+
     // FUN_005aefc0: a member that dodges (maneuverability 9 against 1..10)
     // and carries enough torpedoes always hits: the Death Star's hull and
     // charge empty (FUN_005ba8a0), and the port's Death Star ship falls.
@@ -5211,7 +5257,7 @@ mod tests {
     fn after_the_time_a_ship_jumps_only_near_its_exit() {
         let run = |offset: f32, hyperdrive: u8| {
             let mut own = jumper(true, TacticalWeaponArc::default(), 0.0);
-            own.subsystem_condition.hyperdrive = hyperdrive;
+            set_hyperdrive(&mut own, hyperdrive);
             let mut enemy = ship(false, TacticalWeaponArc::default(), 0.0);
             enemy.hull_current = 1_000_000;
             enemy.hull_max = 1_000_000;
@@ -5280,7 +5326,7 @@ mod tests {
     fn each_withdrawing_ship_decides_its_own_jump() {
         let run = |first_hyperdrive: u8| {
             let mut first = jumper(true, TacticalWeaponArc::default(), 0.0);
-            first.subsystem_condition.hyperdrive = first_hyperdrive;
+            set_hyperdrive(&mut first, first_hyperdrive);
             let mut second = jumper(true, TacticalWeaponArc::default(), 0.0);
             second.subsystem_condition.hyperdrive = 100;
             let mut enemy = ship(false, TacticalWeaponArc::default(), 0.0);

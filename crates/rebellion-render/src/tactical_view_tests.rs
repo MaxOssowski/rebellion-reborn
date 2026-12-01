@@ -4936,6 +4936,8 @@ fn withdraw_needs_a_ship_that_can_jump() {
     session.ships[0].subsystem_capacity.engines = true;
     session.ships[0].subsystem_condition.engines = 100;
     assert!(tactical_withdraw_enabled(&session));
+    // Its one hyperdrive takes the hit it can (FUN_005b1970, case 4).
+    session.ships[0].subsystem_damage.hyperdrive = 1;
     session.ships[0].subsystem_condition.hyperdrive = 0;
     assert!(!tactical_withdraw_enabled(&session));
 }
@@ -10654,9 +10656,9 @@ fn death_star_operational_predicate_resources_and_laser_charge_match_source_fiel
     };
     assert!(death_star.operational());
     assert_eq!(death_star.resource_id(), 5010);
-    death_star.advance_laser_charge(300.0);
+    death_star.charge_laser(300_000.0);
     assert_eq!(death_star.laser_charge, 100.0);
-    death_star.advance_laser_charge(1.0);
+    death_star.charge_laser(1000.0);
     assert_eq!(death_star.laser_charge, 100.0);
 
     death_star.action_committed = true;
