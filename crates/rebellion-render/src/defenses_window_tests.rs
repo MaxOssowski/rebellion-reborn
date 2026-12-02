@@ -204,6 +204,28 @@ fn each_page_lists_the_holding_sides_objects_of_its_families_in_walk_order() {
 }
 
 #[test]
+fn a_character_aboard_a_fleet_at_the_system_is_not_listed_on_the_planet() {
+    // FUN_00536e20 walks the system's container; a character that boarded
+    // a fleet (FUN_004f7640 into the fleet, missions::board_fleet) is in
+    // the fleet's container, not the planet's, though it stands at the
+    // same system.
+    let (mut world, system, missions) = stocked();
+    let aboard = add_character(&mut world, system, "Aboard", true);
+    let fleet = world.fleets.insert(rebellion_core::world::Fleet {
+        location: system,
+        is_alliance: true,
+        ..Default::default()
+    });
+    rebellion_core::missions::board_fleet(&mut world, MissionMember::Character(aboard), fleet);
+    assert_eq!(world.characters[aboard].current_fleet, Some(fleet));
+    let fog = seen(system);
+    assert_eq!(
+        labels(&world, &fog, &missions, system, DefensesPage::Personnel),
+        ["Idle", "Hidden", "Guerrillas"]
+    );
+}
+
+#[test]
 fn members_on_their_way_are_listed_at_their_destination_characters_first() {
     // A travelling member's container is its destination; its Move is a
     // hidden mission (MISSNSD +0x5c). A0 specforces/03: Mon Calamari's

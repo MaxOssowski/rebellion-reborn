@@ -632,8 +632,12 @@ pub(crate) fn system_members(
     let characters = world
         .characters
         .iter()
+        // A character aboard a fleet is in the fleet's container, not the
+        // system's (FUN_004f7640), though it stands at the same system.
         .filter(move |(_, character)| {
-            !character.is_killed && character.current_system == Some(system)
+            !character.is_killed
+                && character.current_system == Some(system)
+                && character.current_fleet.is_none()
         })
         .map(|(key, character)| {
             // A prisoner carries its captor's side (FUN_004eec60).
