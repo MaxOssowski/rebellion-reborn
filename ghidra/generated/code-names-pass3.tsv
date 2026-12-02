@@ -1,0 +1,55 @@
+function	name	confidence	evidence
+00415440	SaveGame_ReadFile	medium	File_Open, ReadSaveHeader, restores header fields; caller StartAutosave
+00415600	SaveGame_WriteFile	medium	SaveFile_Open, WriteSaveHeader, SaveLoadWindow_ShowSlotResultAlert; caller StartAutosave
+0041c230	RenumberListItems	medium	walks list, writes sequential index 1.. into item+0x14
+0041c7a0	Clip_ApplyDeltaFrameToBitmap	medium	checks bitmap size/8bpp, RLE-adds frame rows into bitmap; Clip_StepAddFrame caller
+00450e10	BattleAlert_AddAssetRow	medium	builds list item w/ bitmap+text, SortedList_Insert; only caller BattleAlert_ListSideAssets
+0045ce80	SectorWindow_RefreshSystemIcon	medium	counts defense facilities/messages then SectorWindow_UpdateIcon; caller OnChangeNotice
+0048a060	Messages_FileMessageByKind	medium	switch on message kind, MessageIndex_RebuildRail, OpenFiledReport; PostAgentAdvice caller
+004f58e0	IdSet_Remove	medium	FUN_004f5940 find, List_Unlink, virtual delete
+004f5940	IdSet_Find	medium	binary tree descent comparing ids; sibling of IdSet_Remove
+004fd600	GetValueForSide	medium	returns +0xc for side 1, +0x10 for side 2, else 0
+00505970	GetMissionOfMember_First	medium	wraps GetMissionOfMember and returns the mission out-value
+00505ef0	ObjectRegistry_FirstSystem	medium	iterates object type range 0x90-0x98 via FUN_0053efb0; callers SortSystemsByDistance
+0050ad80	System_ClampEnergyAllocation	medium	sums facility energy vs +0x5c, trims randomly, System_SetEnergyAllocated
+00531710	Side_NotifyMinePairChanged	medium	Side_GetMinePair compare, then vtbl notify; callers Side_SetMinePair
+00531840	Side_NotifyRefineryPairChanged	medium	Side_GetRefineryPair compare, then vtbl notify; callers Side_SetRefineryPair
+0053a610	UpdateMaskedBits	high	sets bits under mask in *param_3 to param_2 values
+005589f0	SystemControlData_FormatSideNames	medium	s_Alliance/s_Empire/s_Neutral per 2-bit field; caller SystemControlDataNotif
+00586720	Mission_GetTargetSystem	medium	Mission_GetTargetObject, type 0x90-0x97 check; callers Subdue/Incitement/Recruitment
+0058d080	Bombardment_PickRandomTarget	medium	RandomUpToN_Inclusive over children of system; caller Bombardment_ComputeShots
+00597050	CommMgr_CleanUpGlobal	medium	GetMessageDataManager then CommMgr_CleanUp
+00597170	CommMgr_FlushQueuesIfActive	high	GetMessageDataManager; if comm active returns CommMgr_FlushAllQueues, else 1
+00597310	CommMgr_PumpPacketsIfActive	high	GetMessageDataManager; if comm active: ProcessIncomingPackets, ResendUnackedPackets, FlushAllQueues
+005a3740	Class_0066bc48_SetTaskForceTactic	medium	task force lookup, sound request, then TaskForce_SetTactic(param)
+005be610	Class_0066c7c8_WriteState	medium	vt14 slot: TacticalBattle_WriteState then WriteListCountAndItems x6
+005bf570	Class_0066c880_WriteState	medium	vt14 slot: TacticalBattle_WriteState then WriteListCountAndItems x5 (same pattern as Class_0066c560_WriteState)
+005d6ef0	Tactical3D_CreateDirect3DObjects	medium	Direct3D_CreateInterface, EnumDisplayModes, Direct3DRM_Create, CreateRampDevice, MasterScene
+005f3070	String_GetLength	high	strlen of char* at +4, 0 when null, returns ushort
+005f4f10	Tree_InsertNode	medium	virtual compare descent then link node, rebalance
+005f5540	List_DeleteAllItemsAndReset	medium	UnlinkAndDeleteAllListItems then sets +8=1
+005f5ac0	LinkedList_UnlinkNode	high	unlinks node from head/prev/next, decrements count at +4
+005f9090	CommMgr_SendPacketWithFlush	medium	strings Flush - Buffer Split / Error Sending; CommMgr_Flush; callers resend/ack
+005f9550	CommMgr_ReceiveMessageOfType	medium	CommMgr_ReceiveIncomingCommPacket, CommMgr_EatMessage; param is type char filter
+005fbfa0	Bitmap_Release	medium	FreeResource/DeleteObject/operator_delete by type flag
+005fc110	Bitmap_GetCompression	medium	returns DIB header +0x10 (biCompression); callers Bitmap_BlitKeyed/CopyBitmapRect
+005fc130	Bitmap_GetGdiObject	medium	returns +0x1c when flag 0x10, matches DeleteObject case in release
+005fc3f0	Bitmap_CreateHPalette	high	copies 256 DIB palette entries, CreatePalette/ResizePalette/SetPaletteEntries
+00600010	RealizePaletteReservingSystemColors	medium	SetSystemPaletteUse, GetSystemPaletteEntries, CreatePalette, RealizePalette
+00600280	Window_DestroyNativeWindow	high	calls DestroyWindow on the HWND at +0x18 if non-null
+00601880	TextObject_Create	medium	init text object, allocs string, TextObject_SetFont(GetDefaultFont)
+00601aa0	TextObject_SetText	medium	frees old string at +8, allocs new Class_0066dca8 string
+00601b30	TextObject_SetOrigin	medium	moves rect at +0x14..+0x20 to x,y keeping size; used with TextObject_* calls
+00601ce0	TextObject_Draw	medium	SelectObject/SetTextColor/DrawTextA with stored string
+006030f0	Window_ClearFlagsAndInvalidate	medium	clears bits in +0xc4 then InvalidateRect on hwnd
+00604460	List_DeleteAllItems	medium	loops FUN_005f5940 and calls vtbl[0](1) scalar-deleting dtor until empty
+00609d10	DragList_FindItemAtPoint	medium	walks child list via vtbl, rect hit-test; callers *_GetItemUnderPoint/DragList_WindowProc
+00611230	SoundList_PurgeFinishedSounds	medium	locks DAT_006be660; RemoveAndDeleteListItem for state-1 and not-playing (IsAnySoundBufferPlaying) items
+00615ee0	CriticalSection_Enter	high	body is only EnterCriticalSection(param)
+00615ef0	CriticalSection_Leave	high	body is only LeaveCriticalSection(param)
+00615f00	Ostream_PutChar	medium	writes byte to stream buffer or calls overflow vfunc, sets fail bits
+00618c80	VectorConstructorIterator	medium	SEH loop calling ctor fn pointer count times; used by Ctors
+00618d20	VectorDestructorIterator	medium	SEH loop calling dtor fn pointer count times in reverse; used by Dtors
+00618e60	CRT_free	high	CRT_lock(9), small-block check, else HeapFree; called from operator_delete
+00618ed0	CRT_sprintf	medium	string FILE setup, 0x7fffffff count, _output call, NUL terminate; FormatSignedNumber caller
+0061da50	CRT_unlock	high	LeaveCriticalSection on lock table entry; callers CRT_lock/CRT_raise
