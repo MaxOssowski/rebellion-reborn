@@ -1160,7 +1160,7 @@ kept for a later release.
 
 ### M5: Continuous Release Proof — parallel from M0
 
-- [ ] Restore a reviewed CI provider; GitHub Actions workflow definitions are intentionally local/untracked as of 2026-09-08, so current gates are manual.
+- [x] Restore a reviewed CI provider. Done 2026-12-02 (owner: GitHub-hosted runners, no self-hosted runner): `.github/workflows/ci.yml` runs check, workspace and fixture tests, provenance, the wasm32 build, harness and Go tests on every push and pull request; first run 46904066233 green. The gate batch with the original data stays manual.
 - [ ] Enforce format, strict clippy, native, packaged-WASM, and clean-package boot gates.
   Local `make all` now covers tests, formatting, strict all-target Clippy, and
   native build; packaged browser and CI enforcement remain open.

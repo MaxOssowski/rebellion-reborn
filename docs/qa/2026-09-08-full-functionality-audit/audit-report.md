@@ -682,7 +682,7 @@ cross-runtime proof remain open
 ### F-009: Release quality gates are not enforced
 
 - Severity: P1
-- Status: confirmed
+- Status: partially remediated (2026-12-02)
 - Evidence: the former CI ran native check/tests and raw WASM compilation only.
   Its GitHub Actions definitions were intentionally removed from tracking on
   2026-09-08, so all gates are currently manual. Formatting, strict clippy,
@@ -696,6 +696,17 @@ cross-runtime proof remain open
   - The fixture read the AI's own arrival line.
   - Both are fixed, and the gate passes 5 of 5
     (`evidence/2026-10-19-fleet-window-double-click/`).
+- 2026-12-02 (13db9795, owner decision: GitHub-hosted runners only):
+  `.github/workflows/ci.yml` runs on every push and pull request what needs
+  no original game files: `cargo check`, the workspace tests (4548 pass,
+  115 data-dependent tests ignored), the interface fixture tests (272), the
+  provenance scan, the wasm32 release build, the harness unit tests (26),
+  the catalog and A0-exclusion checks, and the Go asset tool tests. Format
+  and strict Clippy run as informational until their baselines close. First
+  run: https://github.com/MaxOssowski/open-rebellion/actions/runs/46904066233
+  (green, 4.5 min). Still manual: the browser gate batch, the battle suite
+  and the data-dependent tests, which need the original data, so they cannot
+  run on a hosted runner.
 - Acceptance: the release pipeline runs the same versioned commands and fixtures
   used by local acceptance, retains artifacts, and blocks regressions.
 

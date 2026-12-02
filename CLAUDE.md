@@ -31,8 +31,10 @@ functional. Do not repeat historical parity percentages as verified results.
 - v1.0 is the public own-data browser build (owner, 2026-11-25): the engine
   alone, the player supplies their own game folder. Never deploy
   `runtime.orpk` or the movies; credentials never go in Git.
-- GitHub Actions workflow definitions are intentionally local and untracked as
-  of 2026-09-08. Until M5 restores a reviewed provider, verification is manual.
+- GitHub Actions (`.github/workflows/ci.yml`, hosted runners only; owner
+  2026-12-02) runs the checks that need no game files: tests, fixtures,
+  provenance, the wasm32 build, harness and Go tests. The browser gate batch
+  needs the original data and stays manual on the owner's machine.
 
 ## Commands
 

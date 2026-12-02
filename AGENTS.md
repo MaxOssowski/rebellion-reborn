@@ -34,8 +34,10 @@ functional; historical parity percentages are estimates, not acceptance proof.
   `--mute-audio`, and keep the in-game music control muted unless the test
   explicitly verifies audio. Close the test browser and local server when the
   run finishes.
-- GitHub Actions workflow definitions are intentionally local and untracked as
-  of 2026-09-08. Verification is manual until M5 restores a reviewed CI provider.
+- GitHub Actions (`.github/workflows/ci.yml`, hosted runners only; owner
+  2026-12-02) runs the checks that need no game files: tests, fixtures,
+  provenance, the wasm32 build, harness and Go tests. The browser gate batch
+  needs the original data and stays manual on the owner's machine.
 
 ## Commands
 
