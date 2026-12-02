@@ -1,0 +1,4 @@
+function	name	was
+005f4d90	SaveStream_ReadU32	SaveStream_ReadWriteU32
+005f4dd0	SaveStream_ReadU16	SaveStream_ReadWriteU16
+005f4db0	SaveStream_WriteU32	Stream_WriteU32

@@ -1,0 +1,1741 @@
+function	name	confidence	evidence
+004012f0	StartAutosaveIfAppActive	medium	guards on DAT_006be3b8 then StartAutosave
+00401440	GetDllLocationSetting	high	registry-style path strings plus s_DllLocation
+00401560	GetDataLocationSetting	high	registry-style path strings plus s_DataLocation
+00401660	GetTooBigLocationSetting	high	registry-style path strings plus s_TooBigLocation
+00401760	GetInstalledLocationSetting	high	registry-style path strings plus s_InstalledLocation
+00401ab0	SetMusicSwitchWrapper	high	forwards param to SetMusicSwitch
+00401c70	Class_006584a0_Ctor_00401c70	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00401d20	Class_006584a0_Ctor_00401d20	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00402070	Class_006584a0_ReadFromStream	medium	SaveStream_ReadWriteU32 of fields; counterpart of vt10 writer
+00402120	Class_006584a0_WriteToStream	medium	Stream_WriteU32 of same fields as reader 00402070
+00403060	Class_006584c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004030d0	Class_006584c0_ReadFromSaveStream	medium	SaveStream_ReadWriteU32 fields then loop reading entries
+00403200	Class_006584c0_WriteToStream	medium	Stream_WriteU32 fields then each list item vt+0x10
+00403dd0	Class_006584e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00404070	Class_00658518_ScalarDeletingDtor	high	sets vtable, operator_delete if flag&1
+004040f0	Class_00658520_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00404310	Class_0066dec8_ScalarDeletingDtor	high	array/scalar deleting dtor, operator_delete flags 1/2
+00404750	Class_00658520_CreateInstance	high	Heap_Alloc, base ctor, sets Class_00658520 vtable
+00404830	Class_00658550_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00404ba0	Class_00658550_CreateInstance	high	Heap_Alloc, base ctor, sets Class_00658550 vtable
+00404c30	Class_00658580_Construct	medium	sets vtable Class_00658580, s_common_dll; AppState3_BuildMenuWindow
+00406600	LoadLocalizedErrorMessages	medium	Reads data0.reb, XOR 0xdd decode, fills CD not found/version incompatible messages
+00408240	SaveLoadWindow_ShowSlotResultAlert	medium	CreateOneButtonAlertDialog 0x474/0x475, SaveLoadWindow_RefreshRows on success
+004082b0	GameOptions_ToggleOptionFlag	medium	caller GameOptions_HandleCommand; switch on ids toggles option bit and text color
+00408db0	Class_00658600_FreeMembers	medium	deletes 13 member objects; caller Class_00658600_Dtor
+0040c750	Class_00658650_ScalarDeletingDtor	high	sets vtable, operator_delete if flag&1
+0040d170	CapShip_ApplyBattleHullDelta	medium	caller Battle_ApplyResultToFleets; CapShip_RepairTenthOfHull on positive delta
+0040d260	Squadron_ApplyBattleCraftDelta	medium	GetSquadronBattleRecord, FightSquad_RestoreCrafts on positive delta
+0040d7a0	Class_00658788_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0040efb0	Class_00658788_HandleMultiPlayerCommand	medium	switch on command ids; string MultiPlayerWindow::DoCancelMulti; RequestApplicationState
+00410b10	MultiPlayerWindow_DoCancelMulti	medium	string MultiPlayerWindow DoCancelMulti, sends quit, KillTimer
+00411730	Class_006587e0_Ctor_00411730	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004117c0	Class_006587e0_Ctor_004117c0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00411a30	Class_006587e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00411d40	Class_006587e8_CreateInstance	high	Heap_Alloc, base ctor, sets Class_006587e8 vtable
+00411e20	Class_00658818_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004120a0	Class_00658818_CreateInstance	high	Heap_Alloc, base ctor, sets Class_00658818 vtable
+00412180	Class_00658848_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00412420	Class_00658848_CreateInstance	high	Heap_Alloc, base ctor, sets Class_00658848 vtable
+00412520	Class_00658878_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00412870	Class_00658878_CreateInstance	high	Heap_Alloc, base ctor, sets Class_00658878 vtable
+00412970	Class_006588a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00412f30	Class_006588a8_CreateInstance	high	Heap_Alloc, base ctor, sets Class_006588a8 vtable
+00413000	MainWindow_Ctor	medium	Creates STARWARS_REBELLION window, loads icon, MismatchOpts/DisplayOpts/Volume registry, latency opts
+00413560	RunMainMessageLoop	medium	PeekMessageA/DispatchMessageA loop, FrameScheduler_Tick, StartAutosave, WM_QUIT exit
+004146e0	MainMenu_StartMovieWindow	medium	destroys windows, creates MovieWindow_Create, SetFocus
+00414eb0	MainMenu_ShowCockpitWindow	medium	creates window via Cockpit_CreateClientRects, shows cursor
+004162a0	OpenHelpFile	high	WinHelpA with swhelp.hlp
+004163a0	SetDisplayOptions	high	stores value and WriteRegistryDword(HKLM, LucasArts Entertainment, DisplayOpts)
+004165b0	WinMain	medium	caller entry; semaphore STARWARS_REBELLION, -L/-N/-W args, CheckGameMediaPresent
+00416820	GetInstalledLocationSettingAlt	medium	strings SOFTWARE LucasArts Entertainment, Star Wars Rebellion, InstalledLocation; same as FUN_00401760
+00416b90	Class_00658950_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00416ef0	Class_00658950_HandleCommand	medium	ids 0x65/0x66 -> PostResumeGamePlayReply(1/0)
+00416f30	Class_00658950_HandleKey	medium	Enter(0xd)/Esc(0x1b) -> PostResumeGamePlayReply(1/0)
+00416f80	Class_006589a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00417180	Class_006589a8_HandleCommand	medium	id 0x65 -> PostResumeGamePlayReply(1,0)
+004171a0	Class_006589a8_HandleKey	medium	Enter(0xd) -> PostResumeGamePlayReply(1,0)
+004171c0	Class_00658a00_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00417380	Class_00658a00_HandleCommand	medium	id 0x65 -> PostResumeGamePlayReply(0,0)
+004173c0	MainMenu_LoadMusicSettings	medium	Reads MusicVolume and MusicSwitch registry values, sets MDATA path; caller MainMenuWindow_HandleMessage
+004182a0	AiPlayer_StepInitialization	medium	state 1..6 switch: BuildClassRecords, InitAiSideGoals, AI_RefreshRecordsPhase4; caller AiPlayer_AddModules
+0041be00	Class_00658a58_Ctor_0041be00	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041be80	Class_00658a58_Ctor_0041be80	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041c010	Class_00658a68_WriteToStream	medium	Stream_WriteU32 fields then each list item vt8
+0041c250	Class_00658a58_CompareWithRandomTiebreak	medium	compares +0x10, RandomBelowN(10)<5 on tie
+0041c2b0	Class_00658a68_ScalarDeletingDtor	medium	forwards to Class_00658a58_ScalarDeletingDtor
+0041c2e0	Class_00658a78_Ctor_0041c2e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041c360	Class_00658a78_Ctor_0041c360	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041c3d0	Class_00658a78_CopyConstruct	high	sets vtable, copies +0x10/+0x14 from param
+0041c4b0	Class_00658a78_Clone	high	Heap_Alloc(0x18) then copy ctor 0041c3d0
+0041c510	Class_00658a78_ReadFromStream	medium	SaveStream_ReadWriteU32 of +0x10,+0x14
+0041c540	Class_00658a78_WriteToStream	medium	Stream_WriteU32 of +0x10,+0x14
+0041ca70	Class_00658a90_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041d4b0	NotifyNewContainerIfGalaxyView	medium	GetGalaxyView guard then ObjectWatchers_NotifyNewContainer
+0041d4d0	NotifyWindowsParentChangedIfGalaxyView	medium	GetGalaxyView guard then NotifyWindowsParentChanged
+0041d660	QueueAdvisorMessageIfGalaxyView	medium	GetGalaxyView guard then Advisor_QueueMessageEntryRecord
+0041db60	StartGalaxyWindowEndingIfOpen	high	GetGalaxyView guard then GalaxyWindow_StartEnding
+0041dce0	Class_00658a9c_Ctor_0041dce0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041dd20	Class_00658a9c_Ctor_0041dd20	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0041ec50	RegisterOrderFactories	high	OrderRegistry_Register called for 10 order ids
+00420200	AdviceTextControl_WrapText	medium	GetTextExtentPoint32A line-break loop, then DrawEncyclopediaBodyText; caller AdviceTextControl_OnCreate
+00420bd0	Class_00658b18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00420d70	Class_00658b28_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00420f10	Class_00658b38_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004210c0	Class_00658ba0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00421ba0	MovieWindow_GetMdataPath	high	Switch on id 0x65-0x74 returns MDATA\\MDATA_nnn strings; caller MovieWindow_Create
+00428940	AnimateZoomOutlineRects	medium	XOR Rectangle outlines, SleepEx(0x32) x4; caller GalaxyRail_ReleaseSlot
+0042a0c0	OpenFleetFinderWindow	high	CloseWindowById(0x15) else FleetFinder_Construct and show
+0042a640	ShowBattleSummaryWindow	medium	CloseWindowById(7), BattleSummaryWindow_Create, SetFocus on new window
+0042cfe0	Class_00658bf8_CloseAllListedWindows	medium	loops list, CloseWindowById, calls vtable 0x8c on each
+0042d650	LoadSideSpriteAndBriefingDlls	high	Loads alsprite/emsprite and albrief/embrief dll by side via LoadDllIntoSlot
+0042d780	UpdateLatencyDisplay	medium	string "Current Latency", sets text and InvalidateRect
+0042dc10	Class_00658c40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042ec30	Class_00658c50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042ee00	Class_00658c60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042f190	Class_00658c70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042f4c0	Class_00658c80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042fd50	Class_00658c90_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0042fdb0	Class_00658c90_Load	medium	SaveStream_ReadWriteU32 reads count then builds records
+0042fe90	Class_00658c90_Save	medium	Stream_WriteU32 header and virtual vt+0x10 per list item
+00430240	Class_00658cb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004302b0	Class_00658cb8_Load	medium	SaveStream_ReadWriteU32 reads count then builds records
+004303a0	Class_00658cb8_Save	medium	Stream_WriteU32 header and virtual vt+0x10 per list item
+00430890	Class_00658ce0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00430a10	Class_00658ce0_Save	medium	Stream_WriteU32 and per-item write virtual
+00430d50	Class_00658d08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00430db0	Class_00658d08_Load	medium	SaveStream_ReadWriteU32 reads, GetViewerCopy
+00430ed0	Class_00658d08_Save	medium	Stream_WriteU32 and per-item write virtual
+004311d0	MarkAllListedAiRecordsDirty	high	loops list calling MarkAiRecordDirty; caller AI_LowerGarrisonGoals
+00431270	Class_00658d30_Ctor_00431270	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00431330	Class_00658d30_Ctor_00431330	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00431680	Class_00658d30_WriteToStream	medium	Stream_WriteU32 of many fields and arrays
+00432d80	Class_00658d50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00433150	Class_00658d50_Save	medium	Stream_WriteU32 of fields, list items, 0x1e words
+00433a60	Class_00658d70_Ctor_00433a60	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00433b10	Class_00658d70_Ctor_00433b10	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00433d10	Class_00658d70_WriteToStream	medium	Stream_WriteU32 of fields and 60-word array
+00433e10	AiRecord_StampCurrentDayAndMarkDirty	medium	stores GetCurrentDay_004fcf00 into +0x38, MarkAiRecordDirty
+004355d0	Class_00658d90_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00435720	Class_00658d90_WriteToStream	medium	writes count then each list item vt8 via Stream_WriteU32
+00436850	ToggleDefaultSilentIfEnabled	high	forwards to MessageOptions_ToggleDefaultSilent when field 0xc nonzero
+00436890	GameClock_RaiseStopDayAndNotifyPlayers	medium	caller GameClock_RequestPause; Scheduler_RaiseStopDay then vt174 on both players
+004369b0	MarkMessageCategoryReadIfEnabled	high	forwards to MessageIndex_MarkCategoryRead when field 0xc nonzero
+00436a40	Class_00658da0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00437880	Class_00658db8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00438780	Class_00658db8_HandleMessage	high	0x407 BuildSelection_Confirm, 0x408 UpdateConfirmEnabled, else BaseWindow_HandleMessage
+00439cf0	AcceptAgentBuildTargetIfActive	high	forwards to AgentBuild_AcceptTarget when field nonzero
+0043a0b0	PostPendingAgentAdviceByCategory	medium	Agent_BuildAdviceList, matches category flag, PostAgentAdvice, removes node
+0043a220	GalaxyModel_SetSideMaintRequiredThunk	high	only calls GalaxyModel_SetSideMaintRequired
+0043a2d0	Class_00658e38_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a3d0	Class_00658e58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a4c0	Class_00658e78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a5a0	Class_00658e98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a690	Class_00658eb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a790	Class_00658ed8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a880	Class_00658ef8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043a980	Class_00658f18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043aa70	Class_00658f38_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ab60	Class_00658f58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ac50	Class_00658f78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ad40	Class_00658f98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ae30	Class_00658fb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043af20	Class_00658fd8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b010	Class_00658ff8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b100	Class_00659018_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b1f0	Class_00659038_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b2c0	Class_00659058_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b390	Class_00659078_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b470	Class_00659098_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b560	Class_006590b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b640	Class_006590d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b730	Class_006590f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b820	Class_00659118_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043b910	Class_00659138_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ba00	Class_00659158_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043baf0	Class_00659178_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043bbe0	Class_00659198_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043bcd0	Class_006591b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043be20	Class_006591d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043bf10	Class_006591f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c000	Class_00659218_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c120	Class_00659238_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c220	Class_00659258_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c2f0	Class_00659278_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c3c0	Class_00659298_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c490	Class_006592b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c560	Class_006592d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c650	Class_006592f8_Ctor	high	sets vtable Class_006592f8 ScalarDeletingDtor
+0043c720	Class_006592f8_Create	high	Heap_Alloc(0x34) then Class_006592f8 ctor FUN_0043c650
+0043c790	Class_006592f8_ReadFromStream	medium	vt4 using SaveStream_ReadWriteU32
+0043c7c0	Class_006592f8_WriteToStream	medium	vt8 using Stream_WriteU32 mirror of vt4
+0043c8b0	Class_00659318_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043c9a0	Class_00659338_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ca90	Class_00659358_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043cb80	Class_00659378_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043cc90	Class_00659398_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043cd50	Class_006593b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ce10	Class_006593d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043cf00	Class_006593f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043cfe0	Class_00659418_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d0c0	Class_00659438_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d240	Class_00659458_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d330	Class_00659478_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d420	Class_00659498_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d520	Class_006594b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d610	Class_006594d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d6e0	Class_006594f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d7b0	Class_00659518_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d880	Class_00659538_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043d970	Class_00659558_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043da40	Class_00659578_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043db10	Class_00659598_Ctor	high	sets vtable Class_00659598 ScalarDeletingDtor
+0043dc30	Class_00659598_Create	high	Heap_Alloc(0x3c) then Class_00659598 ctor FUN_0043db10
+0043df30	Class_006595b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e020	Class_006595d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e0f0	Class_006595f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e1b0	Class_00659618_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e270	Class_00659638_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e330	Class_00659658_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e3f0	Class_00659678_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e4f0	Class_00659698_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e5d0	Class_006596b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e7b0	Class_006596f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e8a0	Class_00659718_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043e9b0	Class_00659738_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ea80	Class_00659758_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ec50	Class_00659778_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ed10	Class_00659798_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ee40	Class_006597b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043efe0	Class_006597d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f130	Class_006597f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f220	Class_00659818_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f310	Class_00659838_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f490	Class_00659858_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f580	Class_00659878_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f670	Class_00659898_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f760	Class_006598b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f850	Class_006598d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043f940	Class_006598f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043fa30	Class_00659918_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043fb20	Class_00659938_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043fc50	Class_00659958_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043fd40	Class_00659978_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043fe30	Class_00659998_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0043ff20	Class_006599b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440010	Class_006599d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440100	Class_006599f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004401f0	Class_00659a18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004402e0	Class_00659a38_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004403c0	Class_00659a58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004404f0	Class_00659a98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440630	Class_00659aa8_Ctor	high	sets vtable Class_00659aa8 ScalarDeletingDtor
+00440720	Class_00659aa8_Create	high	Heap_Alloc(0x30) then Class_00659aa8 ctor FUN_00440630
+00440830	Class_00659ab8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440910	Class_00659ac8_Ctor_00440910	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440980	Class_00659ac8_Ctor_00440980	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00440c60	Class_00659b08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00441190	CreateWindowByTypeFromRecord	medium	switch type 1/4/7/9/10/0xb calls SectorWindow_Construct, CreateFleetWindow, CreateSystemWindow, CreateMissionsWindow
+004414a0	Class_00658bf8_DispatchAgentCommand	medium	wraps DispatchAgentCommand with empty args
+00441a60	Class_00659b60_Construct	high	sets vtable PTR_Class_00659b60_vt0, allocs two bitmaps, inits fields
+00441bf0	Class_00659b60_Dtor	high	sets vtable 00659b60, operator_delete members; caller Class_00658bf8_Dtor
+00441c90	Class_00659b60_DrawKeyedBitmap	medium	forwards to Bitmap_BlitKeyed with zero offsets
+00442130	Class_00659ba0_Ctor1	medium	sets vtable Class_00659ba0; callers PersonnelFinder_ShowPanel
+004421d0	Class_00659ba0_Ctor2	medium	sets vtable Class_00659ba0; masks id with 0xffffff
+00442380	GameMenu_CreateWindow	medium	caller OpenGameSpeedMenu; GameMenuWindow_Construct, SetFocus
+00442590	PopupMenu_BuildItemRecursive	medium	PopupMenu_ReadItemRecord, recurses on child/sibling, GameMenu_SetItemColors
+00442b70	Class_00659bb8_ShowWindow	high	forwards to Window_Show
+00442d10	Class_00659bb8_HandleMessage	medium	vt14 message handler; GameMenu_Paint, PostMessageA
+0044e180	Class_00659c78_HandleKeyDown	medium	Esc -> AssaultSummary_MarkMessage; Left/Right arrows -> TabControl_SelectTab
+0044f670	Class_00659d28_Ctor	medium	sets vtable Class_00659d28 and initializes fields
+00452a70	Class_00659de0_HandleMessage	high	vt14; BaseWindow_HandleMessage after InvalidateRect on 0x202
+0045d140	SectorWindow_UpdateIcon	medium	SectorWindow_DeselectIcon, GetQuadrantIconBitmap, tooltip delete, InvalidateRect
+0045f100	Encyclopedia_SelectCategoryFilter	medium	switch 0x6f-0x75 ranges, refills list via SortedList_Insert; caller Encyclopedia_HandleCommand
+0045f480	Encyclopedia_SetViewMode	medium	mode 1/2 toggles controls, CloseWindowById 0x67/0x68; callers Encyclopedia_HandleCommand
+0045f7b0	Encyclopedia_GetLocationPath	medium	Reads EncyLocation registry value, falls back to EDATA\\; caller LoadEncyclopediaPicture
+00460070	Class_00659fa8_RestoreAdviceSpeed	medium	Advice_RestoreSpeed then base vt30
+00463360	Class_0065a090_OnKeyDown	medium	VK switch 0x1b/0x25/0x27/0x26/0x28, TabControl_SelectTab
+00466160	Class_0065a130_OnKeyDown	medium	VK switch 0x1b/0x25/0x27/0x26/0x28, TabControl_SelectTab
+00467e80	Class_0065a1c0_HandleMessage	medium	vt14; SetFocus, BaseWindow_HandleMessage fallback
+0046a4d0	Class_0065a1c0_OnKeyDown	medium	VK switch 0x1b/0x25/0x27/0x2e, TabControl_SelectTab
+0046ca10	Class_0065a218_OnKey	medium	vt4c key switch 0xd,0x1b,0x25,0x27; TabControl_SelectTab
+0046efc0	Class_0065a270_OnKeyDown	medium	VK switch 0x1b/0x25/0x27/0x26/0x28, TabControl_SelectTab
+00470e70	BattleSummary_StartBattleTrackOnce	high	caller BattleSummary_OnFirstPaint; Music_StartBattleWindowTrack, clears flag
+00472be0	Class_0065a370_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00472fd0	Class_0065a378_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004731c0	Class_0065a380_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00473400	Class_0065a388_Ctor	high	sets vtable Class_0065a388; ClassifyRegimentOffenseDefense
+00473570	Class_0065a390_Ctor	high	sets vtable Class_0065a390; FillFighterClassRecord
+00473830	Class_0065a398_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00473fd0	Class_0065a3a0_Ctor	high	sets vtable Class_0065a3a0 ScalarDeletingDtor
+00474070	Class_0065a3a0_CtorWithArgs	high	same vtable Class_0065a3a0 with two params
+00474180	Class_0065a3a0_ReadFromStream	medium	vt4 using SaveStream_ReadWriteU32
+004741f0	Class_0065a3a0_WriteToStream	medium	vt8 using Stream_WriteU32
+00476140	Class_0065a3b0_Ctor	high	sets vtable Class_0065a3b0 ScalarDeletingDtor
+004762b0	Class_0065a3b0_CtorWithArgs	high	caller AddSectorPlanner; vtable Class_0065a3b0
+004766e0	Class_0065a3b0_WriteToStream	medium	vt8 using Stream_WriteU32
+0047acb0	Class_0065a4d0_ReadFromStream	medium	vt4 using SaveStream_ReadWriteU32
+0047ad50	Class_0065a4d0_WriteToStream	medium	vt8 using Stream_WriteU32
+0047b110	Planner_PruneMembers	medium	Planner_ShouldKeepMember filter, AiPlanner_ReleaseDecoys; callers MissionPlanner_RunCycle
+0047bba0	Class_0065a510_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047bcd0	Class_0065a510_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047c170	Class_0065a568_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047c2b0	Class_0065a568_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047c750	Class_0065a5c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047c900	Class_0065a5c0_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047cda0	Class_0065a618_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047cee0	Class_0065a618_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047d380	Class_0065a670_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047d720	Class_0065a670_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+0047d9a0	Class_0065a6b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047db40	Class_0065a6b8_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047e130	Class_0065a710_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047e270	Class_0065a710_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+0047e3f0	Class_0065a710_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+0047f550	Class_0065a7b0_Ctor	high	caller CreateMissionPlannerBySubtype; vtable Class_0065a7b0
+0047fe50	Class_0065a808_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0047ff90	Class_0065a808_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+00480110	Class_0065a808_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+00480aa0	Class_0065a860_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+00480d10	Class_0065a8a8_Ctor	high	caller CreateMissionPlannerBySubtype; vtable Class_0065a8a8
+00481460	Class_0065a900_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004815a0	Class_0065a900_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+00482020	Class_0065a958_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00482180	Class_0065a958_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+00482330	Class_0065a958_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+00482b30	Class_0065a9b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00482c00	Class_0065a9b0_ReadFromStream	medium	vt4 base read then SaveStream_ReadWriteU32
+00482c20	Class_0065a9b0_WriteToStream	medium	vt8 base write then Stream_WriteU32
+00482ce0	Class_0065a9b0_GatherCandidates	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AIPlanner_HoldRecord
+00483140	Class_0065a9f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00483290	Class_0065a9f8_GatherCandidates	medium	IsCandidateNotAtBlockadedSystem then AIPlanner_HoldRecord loop
+00483410	Class_0065a9f8_CollectMissionDecoys	medium	FindCharacterByQuery, IsCandidateNotAtBlockadedSystem, AddMissionDecoy, AiPlanner_DropFirstDecoy
+00484180	Class_0065aa50_Ctor	high	sets vtable Class_0065aa50 ScalarDeletingDtor
+00484490	Class_0065aa50_WriteToStream	medium	vt10 Stream_WriteU32 of fields
+00484df0	Class_0065aa70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00484f20	Class_0065aa70_ReadFromStream	medium	vt4 base read then SaveStream_ReadWriteU32
+00484f60	Class_0065aa70_WriteToStream	medium	vt8 base write then Stream_WriteU32
+004853a0	Class_0065aa70_QueueStopDayOrder	medium	OrderFactory_CreateOrder(0x15); order 0x15 handled via GameClock_RequestPause
+004856f0	Class_0065abf0_Ctor	high	AIController_Construct; vtable Class_0065abf0
+004858c0	Class_0065abf0_ReadFromStream	medium	vt4 using SaveStream_ReadWriteU32
+00485990	Class_0065abf0_WriteToStream	medium	vt8 using Stream_WriteU32
+00485cf0	Class_0065abf0_DiscardNextNotificationBatch	medium	Player_PopNextNotificationBatch then delete
+00485e80	Class_0065abf0_OnSideMaintRequired	high	forwards to AiPlayer_OnSideMaintRequired
+00485ea0	Class_0065abf0_OnSideVictoryConditions	high	forwards to AiPlayer_OnSideVictoryConditions
+00485ec0	Class_0065abf0_MarkPlannerRecordByKey	high	forwards to Player_MarkPlannerRecordByKey
+00485fd0	Class_0065abf0_OnCommandKindMarkPersonAndPlace	high	forwards to AiPlayer_OnCommandKind_MarkPersonAndPlace
+00486030	Class_0065abf0_OnExistingMarkObject	high	forwards to AiPlayer_OnExisting_MarkObject
+004860d0	Class_0065abf0_OnMissionDestroyed	medium	Player_MarkPlannerRecordByKey then HandleMissionDestroyed
+00486120	Class_0065ad70_Ctor	high	MessageManager_Construct; vtable Class_0065ad70
+00486440	Class_0065ad70_Save	high	vt8: Class_0065aef0_vt8 then Stream_WriteU32 of fields, agent vt8
+00487900	SetAgentMenuItemEnabledStates	medium	AgentMenu_AddItem with GetAgentActive/IsAgentBuildModuleIdle; IsAgentModuleRunning; caller EnableAgentMenuItems
+00487c10	NotifyAdvisorAgentMenuOpened	medium	calls Advisor_OnAgentMenuOpened when +0xc0 set
+00488460	Class_0065aef0_Ctor_00488460	high	sets vtable PTR_Class_0065aef0_ScalarDeletingDtor, returns this
+004884f0	Class_0065aef0_Ctor_004884f0	high	sets vtable PTR_Class_0065aef0_ScalarDeletingDtor, returns this
+00488650	Class_0065aef0_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+004886d0	Class_0065aef0_Save	high	vt8: writes fields via Stream_WriteU32
+0048a340	CreateAndQueueOrderConfirmation	medium	OrderConfirmation_Construct; callers Order_Validate
+0048a660	Class_0065b070_Ctor_0048a660	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048a6e0	Class_0065b070_Ctor_0048a6e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048a8a0	Class_0065b070_Save	high	vt8: writes fields via Stream_WriteU32
+0048aac0	Class_0065b0b0_Ctor_0048aac0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048ab40	Class_0065b0b0_Ctor_0048ab40	high	sets vtable PTR_Class_0065b0b0_ScalarDeletingDtor, returns this
+0048acc0	Class_0065b0b0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048ad40	Class_0065b0f8_Ctor_0048ad40	high	sets vtable PTR_Class_0065b0f8_ScalarDeletingDtor, returns this
+0048adc0	Class_0065b0f8_Ctor_0048adc0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048aed0	Class_0065b0f8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048af50	Class_0065b140_Ctor_0048af50	high	sets vtable PTR_Class_0065b140_ScalarDeletingDtor, returns this
+0048afd0	Class_0065b140_Ctor_0048afd0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048b200	Class_0065b140_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048b270	Class_0065b188_Ctor	high	sets vtable PTR_Class_0065b188_ScalarDeletingDtor, returns this
+0048b3e0	Class_0065b188_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048b5e0	Class_0065b1d0_Ctor_0048b5e0	high	sets vtable PTR_Class_0065b1d0_ScalarDeletingDtor, returns this
+0048b660	Class_0065b1d0_Ctor_0048b660	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048b7f0	Class_0065b1d0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048b860	Class_0065b218_Ctor	high	sets vtable PTR_Class_0065b218_ScalarDeletingDtor, returns this
+0048bb90	Class_0065b218_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048bc80	Class_0065b260_Ctor	high	sets vtable PTR_Class_0065b260_ScalarDeletingDtor, returns this
+0048bde0	Class_0065b260_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+0048be20	Class_0065b260_Save	high	vt8: writes fields via Stream_WriteU32
+0048c240	Class_0065b260_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048c320	Class_0065b2a8_Ctor	high	sets vtable PTR_Class_0065b2a8_ScalarDeletingDtor, returns this
+0048c460	Class_0065b2a8_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+0048c490	Class_0065b2a8_Save	high	vt8: writes fields via Stream_WriteU32
+0048c850	Class_0065b2a8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048c8c0	Class_0065b2f0_Ctor	high	sets vtable PTR_Class_0065b2f0_ScalarDeletingDtor, returns this
+0048cd10	Class_0065b2f0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048cd80	Class_0065b338_Ctor	high	sets vtable PTR_Class_0065b338_ScalarDeletingDtor, returns this
+0048cf80	Class_0065b338_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048cff0	Class_0065b380_Ctor	high	sets vtable PTR_Class_0065b380_ScalarDeletingDtor, returns this
+0048d300	Class_0065b380_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048d370	Class_0065b3c8_Ctor	high	sets vtable PTR_Class_0065b3c8_ScalarDeletingDtor, returns this
+0048d5d0	Class_0065b3c8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048d650	Class_0065b408_Ctor_0048d650	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048d6f0	Class_0065b408_Ctor_0048d6f0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048d7f0	Class_0065b408_HandleForceStoryEvent	medium	Notification_FinalBattle, LukeDiscoversHisHeritage, StoryMessage_BuildConfrontation/ForceUserDetectsEnemy
+0048dad0	Class_0065b408_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048e490	Class_0065b450_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048e610	Class_0065b450_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048e690	Class_0065b490_Ctor_0048e690	high	sets vtable PTR_Class_0065b490_ScalarDeletingDtor, returns this
+0048e720	Class_0065b490_Ctor_0048e720	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048ec10	Class_0065b490_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048ec80	Class_0065b4d8_Ctor	high	sets vtable PTR_Class_0065b4d8_ScalarDeletingDtor, returns this
+0048f070	Class_0065b4d8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048f0e0	Class_0065b520_Ctor	high	sets vtable PTR_Class_0065b520_ScalarDeletingDtor, returns this
+0048f600	Class_0065b520_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048f690	Class_0065b568_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0048f8a0	Class_0065b568_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048f910	Class_0065b5a8_Ctor	high	sets vtable PTR_Class_0065b5a8_ScalarDeletingDtor, returns this
+0048fc90	Class_0065b5a8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0048fd00	Class_0065b5f0_Ctor	high	sets vtable PTR_Class_0065b5f0_ScalarDeletingDtor, returns this
+004901f0	Class_0065b5f0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00490ed0	Class_0065b638_CreateJabbaMessage	high	Heap_Alloc 0x68 then JabbaMessage_Construct
+00490f80	Class_0065b680_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00491120	Class_0065b680_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+004914a0	Class_0065b6c8_Save	high	vt8: writes fields via Stream_WriteU32
+004922d0	Class_0065b6c8_CreateMissionFoiledMessage	high	Heap_Alloc 0x94 then MissionFoiledMessage_Construct
+004923a0	Class_0065b710_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00492470	Class_0065b710_Construct	high	sets vtable Class_0065b710, Message_GetCategoryMission
+00492610	Class_0065b710_Serialize	medium	SaveStream_ReadWriteU32 fields, CreateOrder(0x250)
+00492740	Class_0065b710_Save	high	vt8: writes fields via Stream_WriteU32
+00494cc0	Class_0065b710_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00494ef0	Class_0065b758_Ctor	high	sets vtable PTR_Class_0065b758_ScalarDeletingDtor, returns this
+00495050	Class_0065b758_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+00495090	Class_0065b758_Save	high	vt8: writes fields via Stream_WriteU32
+00495340	Class_0065b758_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+004953c0	Class_0065b798_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00495550	Class_0065b798_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+00495580	Class_0065b798_Save	high	vt8: writes fields via Stream_WriteU32
+00495b90	Class_0065b798_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00495d50	Class_0065b7e0_Ctor	high	sets vtable PTR_Class_0065b7e0_ScalarDeletingDtor, returns this
+00495e50	Class_0065b7e0_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+00495e70	Class_0065b7e0_Save	high	vt8: writes fields via Stream_WriteU32
+00495fa0	Class_0065b7e0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00496010	Class_0065b828_Ctor	high	sets vtable PTR_Class_0065b828_ScalarDeletingDtor, returns this
+00496320	Class_0065b828_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00496380	Class_0065b870_Ctor_00496380	high	sets vtable PTR_Class_0065b870_ScalarDeletingDtor, returns this
+00496460	Class_0065b870_Ctor_00496460	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00496670	Class_0065b870_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+004966f0	Class_0065b870_Save	high	vt8: writes fields via Stream_WriteU32
+00497490	Class_0065b870_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00497560	Class_0065b8b8_Ctor_00497560	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004975e0	Class_0065b8b8_Ctor_004975e0	high	sets vtable PTR_Class_0065b8b8_ScalarDeletingDtor, returns this
+004977b0	Class_0065b8b8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00497810	Class_0065b900_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00498060	Class_0065b900_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+004980c0	Class_0065b948_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00498810	Class_0065b948_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00498870	Class_0065b990_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00498b40	Class_0065b990_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00498bb0	Class_0065b9d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00498db0	Class_0065b9d8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00498e20	Class_0065ba20_Ctor	high	sets vtable PTR_Class_0065ba20_ScalarDeletingDtor, returns this
+00498fb0	Class_0065ba20_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00499030	Class_0065ba68_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004992f0	Class_0065ba68_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00499360	Class_0065bab0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00499620	Class_0065bab0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00499680	Class_0065baf8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00499960	Class_0065baf8_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+004999c0	Class_0065bb40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00499c70	Class_0065bb40_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+00499ce0	Class_0065bb88_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0049a0c0	Class_0065bb88_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0049a120	Class_0065bbd0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0049a2f0	Class_0065bbd0_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0049aad0	Class_0065bc08_Construct	high	sets vtable Class_0065bc08, PostBattleReportMessage
+0049aee0	Class_0065bc08_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+0049afa0	Class_0065bc08_Save	high	vt8: writes fields via Stream_WriteU32
+0049b6c0	Class_0065bc08_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0049bda0	Class_0065bc40_Construct	high	sets vtable Class_0065bc40, PostBattleReportMessage
+0049be60	BattleReportMessage_Construct	medium	sets vtable 0065bc40, PostBattleReportMessage category
+0049bfd0	Class_0065bc40_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+0049c040	Class_0065bc40_Save	high	vt8: writes fields via Stream_WriteU32
+0049c570	Class_0065bc40_CreateInstance	high	vt28: Heap_Alloc then constructor FUN call, returns new instance
+0049c6a0	Class_0065bc78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0049cb30	AgentInit_RunStateMachine	medium	switch on state 1..4: BuildClassRecords, GalaxyModel_SetSideMaintRequired, AgentGalaxyModel_Refresh
+0049dcf0	Class_0065bc88_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0049dd50	Agent_LoadAIModules	medium	SaveStream reads, CreateAISubModule per entry; caller Agent_LoadState
+0049ee20	Class_0065bcb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004a0c60	MissionsWindow_SelectMember	medium	stores member at +0x1c4, MissionsWindow_UpdateTabs; caller MissionsWindow_ShowMember
+004a29c0	Class_0065bda0_WndProc	medium	switch on WM_ msgs (0xf paint, 0x111 command, 0x201 click), falls to base vt14
+004a6be0	FleetWindow_DrawRightListEntries	medium	recurses capital ships, FleetWindow_DrawRightListItem per mode 0x66-0x68
+004a9890	Class_0065be30_HandleCommand	medium	switch on command id; DefensesWindow_FillPage, OpenSectorWindowForSystem
+004aa7f0	Class_0065bec0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004aa8c0	Class_0065bed0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004aa910	Class_0065bee0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ab560	Class_0065bf50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004abd30	GameMenu_TileBackgroundBitmap	medium	Bitmap_CreateSized + CopyBitmapRect loop tiling source across width; caller GameMenu_LayoutRows
+004abfb0	Class_0065bf68_Ctor	high	sets vtable PTR_Class_0065bf68_ScalarDeletingDtor, returns this
+004ac5c0	Class_0065bf80_ShowContextMenu	medium	caller FleetWindow_OnRightClick, builds popup items via FUN_00442590
+004ac730	Class_0065bf80_DispatchAgentCommand	medium	only calls DispatchAgentCommand(stream, this+0x11c)
+004acb50	Class_0065c010_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004acd10	Class_0065c038_Ctor_004acd10	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004acd80	Class_0065c038_Ctor_004acd80	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ad770	Class_0065c0a4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ad7e0	Class_0065c0a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ad8e0	Class_0065c0b0_Ctor	high	sets vtable PTR_Class_0065c0b0_ScalarDeletingDtor, returns this
+004ada10	Class_0065c0b0_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+004ada80	Class_0065c0b0_Save	high	vt8: writes fields via Stream_WriteU32
+004b1880	Class_0065c108_FindOpponentCharacter	medium	QuerySectorSystems queries then AI_FindOpponentCharacterAtSystem
+004b4e40	Class_0065c1b8_FindOpponentCharacter	medium	QuerySectorSystems queries then AI_FindOpponentCharacterAtSystem
+004b6870	Class_0065c1b8_PickBombardmentTarget	medium	QuerySectorSystems, AIPlan_EvaluateBombardment sets flag 0x400000
+004b94b0	Class_0065c268_FindOpponentCharacter	medium	QuerySectorSystems queries then AI_FindOpponentCharacterAtSystem
+004bba10	Class_0065c318_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004bba50	Class_0065c318_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+004bba70	Class_0065c318_Save	high	vt8: writes fields via Stream_WriteU32
+004bbd60	Class_0065c358_Ctor	high	sets vtable PTR_Class_0065c358_ScalarDeletingDtor, returns this
+004bbe90	Class_0065c358_Load	high	vt4: reads fields via SaveStream_ReadWriteU32
+004bbef0	Class_0065c358_Save	high	vt8: writes fields via Stream_WriteU32
+004bc290	Class_0065c380_Construct	high	Calls base ctor then stores PTR_Class_0065c380 vtable
+004bc370	Class_0065c380_Load	medium	vt4: SaveStream_ReadWriteU32 on fields after base vt4
+004bc3c0	Class_0065c380_Save	medium	vt8: Stream_WriteU32 on same fields as vt4
+004bce70	Class_0065c3b0_Construct	high	AIPlanner_Construct then stores PTR_Class_0065c3b0 vtable
+004bd810	Class_0065c408_Construct	high	AIPlanner_Construct then sets vtable Class_0065c408; Espionage/Recon ctor caller
+004bd8c0	Class_0065c408_Load	medium	vt4: SaveStream_ReadWriteU32 fields
+004bd900	Class_0065c408_Save	medium	vt8: Stream_WriteU32 same fields
+004be580	Class_0065c450_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004be7e0	Class_0065c460_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004be840	AiPlayer_LoadModules	medium	SaveStream reads, AiPlayer_CreateModules per entry
+004bee50	Class_0065c470_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004bf0d0	Class_0065c480_Construct	high	AIModule_Construct(0xd) then sets vtable Class_0065c480
+004bf1f0	Class_0065c480_Load	medium	SaveStream_ReadWriteU32 fields, base vt4
+004bf280	Class_0065c480_Save	medium	vt8: Stream_WriteU32 fields plus child vt8 call
+004bf320	Class_0065c480_StepStrategy	medium	state 0x3fb/0x3fc; calls AiStrategyModule_Step, AIStrategy_RunAllianceStates
+004c0710	Class_0065c4a0_Construct	high	Agent_Construct then sets vtable Class_0065c4a0; caller CreateSidePlayerObject
+004c0850	Agent_LoadStateWrapper	medium	Forwards directly to Agent_LoadState
+004c0870	Class_0065c4a0_DispatchCommand	medium	String Processing Invalid Command; dispatches by command id ranges
+004c0f60	Advisor_RunPendingBriefingAction	medium	DAT_006b28c4 mode: Advisor_RunBriefingAction / SetGameEndingState; caller Advisor_Update
+004c2930	Agent_SerializeWrapper	medium	Forwards directly to Agent_Serialize
+004c4ab0	Class_0065c4f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c4d90	Class_0065c538_Construct	medium	Stores PTR_Class_0065c538 vtable, inits fields; used by Message ctors
+004c4e80	Class_0065c538_Load	medium	SaveStream_ReadWriteU32/U16 field sequence
+004c4f30	Class_0065c538_Save	medium	vt8: Stream_WriteU32/FUN_005f4df0 of fields
+004c5040	Class_0065c570_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c50d0	Class_0065c570_Construct	high	base ctor, two String_Init, vtable Class_0065c570; Mdata10xMovie_Construct callers
+004c51b0	Class_0065c570_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004c51f0	Class_0065c570_Save	medium	vt8: base vt8 then Stream_WriteU32
+004c5230	Class_0065c5b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c5380	Class_0065c5b0_Save	medium	vt8: Stream_WriteU32 count and array of entries
+004c5450	Class_0065c5c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c55d0	Class_0065c5c0_Save	medium	Stream_WriteU32 and per-item write virtual
+004c5910	Class_0065c5e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c5970	Class_0065c5e8_Load	medium	SaveStream_ReadWriteU32 reads, GetViewerCopy
+004c5a90	Class_0065c5e8_Save	medium	Stream_WriteU32 and per-item write virtual
+004c5e20	Class_0065c610_Ctor_004c5e20	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c5ec0	Class_0065c610_Ctor_004c5ec0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c61d0	Class_0065c610_Save	medium	vt10: Stream_WriteU32 of fields and arrays
+004c6ce0	ProductionModule_StepStates	medium	state machine: AgentAutomation_FindIdleYard, AgentBuild_OrderDestination; caller ProductionModule_Execute
+004c7580	GarrisonModule_StepStates	medium	state machine: AgentTrain_OrderDestination, AgentTrain_OrderTrainTroops; caller GarrisonModule_Execute
+004c7f50	Class_0065c6a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004c8000	Class_0065c6b4_Construct	high	Stores PTR_Class_0065c6b4 vtable, zeroes fields
+004c80e0	Class_0065c6b4_Load	medium	SaveStream_ReadWriteU32 of fields 0x18..0x20
+004c8130	Class_0065c6b4_Save	medium	Stream_WriteU32 of same fields as load
+004c8320	Class_0065c6b8_Load	medium	SaveStream_ReadWriteU32 fields, base vt4
+004c83e0	Class_0065c6b8_Save	medium	Stream_WriteU32 fields, base vt8
+004c84a0	Class_0065c6b8_RunStep	medium	If state==1 returns AiModuleC_Step
+004c8630	FindNextSectorPlannerRequestingOfficer	medium	walks list calling SectorPlanner_IsRequestingOfficer; caller AiModuleC_Step
+004c8820	Class_0065c6d8_Construct	high	AIModule_Construct(0xb) then sets vtable Class_0065c6d8
+004c89b0	Class_0065c6d8_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004c8a70	Class_0065c6d8_Save	medium	vt8: base vt8 then Stream_WriteU32
+004cc6b0	Class_0065c6f8_Construct	high	AIModule_Construct(10) then sets vtable Class_0065c6f8
+004cc830	Class_0065c6f8_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004cc8e0	Class_0065c6f8_Save	medium	vt8: base vt8 then Stream_WriteU32
+004cd2f0	AiModuleA_IsSquadronMaintenanceNegative	high	Returns AiModuleA_GetSquadronMaintenance() < 0
+004cf150	Class_0065c718_Load	medium	SaveStream_ReadWriteU32 fields, base vt4
+004cf1f0	Class_0065c718_Save	medium	Stream_WriteU32 fields, base vt8
+004cf290	Class_0065c718_RunStep	medium	If state==1 returns AIModule9_Step
+004cf410	AIModule8_Construct	high	AIModule_Construct(8,..), vtable 0065c738; caller AiPlayer_CreateModules
+004cf4c0	Class_0065c738_Load	medium	SaveStream_ReadWriteU32 fields, base vt4
+004cf560	Class_0065c738_Save	medium	Stream_WriteU32 fields, base vt8
+004cfcb0	Class_0065c758_SerializeSave	medium	SaveStream_ReadWriteU32/U16 fields, base Class_0065c868_vt4 call
+004cfdc0	Class_0065c758_Save	medium	Stream_WriteU32 fields, base vt8
+004d0010	AiModule5_StepTrainingState	medium	state switch over AiModule5_* training site/yard callees; caller AiModule5_Step
+004d0570	AiModule5_IsSpecialForceBudgetNegative	high	Returns AiModule5_SpecialForceBudget() < 0
+004d2220	AIModule4_Construct	high	AIModule_Construct(4,..), vtable 0065c778; caller AiPlayer_CreateModules
+004d22e0	Class_0065c778_Load	medium	SaveStream_ReadWriteU32 fields, base vt4
+004d23a0	Class_0065c778_Save	medium	Stream_WriteU32 fields, base vt8
+004d2460	Class_0065c778_RunStep	medium	If state==1 returns AiMissionModule_Step
+004d2810	Class_0065c798_Construct	high	AIModule_Construct(0xe) then sets vtable Class_0065c798
+004d28d0	Class_0065c798_Load	medium	SaveStream_ReadWriteU32/U16 fields, base vt4
+004d2920	Class_0065c798_Save	medium	vt8: base vt8 then Stream_WriteU32
+004daac0	Class_0065c7f8_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004dab50	Class_0065c7f8_Save	medium	vt8: base vt8 then Stream_WriteU32
+004dd460	Class_0065c818_Construct	high	AIModule_Construct(6) then sets vtable Class_0065c818
+004dd600	Class_0065c818_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004dd6d0	Class_0065c818_Save	medium	vt8: base vt8 then Stream_WriteU32
+004e1fe0	Class_0065c838_Load	medium	vt4: base vt4 then SaveStream_ReadWriteU32
+004e2080	Class_0065c838_Save	medium	vt8: base vt8 then Stream_WriteU32
+004e4d40	Class_0065c858_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004e4e20	LoadSavedOrderReplies	medium	reads count, CreateGameEventByFactory, AiPlayer_FileOrderReply
+004e4f70	Class_0065c860_ScalarDeletingDtor	medium	vt0 thunk to Class_0065c858_ScalarDeletingDtor
+004e5070	Class_0065c868_Load	medium	vt4: SaveStream_ReadWriteU32 fields
+004e50c0	Class_0065c868_Save	medium	vt8: Stream_WriteU32 same fields
+004e5110	Class_0065c888_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004e5380	Class_0065c898_Load	medium	vt4: SaveStream_ReadWriteU32 fields
+004e53e0	Class_0065c898_Save	medium	vt8: Stream_WriteU32 same fields
+004ebae0	Class_0065ca10_Ctor_004ebae0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ebb90	Class_0065ca10_Ctor_004ebb90	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ebd80	Class_0065ca10_Save	medium	vt10: Stream_WriteU32 of fields and arrays
+004ec940	Class_0065ca30_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004eca40	Class_0065ca40_Construct	high	Stores PTR_Class_0065ca40 vtable
+004ecb80	Class_0065ca40_Load	medium	vt4: SaveStream_ReadWriteU32 fields
+004ecbc0	Class_0065ca40_Save	medium	vt8: Stream_WriteU32 same fields
+004ecc00	Class_0065ca50_Construct	high	Stores PTR_Class_0065ca50 vtable
+004ecc70	Class_0065ca50_Ctor_004ecc70	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004eccd0	Class_0065ca50_Ctor_004eccd0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004eceb0	Character_Construct	high	Person_Construct, Gnprtb_1 init, sets vtable Character_ScalarDeletingDtor
+004ed560	Character_ValidateMissionMember	medium	Role_ValidateMissionMember plus Character flag checks
+004eee20	Character_RefreshEnhancedLoyalty	medium	Calls Character_SetEnhancedLoyalty on field 0x66
+004efaa0	Character_SyncAllFields	high	Calls Character_Sync*/Notify* series (Captured, ForceAware, Healing, Escape...)
+004f14d0	Character_LeaveMission	medium	calls Role_LeaveMission then Character_SetHyperdriveModifier
+004f19e0	Character_SyncEncounterKeyBothSides	medium	SyncCharacterEncounterKey for side 1 and 2 objects
+004f1ae0	Character_UpdateHealingFlagWrapper	medium	Forwards to Character_UpdateHealingFlag
+004f1af0	Character_ScheduleHealTimer	medium	SetTimerMinimumDelay 0x388, Gnprtb_2561/2562 by FastHeal
+004f1bd0	Character_FreeCaptiveOnEscapeRequestWrapper	medium	Forwards to Character_FreeCaptiveOnEscapeRequest
+004f2710	GameObj_0065ce68_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f2ab0	GameObj_0065ce68_NoteContainerChangeEnroute	medium	Forwards to GameObj_NoteContainerChangeEnroute
+004f2b10	GameObj_0065ce68_Deploy	medium	Forwards to Object_Deploy
+004f2b50	GameObj_0065ce68_OnDestroyed	medium	Forwards to GameObj_OnDestroyed
+004f2bf0	GameObj_0065ce68_RecomputeFleetUsable	medium	Forwards to Fleet_RecomputeUsable
+004f2c80	Class_0065d028_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f2d10	GetSideViewObjectIfTypeRange01ToFE	high	GetSideViewObject then vt4 type id must be 1..0xFE
+004f2e20	GetSideViewObjectIfTypeRange14To1B	high	GetSideViewObject then vt4 type id must be 0x14..0x1B
+004f2f60	GetSideViewObjectIfTypeRangeA0ToAF	high	GetSideViewObject then vt4 type id must be 0xA0..0xAF
+004f3000	GetSideViewObjectIfTypeRange40To7F	high	GetSideViewObject then vt4 type id must be 0x40..0x7F
+004f3110	GetSideViewObjectIfTypeRange30To3F	high	GetSideViewObject then vt4 type id must be 0x30..0x3F
+004f3330	GetSideViewObjectIfTypeRange20To21	high	GetSideViewObject then vt4 type id must be 0x20..0x21
+004f3590	GetSideViewObjectIfTypeRange1CTo1F	high	GetSideViewObject then vt4 type id must be 0x1C..0x1F
+004f3970	GetSideViewObjectIfTypeRange80To8F	high	GetSideViewObject then vt4 type id must be 0x80..0x8F
+004f3af0	GetSideViewObjectIfTypeRange3CTo3F	high	GetSideViewObject then vt4 type id must be 0x3C..0x3F
+004f3d70	GetSideViewObjectById_F1000004	medium	GetSideViewObject with constant id 0xF1000004
+004f3eb0	GetSideViewObjectById_35000281	medium	GetSideViewObject with constant id 0x35000281
+004f3f10	GetSideViewObjectById_34000280	medium	GetSideViewObject with constant id 0x34000280
+004f3f70	Class_0065d030_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f4340	Class_0065d040_Ctor_004f4340	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f4390	Class_0065d040_Ctor_004f4390	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f4530	ProductionQueue_LoadWrapper	medium	Forwards to ProductionQueue_Load
+004f4690	Class_0065d0c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f4990	Class_0065d0c0_CreateEvent250	medium	Heap_Alloc(0x74) then Event250_Init
+004f5200	Class_0065d118_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5490	Order0x241_Create	high	Heap_Alloc(0x60) then Order0x241_Constructor
+004f5510	Class_0065d1c8_Ctor_004f5510	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5550	Class_0065d1c8_Ctor_004f5550	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5ad0	Class_0065d1f0_Ctor_004f5ad0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5b10	Class_0065d1f0_Ctor_004f5b10	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5b30	Class_0065d1f0_Ctor_004f5b30	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5c00	Class_0065d1f0_Load	medium	vt0c: SaveStream_ReadWriteU32 field 0x1c
+004f5c20	Class_0065d1f0_Save	medium	vt14: Stream_WriteU32 field 0x1c
+004f5c70	Class_0065d210_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f5ea0	GameObj_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004f7b80	GameObj_UpdateUsable	high	SetUsable(1) if Existing&Completed&!Enroute else 0
+004f7bc0	GameObj_UpdateExisting	high	SetExisting(1) if Created and not bit 8 else 0
+004f7d50	CreateGameObjFromFactory	medium	CreateObjectByClassFactory, then GameObj_SetCreated/SetCompleted; callers Seed*/CreateMoveOrder
+004f8040	GameObj_IncrementLockCount	medium	count+1 then GameObj_SetLocked(count!=0)
+004f8090	GameObj_DecrementLockCount	medium	count-1 (floor 0) then GameObj_SetLocked(count!=0)
+004f8610	SetObjectNameWrapper	medium	Forwards to SetObjectName
+004f9540	GameObj_SyncAllFields	high	Calls GameObj_Sync* series (Usable, Created, Destroyed, Enroute...) on a notification entity
+004fb9e0	PostGameEvent_0x31D	medium	PostGameEvent(0x31d,...) != 0
+004fba70	PostGameEvent_0x307	medium	PostGameEvent(0x307,...) != 0
+004fbac0	PostGameEvent_0x316	medium	PostGameEvent(0x316,...) != 0
+004fbaf0	PostGameEvent_0x31A	medium	PostGameEvent(0x31a,...) != 0
+004fc080	GameObj_DispatchDestroyedNotifs	high	GameObjDestroyed/OnArrival/Sabotage/Assassination/Autoscrap Notif strings
+004fc320	Notify_GameObjObservedByAlliance	high	DispatchNotification_OneEntity string GameObjObservedByAlliance
+004fc360	Notify_GameObjObservedByEmpire	high	DispatchNotification_OneEntity string GameObjObservedByEmpire
+004fdad0	Fleet_GetOrderList	medium	Fleet_GetMenuOrders then FUN_00520600 on list; like CapShip_GetOrderList
+004fe540	Fleet_UpdateUsable	medium	computes usable from ships/flags then GameObj_SetUsable
+004fe7b0	Fleet_LoadVirtual	medium	vt14 forwards to Fleet_Load
+004fee30	Fleet_Create	high	Heap_Alloc(0x5c) then Fleet_Constructor
+004fefa0	Fleet_SyncBattleBlockadeBombardAssault	medium	calls Fleet_SyncBattle, Fleet_SyncBlockade, Fleet_SyncBombard, Fleet_SyncAssault
+004ffe70	Class_0065d648_Ctor_004ffe70	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004ffef0	Class_0065d648_Ctor_004ffef0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+004fff80	CapShip_0065d650_Construct	high	CapShip_Construct then PTR_CapShip_0065d650 vtable
+004fffe0	CapShip_0065d650_NewInstance	medium	Heap_Alloc(0x68) then CapShip_0065d650 ctor
+00500050	CapShip_0065d650_CreateInstance	medium	Heap_Alloc(0x68) then CapShip_0065d650 ctor
+00500160	CapitalShip_LoadWrapper	medium	Forwards to CapitalShip_Load
+005001b0	Class_0065d924_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00500240	CapShip_0065d930_Construct	high	CapShip_Construct then PTR_CapShip_0065d930 vtable
+005002a0	CapShip_0065d930_NewInstance	medium	Heap_Alloc(0x68) then CapShip_0065d930 ctor
+00500310	CapShip_0065d930_CreateInstance	medium	Heap_Alloc(0x68) then CapShip_0065d930 ctor
+00500450	Class_0065dc04_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005006f0	FindCharacterByRoleInContainer	medium	GetContainerChildrenOfSide walk, matches short at +0x96 to param; caller GetFleetOfficerByRole
+00501ae0	CapShip_AddHullDamage	medium	Clamp to max, CapShip_SetHullValueDamage; callers Bombard/WriteBack
+00502820	CapShip_UpdateUnderRepair	high	Forwards to CombatUnit_UpdateUnderRepair
+00502bd0	CapShip_AddOrderMenuItems	medium	AgentMenu_AddItem 0x203/0x270 once; caller CapShip_GetOrderList
+00502d10	Class_0065dee4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00502ec0	FightSquad_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00503340	FightSquad_UpdateDamagedFlag	medium	GameObj_SetDamaged(vt254()!=0)
+00503370	FightSquad_AddSquadSizeDamage	medium	Clamp, FightSquad_SetSquadSizeDamage
+00503430	FightSquad_CreateInstance	medium	Heap_Alloc(100) then FightSquad ctor
+00503890	FightSquad_UpdateUnderRepair	high	forwards to CombatUnit_UpdateUnderRepair
+005039d0	Class_0065e158_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00503cb0	Role_0065e160_CreateSpecialForce	high	Heap_Alloc(0x7c) then SpecialForce_Construct
+00503e70	Role_0065e160_SetAutoroutingIfIdle	medium	GameObj_SetAutorouting(1) unless OnMission/flags 0xc set
+00503ea0	Role_0065e160_RequestResignOnEvade	high	forwards to Role_RequestResignOnEvade
+00503ee0	SpecialForce_Create	high	Heap_Alloc(0x7c) then SpecialForce_Construct
+00504040	Class_0065e42c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00504560	TroopRegiment_Create	high	Heap_Alloc(100) then TroopRegiment_Constructor
+005045d0	TroopReg_CreateRegiment	high	Heap_Alloc(100) then TroopRegiment_Constructor
+00504710	TroopReg_SyncBlockadeAndWithdrawPercent	medium	SyncTroopRegDestroyedRunningBlockade + TroopReg_SyncWithdrawPercent
+00504c40	Class_0065e638_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00509330	FindCharacterByRoleInContainerOfSide	medium	same walk as 005006f0; callers Assault/Bombardment/Mission code
+00509980	System_GetBlockaderHasMoreSupport	medium	System_GetBlockadingSide + GetSideWithMoreSupport compare
+00509d40	System_SetEnergyAllocated	high	string Invalid_SystemEnergyAllocated value, ValidateRange, stores field
+0050ad60	System_ClampRawMaterialToEnergy	high	if SystemEnergy<SystemRawMaterial then SetSystemRawMaterial(energy)
+0050b0b0	System_UpdateRawMaterialAllocated	medium	Sums facility raw material, System_SetSystemRawMaterialAllocated; caller System_OnRawMaterialChanged
+0050b230	System_UpdateSmugglingPercent	high	CalcSystemSmuggling from death stars/regiments/squadrons/support then System_SetSmugglingPercent
+0050b310	System_UpdateTroopRegWithdrawPercent	medium	Blockade flag, GetBlockadeWithdrawPercent, System_SetTroopRegWithdrawPercent
+0050bfe0	System_SetBattleOnFleets	medium	walks child fleets calling Fleet_SetBattle; caller System_OnBattleStart
+0050c0b0	System_SetBlockadeOnFleets	medium	walks child fleets calling Fleet_SetBlockade; caller System_OnBlockadeChanged
+0050c540	System_SetRegimentWithdrawPercent	medium	TroopReg_SetWithdrawPercent with system field 0x74; caller CopyWithdrawPercentToRegiments
+0050cdc0	System_SetBothDisasterIncidents	high	System_SetDisasterIncident(1) and (0) if energy or raw material
+0050e5b0	System_SyncAllFields	high	Calls ~35 System_Sync* then GameObj_Sync*; caller CoreSystem_SyncAllFields
+0050f7a0	System_OnBattleWithdrawSideChanged	medium	caller System_SetBattleWithdrawSide; side bits 2-3 diff then vtable notify
+0050f840	System_OnRevoltSideChanged	medium	callers Event319_Handle, System_RecordRevolt; side bits 4-5 diff then notify
+0050f8e0	System_OnJoinedUnitSideChanged	medium	caller System_StoreJoinedUnitSide; side bits 6-7 diff then notify
+00510440	System_OnBlockadeFlagChanged	medium	caller UpdateSystemBlockadeFlag; flag 0x4000 diff then notify
+00510bb0	System_SyncControlKindBattleWonBothSides	medium	System_SyncControlKindBattleWon for side 1 and 2 objects
+00510d70	System_HandleControlChange	medium	System_SetLoyaltyCausedCurrentControlKind, System_OnControlChanged, PostSimulationEvent 0x31b
+005114f0	System_SyncBombardBothSides	medium	System_SyncBombard for sides 1 and 2, PostGameEvent 0x310
+005115e0	System_PostEvent0x30F	high	PostGameEvent(0x30f,this) guarded by flag
+005116d0	System_ArmTimer383	high	SetTimerArmed(899=0x383,this) guarded by flag
+00511860	System_SyncInformantIncidentBothSides	medium	System_SyncInformantIncident for sides 1 and 2, System_RunInformantIncident
+00512ef0	Class_0065e928_Ctor_00512ef0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00512f90	Class_0065e928_Ctor_00512f90	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00513050	Class_0065e92c_Ctor_00513050	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00513090	Class_0065e92c_Ctor_00513090	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00513180	Container_CountDirectChildren	high	Container_WalkDirectChildren + Container_GetNextChild counted in loop
+00513240	GameObj_0065e938_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005136d0	RunWorldBuildStage	medium	switch on stage calling SetupStage0xC_CreateSystems, RunFixedAndArmySeeds; AdvanceWorldBuildStage
+00513f70	LoadAllGnprtbParams	medium	LoadDefaultSpeedGnprtb, BindGeneralGnprtbParams, BindGnprtbParameters_Table2, blockade penalties
+00518460	SetVictoryConditionsForBothSides	medium	Side_SetVictoryConditions called on both sides
+0051ab20	CreateGarrisonsForControlledSystems	medium	System_GetSupportForSide, GetGarrisonNeededAtSupport, CreateItemInsideObject
+0051b750	ComputeMaintenanceTotalsBothSides	medium	Side_ComputeMaintenanceTotals for side 1 and 2
+0051c060	GameObj_0065eaf8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051c270	Class_0065ecd4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051c300	Class_0065ecd8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051c800	Class_0065ece0_Load	medium	SaveStream_ReadWriteU32 of four fields
+0051c860	Class_0065ece0_Save	medium	Stream_WriteU32 of the same four fields as vt4
+0051c950	ResourceFacility_LoadFields	medium	two SaveStream_ReadWriteU32; caller ResourceFacility_Load
+0051cd00	Class_0065ecf4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051ddf0	BattleEnd_ApplyOutcome	medium	WithdrawLosingFleet, BattleEnd_ShiftLoyalty; caller FrameMessage9_RunBattleEndAtLocation
+0051e670	Scheduler_DispatchKind1Item	medium	if kind==1 queue message; caller Scheduler_DispatchItemByKind
+0051e6a0	Scheduler_DispatchKind2Item	medium	if kind==2 build item, Scheduler_QueueMessage
+0051e770	Scheduler_DispatchKind3Item	medium	if kind==3 build item, Scheduler_QueueMessage
+0051e840	Scheduler_DispatchKind4Item	medium	if kind==4 build item, Scheduler_QueueMessage
+0051ebc0	RegisterObjectFactoriesOnce	medium	guard flag then RegisterObjectFactories, RegisterArrivalEvent0x387
+0051f4b0	RegisterAllOrderFactories	high	OrderRegistry_Register for order ids 0x200-0x280
+0051f6d0	Class_0065ecf8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051f8a0	Class_0065ed18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0051fa20	Class_0065ed28_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005203a0	Class_0065ed80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00520550	Class_0065ed80_BuildCommandPerMember	high	forwards to Order_BuildCommandPerMember
+00520560	Class_0065ed80_PreValidateSystem	high	forwards to Order_PreValidateSystem
+005205a0	Class_0065edd8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00520790	Class_0065edd8_ReadList	medium	reads count then allocs and reads entries; pairs with vt18 writer
+00520850	Class_0065edd8_WriteList	medium	writes count then calls vtable+0xc on each list item; pairs with vt14 reader
+005208b0	Mission_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00523a60	Mission_SyncAllFields	high	Calls Mission_Sync* and SyncMission*Key series
+00523ef0	Mission_OnEndCodeChanged	medium	caller Mission_SetEndCode_00521900; field diff then vtable notify
+00523f70	Mission_OnPhaseChanged	medium	caller Mission_SetPhase; field diff then vtable notify
+00524b20	Mission_StepPhaseAndArmDeleteTimer	medium	Mission_StepPhase + ArmEndedMissionDeleteTimer
+00524f80	PostEvent0x30C	high	PostGameEvent(0x30c,...)
+00525750	Class_0065f06c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005258f0	MissionMemberIterator_Next	medium	loops Mission_MemberIteratorStep until valid
+00525930	MissionMemberIterator_Begin	medium	inits iterator, calls Mission_MemberIteratorStep
+00525bb0	Class_0065f074_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f074
+00525c60	Class_0065f078_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f078
+00525d10	Class_0065f07c_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f07c
+00525e70	Class_0065f084_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f084
+00525f30	Class_0065f088_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f088
+00525fe0	Class_0065f08c_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f08c
+00526090	Class_0065f090_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f090
+00526140	Class_0065f094_Ctor	medium	Mission_BuildMemberIterator then sets vtable 0065f094
+005264b0	GameObj_0065f0b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005266a0	Class_0065f26c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00526730	Class_0065f270_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00526b40	GameObj_0065f280_CreateHeadquartersFacility	medium	Heap_Alloc(0x58) + HeadquartersFacility_Construct
+00526cf0	Class_0065f44c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00526e00	GameObj_0065f458_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00527050	Class_0065f634_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005270e0	GameObj_0065f640_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005272e0	Class_0065f81c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00527370	GameObj_0065f828_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005274c0	GameObj_0065f828_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00527550	Class_0065fa04_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00527660	GameObj_0065fa10_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00527830	GameObj_0065fa10_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+005278c0	Class_0065fbec_Ctor_005278c0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00527940	Class_0065fbec_Ctor_00527940	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005279d0	ManuMgr_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052a5b0	ManuMgr_SyncAllFields	high	Calls ManuMgr_Sync* series
+0052ae30	ManuMgr_EnsureAgentMenuItems	medium	static flag guard, AgentMenu_AddItem 0x213/0x214/0x216; called from ManuMgr_vt58
+0052b8c0	ManuMgr_SetTargetAndClearPoints	medium	ManuMgr_SetTargetKey, SetCompletedPointCount 0, SetOverflowPointCount 0
+0052c010	ManuMgr_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0052c0d0	Class_0065fe54_Ctor_0052c0d0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c170	Class_0065fe54_Ctor_0052c170	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c200	ProcFacil_0065fe60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c390	ProcFacil_0065fe60_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0052c4a0	Class_00660068_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c530	ProcFacil_00660070_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c6b0	ProcFacil_00660070_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0052c7c0	Class_00660278_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052c850	ProcFacil_00660280_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052ca20	ProcFacil_00660280_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0052cab0	Class_00660488_Ctor_0052cab0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052cb30	Class_00660488_Ctor_0052cb30	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052cbc0	ProcFacil_00660490_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052cda0	Class_00660698_Ctor_0052cda0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052ce40	Class_00660698_Ctor_0052ce40	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052cfb0	CreateMine	high	Heap_Alloc(0x70) + Mine_Construct
+0052d070	Mine_CreateInstance	high	Heap_Alloc(0x70) + Mine_Construct
+0052d1f0	Class_006608bc_Ctor_0052d1f0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052d270	Class_006608bc_Ctor_0052d270	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052d3e0	CreateRefinery	high	Heap_Alloc(0x70) + Refinery_Construct
+0052d4d0	Refinery_CreateInstance	high	Heap_Alloc(0x70) + Refinery_Construct
+0052d610	Class_00660ae4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052d720	Class_00660ae8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0052e920	Side_IsMaintenanceUsedConsistent	medium	sums GetObjectMaintenanceCost of side objects, compares to field 0x74 (SetMaintenanceUsed)
+0052f6b0	Side_RebalanceMineAllocation	medium	Shrink/GrowPoolAllocation over ProcFacil, Side_SetMinePair; caller Side_ComputeMaintenanceTotals
+0052f8f0	Side_RebalanceRefineryAllocation	medium	Shrink/GrowPoolAllocation over ProcFacil, Side_SetRefineryPair; caller Side_ComputeMaintenanceTotals
+0052fe50	CreateAndQueueEvent370	medium	Heap_Alloc(0x40) + Event370_Init, then queue
+0052ff20	CreateAndQueueEvent371	medium	Heap_Alloc(0x40) + Event371_Init, then queue
+005309b0	CreateSide	high	Heap_Alloc(0xdc) + Side_Construct_0052d7b0
+00530a50	SideVictoryConditions_BuildFlagString	medium	caller SideVictoryConditionsNotif; per-bit string pieces from flags
+00531230	Side_SyncAllFields	high	Calls Side_Sync* series (MaintState, RdOrder, RdDone, VictoryConditions)
+00531570	Side_CreateInstance	high	Heap_Alloc(0xdc) + Side_Construct_0052d7b0
+005319f0	Side_OnMaintenanceUsedChanged	medium	caller Side_SetMaintenanceUsed; field diff then vtable notify
+00531af0	Side_OnRefinedMaterialsChanged	medium	caller Manager_SetRefinedMaterials; field diff then notify
+00531c90	Side_OnShipResearchPointsChanged	medium	caller SetShipResearchPoints; field diff then notify
+00531d20	Side_OnTroopResearchPointsChanged	medium	caller ResearchState_SetTroopPoints; field diff then notify
+00531db0	Side_OnFacilityResearchPointsChanged	medium	caller ResearchState_SetFacilityPoints; field diff then notify
+00531ff0	Side_OnOverLimitFlagChanged	medium	caller Side_SetOverLimitFlag; field diff then notify
+00532520	Side_SetMaintCapacityFromMineRefineryMin	medium	min of Side_GetMinePair/RefineryPair, SetCapacityAllocatedPair, SetSideMaintState
+005327f0	Side_AdvanceTrainingFacilityResearch	medium	TrainingFacilRdOrder/Done, GetResearchLevelCost, ResearchState_SetTroopPoints
+005328f0	Side_AdvanceConstructionYardResearch	medium	ConstructionYardRdOrder/Done, GetResearchLevelCost, ResearchState_SetFacilityPoints
+005338b0	Role_BuildClassOrderMenu	medium	CharacterClass_BuildObjectMenu then same menu step as 00536ca0
+00533ea0	Character_SetBaseEspionage	medium	clamp 0..0x7fff to short 0x5a; callers Espionage/SabotageMission; 0x58 is diplomacy
+005341a0	Character_SetBaseLoyalty	high	string "Invalid BaseLoyalty value", DispatchLoyaltyNotif; callers Character_ShiftLoyalty
+00534c60	Character_ReadFields	medium	caller Character_Load; reads u16 skills and u32 flags
+00534de0	Role_SyncAllFields	high	Calls Role_Sync* series (Decoy, OnMission, Adrift...)
+00535000	Character_OnBaseDiplomacyChanged	medium	caller SetCharacterBaseDiplomacy; short 0x58 diff then notify
+00535080	Character_OnBaseEspionageChanged	medium	called by setter of short 0x5a; diff then notify
+00535280	Character_OnBaseCombatChanged	medium	caller Character_AddBaseCombat; short 0x62 diff then notify
+00536ca0	BuildCharacterClassOrderMenu	medium	CharacterClass_BuildObjectMenu then menu step; caller Character_GetClassOrderList
+00536cc0	Role_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00536da0	Class_0066102c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00536eb0	Class_00661030_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00536f00	LoadPlayerOrderQueue	medium	reads count, CreateOrder per id, QueuePlayerOrder_00536fe0
+00537ba0	Class_00661098_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00537d30	Class_00661098_CreateEvent215	high	Heap_Alloc(0x5c) + Event215_Init
+00537ea0	Class_006610f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00538580	Class_006610f0_CreateEvent210	high	Heap_Alloc(0x58) + Event210_Init
+00538c70	Class_00661148_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00538d40	Class_006611a0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00538e10	Class_006611f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00538f00	Class_00661250_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00538fd0	Class_00661250_CreateEvent213	high	Heap_Alloc(0x50) + Event213_Init
+00539040	Class_006612a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539110	Class_006612a8_CreateEvent216	high	Heap_Alloc(0x54) + Event216_Init
+00539290	Class_00661300_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539370	Class_00661320_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539440	Class_00661340_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539550	Class_00661360_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539690	Class_00661380_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539980	GameObj_006613a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539c90	GameObj_006613a8_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00539d70	Class_00661574_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539e80	Class_00661578_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00539f70	GameObj_GetFirstChild	medium	List_GetFirstItem of child list at +0x28; caller Container_WalkDirectChildren
+0053a350	WriteObjectTreeToStream	medium	recursive Stream_WriteU32 over GameObj_GetNextSibling children
+0053a670	ProcFacil_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053abf0	ProcFacil_SyncAllFields	medium	validates then calls all ProcFacil_Sync* functions
+0053b650	ProcFacil_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0053b760	Class_006617b4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053b7f0	Class_006617c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053bae0	Class_006617e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053c710	Class_006617f8_AllocMembers	medium	allocs members at +0x44/+0x48, frees via 0053c7d0 on failure; MoveOrderBase ctor
+0053c7d0	Class_006617f8_FreeMembers	medium	deletes members at +0x44/+0x48; caller Class_006617f8_Dtor
+0053c810	BuildTeamMoveOrderWithDecoyList	medium	BuildTeamMoveOrder, Order0x241_Constructor, Order_SetDecoyList
+0053d070	CreateOrder0x204	high	Heap_Alloc(0x44) + Order0x204_Constructor
+0053d9b0	Class_00661958_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053db60	Class_00661958_CreateEvent202	high	Heap_Alloc(0x5c) + Event202_Init
+0053de10	Class_00661a08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053dee0	Class_00661a08_CreateEvent205	high	Heap_Alloc(0x50) + Event205_Init
+0053df50	Class_00661a60_Ctor_0053df50	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053dfa0	Class_00661a60_Ctor_0053dfa0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0053dfc0	Class_00661a60_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0053e2c0	RandomInRangeInclusive	high	RandomUpToN_Inclusive(max-min)+min
+0053ed20	FormatIdListString	medium	builds string with s__IDs_ and s_<none>, FormatUnsignedNumber/FormatSignedNumber per item
+0053fb00	PostTimerEventById	medium	ids 0x380-0x396, CreateEventObjectById, RollTimerDelay; callers SetTimerArmed
+0053fcf0	PostUiNoticeWithTwoValues	medium	ids 0x100-0x242, UiMessage_FillRecord, QueueUiNotice; CapShip*Notif callers
+00540360	Class_00661a98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00540750	Class_00661ac0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005409d0	Class_00661ad8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00540a50	Class_00661aec_Ctor_00540a50	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00540ad0	Class_00661aec_Ctor_00540ad0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00540c90	Event230_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00540cb0	Event230_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00541070	Event30E_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00541090	Event30E_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00541330	Event312_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00541350	Event312_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+005415e0	Event314_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00541600	Event314_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+005418b0	Event30B_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005418d0	Event30B_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00541b70	Event321_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00541b90	Event321_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00541fc0	MissionMgr_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005479c0	IssueStoryCharacterMoveOrder	medium	CreateMoveOrder; callers SendLukeToPalace, RequestVaderPickup, CreateDagobahMission
+00549af0	MissionMgr_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00549f50	MissionMgr_SyncAllFields	high	Calls MissionMgr_Sync* series (LukeDagobah, FinalBattle, BountyHuntersActive)
+0054cea0	Event250_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054cf40	Event250_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054d4e0	Timer38B_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054d500	Timer38B_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054d810	Timer38C_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054d830	Timer38C_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054db60	Event30C_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054db80	Event30C_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054de10	Event30D_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054de30	Event30D_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054e0e0	Class_00661f20_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054e100	Class_00661f20_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054e440	Timer392_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054e460	Timer392_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054e770	Timer393_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054e790	Timer393_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+0054ea70	Class_00661fb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054eb00	Class_00661fb8_LoadTimerQueue	medium	CreateEventObjectById + TimerQueue_Reinsert per saved entry
+0054ec70	TimerQueue_RunHeadIfDue	medium	vt1c head-if-due check then TimerQueue_PopAndRunHead
+0054ed40	Class_00661fd8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054edc0	Class_00661fd8_GetHeadIfDue	medium	head of timer list, returns 0 if its day field > GetCurrentDay
+0054ede0	Class_00661ff8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054ee40	Class_00662018_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054eee0	Class_00662038_Ctor_0054eee0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054ef60	Class_00662038_Ctor_0054ef60	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f1b0	Class_00662060_Ctor_0054f1b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f200	Class_00662060_Ctor_0054f200	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f380	Class_00662088_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f4e0	Class_006620b0_Ctor_0054f4e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f530	Class_006620b0_Ctor_0054f530	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054f8d0	Class_006620dc_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054fe10	Class_006620e8_Ctor_0054fe10	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054fe80	Class_006620e8_Ctor_0054fe80	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0054ff50	Class_006620ec_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00550020	Class_006620f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00550100	Class_006620f4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00550620	Class_006620f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00553c80	FormatGameObjKeyDescription	high	strings <empty GameObjKey>, <can't find name, type ...>, (ID ...)
+00553e90	Class_00662140_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00554020	GameObj_00662158_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005562e0	RebuildSortedSystemsByDistance	medium	allocs 0x27424 object, calls SortSystemsByDistance, frees on failure
+00556e20	GameObj_00662158_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00557410	CombatUnit_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005579a0	CombatUnit_SyncRepairState	medium	CombatUnit_SyncUnderRepair + CombatUnit_SyncFastRepair
+00557ce0	CombatUnit_EnsureAgentMenuItems	medium	static flag guard, AgentMenu_AddItem 0x201/0x202/0x204/0x200; called from CombatUnit_vt58
+00557da0	CombatUnit_CreateInstance	medium	Heap_Alloc then constructor call, returns new object (vtable factory slot)
+00557e60	Detector_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00558140	Detector_SyncOnNotification	medium	ValidateEntityForNotification then Detector_SyncIsDecoyed when type==1
+005583a0	Detector_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+00558480	Class_00662730_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00558510	AreGnprtbParams0800To0805Present	high	GetGnprtbParameter calls for 0x800-0x805, returns 1 only if all nonzero
+005586a0	Class_00662738_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00558740	Class_00662738_Save	medium	base vt8 then Stream_WriteU32 x3 (writes fields)
+005587e0	AreGnprtbParams1200To1201Present	high	GetGnprtbParameter calls for 0x1200-0x1201, returns 1 only if all nonzero
+00559fb0	GetGarrisonSurplus	high	caller System_CheckUprisingEnd; returns param_6 minus GetGarrisonRequirement(...)
+0055a100	Class_00662760_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055a3b0	Class_00662760_Save	medium	base vt8 then Stream_WriteU32 of many fields
+0055a600	ProcFacil_00662778_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055ad30	ProcFacil_SyncOnNotification	medium	ValidateEntityForNotification then ProcFacil_SyncProductionModifier
+0055b1e0	ProcFacil_00662778_SetNextProductionPeriod	medium	only calls ProductionCycle_SetNextPeriod
+0055b260	Class_00662994_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055b2f0	ManuMgr_006629a0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055b580	EnsureAgentMenuItem0212Added	medium	once-guard, AgentMenu_AddItem(0x212)
+0055b5d0	ManuMgr_006629a0_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0055b690	ManuMgr_00662c00_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055b900	EnsureAgentMenuItem0210Added	medium	once-guard, AgentMenu_AddItem(0x210)
+0055b950	ManuMgr_00662c00_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0055ba10	ManuMgr_00662e60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0055bd30	EnsureAgentMenuItems0215And0211Added	medium	once-guard, AgentMenu_AddItem(0x215) and (0x211)
+0055bda0	ManuMgr_00662e60_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0055bf10	AreGnprtbParams1C00To1C02Present	high	GetGnprtbParameter calls for 0x1c00-0x1c02, returns 1 only if all nonzero
+0055c6c0	LookupEspionageChanceTableValue	medium	LookupTableValue(0x17), 0 default; caller EspionageMission_GetMemberChance
+0055c7e0	LookupRescueChanceTableValue	medium	LookupTableValue(0x15), 0 default; caller RescueMission_GetChance
+0055e290	IsGnprtbParam1000Present	high	GetGnprtbParameter calls for 0x1000, returns 1 only if all nonzero
+0055e340	AreGnprtbParams0E00To0E05Present	high	GetGnprtbParameter calls for 0xe00-0xe05, returns 1 only if all nonzero
+0055e5b0	AreGnprtbParams0C00To0C0FPresent	high	GetGnprtbParameter calls for 0xc00-0xc0f, returns 1 only if all nonzero
+0055e840	AreGnprtbParams0600To0606Present	high	GetGnprtbParameter calls for 0x600-0x606, returns 1 only if all nonzero
+0055ea00	AreGnprtbParams0200To0205Present	high	GetGnprtbParameter calls for 0x200-0x205, returns 1 only if all nonzero
+0055eb00	RollRegimentDuelOutcome	medium	caller Assault_ResolveRegimentDuels; random roll vs Gnprtb_515/516 sets two outcome flags
+0055eb80	RollDuelCollateralCount	medium	caller Assault_ApplyDuelCollateral; counts RollPercentBelow(Gnprtb_517) hits
+0055ec90	CharacterMgr_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00561fd0	CharacterMgr_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+00562250	CharacterMgr_SyncOnNotification	medium	calls CharacterMgr_SyncSeatOfPower and SyncPickupInProgress
+00562710	PickRandomUsableObjectOfSide	medium	counts Usable objects of side in two registries, RandomUpToN_Inclusive picks one
+00562cc0	Event373_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00562cf0	Event373_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00562de0	Event373_Load	medium	base load then SaveStream_ReadWriteU32 (reads) of field 0x40
+00562e00	Event373_Save	medium	base save then Stream_WriteU32 of field 0x40
+005630e0	Event225_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00563100	Event225_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+005634e0	Event224_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00563500	Event224_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00563930	Event303_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00563950	Event303_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00563be0	Event304_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00563c00	Event304_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00563e90	Event305_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00563eb0	Event305_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00564130	Event309_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00564150	Event309_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+005643e0	Event310_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00564400	Event310_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00564690	Event30F_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005646b0	Event30F_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00564940	Event31B_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00564960	Event31B_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00564c40	Event311_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00564c60	Event311_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00564f00	Event319_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00564f20	Event319_CreateInstance	medium	Heap_Alloc(size) then construct and return new event (vt4 factory slot)
+00565220	Timer383_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00565240	Timer383_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00565550	Timer384_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00565570	Timer384_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00565880	Timer385_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005658a0	Timer385_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00565bb0	Timer386_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00565bd0	Timer386_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00565ee0	Timer38D_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00565f00	Timer38D_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00566210	Timer38E_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00566230	Timer38E_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00566560	Timer38F_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00566580	Timer38F_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+005668b0	Timer390_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005668d0	Timer390_CreateInstance	medium	Heap_Alloc(size) then construct and return new timer (vt4 factory slot)
+00566b90	CoreSystem_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00566fd0	CoreSystem_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+00567040	CoreSystem_OnSideChanged	high	calls System_OnSideChanged then System_SyncLoyaltyCausedCurrentControlKind both sides
+00567110	CoreSystem_OnSupportChanged	high	calls System_OnSupportChanged then System_SyncLoyalty both sides
+005671c0	CoreSystem_ArmUprisingIncidentTimer	high	calls System_ArmUprisingIncidentTimer then System_SyncUprising both sides
+00567270	CoreSystem_OnPopulatedChangedSyncSides	medium	System_OnPopulatedChanged then System_SyncPopulated for sides 1 and 2
+00567340	Class_00663980_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005673d0	Class_00663984_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00567f20	FormatSeedKeyDebugName	medium	strings "<empty SeedKey>", "<can't find name, type=", " ID " build a name string
+005686a0	Class_00663988_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00568840	Class_0066398c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005688d0	LoadGameEventQueue	medium	Queue_Clear, CreateGameEventByFactory per saved entry
+00568b40	Class_00663990_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00569260	EnsureParamTableFormatInitialized	medium	calls DispatchParamTableFormat once guarded by DAT_006bb900
+005696b0	GameObj_006639b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005697d0	GameObj_006639b8_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+005698c0	Class_00663b78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00569a20	Class_00663b78_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+00569e10	Class_00663e00_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00569ec0	Mission_00663e08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056a020	Mission_00663e08_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056a430	RimSystem_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056a800	RimSystem_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056a870	Mission_00664388_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056a9b0	Mission_00664388_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056ab50	Class_00664600_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056acb0	Class_00664600_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056afc0	Class_00664890_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056b260	Class_00664890_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056b940	Class_00664890_ClearRecruitedCharacterKey	medium	SetMissionRecruitRecruitedCharacterKey(GetEmptyStatusId())
+0056bbd0	Class_00664b28_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056bd30	Class_00664b28_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056c070	Class_00664db8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056c320	Class_00664db8_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056cbc0	Class_00664db8_SyncOnNotification	medium	calls SyncRdPoints and SyncRdOrders
+0056cd70	Class_00664db8_ResetRdPointsAndOrders	medium	SetRdPoints(this,0,..) and SetRdOrders(this,0,..)
+0056cdb0	Class_00664db8_TryAdvanceResearch	medium	RollPercentBelow, GetGnprtb_6171_ResearchPointsMin, SetRdPoints, Character_RaiseBaseSkill
+0056d1b0	Class_00665050_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056d260	Mission_00665058_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056d3c0	Mission_00665058_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056dcf0	Class_006652e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056de50	Class_006652e8_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056ea00	Mission_00665578_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056eb40	Mission_00665578_CreateInstance	medium	Heap_Alloc(size) then construct and return new object (vtable factory slot)
+0056ece0	Character_006657f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056ee20	Character_006657f0_CreateInstance	medium	Heap_Alloc(0xb0) then constructor FUN_0056ece0, returns new object
+0056f020	Character_00665be0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056f180	Character_00665be0_CreateInstance	medium	Heap_Alloc(0xb0) then constructor FUN_0056f020, returns new object
+0056f310	Character_00665be0_OnInjured	high	calls Character::Character_OnInjuredHook
+0056f450	Class_00665fcc_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056f4e0	Luke_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056f7d0	Luke_CreateInstance	medium	Heap_Alloc(0xb4) then constructor FUN_0056f4e0, returns new object
+0056f970	Luke_SyncStoryFlags	medium	Luke_SyncKnowsHeritage/FinalBattleReady/DagobahCompleted
+0056fbc0	Luke_PostGameEvent313	medium	PostGameEvent(0x313,this,...)
+0056fd40	Leia_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0056ff00	Leia_CreateInstance	medium	Heap_Alloc(0xb4) then constructor FUN_0056fd40, returns new object
+00570050	Leia_SerializeSyncKnowsHeritage	medium	calls Leia_SyncKnowsHeritage when mode==1
+005701d0	Class_006667d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005704f0	Class_006667d8_CreateInstance	medium	Heap_Alloc(0xac) then constructor FUN_005701d0, returns new object
+00571650	Class_00666a68_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00571700	Class_00666a70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00571860	Class_00666a70_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_00571700, returns new object
+00571c20	Class_00666cf8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00571e30	Mission_00666d00_CreateVacationMission	high	Heap_Alloc(0xa8) then VacationMission_Construct
+00571eb0	CreateVacationMission	high	Heap_Alloc(0xa8) then VacationMission_Construct
+00572530	Han_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00572770	Han_CreateInstance	medium	Heap_Alloc(0xb4) then constructor FUN_00572530, returns new object
+005728b0	Han_SaveToStream	medium	base write then Stream_WriteU32 of field 0xb0 (Han size 0xb4)
+005728e0	Han_SyncOnNotification	medium	calls Han_SyncBountyAttack and SyncCapturedByBountyHunters
+00572aa0	Han_SyncBountyAttackBothSides	medium	Han_SyncBountyAttack for side 1 and 2 objects
+00572c50	Class_00667390_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00572ef0	Class_00667390_CreateInstance	medium	Heap_Alloc(0xac) then constructor FUN_00572c50, returns new object
+00573890	Class_00667390_HandleEvent319	medium	Event319_Handle(10,...) after FUN_00505f60 system lookup
+005739c0	Character_00667628_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00573b00	Character_00667628_CreateInstance	medium	Heap_Alloc(0xb0) then constructor FUN_005739c0, returns new object
+00573c90	Class_00667a18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00573df0	Class_00667a18_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_00573c90, returns new object
+00574250	Mission_00667ca8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005743b0	Mission_00667ca8_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_00574250, returns new object
+005747f0	DagobahMission_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005749d0	DagobahMission_CreateInstance	medium	Heap_Alloc(0xac) then constructor FUN_005747f0, returns new object
+00575080	DagobahMission_LoadFromStream	medium	base load then SaveStream_ReadWriteU32 of field 0xa8
+005750b0	DagobahMission_SaveToStream	medium	base write then Stream_WriteU32 of field 0xa8
+005750e0	DagobahMission_SerializeSyncFirstTrainingDay	medium	calls DagobahMission_SyncFirstTrainingDay when mode==1
+005753e0	Character_006681d0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00575520	Character_006681d0_CreateInstance	medium	Heap_Alloc(0xb0) then constructor FUN_005753e0, returns new object
+005756b0	Class_006685c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00575810	Class_006685c0_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_005756b0, returns new object
+00576000	Mission_00668850_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00576140	Mission_00668850_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_00576000, returns new object
+005762f0	Class_00668ac8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00576450	Class_00668ac8_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_005762f0, returns new object
+005767b0	Mission_00668d58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005768f0	Mission_00668d58_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_005767b0, returns new object
+00576b40	Class_00668fd0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00576ca0	Class_00668fd0_CreateInstance	medium	Heap_Alloc(0xa8) then constructor FUN_00576b40, returns new object
+00577050	GameObj_00669260_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00577480	GameObj_00669260_CreateInstance	medium	Heap_Alloc(0x58) then constructor FUN_00577050, returns new object
+00577810	Event370_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00577830	Event370_CreateInstance	medium	Heap_Alloc(0x40) then constructor FUN_00577810, returns new object
+00577b50	Event371_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00577b70	Event371_CreateInstance	medium	Heap_Alloc(0x40) then constructor FUN_00577b50, returns new object
+00577e80	Timer382_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00577ea0	Timer382_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_00577e80, returns new object
+005781b0	Timer381_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005781d0	Timer381_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_005781b0, returns new object
+00578500	Timer394_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00578520	Timer394_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_00578500, returns new object
+00578850	Event315_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00578870	Event315_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_00578850, returns new object
+00578b00	Event201_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00578b20	Event201_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_00578b00, returns new object
+005791b0	Event202_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00579210	Event202_CreateInstance	medium	Heap_Alloc(0x5c) then constructor FUN_005791b0, returns new object
+005795c0	Event200_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005795e0	Event200_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_005795c0, returns new object
+00579990	Event205_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005799b0	Event205_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_00579990, returns new object
+00579c40	Event372_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00579c60	Event372_CreateInstance	medium	Heap_Alloc(0x40) then constructor FUN_00579c40, returns new object
+00579ff0	Event301_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057a010	Event301_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_00579ff0, returns new object
+0057a2a0	Event31D_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057a2c0	Event31D_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057a2a0, returns new object
+0057a550	Event300_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057a570	Event300_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057a550, returns new object
+0057a7f0	Event308_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057a810	Event308_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057a7f0, returns new object
+0057aaa0	Event306_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057aac0	Event306_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057aaa0, returns new object
+0057ad50	Event316_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057ad70	Event316_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057ad50, returns new object
+0057b000	Event307_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057b020	Event307_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057b000, returns new object
+0057b2c0	Event302_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057b2e0	Event302_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057b2c0, returns new object
+0057b570	Event318_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057b590	Event318_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057b570, returns new object
+0057b830	Event320_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057b850	Event320_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057b830, returns new object
+0057bb10	Event31A_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057bb30	Event31A_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057bb10, returns new object
+0057bd80	Timer387_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057bda0	Timer387_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_0057bd80, returns new object
+0057c0d0	Timer380_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057c0f0	Timer380_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_0057c0d0, returns new object
+0057c410	Event240_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057c430	Event240_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_0057c410, returns new object
+0057c810	Event30A_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057c830	Event30A_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057c810, returns new object
+0057cac0	Timer388_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057cae0	Timer388_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_0057cac0, returns new object
+0057cdf0	Timer389_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057ce10	Timer389_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_0057cdf0, returns new object
+0057d150	Timer38A_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057d170	Timer38A_CreateInstance	medium	Heap_Alloc(0x4c) then constructor FUN_0057d150, returns new object
+0057d480	Event317_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057d4a0	Event317_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057d480, returns new object
+0057d7e0	Event313_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057d800	Event313_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057d7e0, returns new object
+0057da90	Event242_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057dab0	Event242_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_0057da90, returns new object
+0057de80	Event214_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057dee0	Event214_CreateInstance	medium	Heap_Alloc(0x58) then constructor FUN_0057de80, returns new object
+0057e520	Event215_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057e580	Event215_CreateInstance	medium	Heap_Alloc(0x5c) then constructor FUN_0057e520, returns new object
+0057e9a0	Event213_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057e9c0	Event213_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_0057e9a0, returns new object
+0057ed70	Event216_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057eda0	Event216_CreateInstance	medium	Heap_Alloc(0x54) then constructor FUN_0057ed70, returns new object
+0057ee80	Event216_LoadFromStream	medium	SaveStream_ReadWriteU32 of field 0x50
+0057eea0	Event216_SaveToStream	medium	Stream_WriteU32 of field 0x50
+0057f2f0	Event210_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057f350	Event210_CreateInstance	medium	Heap_Alloc(0x58) then constructor FUN_0057f2f0, returns new object
+0057f9c0	Event221_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057f9e0	Event221_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_0057f9c0, returns new object
+0057fd90	Event220_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0057fdb0	Event220_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_0057fd90, returns new object
+00580150	Event3F0_Ctor_00580150	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00580180	Event3F0_Ctor_00580180	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005801c0	Event3F0_CreateInstance	medium	Heap_Alloc(0x50) then constructor FUN_00580180, returns new object
+005802b0	Event3F0_LoadFromStream	medium	three SaveStream_ReadWriteU32 fields
+005802f0	Event3F0_SaveToStream	medium	three Stream_WriteU32 fields
+00580530	Class_00669b70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005805f0	Class_00669b70_CreateEvent0x261	high	Heap_Alloc(0x50) then Event0x261_Build
+00580660	Class_00669bc8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00580a10	AllocAndCreateFleetFromShip	high	Heap_Alloc(0x44) then CreateFleetFromShip
+00580d30	Class_00669c60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00580e70	Class_00669c60_CreateEvent240	high	Heap_Alloc(0x50) then Event240_Init
+00580ee0	Class_00669cb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00580fc0	Class_00669d10_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00581080	Class_00669d68_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00581140	Class_00669dc0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00581200	Class_00669e18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005812d0	Class_00669e18_CreateEvent242	high	Heap_Alloc(0x50) then Event242_Init
+00581340	Class_00669e70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005817e0	Class_00669e70_CreateEvent221	high	Heap_Alloc(0x50) then Event221_Init
+00581a10	Class_00669e70_PreValidateSystemOrder	medium	Order_FillContext then Order_PreValidateSystem
+00582190	Class_00669ec8_CreateEvent220	high	Heap_Alloc(0x50) then Event220_Init
+00582390	Class_00669ec8_PreValidateSystem	medium	wraps Order_PreValidateSystem with error context
+005826c0	Class_00669f20_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582790	Class_00669f78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582860	Class_00669fd0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582930	Class_0066a028_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582a00	Class_0066a080_Ctor_00582a00	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582a40	Class_0066a080_Ctor_00582a40	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00582a80	Class_0066a080_CreateInstance	medium	Heap_Alloc(0x24) then constructor FUN_00582a40, returns new object
+00582ae0	Class_0066a080_LoadFromStream	medium	base load then two SaveStream_ReadWriteU32
+00582b20	Class_0066a080_SaveToStream	medium	base write then two Stream_WriteU32
+00583530	Class_0066a098_LoadFromStream	medium	SaveStream_ReadWriteU32 of field 4, returns 1
+005835b0	Class_0066a0b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583720	Class_0066a0b0_SaveToStream	medium	base vt8 then Stream_WriteU32 fields and child vcall
+00583800	Class_0066a0c8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583950	Class_0066a0dc_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583c70	Class_0066a0e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583df0	Class_0066a0f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583e80	Class_0066a108_Ctor_00583e80	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583ed0	Class_0066a108_Ctor_00583ed0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00583ef0	Class_0066a108_CreateInstance	medium	Heap_Alloc(0x20) then constructor FUN_00594850
+00583fe0	Class_0066a130_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00584100	Class_0066a150_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00584150	Class_0066a168_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00584370	Class_0066a174_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00584590	Class_0066a178_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005846b0	Class_0066a178_SaveToStream	medium	base then Stream_WriteU32 of fields 0x20,0x24
+00584750	Class_0066a190_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005851d0	Class_0066a1b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005853b0	Class_0066a1d0_Ctor_005853b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00585420	Class_0066a1d0_Ctor_00585420	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00585480	Class_0066a1d0_Ctor_00585480	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005855f0	Class_0066a1f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005856b0	Class_0066a1f0_ReadFromStream	medium	base read then 8x SaveStream_ReadWriteU32 (reads)
+005856f0	Class_0066a1f0_WriteToStream	medium	base write then 8x Stream_WriteU32
+00585870	Class_0066a208_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00585930	Class_0066a208_ReadFromStream	medium	base read then 16x SaveStream_ReadWriteU32 (reads)
+00585970	Class_0066a208_WriteToStream	medium	base write then 16x Stream_WriteU32
+00585b20	Class_0066a220_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00585d40	UnlinkListItemIfNonNull	high	returns param!=0 after List_Unlink(param)
+005860a0	Class_0066a230_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005863b0	Class_0066a268_Ctor_005863b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00586400	Class_0066a268_Ctor_00586400	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005864e0	Class_0066a298_Ctor_005864e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005865c0	Class_0066a298_Ctor_005865c0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005866c0	Class_0066a2c8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00586b70	Class_0066a550_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00586c20	Class_0066a558_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00586c80	Mission_GetTargetCharacter	medium	callers Abduction/Assassination/Rescue; target class id 0x30-0x3b
+00587100	Class_0066a7e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005872a0	Class_0066a808_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00587310	Class_0066a810_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00587550	Class_0066a830_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00587f60	WalkExposedCharacters_ForBetrayalCheck	medium	WalkExposedCharacters with constant flags; caller Mission_CheckBetrayal
+00587f80	WalkExposedCharacters_ForDetectedTeam	medium	WalkExposedCharacters flags; caller MissionDetection_DetectedTeamFacesDefenders
+00587fa0	WalkExposedCharacters_ForDecoyDefenders	medium	WalkExposedCharacters flags; caller MissionDetection_DecoyDefendersWalk
+00588470	Encounter_CountDefendersAllKinds	medium	WalkDefendersAllKinds; caller Encounter_CountParticipants
+005884f0	Encounter_CountTeamMembersNotDecoying	medium	TeamMembersNotDecoyingList; caller Encounter_CountParticipants
+00588570	Encounter_CountDecoyMembers	medium	DecoyMembersList; caller Encounter_CountParticipants
+00589000	Class_0066a838_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589050	Class_0066a838_ClearIsDecoying	medium	clears out flag, Role_SetIsDecoying(role,0)
+00589080	Class_0066a840_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589110	Class_0066a848_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589160	Class_0066a848_ClearIsDecoyed	medium	clears out flag, Detector_SetIsDecoyed(det,0)
+00589190	Class_0066a850_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589250	Class_0066a858_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589310	Class_0066a860_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589440	Class_0066a868_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005894d0	Class_0066a870_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005895d0	Class_0066a878_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589680	Class_0066a880_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00589970	Mission_RunDetectionAndBetrayalChecks	medium	calls MissionDetection_ForceDetection, Mission_CheckBetrayal, DecoyDefendersWalk, RollFoilPerDefender, all ANDed
+0058adb0	Class_0066a88c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058af80	Class_0066a894_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058b1a0	Class_0066a898_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058b2c0	Class_0066a8b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058b310	Class_0066a8c4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058bc90	Class_0066a8d8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058bd00	Class_0066a8e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058bdb0	Class_0066a8e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058be70	Class_0066a8f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058c0d0	Class_0066a8f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058c1e0	Event225_SetupPlanetaryAssault	medium	caller Event225_Fire; records system/side then ExecutePlanetaryAssault
+0058cf20	DecrementSystemEnergy	high	System_SetSystemEnergy(sys, SystemEnergy-1) if nonzero
+0058cf50	DecrementSystemRawMaterial	high	System_SetSystemRawMaterial(sys, SystemRawMaterial-1) if nonzero
+0058d150	Class_0066a918_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d1c0	Class_0066a920_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d230	Class_0066a928_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d290	Class_0066a930_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d3f0	Class_0066a938_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d4f0	Class_0066a940_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d680	Class_0066a948_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058d800	Event224_SetupBombardment	medium	caller Event224_Fire; switch on 0x220-0x223 flags then ResolveBombardment
+0058e5a0	Class_0066a958_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058eb60	Class_0066a96c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058ec40	Class_0066a970_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058ecc0	Class_0066a97c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058ee40	Class_0066a980_Ctor_0058ee40	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058eec0	Class_0066a980_Ctor_0058eec0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058ef20	Class_0066a980_Ctor_0058ef20	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058f0e0	Class_0066a9a0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058f3a0	Class_0066a9b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058f4d0	Class_0066a9b8_ReadFromStream	medium	base read, SaveStream_ReadWriteU32, FUN_004f40b0
+0058f500	Class_0066a9b8_WriteToStream	medium	base write, Stream_WriteU32, FUN_004f41c0
+0058f7b0	Class_0066a9d0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058fb40	Class_0066a9e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058fc00	Class_0066a9e8_ReadFromStream	medium	base read + SaveStream_ReadWriteU32 at +0x24
+0058fc30	Class_0066a9e8_WriteToStream	medium	base write + Stream_WriteU32 at +0x24
+0058fd50	Class_0066aa00_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058fea0	Class_0066aa20_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0058ff80	Class_0066aa20_ReadFromStream	medium	base read + 3x SaveStream_ReadWriteU32
+0058ffc0	Class_0066aa20_WriteToStream	medium	base write + 3x Stream_WriteU32
+00590110	Class_0066aa40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00590260	Class_0066aa40_WriteToStream	medium	base write + Stream_WriteU32 and FUN_005f4df0 fields
+00590450	Class_0066aa60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00590530	Class_0066aa60_ReadFromStream	medium	base read + SaveStream_ReadWriteU32 at +0x98
+00590560	Class_0066aa60_WriteToStream	medium	base write + Stream_WriteU32 at +0x98
+00590660	Class_0066aa80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00590790	Class_0066aa80_WriteToStream	medium	base write + Stream_WriteU32 and FUN_005f4df0 fields
+00590920	Class_0066aaa0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00590a90	Class_0066aac0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00590bb0	Class_0066aac0_ReadFromStream	medium	base read + many SaveStream_ReadWriteU32
+00590d00	Class_0066aac0_WriteToStream	medium	base write + many Stream_WriteU32
+00591250	Class_0066aae0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591390	Class_0066ab00_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591590	Class_0066ab20_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591730	Class_0066ab40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591820	Class_0066ab40_ReadFromStream	medium	base read + 4x SaveStream_ReadWriteU32
+00591880	Class_0066ab40_WriteToStream	medium	base write + 4x Stream_WriteU32
+00591a30	Class_0066ab60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591b10	Class_0066ab60_ReadFromStream	medium	base read + 2x SaveStream_ReadWriteU32
+00591b50	Class_0066ab60_WriteToStream	medium	base write + 2x Stream_WriteU32
+00591c80	Class_0066ab80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00591da0	Class_0066ab80_ReadFromStream	medium	base read + 12x SaveStream_ReadWriteU32
+00591e80	Class_0066ab80_WriteToStream	medium	base write + 12x Stream_WriteU32
+00592200	Class_0066aba0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005923a0	Mission_0066abc0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005933a0	Mission_0066ae50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00593730	Mission_0066b0e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00593b90	Class_0066b358_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005941c0	Mission_0066b378_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594460	Mission_0066b378_Phase10_RollMemberOutcome	high	forwards to Mission_Phase10_RollMemberOutcome; caller DagobahMission_HandlePhase
+00594520	Character_0066b608_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005946d0	Character_0066b608_Evade	high	forwards to Character_Evade; callers Leia_RunEvade, Luke_EvadeDetection
+005947c0	Class_0066b9f4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594850	Class_0066b9f8_Ctor_00594850	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005948c0	Class_0066b9f8_Ctor_005948c0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594920	Class_0066b9f8_Ctor_00594920	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594a30	Class_0066ba18_Ctor_00594a30	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594b10	Class_0066ba18_Ctor_00594b10	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00594c90	Class_0066ba48_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00595150	Class_0066ba58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00595230	Class_0066ba60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00595550	Class_0066ba80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005956e0	Class_0066baa0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005969d0	CopyTacticalResultWords	medium	copies 7 words from TacticalModule_GetResultWords; caller Battle_ApplyResultToFleets
+00596ab0	Battle_IsEitherSideWithdrawing	medium	wrapper around IsEitherSideWithdrawing; caller BattleOptionsPanel_UpdateControls
+00596bb0	Battle_CanAttackDeathStar	medium	wrapper around Tactical_CanAttackDeathStar
+00596bd0	EnsureBattleIdCounters	high	lazy Heap_Alloc(0x48)+Battle_SeedIdCounters into DAT_006bc470
+00596df0	Class_0066bad0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00597360	SendPlayerQuitMessage	medium	string 2Comm.cpp CM_PLAYER_QUIT
+0059a8d0	Class_0066bb00_Ctor	medium	sets vtable 0066bb00, registers texttact/tactical/VoiceFx dlls, zeroes fields
+0059afb0	UpdateWindowPaletteFromSystemPalette	medium	GetSystemPaletteEntries then SetPaletteEntries on window palette
+0059b080	Tactical_CreateAllHudButtons	medium	calls Tactical_CreateSquadronButtons, TacticalHud_BuildButtons and 5 sibling button builders
+0059b130	TacticalWindow_HandleButtonCommand	medium	switch on 0xad.. ids calling TacticalCamera_RunCommand
+0059e640	Class_0066bd68_ReadFromStream	medium	reads via FUN_005c5de0/5b70 and SaveStream_ReadWriteU32
+0059e6a0	Class_0066bd68_WriteToStream	medium	writes via FUN_005c5e50/5be0 and Stream_WriteU32
+0059e880	Class_0066bd68_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0059ed70	EnsureTaskForceManager	medium	allocs 0x188 singleton DAT_006bc468 if null; callers GetTaskForceLeadObject etc
+0059ede0	DestroyTaskForceManager	medium	deletes singleton DAT_006bc468 (pair of EnsureTaskForceManager)
+005a04d0	Class_0066be28_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a06a0	Class_0066be24_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a0710	RouteAllQueuedUnitClicks	medium	loop: RouteUnitClick(item) then delete item
+005a0750	Class_0066be18_WriteToStream	medium	Stream_WriteU32 at +4
+005a0770	Class_0066be18_ReadFromStream	medium	SaveStream_ReadWriteU32 at +4
+005a07d0	Class_0066be18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a09a0	Class_0066bde8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a0e70	Class_0066bb58_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a1080	Class_0066bb58_CreateTacticalSelection	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a1110	Class_0066bba8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a13a0	Class_0066bba8_CreateTacticalSelection	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a1550	Class_0066bce8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a1750	Class_0066bdb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a2100	Class_0066bce8_CreateTacticalSelection	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a2280	Class_0066bc98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a31f0	Class_0066bc98_CreateTacticalSelection	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a33d0	Class_0066bc48_Construct	medium	sets vtable PTR_Class_0066bc48 then init fields
+005a34e0	Class_0066bc48_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a40c0	Class_0066bc48_CreateTacticalSelection_005a40c0	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a4120	Class_0066bc48_CreateTacticalSelection_005a4120	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a4590	Class_0066bc48_WriteState	high	Calls Class_0066bd68_vt44 then Stream_WriteU32 on fields 0x54,0x58 (writer)
+005a45c0	Class_0066bc48_ReadState	high	Calls Class_0066bd68_vt40 then SaveStream_ReadWriteU32 (reads) 0x54,0x58, resolves 0x5c
+005a4b00	Class_0066bbf8_SetTaskForceTactic	medium	looks up task force then TaskForce_SetTactic(param)
+005a5010	Class_0066bbf8_CreateTacticalSelection_005a5010	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a5070	Class_0066bbf8_CreateTacticalSelection_005a5070	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a5530	Class_0066bbf8_WriteState	high	Class_0066bd68_vt44 then Stream_WriteU32 of fields 0x54,0x58,0x60,0x64
+005a5580	Class_0066bbf8_ReadState	high	Class_0066bd68_vt40 then SaveStream_ReadWriteU32 of fields; mirrors WriteState
+005a5630	Class_0066be80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a5740	Class_0066be80_FireSuperlaserCommand	medium	IsDeathStarInBattle, Superlaser_PickFirstPriorityShip, TacticalSelection_Clear
+005a59b0	Class_0066be80_CreateTacticalSelection_005a59b0	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a5a30	Class_0066be80_CreateTacticalSelection_005a5a30	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a5a90	Class_0066be80_CreateTacticalSelection_005a5a90	medium	Heap_Alloc(0x54) then TacticalSelection_Clear constructor
+005a6210	Class_0066bed0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a7500	Class_0066c2d0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a8800	Class_0066c3a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005a88a0	Class_0066c2d0_Dtor	medium	sets vtable 0066c2d0, destroys member objects and arrays in reverse order
+005acaf0	TacticalBattle_WriteState	medium	Long run of Stream_WriteU32 over battle fields; IsDeathStarInBattle mirror in reader
+005addc0	Class_0066c2c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ade70	CreateTaskForceFromShipList	medium	Creates force from first ship via FUN_005aded0, TaskForce_AddShip for the rest
+005aded0	CreateTaskForceForShip	medium	Allocs 0xbc force object for ship, registers it; caller of TacticalList_RebuildForces
+005b0330	Class_0066c140_TickTimersAndRepair	medium	Decrements timers by dt; on expiry calls Ship_AttemptSubsystemRepair
+005b0f70	Class_0066c560_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005b16e0	GetHyperdriveOperationalRatio	medium	AreHyperdrivesOperational() divided by field 0x3ec, 0 if zero
+005b6a00	Class_0066c560_WriteState	high	Class_0066c648_vt14 then long Stream_WriteU32 sequence over ship fields
+005b6eb0	Class_0066c560_ReadState	high	Class_0066c648_vt10 then SaveStream_ReadWriteU32 mirror of vt30 writer
+005b8e00	FillSquadronBattleRecord	medium	fills 8-word record from squadron; caller GetSquadronBattleRecord
+005ba8b0	EnsureTacticalSoundManager	medium	Lazily allocs 0x1420 singleton DAT_006bc4c8; callers are tactical sound requests
+005ba920	DestroyTacticalSoundManager	medium	Tactical_StopLoopSound for each entry then deletes DAT_006bc4c8 singleton
+005bae60	Class_0066c748_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005be160	Class_0066c7c8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005bf830	Class_0066c880_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005bfac0	Class_0066c880_CheckTurnReportedCount	medium	s_Turn_Number__f_Reported_Count__u compares counts
+005bfc00	Class_0066c880_RunStepsUntilTimeBudget	medium	timeGetTime loop calling vt7c/vt78 steps until elapsed ms budget reached
+005c0e40	UpdateFighterGroupEnabledIfHudExists	high	Guards TacticalHud_UpdateFighterGroupEnabled with DAT_006bc45c
+005c0e60	ReleaseTaskForceButtonsIfHudExists	high	Guards TacticalHud_ReleaseTaskForceButtons with DAT_006bc45c
+005c0e70	ReleaseFighterGroupButtonsIfHudExists	high	Guards TacticalHud_ReleaseFighterGroupButtons with DAT_006bc45c
+005c10a0	CreateTactical3DViewportIfEnabled	high	Guards Tactical3D_CreateViewport with DAT_006bc700
+005c1490	ShouldRenderTacticalFrameIfEnabled	high	Guards ShouldRenderTacticalFrame with DAT_006bc700, else 0
+005c2e60	TacticalWindow_LoadPaletteResource	medium	FindResourceA/LoadResource RGB triplets x256 into RGBA table; caller TacticalWindow_Construct
+005c2ee0	Class_0066c960_CreateAndSetPalettes	high	strings CreatePalette failed / SetPalette failed
+005c4df0	Class_0066ca20_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c4ed0	Class_0066ca20_HandleMessage	medium	WM_PAINT/CREATE/COMMAND handling, falls to Class_0066ded8_vt14 base
+005c52e0	Class_0066ca60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c5520	Class_0066ca98_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c5730	SendMessageToWindowById	medium	CloseWindowById lookup then SendMessageA to its HWND
+005c5d50	RemovePointFromRouteIfPresent	high	FUN_005c61d0 lookup then RemovePointFromRoute; returns 1/0
+005c6100	Class_0066bdd0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c6150	Class_0066caf0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c61d0	List_FindNodeByKey	medium	walks List_GetFirstItem nodes comparing +0x18 to arg; used by Route_ContainsPoint/RemovePointFromRoute
+005c6230	Class_0066bee0_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005c6270	Class_0066bee0_SaveToStream	medium	writes fields via Stream_WriteU32
+005c62b0	Class_0066bee0_Construct	medium	TacticalForce_Construct then vtable Class_0066bee0
+005c63f0	Class_0066bee0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c72b0	Class_0066cb50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c7400	Class_0066bdf0_SaveToStream	medium	writes fields via Stream_WriteU32
+005c7490	Class_0066bdf0_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005c7cb0	Class_0066cc48_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c9720	Class_0066cc70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c9760	Class_0066cc88_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005c9780	Class_0066cd28_LoadFromSaveStream	medium	vt6c: chain of SaveStream_ReadWriteU32 reads into fields, recreates controller
+005c9940	Class_0066cd28_SaveToStream	medium	writes fields via Stream_WriteU32
+005c9fb0	Class_0066cd28_Ctor	high	Sets vtable PTR_Class_0066cd28_ScalarDeletingDtor, inits fields
+005ca350	Class_0066cdb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ca440	Class_0066c390_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005cbd20	Class_0066ccf0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005cbe30	SaveStream_ReadFourU32	high	four SaveStream_ReadWriteU32 at +0,+4,+8,+0xc
+005cbe70	Stream_WriteFourU32	high	four Stream_WriteU32 at +0,+4,+8,+0xc
+005cbf50	Class_0066bf70_Construct	medium	TacticalForce_Construct then vtable Class_0066bf70
+005cc070	Class_0066bf70_Ctor	medium	Calls base ctor FUN_005c9fb0, sets vtable Class_0066bf70
+005cd000	Class_0066c648_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005cd0f0	Class_0066c648_SaveToStream	medium	writes fields via Stream_WriteU32
+005cd6f0	Class_0066c2c0_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005cd740	Class_0066c2c0_SaveToStream	medium	writes fields via Stream_WriteU32
+005cd9f0	Class_0066d050_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005cda40	FindMostAlignedEnemyInFight	medium	Unit_IsInFight, Battle_GetSideForwardVector, max dot product over list
+005ce2b0	Class_0066c928_Ctor_005ce2b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ce3e0	Class_0066c928_Ctor_005ce3e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ce460	Class_0066c928_Ctor_005ce460	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ce500	Class_0066c928_Ctor_005ce500	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ce600	PopFirstListItem	medium	List_GetFirstItem then List_RemoveNode, returns item
+005ce630	WriteListCountAndItems	medium	Counts list, Stream_WriteU32, then writes each item
+005d0430	Class_0066d0a8_UpdateTrenchRunChatter	medium	TrenchRun_AdvanceChatter, TrenchRun_PostResultState countdown
+005d0970	Class_0066d0a8_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005d0a10	Class_0066d0a8_SaveToStream	medium	writes fields via Stream_WriteU32
+005d0b10	Class_0066cf48_PostCommanderTargetLink	medium	finds eligible candidate, PostCommanderTargetLinkEvent0x36
+005d0bb0	Class_0066cf78_PostCommanderTargetLink	medium	finds eligible candidate, PostCommanderTargetLinkEvent0x36
+005d0c50	Class_0066d0e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d2110	RemoveObjectPointFromRouteIfPresent	medium	same pattern keyed on param+0xec: lookup then RemovePointFromRoute
+005d26c0	Class_0066d198_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d3de0	Class_0066d198_SpawnProjectile	medium	BuildProjectileMesh then SortedList_Insert
+005d43c0	Class_0066d1f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d4c30	Class_0066d1f8_SpawnProjectile	medium	BuildProjectileMesh then SortedList_Insert
+005d5e10	Class_0066c9f0_LoadCachedRleBitmapResource	medium	FindResourceA type 0x12f, FUN_005d8b30 decode, cache insert
+005d68f0	Direct3D_CreateInterface	high	String Creation of Direct3D interface failed
+005d6930	Direct3DRM_Create	high	Direct3DRMCreate, s_Failed_to_create_Direct3DRM_
+005d6a40	Direct3D_EnumDisplayModes	high	String EnumDisplayModes failed
+005d6b40	EnumerateD3DDrivers	high	strings Enumeration of drivers failed / Could not find a D3D driver
+005d6bb0	CreateDirectDrawClipper	high	DirectDrawCreateClipper; strings Failed to create DirectDrawClipper/set hwnd
+005d6c10	Window_CreateDirectDrawSurfaces	high	Strings CreateSurface for window front/back buffer/Z buffer, SetClipper, AddAttachedBuffer
+005d6ec0	Direct3D_CreateMasterScene	medium	String Failed to create the master scene
+005d8980	Class_0066d320_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d8b30	LoadRleBitmapResource	medium	LoadResource/LockResource, run-length expands into pixel buffer
+005d9490	Class_0066d418_Ctor_005d9490	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d9580	Class_0066d418_Ctor_005d9580	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005d9900	Class_0066d418_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005d9970	Class_0066d418_SaveToStream	medium	writes fields via Stream_WriteU32
+005d9e00	Class_0066d478_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005d9e40	Class_0066d478_SaveToStream	medium	writes fields via Stream_WriteU32
+005d9eb0	D3DCameraViewport_Construct	high	strings Failed to create the camera/viewport, D3DRM; sets vtable
+005da950	Class_0066d538_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005dafc0	Class_0066d538_UpdateOrderButtons	medium	CloseWindowById 0xdd01-03, TacticalBattle_CanAnyUnitJump enables/disables
+005dc960	Class_0066d5a0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005dcc70	Class_0066d5a0_CreateButtons	medium	creates 8 buttons via FUN_00602150 with Button_SetStyle
+005dd080	Class_0066d5a0_HandleCommand	medium	switch on 0xdd01..0xdd20 ids, Tactical_CommitManeuverOrder, ManeuverPanel_ReleaseOtherButtons
+005dee00	Class_0066d608_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005df4f0	Class_0066d608_OnCommand	high	vt54 switch on 0xdd01-0xdd06 ids; TacticalInput_SetOrder; invoked for WM_COMMAND
+005e1170	Class_0066d670_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005e1320	Class_0066d670_WindowProc	high	vt14 handles WM_PAINT/CREATE/COMMAND, falls to Class_0066ded8_vt14
+005e3c80	Class_0066d6e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005e4110	Class_0066d6e0_CreateControls	medium	constructs ProgressBars and buttons via Heap_Alloc, ProgressBar_Construct, Window_AddTooltip
+005e44d0	Class_0066d6e0_OnCommand	high	vt54 switch 0xdd01-04, SelectPreviousShip/SelectNextShip
+005e45f0	DrawFiveConditionBandIcons	medium	ConditionPercentToBand x5 + CopyBitmapRect into window background at y=0x67
+005e4a30	CreateCoolDragList_DD07	medium	Heap_Alloc then CoolDragList_Create with id 0xdd07 stored at +0xb8
+005e6b90	Class_0066d750_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005e7540	DrawFiveConditionBandIconsAlt	medium	identical twin of 005e45f0: ConditionPercentToBand x5 + CopyBitmapRect
+005e79b0	CreateCoolDragList_DD06	medium	Heap_Alloc then CoolDragList_Create with id 0xdd06 stored at +0xb8
+005e9b60	Class_0066d7b8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ea030	Class_0066d8e0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eae40	TacticalStandOff_TurnBothSlotAxes	medium	Mover_TurnTowardVector then TacticalStandOff_TurnSlotAxis twice
+005eb190	Class_0066d8e0_IntegratePositionMs	high	single call to Tactical_IntegratePositionMs
+005ec310	Class_0066da08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ec6d0	PostCommanderTargetLinkEvents	medium	Loops, PostCommanderTargetLinkEvent0x36 per pair
+005ee4f0	Class_0066dae8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eec90	Class_0066db80_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eed20	Class_0066db90_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eee60	Class_0066db9c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eeed0	Class_0066dba0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005eef90	Class_0066dba8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ef020	Class_0066dbb8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ef080	Class_0066dbc8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f2b00	Class_0066d948_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005f2b30	Class_0066d948_SaveToStream	medium	writes fields via Stream_WriteU32
+005f2d50	WriteListCountAndVirtualSaveItems	medium	Counts list, Stream_WriteU32, virtual save per item
+005f2f00	Class_0066dca0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f2f90	Class_0066dca8_Ctor_005f2f90	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f2fc0	Class_0066dca8_Ctor_005f2fc0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f3240	String_AppendChar	medium	reallocs buffer, copies string, _strncat 1 char
+005f33f0	String_OperatorEquals	medium	returns String_IsEqual(x)==0
+005f3410	String_OperatorLess	medium	returns String_IsEqual(x)<0
+005f3530	ReadSaveStringIntoField	medium	operator_delete old, ReadWriteSaveString; caller ReadSaveHeader
+005f35b0	Class_0066dca8_Ctor_005f35b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f3de0	Class_0066dcac_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f3fc0	ReadRegistryValueHKLM	high	RegOpenKeyExA HKLM, RegQueryValueExA, returns allocated data
+005f4090	ParseRegistryRootKeyName	high	compares string to HKEY_LOCAL_MACHINE/CURRENT_USER/CLASSES_ROOT/USERS, returns HKEY value
+005f45b0	StringMap_SetValue	medium	scans list with String_IsEqual, updates +0x18 or inserts via FUN_005f4520
+005f4720	StringMap_TryGetValue	medium	scans list with String_IsEqual, outputs value at +0x18, returns 1/0
+005f4c40	IStream_ReadU16	high	IStream_Read(stream,2)
+005f4ca0	IStream_ReadU8	high	IStream_Read(stream,1)
+005f4ce0	IStream_ReadU32	high	IStream_Read(stream,4); SaveStream_ReadWriteU32 caller
+005f4d00	Stream_WriteU32Raw	high	FUN_00617430(p, 4), the write counterpart of the u32 read
+005f50a0	UnlinkAndDeleteAllListItems	medium	List_GetFirstItem loop, List_Unlink, virtual delete
+005f50e0	List_CountItems	high	counts nodes via List_GetFirstItem loop, returns short
+005f52c0	Class_0066dce0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5590	Class_0066dcec_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5680	Class_0066dcf0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5830	Class_0066dcf8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5b80	Class_0066dd08_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5bd0	Class_0066dd08_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005f5bf0	Class_0066dd08_SaveToStream	medium	writes fields via Stream_WriteU32
+005f5ca0	Class_0066dd18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f5cf0	LoadAdviceList	medium	reads u16 count, CreateAdviceListNode, node load; caller Agent_LoadState
+005f5f60	Class_0066dd28_LoadFromStream	medium	reads fields via SaveStream_ReadWriteU32
+005f5f80	Class_0066dd28_SaveToStream	medium	writes fields via Stream_WriteU32
+005f5fa0	Class_0066dd34_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6380	Class_0066dd48_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6540	Class_0066dd60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6600	Class_0066dd80_Ctor_005f6600	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6640	Class_0066dd80_Ctor_005f6640	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6840	Class_0066dda0_Ctor_005f6840	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6890	Class_0066dda0_Ctor_005f6890	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f6cd0	SmackerWindow_Ctor	high	String Smacker Window, vtable Class_0066ddb0
+005f7420	SetSmackVolumeFromAttenuation	medium	Crt_Pow scaling then _SmackVolumePan_16
+005f74c0	VideoWindow_Construct	high	Class_0066ddf8 vtable, s_Video_Window, caller ShowMissingMovieBox
+005f7890	MciCloseThenOpenAviVideo	medium	calls 005f78f0 then mciSendCommandA MCI_OPEN(0x803) with avivideo
+005f78f0	MciCloseAviVideoDevices	high	mciSendCommandA MCI_CLOSE(0x804) on named device and avivideo
+005f7940	GetAviFileDimensions	high	AVIFileOpenA+AVIFileInfoA; caller VideoManager_GetMovieSize
+005f79b0	Class_0066de1c_Ctor_005f79b0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f7a50	Class_0066de1c_Ctor_005f7a50	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f7b30	Class_0066de20_Ctor_005f7b30	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f7be0	Class_0066de20_Ctor_005f7be0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f85c0	Class_0066de28_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005f8740	CommMgr_Dtor	high	string "CommMgr::~CommMgr", destroys members
+005f8a30	CommMgr_ResetPlayerList	high	called by CommMgr_ReceiveIncomingCommPacket; string CommMgr ResetPlayerList
+005f8b80	NetSession_InitLatencySettings	medium	Loads Minimum/MaximumSend/ReceiveLatency, Drop/Dupe percent strings into session fields
+005f9030	CommMgr_FlushAllQueues	medium	calls CommMgr_Flush for each player slot then 0xf; caller PingOpponents
+005f92e0	CommMgr_ResendUnackedPackets	medium	string Error Resending Packet, quitting; timeGetTime check
+005f93d0	CommMgr_SendAck	high	string Error Sending Ack
+005f94a0	CommMgr_ProcessIncomingPackets	medium	Loops CommMgr_ReceiveIncomingCommPacket, handles each packet
+005f9790	CommMgr_DeActivatePlayer	high	string CommMgr::DeActivatePlayer; clears slot, posts message
+005f9f70	CommMgr_HostNewSession	high	string CommMgr HostNewSession
+005fa050	CommMgr_GetSessionList	high	string CommMgr GetSessionList
+005fa180	CommMgr_JoinSession	high	string CommMgr::JoinSession
+005fa350	CommMgr_EatMessage	high	string CommMgr::EatMessage; posts 0x40c message
+005fa920	Class_0066de30_Ctor_005fa920	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005faa80	Class_0066de30_Ctor_005faa80	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005faba0	Class_0066de34_Ctor_005faba0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fadf0	Class_0066de34_Ctor_005fadf0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005faed0	Class_0066de38_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb0d0	Class_0066de40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb410	Class_0066de48_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb670	Class_0066de50_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb6c0	Class_0066de60_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb760	Class_0066de70_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fb850	Class_0066de78_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fbb20	Class_0066deb0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fbea0	Surface_CreateDibSection	medium	CreateDIBSection from BITMAPINFO copy, width/height params
+005fc530	Bitmap_LoadFromFile	medium	_lopen/_lread file header check, reads body into buffer
+005fc9c0	Bitmap_GetRowStride	medium	(width*bitcount+0x1f)>>3 & ~3 : DWORD-aligned DIB row bytes
+005fc9e0	Bitmap_MapRowToStorage	medium	returns row or height-row-1 depending on sign of Bitmap_GetHeight (bottom-up DIB)
+005fcaa0	RleBitmap_IsPixelOpaque	medium	Walks RLE rows, compares pixel to key; caller Bitmap_HitTestOpaque
+005fef50	Class_0066dec8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005ff1c0	GameWindowObject_Construct	high	s_GAME_WINDOW_OBJECT, sets Class_0066ded8 vtable
+005ff450	Class_0066ded8_PaintBackgroundBitmap	medium	selects palette, BlitBitmapAtOwnSize to HDC
+005ff4b0	Class_0066ded8_PaintBackgroundBitmapRect	medium	same blit limited to invalid rect param_3
+005ff530	Class_0066ded8_WindowProc	high	handles WM_PAINT/ERASEBKGND/PALETTECHANGED, falls to BaseWindow_WndProc
+005ff830	SetFontFaceArial	high	FontTable_SetFaceName(s_Arial)
+005ff910	Class_0066df18_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+005fff30	Window_SetCaptionString	medium	Copies string, SetWindowTextA; caller IntroMovieWindow_HandleMessage
+00600860	Tooltip_SetTipTextString	medium	Copies string into field; callers Tooltip_AddTool, Tooltip_UpdateTipText
+006009f0	Tooltip_AddToolFromStringId	high	LoadWindowString then Tooltip_AddTool
+00600ac0	Tooltip_AddRectToolFromStringId	high	LoadWindowString then Tooltip_AddRectTool
+00600b30	Tooltip_AddRectToolFromString	medium	builds string then Tooltip_AddRectTool
+00600c40	Tooltip_UpdateTipTextFromString	medium	builds string then Tooltip_UpdateTipText
+00600f90	DestroyWindowById	medium	CloseWindowById, List_Unlink, virtual delete
+006010a0	ModalWindow_DeleteAllAndReleaseCapture	medium	deletes linked list DAT_006be598 nodes then ReleaseCapture
+006014d0	List_RemoveNodeAndDelete	medium	List_RemoveNode then virtual delete of the node
+00601500	Class_0066df40_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00602150	CoolStrobeButton_Construct	high	window class string "CoolStrobeButton", sets vtable and bitmaps
+006026e0	TextWindow_CenterTextRect	medium	DrawTextA with DT_CALCRECT then centres rect in window
+00602ff0	Class_0066df58_SetFont	medium	calls CoolDragList_SetFont then recomputes text rect
+00603150	Button_SetStateArt	medium	Loads art, switch on state 0/1/2/4, replaces bitmap; caller Button_GetStateArt user
+00603710	Button_PressAndPostCommand	medium	Sound_Start, Button_SetStyle, PostMessageA WM_COMMAND; caller PressHudButton
+006037c0	Class_0066df58_ShowWindow	medium	calls Window_Show(param); on hide calls cleanup
+00603870	Class_0066df88_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00603c70	Class_0066dfc0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00604410	Class_0066dff8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00604490	Class_0066e000_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00604570	Slider_Construct	high	creates window class "slider", vtable Class_0066e010, thumb bitmaps
+00604b80	Class_0066e010_WndProc	medium	handles WM_PAINT with VolumeSlider_Paint, mouse move/down/up with capture
+00606380	CoolGameWindow_Construct	high	registers class string CoolGameWindow, sets vtable and fields
+00606b40	Surface_DrawWindowString	medium	LoadWindowString, SetTextColor, Surface_SetFont, DrawTextA
+00606bd0	BlitResourceBitmapKeyed	medium	loads bitmap from resource module then BlitBitmapKeyed at x,y
+00606c90	CoolStrobeButton_Create	medium	constructs FUN_00602150 button then Window_CreateWin32; callers AddButtonWithTip etc.
+00607710	Window_PaintBackgroundBitmap	medium	BlitBitmapAtOwnSize of bitmap at +0xa4 if set
+00607d00	Class_0066e060_ShowWindow	medium	records shown flag then Window_Show(param); 5=SW_SHOW
+0060a910	CheckDisplayAndMouseRequirements	high	GetSystemMetrics mouse check; strings 'No mouse was detected', 'Display resolution must be a min...'
+0060aca0	Class_0066e158_WindowProc	high	vt14 handles WM_PAINT/CREATE/mouse, falls to BaseWindow_WndProc
+0060ba00	Class_0066e1b0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060bac0	Class_0066e1b0_CopyCtor	medium	copies fields from param_2, clones two bitmaps via Bitmap_CreateSized, CopyRect
+0060c810	ComboBox_HandleKeyDown	medium	keys 0xd enter 0x1b esc 0x26 up 0x28 down on dropdown
+0060c970	ComboBox_SelectItemByData	medium	walks item list to entry whose +0xc matches, closes MissionDropdown
+0060ca00	MissionDialog_RebuildMissionList	medium	List_Clear, MissionDropdown_Close, SortedList_Insert per entry; caller MissionDialog_CreateControls
+0060cc50	Class_0066e1f0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060cd90	DropDownPopup_BuildBackground	medium	caller DropDownPopup_OnCreate; builds bitmap, tiles/shades, draws rectangle border
+0060d590	CoolTabControl_Construct	high	registers class string CoolTabControl, sets vtable
+0060d860	Class_0066e230_WndProc	medium	handles WM_PAINT, WM_COMMAND (0x111), else BaseWindow_WndProc
+0060dc80	FreeOwnedBitmap	medium	bitmap dtor FUN_005fbfa0 + operator_delete, nulls pointer
+0060ed60	Class_0066e280_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f020	Class_0066e290_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f0b0	RemoveModalWindowEntry	medium	finds entry, List_Unlink, virtual delete; caller PopModalWindow
+0060f100	Class_0066e2a0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f180	Class_0066e2ac_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f420	Class_0066e2c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f490	Class_0066e2c0_CompareByVerticalCenter	medium	compares y+height/2 of two items via Bitmap_GetHeight
+0060f4f0	Class_0066e2d0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f5e0	Class_0066e2d0_GetBoundsRect	medium	Fills rect from position and Bitmap_GetWidth/Height
+0060f640	Class_0066e2e8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+0060f7b0	Class_0066e2e8_BuildVerticalTiledBitmaps	medium	Bitmap_CreateSized x2, CopyBitmapRect tiled down by bitmap height
+0060fb80	Class_0066e2e8_GetThumbRect	medium	vertical scrollbar thumb rect from range/pos, min size 12
+0060fca0	Class_0066e2e8_GetTrackRect	medium	rect between top and bottom arrow button bitmaps
+0060fd50	Class_0066e2e8_OnMouseDown	medium	PtInRect thumb capture, else page up/down msgs 0x3e9/0x3ea
+006100d0	Class_0066e340_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00610240	Class_0066e340_BuildHorizontalTiledBitmaps	medium	Bitmap_CreateSized x2, CopyBitmapRect tiled across by bitmap width
+006103a0	Class_0066e340_BuildHorizontalCappedBitmap	medium	tiles width, then copies left and right end caps via CopyBitmapRect
+00610680	Class_0066e340_GetThumbRect	medium	horizontal scrollbar thumb rect, min width 12
+00610760	Class_0066e340_GetTrackRect	medium	rect between left and right arrow button bitmaps
+00610810	Class_0066e340_OnMouseDown	medium	PtInRect thumb capture, else page left/right msgs 0x3eb/0x3ec
+00612040	Class_0066e398_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006120d0	SoundList_RemoveSoundById	medium	FUN_00612bd0 lookup by id, List_Unlink, virtual delete
+00612100	RemoveAndDeleteListItem	medium	Finds item in list, List_Unlink, virtual delete
+00612150	Class_0066e3a8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00612200	Class_0066e3b8_Ctor_00612200	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00612280	Class_0066e3b8_Ctor_00612280	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006128e0	IsAnySoundBufferPlaying	medium	GetSoundBufferStatus over list, tests status bit 1
+00612960	Class_0066e3c0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00612a20	Class_0066e3c0_ReadFields	high	three SaveStream_ReadWriteU32 (reads) into fields +0xc,+0x10,+0x14
+00612a60	Class_0066e3c0_WriteFields	high	three Stream_WriteU32 of fields +0xc,+0x10,+0x14
+00612aa0	Class_0066e3d0_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00612c20	Class_0066e3dc_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00612ce0	WaveFile_FindDataChunk	high	scans RIFF chunks for 'data' tag, reads size
+00612f80	WaveFile_ParseHeader	high	checks 'RIFF','WAVE','fmt ' and reads WAVEFORMAT fields
+00613360	Class_0066e3e0_Ctor_00613360	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006134d0	Class_0066e3e0_Ctor_006134d0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006138b0	StreamingSound_RefillBuffer	medium	DirectSound Lock/Unlock (vtbl 0x2c/0x4c) fed by IStream_Read
+00613cb0	SoundBuffer_IsPlaying	medium	GetSoundBufferStatus & 5 (PLAYING or LOOPING)
+00613ea0	Class_0066e3f8_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00614050	Class_0066e400_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00615190	Class_0066e408_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006153b0	Class_0066e4dc_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+006154e0	Class_0066e4e4_Ctor_006154e0	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00615530	Class_0066e4e4_Ctor_00615530	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00616ed0	Class_0066e59c_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00617d60	Class_0066e5e4_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
+00617fe0	Class_0066e5e4_DoAllocate	medium	allocs 0x200 buffer and sets it as stream buffer (streambuf)
+00618020	Streambuf_SetBuffer	medium	frees old owned buffer then stores base/end pointers
+00618240	Filebuf_OpenFile	medium	translates ios open flags to _open flags and mode 0x180
+0061a35d	CRT_Acos	medium	fpatan(sqrt((1-x)(1+x)),x) with pi constant: acos
+0061a800	CRT_SetLocale	high	LC_COLLATE/LC_ category strings, strpbrk '=;' parsing
+0061afa0	CRT_ParseLocaleName	medium	strcspn "_.," splits language_country.codepage into 0x40-byte fields
+0061bc80	CRT_ioinit	high	allocs 0x480 ioinfo blocks, inherits handles, GetStdHandle for 0-2
+0061d430	CRT_getptd	high	TlsGetValue per-thread data, allocates 0x74 block if missing
+0061d4b0	CRT_terminate	high	calls thread terminate handler at ptd+0x60 then _abort
+0061d9d0	CRT_lock	high	lazily creates critical section by index, EnterCriticalSection
+0061da70	CrtLockFile	medium	range check on iob table, EnterCriticalSection(param+0x20)
+0061dae0	CrtUnlockFile	medium	range check on iob table, LeaveCriticalSection(param+0x20)
+006213b0	CRT_setenvp	high	counts and copies env strings from DAT_006be74c skipping '='
+006214a0	CRT_setargv	high	GetModuleFileNameA then parses command line twice into argv
+006237f0	CRT_LocaleTableBinarySearch	medium	binary search with CRT_stricmp over 8-byte entries
+00623ff0	CRT_GetLocaleInfoA	medium	binary search of cached locale table else GetLocaleInfoA
+00624190	CRT_loctotime_t	high	year-0x76c days*0x18*0x3c*0x3c plus DST via __isindst; caller CRT_time
+00627330	CRT_raise	high	switch on SIGINT/SIGILL/SIGFPE/SIGSEGV/SIGTERM/SIGBREAK/SIGABRT handlers, __exit(3)
+00628c80	CRT_copy_environ	medium	counts null-terminated pointer array, duplicates each string
+00628cf0	CRT_mbschr	high	_strchr fallback; DBCS lead-byte table aware char search
+00628e10	Class_0066f488_Ctor	medium	stores the class's vtable into this and returns this (MSVC constructor)
