@@ -26,22 +26,24 @@ coverage is incomplete and tracked in the
 
 ## Function Names (2026-12-03)
 
-The project in `~/Games/rebexe-decompile/ghidra-project` names 7,133 of
+The project in `~/Games/rebexe-decompile/ghidra-project` names 8,269 of
 REBEXE.EXE's 24,033 functions; 11,352 more are compiler `Unwind@` funclets,
-and 3,988 plus 1,693 vtable-slot placeholders (`Class_<vtable>_vtNN`) remain.
-The names came in three passes, each kept as a table with its evidence:
+and 3,092 plus 1,453 vtable-slot placeholders (`Class_<vtable>_vtNN`) remain.
+The names came in four passes, each kept as a table with its evidence:
 
 | Table | Names | Source |
 |-------|-------|--------|
 | `generated/evidence-names.tsv` | 4,382 | The repo's own descriptions of the address (Rust comments, tests, notes), plus MSVC scalar deleting destructors, destructors and `operator_delete` from the compiler's pattern |
 | `generated/code-names.tsv` | 1,740 | The decompiled body once pass 1's names were in: named callees and callers, strings, constructors (vtable stored into `this`, `this` returned) |
 | `generated/code-names-pass3.tsv` | 54 | The same on the remaining functions |
-| `generated/name-fixes.tsv` | 9 | Corrections: the `SaveStream_ReadWrite*` pair only reads, and six names an audit found wrong or vague |
+| `generated/notes-and-code-names.tsv` | 1,136 | Functions pass 1 skipped for thin notes, named where the notes and the code agree |
+| `generated/name-fixes.tsv` | 16 | Corrections: the `SaveStream_ReadWrite*` pair only reads, and thirteen names the audits found wrong or vague |
 
 `high` means the source states the role; `medium` means it is implied. An
-independent audit of 60 random names found 2 wrong (both pass 1, each taken
-from the wrong sentence of a note), 5 vague, 53 correct; both wrong ones are
-fixed. Many correct names are structural only (`Class_<vtable>_Ctor`). These
+independent audit of 60 random names from passes 1-2 found 2 wrong (both pass
+1, each taken from the wrong sentence of a note), 5 vague, 53 correct; one of
+30 from pass 4 found 2 wrong, 5 vague, 23 correct. All sampled wrong and vague
+names are fixed; expect a few percent of the unsampled ones to be wrong. Many correct names are structural only (`Class_<vtable>_Ctor`). These
 are working names, not verified facts: check a name against its evidence
 column and the code before relying on it. Apply a table to a fresh project
 with `ApplyEvidenceNames.java` (replaces default and slot names only) and the

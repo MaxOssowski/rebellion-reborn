@@ -1,0 +1,1137 @@
+function	name	confidence	evidence
+004010d0	HasGameTimerElapsed	high	Returns HasQuarterSecondPassed when timer exists; game-speed-timing.md
+004010f0	GameSpeed_ResetSubTickTimer	medium	snippet: clears flag and resets timer; code clears +0x10c, Timer_Reset
+004019a0	MainMenu_StartMovieWindowIfActive	medium	Snippets: plays story movie under caption; code calls StartMovieWindow if global set
+00401b70	Session_ReadSaveIfActive	high	snippet: load 401b70 -> 409480; code gated forward
+00401bb0	Session_WriteSaveIfActive	high	snippet: save writes game 401bb0 -> 4095b0; code gated forward
+004021b0	RefreshPlannerRecord	medium	snippet: refresh team member record; code sets +0x30 bit, marks planner record
+004025b0	GameObject_MakeKey	medium	Code builds a key from class byte and +0x18; snippets use it as object container id
+00402cf0	IsLukeOrVader	medium	snippet: Force 100+ Luke or Vader flag; code compares two char ids
+00402e80	SetSpecialForceKindBit	high	Code ORs 0x10000000..0x80000000 into +0x34 by class 0x3c00000N; ai-mission-planning.md
+004035d0	QueryMissionCandidates	medium	Snippets: one candidate query, filters on masks/threshold/skill range; code builds a sorted list
+00403750	BuildCandidatesRankedByDistance	medium	snippet: nearness list order 2 for member pick; code filters by flags, measures from system
+00403d30	FindSystemAiRecord	medium	Snippets: system's AI record from +0x34; code is IdSet_Find wrapper
+00404220	Class_00658520_SetUp	high	Snippet: +0xc set-up slot of op 4; code allocs per-item arrays
+00404440	Class_00658520_LoadClipDefinition	high	Snippets: op-4 clip definition loader FUN_00404440; code loads frames from resource
+00404c20	GetFailureLimitFive	medium	Snippets: slot +0x24 failure limit 5 for Diplomacy and Subdue; code returns 5
+00405560	MainMenu_CreateControls	high	snippets: builds lever, buttons, text object; code constructs them
+004067d0	GetTextstraLiteralLabelFlag	medium	Returns DAT_006b0df8, the TEXTSTRA version flag that selects literal labels
+004067e0	ShowCdNotFoundError	high	snippet: MessageBox Error: CD Not Found; code MessageBoxA
+00408bc0	Class_00658600_PaintTextObjects	high	game-options-text.md: paint routine; code draws text objects, grey in states 20..23
+00409280	Game_InstallSchedulerHooks	medium	snippet: sets hook DAT_006b2ae0 in 409280; code installs hooks
+00409480	Session_ReadSave	high	snippet: load 401b70 -> 409480; code SaveStream_ReadU32
+004095b0	Session_WriteSave	high	snippet: save 401bb0 -> 4095b0; code SaveStream_WriteU32
+0040be90	Squadron_CreateBattleFighterGroup	medium	Snippet: gives fighter group its craft and ratings at battle setup
+0040c200	BattleCommander_TryRegisterPerson	medium	snippets: sets +0x58 battle person for Alliance match; code matches side ids
+0040c4b0	AddShipRegimentsToBattle	medium	snippet: regiments aboard ship get a module object
+0040c5f0	AddShipSpecialForcesToBattle	medium	snippet: special forces aboard ship get a module object
+0040d320	Squadron_CommitParentAfterBattle	high	Snippet: tactical commit puts squadron on its parent; code sets parent
+0040d660	SideField_IsNotAlliance	medium	snippet: 0 Alliance via 40d660; code returns value != 1
+0040d670	IntToFloatDividedByTen	medium	snippet: slot +0x1f4 / 10 (DAT_006a80e4); code int / DAT_006a80e4
+0040d680	GetBattlePersonCombatRatio	high	Snippet: battle person +0x50 is combat over DAT_006a80e8 (20); code divides int by that
+0040d690	GameObj_GetSideField	medium	snippet: side = FUN_0040d660(FUN_0040d690); code reads +0x24 bits 6..7
+0040d6b0	Ship_GetShieldRechargeHits	high	ship-subsystem-damage.md: reader of bits 0..3 of +0x64, ShieldRecharge counter; code masks 0xf
+0040d700	Ship_GetBackupHyperdriveHits	high	ship-subsystem-damage.md: reader of bits 20..23 of +0x64; code shifts 0x14 and masks 0xf
+0040f340	ReturnConstantOne	medium	Body returns 1; snippets: fighter-group slot value
+00411d30	Class_006587e8_SetOp14Flag	high	Snippet: op 0x14 sets +0x54 flag never read; code sets +0x54 = 1
+00412090	AdvisorClip_ZeroTicks	high	advisor-briefing.md: frame list/op 0x15 zeroes +0x50; code writes 0 to +0x50
+00412a90	Class_006588a8_SetUp	high	Snippet: +0xc set-up slot of op 0x13; code allocs per-item arrays
+00414830	TearDownMovieWindowAndPlayEndingMovie	medium	cursor hidden, windows destroyed, starts movie by kind; end movie tears game down
+00415420	EnableControlsIfGalaxyViewActive	medium	Calls FUN_00422620 only when active panel is galaxy view (7/8); README
+004158e0	BuildAndRunLoadGameRequest	medium	snippet: builds 0x38-byte request, class 0x658ba0
+00415df0	GetSaveSlotPlayerMode	medium	Snippet: returns header +0x18 (1 = single player); code reads slot header
+004163d0	ResetSystemPalette	high	Snippet: state changes reset system palette; code uses system palette APIs
+00416de0	Class_00658950_Paint	high	Snippet: paints Resume Game Play? string; code draws window strings
+00416e90	Class_00658950_CreateYesNoButtons	high	Snippet: Yes/No buttons with art 0x2981/0x2980, 0x2983/0x2982; code agrees
+00417fa0	SaveAiControllerState	high	snippet: save routine writing +0x35c words; code SaveStream_WriteU32
+00418240	AiSide_IncrementGoalCounter	high	Snippets: raises side goal +0x374 etc.; code increments +0x364+idx*4
+004195f0	Ai_ForwardMissionReport	medium	ai-scheduling.md: +0x128 -> FUN_004195f0 -> FUN_0042f7f0; code forwards to it
+00419610	Handle_MissionMessage1F1	medium	snippet: slot +0x12c 419610 for 0x1f1; code forwards to 42f810
+00419740	MarkSystemSeenIfSystemId	high	snippet: Espionage ExtraSystem marks the system seen; code MarkSystemSeenToday
+00419870	MarkResearchDoneAndRerankClasses	medium	ai_records.rs/mission_planning.rs: research notification sets controller bit; code sets bit, calls 0042e330
+00419e40	FindFleetRecordById	medium	snippet: +0x78 map of fleet records; code IdSet_Find
+00419e90	BuildSectorListByPlanId	medium	snippet: sectors by plan id, order 2; code filters flags, ranks by +0x3c or 100
+0041a3a0	FindSystemInSectorByMask	medium	Snippets: system query by masks; code forwards to FUN_00431a20 after sector resolve
+0041a400	FindNearestSectorSystem	medium	snippets: nearest system in a sector passing flag tests; code wraps SortSectorSystemsByDistance
+0041a4c0	BuildObjectListByFlagsSortedByKey	medium	Code filters objects by flag mask and sorts on slot key; snippets use as fleet finder
+0041a600	SelectFleetRecordsByFlags	medium	Snippet: fleet records with require flags, without exclude, merged with FUN_0041a4c0; code filters by masks
+0041a8a0	QueryNearestFleetsByFlags	medium	Snippet: fleets nearest the system with flag masks, order 2; code filters by +0x38
+0041ab40	BuildLaterPlanFleetList	medium	Snippets: fleets of a later plan (+0x34 above id) with flag masks; code filters list by +0x34/+0x38
+0041ac80	PickBestShipByFlags	medium	snippets: picks ship with need bits, forbidden bits, key, order; code forwards to merged pick
+0041b230	FindOwnSideBuildableClass	medium	snippets: side's buildable class by area, flags; code passes side to helper
+0041b270	QuerySideShipyardClassesByRole	medium	snippet: side shipyards list for role; wraps FUN_0042e720
+0041b5d0	CountPlannerMadeByType	high	only writer of +0x35c/+0x360 counters indexed by slot 0x28 type
+0041b7e0	AddSectorRecordToControllerTotals	high	Snippets: controller sums sector records' counts; code adds fields and ORs flag bits
+0041bc10	AiTallyObjectRecord	medium	Snippets: sums record +0x64, counts special forces/characters; code matches
+0041bd90	GetSectorRecord	medium	snippet: takes that sector's record (FUN_0041bd90); code IdSet_Find
+0041c930	SparseFrame_ComputeBounds	medium	snippet: scanline decode; code computes min/max extents
+0041ce20	IssueOrderIfReady	medium	Snippets: FUN_0041ce20(order,1) submits order; code gates FUN_00436050 on a check
+0041ce40	GetCursorObjectIdIfAny	medium	snippet: gets object id under cursor; thin wrapper
+0041ce60	Session_SetBattleChoiceIfActive	medium	snippet: Battle Alert answer 41ce60 -> 436090; code gated forward
+0041ce80	SetBattleSummaryDone	medium	Close -> FUN_0041ce80 ends the battle done choice; code calls player manager
+0041cee0	SubmitOrderToPlayers	high	Snippets: FUN_0048aa90 -> FUN_0041cee0 -> FUN_004360f0 hands order to both players; code gates then forwards
+0041cf20	Game_TickAIPlayers	high	Snippets: phase 8 ticks AI players; code calls PlayerManager_TickAISlots
+0041cf40	TickPlayersOrderIntake	medium	phase 3 -> FUN_00436250 (players slot +0x2c); code gates then calls it
+0041cf60	Phase_LiftStopIfReleased	medium	snippet: after every phase -> 4361d0 lift stop; code LiftStopIfBothPlayersReleased
+0041d050	ClearAiOrderCountsAtDayBoundary	high	Snippet: day boundary calls FUN_0041d050 -> clears AI order counts; code calls it
+0041d070	PlayersSubTickReadyIfActive	medium	Snippet: calls FUN_00436550; code returns 1 unless check passes then calls it
+0041d0a0	SchedulerPhase7_PlayersStep	medium	snippet: phase 7 -> 436580; code gated call
+0041d160	OpenAgentMenu	high	Snippet: 0xdead builds the Agent menu via FUN_0041d160; code enables agent items
+0041d190	BuildMessageAlertsMenu	medium	Calls FUN_00436670 if ready; README: 0xbeef builds Message Alerts menu
+0041d1f0	SetMessageIndexOpenGuarded	medium	snippet: 0041d1f0 -> 004367b0; code guarded forward
+0041d290	ToggleMessageDefaultPosting	medium	Snippet: flips the All Messages default; code calls ToggleDefaultSilentIfEnabled
+0041d330	Game_RemoveMessageIfActive	medium	snippet: 41d330(msg) -> 436920; code gated forward
+0041d3f0	SaveSpeedAndSetVerySlowForAdvice	high	Advice category drops speed to Very Slow; code calls SaveSpeedAndSetVerySlow
+0041d600	StartRenameEditInGalaxyView	high	Rename 0x203 -> FUN_0041d600 -> edit UI; code needs galaxy view
+0041d690	AdvisorClip_QueueOnSecondPlayer	medium	advisor-briefing.md: queues record on second player via FUN_0042b290; gated by GetGalaxyView
+0041d6d0	IsCommandCenterReady	high	Snippet: finds Command Center ready via FUN_0042d490; code checks galaxy view
+0041d730	ShowBattleSummaryIfGalaxyView	high	README: FUN_0041d730 gets Command Center, calls ShowBattleSummaryWindow
+0041d7b0	PostConfirmationToGalaxyView	medium	snippet: posts 0x468 to galaxy view; code gates on view
+0041d810	SetGalaxyViewCancelSilenced	high	snippet: sets galaxy window +0xac silencing cancel; code writes +0xac=1
+0041d850	StartStoryMovieInGalaxyView	medium	snippet: no galaxy window -> nothing posted; code gates on view
+0041d870	ShowMessageAlertInGalaxyView	medium	snippet: alert FUN_0041d870; code calls view helper if galaxy view
+0041daf0	LoadSideBriefingDllsWrapper	medium	snippet: loads briefing dll; code wraps LoadSideSpriteAndBriefingDlls
+0041dbe0	ReleaseNewGameHold	high	briefing action 0xb -> FUN_0041dbe0 clears game hold; code calls ClearGameHold
+0041dc10	CanPlayQueuedStoryMovie	medium	story movies wait on a paused game; code returns HoldClockAtPauseStop result
+0041dcc0	ForwardListSelectionOrders	medium	snippet: lists orders the selection may take; code forwards
+0041dd60	Game_ReadState	high	snippet: load 409480 -> 41dd60 game state; code reads u32 fields
+0041e1b0	GetSchedulerSubTick_0041e1b0	high	snippet: sub-tick = scheduler +0xc; code returns *(sched+0xc)
+0041e410	RunPlayersSubTickCheck	medium	Snippet: FUN_0041e410 -> FUN_0041d070; code passes sub-tick to it
+0041e460	RunDueSchedulerItem	high	Calls FUN_0051df30 one item per frame; timer-scheduler.md
+0041e490	FlushEndOfStepChanges	medium	Calls FUN_0051e050 end-of-step flags and message flush; timer-scheduler.md
+0041e4d0	RunSyncSnapshotPhase	medium	snippet: phase 12 sync snapshot; code calls FUN_0051e220
+0041e580	RegisterUiMessageFactories	high	registers 0x300 etc. factories; code is a list of RegisterUiMessageFactory calls
+0041fb50	TextWindow_SetCaretEnabled	high	snippet: no caret (FUN_0041fb50(0)); code Hide/CreateCaret
+00422ce0	Class_00658bf8_HandleWindowMessage	medium	Code is a Win32 message handler (WM_PAINT 0xf, mouse); snippets: galaxy map window input
+00425ce0	PostStoryMovieMessage	high	Stores msg +0x498 and posts 0x482; movie-flow.md
+00428b40	AssignWindowRailSlot	high	Snippet: twelve rail slots, 13th destroys oldest's window; code fills first empty slot, else evicts oldest
+00428d70	GalaxyView_DrawRailSlot	medium	Snippet: each slot draws window icon and system name font 10; code builds DIB, blits keyed, draws text
+00429350	Game_StartRenameInOwningWindow	high	Snippets: Rename 0x203 opens edit in listing window; code calls StartRename/vtable+0x78
+0042a590	PostConfirmationWindowRequest	medium	snippet: posts 0x468 type 0x10; code PostMessageA 0x409,0x468
+0042b290	QueueRecordOnSecondDroidPlayer	high	queues record on 0xbeef second droid player from slot 9; code loads resource
+0042c3b0	BuildObjectMarkedBitmap	medium	Snippets: draws en route/damaged marks into an object's bitmap; code builds bitmap from resource
+0042d050	ShowAdvisorPanelMenu	high	agent_menu.rs: right click on advisor panel opens it; code builds popup from list 0xbeef/0xdead
+0042d230	UpdateTimeBarSpeedBitmap	medium	game_speed.rs: FUN_0042d230 draws time bar STRATEGY bitmap per speed index at +0x114
+0042d490	IsCommandCenterWindowReady	high	Window visible, +0xdc set, DAT_006b1470 clear; README
+0042d4d0	RestoreCursorAndEnableControls	high	Restores cursor +0x464 and calls enable slot +0xc on nine controls; README
+0042e210	ClassTree_RefreshBestClassFigures	medium	snippets: writes class tree figures at setup/research; code stores best class values at +0x28..
+0042e330	SetBestDefensiveRegimentFloor	medium	writes +0x24 class tree floor via best class value mask 0x2000
+0042e3b0	SetFacilityLevel	high	snippet: facility level stored +0x20; code writes +0x20
+0042e3c0	ChooseBuildableClassByFlagsAndKey	high	Snippets: class record must have all flags, ranked by key/order; code filters buildable classes
+0042e720	ListBuildableClassesWithFlags	medium	snippet: shipyard classes with role flags best first; code filters by flags
+0042ed50	AIModule9_AddHeadquartersPlanner	high	Snippet: adds one planner (0x50 bytes) when fewer; code allocs and registers
+0042edc0	AIModule9_DropHeadPlannerIfNoSystem	high	Snippet: head leaves list when no system; code releases all and removes
+0042f310	FindPlannerBasedAtSystem	high	Snippets: finds the module 8 planner whose +0x40 is the system; code scans list comparing +0x40
+0042f690	CancelPlanner	high	Snippets: cancels a planner, frees members; code flags planner and removes request/holder
+0042f7f0	RouteMissionReportToPlanner	high	finds planner by mission then slot +0x30; Mission Report routing
+0042f810	Planner_RecordMissionMessage1F1	medium	snippet: 0x1f1 -> 419610 -> 42f810 mission record; code finds planner
+00431450	BuildSectorRecord	medium	Sector record built from class record +0x48 and its systems
+004317d0	SetSectorPlannerId	high	Snippet: +0x38 planner id; code writes +0x38
+004317e0	GetSectorOpponentStaleness	high	Snippet: summed days since seen over opponent systems / count; code sums GetSystemDaysSinceSeen
+00431830	QuerySectorSystemsByMasks	high	Snippets: sector systems passing masks, sorted on v[key]; code filters 10 systems by masks
+00432120	GetSectorSystemByIndex	medium	Snippet: reads sector record system list +0x48 at index; code indexes +0x48+idx*4
+00432310	SectorRecord_SetSystemSlot	medium	snippet: system's sector record +0x3c; code stores slot, sets back-pointer
+00432350	AddSystemRecordToSectorRecord	high	snippets: one system record into the sector's; code accumulates sums into param_1
+004333f0	RecordList_ContainsId	medium	snippet: planner's flagship held (+0x38, FUN_004333f0); code searches list for id
+00433780	FleetRecord_AddShipRecord	high	Snippet: each capital ship's record added in by FUN_00433780; code ORs flags and sums counts
+00433e40	RebuildSystemAiRecordFlags	medium	Snippets: system's AI record flags +0x28/+0x30; code clears and rebuilds flags from viewer copy
+00435790	AiSelector_MergeList	medium	ai-mission-planning.md: selector merges its lists
+00435980	SelectorAddPositionInList	medium	Snippet: adds entry position from a list, 0 if missing; code agrees
+00435a40	GetPlayerManager	high	Returns DAT_006b14e4, the player manager per ai-scheduling.md
+00435a50	Advisor_CreateGlobalObject	medium	Destroys old advisor, allocs 0x34 object into DAT_006b14e4; snippets say it builds the advisor
+00435ad0	CreateAdvisorObject	high	Snippet: 0x34-byte advisor object built by FUN_00435ad0; code allocs 0x34 and stores global
+00435bc0	GameSession_ConstructPlayers	medium	movie-flow.md: builds DAT_006b14e4 with local, Alliance and Empire players; code agrees
+00435fc0	GetPlayerSide_00435fc0	medium	Snippet: player's side check; code returns side 0/1/2 from player object +0x24
+00436020	ExecuteOrderIfEnabled	medium	Menu selection path; code runs Order_ValidateAndExecute when +0xc set
+00436050	ValidateOrderIfActive	medium	Calls Order_Validate when +0xc set; mission-dialog.md validator chain
+00436070	ForwardBuildTargetIfModuleActive	medium	snippet: step before 00487810; code forwards if +0xc set
+00436090	Session_SetBattleChoice	medium	snippet: answer path 41ce60 -> 436090 -> sets answer; code SetPlayerRetreatOrder
+004360b0	MarkPlayerDoneIfPresent	medium	Snippet: ends in setting +0x38 = 3; code calls SetPlayerDoneState when +0xc set
+004360d0	EnableAdvisorAgent	medium	snippet: reached via 004360d0 setting advisor flag; code calls Agent_EnableAdvisor
+004360f0	DispatchOrderToPlayers	high	Snippets: hands order to both players' slots (+0x20,+0x1c) else QueuePlayerOrder; code matches
+00436250	PlayersOrderIntakeBoth	medium	calls slot +0x2c on both players (+0x10,+0x14) and ANDs results
+00436400	CheckBothPlayersDone	high	Result 1 when both players' state ==3; README state 0xb
+00436550	BothPlayersSubTickReady	medium	Snippet: both players' slot +0x30; code ANDs both results
+00436580	Players_TickSlot34	medium	snippet: each player's slot +0x34; code calls both and ANDs
+004365d0	RouteMessageToPlayerBySide	high	side 1 to +0x10 player, 2 to +0x14 player slot +0x50, else delete
+00436620	RunClipEndActionIfSet	medium	Snippet: only when +0xc is set; code forwards to SetPendingMapAction wrapper
+00436640	NotifyAgentMenuOpenedIfEnabled	medium	Snippets: Agent menu opened notice; code calls NotifyAdvisorAgentMenuOpened if +0xc set
+00436670	OpenMessageAlertsMenuIfSet	high	Snippet: builds Message Alerts menu; code calls OpenMessageAlertsMenu when +0xc set
+004367b0	SetMessageIndexOpenIfActive	high	snippet: calls 0048a610 with flag; code MessageMgr_SetIndexOpen
+00436920	Game_RemoveMessageAndNotifyPlayers	medium	snippet: 41d330 -> 436920 -> 488ca0 on human; code then calls slots +0x17c
+004369a0	Game_GetPlayerGalaxyScore	medium	snippet: 4369a0 -> 487fb0 -> 43a250 on the player's agent
+004369d0	ForwardAdviceCategoryToAgent	medium	snippet chain 004369d0 -> 00487fd0; code forwards if +0xc set
+00438500	Class_00658db8_PaintBuildSelectionWindow	high	Snippets: Build Selection bitmaps/strings; code blits by side, draws labels
+00438f30	SetBuildSelectionDaysText	high	Snippets: writes times capped 9999 with Days / n/a; code caps and sets text
+0043c1f0	Planner_GetSubtype2	medium	snippet: planner slot +0x14 returns the subtype; code returns 2
+0043eca0	Class_00659778_Create	high	snippet: factory of the 0x303 record class; code alloc + Class_00659778_Ctor
+0043ed60	Class_00659798_Create	high	snippet: factory of 0x304 record class; code alloc + Class_00659798_Ctor
+00442070	Class_00659b60_ForwardToPlayerSlot8	high	snippet: finds a player and calls its slot 8; code does
+00442430	CloseObjectPopupMenu	medium	code destroys open popup window, restores focus
+00443130	Class_00659c18_PaintStatusWindow	medium	Snippets: Status window blits pictures keyed in FUN_00443130; code uses HDC and paints
+00444e20	FillFacilityStatusRows	medium	snippets: facility's rows from class with ETA; code adds ETA/name/maintenance rows
+00445280	StatusRows_BuildTroopRegimentRows	high	Snippet: Trooper Regiment Status rows; code adds name, ETA, maintenance rows
+00445780	StatusRows_BuildSpecialForceRows	high	Snippet: Spec Forces Status rows; code adds name, ETA, maintenance rows
+00446250	FillSystemStatusWindow	high	Snippet: System Status (FUN_00446250) families 0x90..0x97; code adds system rows
+00446c50	AddUnfinishedFacilityStatusRows	medium	Snippet: facility 0x28..0x2d unfinished unit rows; code adds status rows, ETA, unfinished status text
+00449e00	StatusList_LayoutLabelValueRows	high	Snippets: labels at x0, values at x103; code lays rows by taller cell height
+0044a210	StatusWindow_FillNameText	high	status-window.md: FUN_0044a210 fills the name text; code sets text
+0044aa20	GalaxyOverview_BuildClassRows	high	Snippets: rows per class with mini, count, maintenance; code inserts sorted list items
+0044b250	Class_00659c18_HandleMessage	high	Snippet: slot 5 message 0x40d closes, posts 0x467; code is message handler
+0044b2d0	FillObjectivesWindowList	medium	Snippet: Objectives window rows with centred icons; code builds sorted list items from victory conditions
+0044c630	Class_00659c78_BuildAssaultSummaryWindow	medium	Snippets: blits rail 0x2a45/0x2a44, first category; code loads those bitmaps
+0044f860	Class_00659d28_InitBattleAlertWindow	high	Snippets: Battle Alert window music and list bar; vt38 builds window art
+00450ce0	BattleAlert_AddRowsForChildrenInRange	high	snippet: indented rows; code walks children, BattleAlert_AddAssetRow
+00452630	GidLegend_PaintLayoutFromResource	high	Snippets: legend painted from RCDATA layouts; code loads RT_RCDATA resource
+00454160	Class_00659e68_OnObjectAdded	high	Snippet: System window object-added slot building facility pages; code adds list items
+004568a0	SystemWindow_SwitchFacilityPage	medium	snippets: facility families each page lists; code rebuilds list by tab id 0x67...
+00457b40	WriteBandProductLine	medium	Snippet: writes band product line when built; idle band names own system
+00457c90	ManufacturingWindow_RefreshBandProduct	medium	snippet: band portrait from class +0x30&0xfff; code loads portrait, count, calls band helpers
+00457f30	ManufacturingBand_UpdateDestinationName	medium	ship-deployment-fleet.md: names band's destination; code sets name text when changed
+00458040	SetBandTrackStepIfChanged	medium	sets Track_SetTickStep when differs and >0
+00458080	ManufacturingWindow_CreateBandTextObjects	medium	snippet: band title/status/units/destination text; code creates text objects
+00458fe0	GetFacilityPictureId	high	snippets: facility picture base+3 en route, 9010/9018/9026; code switch on facility class returns ids
+00459e30	Class_00659f18_InitSectorWindow	high	Snippets: sector window title, shade table, overlays; code builds DIBs and shade table
+0045aac0	ToggleSystemObjectWindow	high	Snippets: opens kind 4/8/0x10/0x40 window; code closes existing by id else creates
+0045bbb0	UpdateSectorSystemMarker	medium	Snippets: marks system from copy holding HQ; code sets marker bits and invalidates rect
+0045c6b0	Class_00659f18_HitTestObjectAt	high	Snippet: sector window +0x68 object hit-test for selections; code hit-tests planets at x,y
+0045c830	Class_00659f18_HitTestPlanetContainer	high	sector window +0x70 hit test for move targets; code calls HitTestPlanets
+0045c8e0	OpenSystemWindowOfKind	medium	Snippet: opens Fleet window kind 4; code finds window by kind and opens it
+0045c970	GetSystemPlanetBitmapId	high	Snippets and code: 26-way switch picture ID to STRATEGY BMP 10212..10239
+0045cdc0	UpdateSectorWindowSystemIcon	medium	quadrant_icons tests: system icon side by facilities; code calls SectorWindow_UpdateIcon
+0045d090	UpdateSectorMissionsIcon	high	missions icon at planet bottom-right; code sets icon from FUN_004a1f60 side
+0045ddc0	Class_00659fa8_BuildEncyclopediaWindow	medium	snippets: Encyclopedia arrows/tooltips/index bar built here; code loads bitmaps, places window
+0045fd90	MapProductionManagerIdToProduct	medium	Snippet: maps production manager id 0xa0..0xaf; code gets current product
+00460270	Class_0065a000_LoadSystemFinderArt	medium	Snippets: System Finder bitmaps by side and tabs; code loads STRATEGY art
+00462a50	Class_0065a090_HandleMessage	high	Snippets: finder window messages 0x407/0x408; code switches on message id
+004637a0	Class_0065a130_BuildPersonnelFinderWindow	medium	snippets: lays Personnel Finder bitmaps by side, panels, tab control 100; vt38 builds window
+00468970	Class_0065a1c0_Draw	high	Snippet: source draws item image and title in font 4; code draws by mode
+0046cab0	GetMissionDialogKey	high	Snippets: its keys order mission dialog entries; code maps mission code to key
+0046d8d0	DrawTroopFinderCells	medium	troop_finder.rs: five troop DatIds per side and cell colours; code draws with HDC
+0046f360	Class_0065a300_InitBattleResultsWindow	medium	Snippets: Battle Results window music and list bar; vt38 builds viewer win/loss art
+004714e0	BattleSummary_BuildForceListCells	medium	Snippets: forces page 165x70 cells, Operational/Destroyed columns
+004724a0	BattleForcesPage_AddUnitCell	medium	Snippet: forces page cell picture with name at foot; code builds picture and name list item
+00472b20	StartAdvisorClip	high	Snippet: FUN_00472b20(0x12,..,0xf) starts idle clip; code stores clip params and sets +0x40=1
+00472cc0	InitAiUnitRecordFromBuildableClass	medium	snippet: copies diplomacy/espionage/combat/leadership; bit per type
+00473090	FillAiUnitRecordFromClass	medium	Snippets: sets shipyard/training/construction class bits, side restriction; code does so
+00473250	Class_0065a380_GetValueByKey	high	Snippets: slot +4 key 0x10000 shields, 0x40000 attack; code returns field by key bit
+00473290	InitAiDefenseClassRecord	high	ai_records.rs: defense families 0x22-0x25 class flags; code sets 0x20000..0x80000
+00473610	ScaleBySquadronCraft	medium	Snippets: value x craft / class squadron size; code returns +0x30*p/+0x4c
+004738d0	ScaleClassFigureByShipRecharge	high	Snippets: class figure times ship recharge over class's (+0x50); code: +0x30*p/+0x50
+004738f0	ScaleClassValueByRecharge	medium	Snippet: class figure times ship recharge over class; code value*param/+0x50
+004739b0	FillAIShipClassRecord	medium	snippets: class flags and arc choice; code fills from ship class
+00474260	Record_HasSystemTarget	medium	snippet: when it has no system (FUN_00474260); code tests id range 0x90..0x97
+00476b70	GetPlannerRequest	medium	ai_planner.rs: planner's request calls plan object slot +0x0c; code is that thunk
+00476b80	HasPendingRequestOrCancellation	high	Snippet: planner with a request or cancellation; code tests +0xbc or +0xc4 non-zero
+00476ba0	SectorPlannerHoldMissionPlanner	high	Snippets: sector planner holds the planner it requested; code bumps kind count, sets +0x70 owner id
+00476d10	AttachMovementPlanner	high	ai_module_c.rs: planner attached, +0xe0 cleared, count raised, +0x54 set; code matches
+00476e50	IsIdInPlannerList	medium	Snippet: tests whether movement planner list holds record; code returns list lookup != 0
+00478000	ResolveMissionRequest	medium	Snippets: plan mission request into +0xbc/+0xc0/+0xc4 and +0x64 bits
+00478140	Planner_RefreshMovementFlags	medium	Snippet: clears +0x60 0x7000000, held movement planners set flags; code matches
+004791d0	ReleaseFleetFromPlanner	high	Snippets: give held fleet back, record free bit 4 set, +0x30/+0x34 cleared; code matches
+00479a00	SetPlanReportBits	medium	ai_planner.rs: kind 3 report sets 0x1c0000/0x10000/0x100000/0x80000 in +0x60; code matches
+00479c00	Class_0065a3c0_KeepOrReleaseMember	high	Snippets: slot +0x38 keeps member unless injured/prisoner; code matches
+0047a050	Class_0065a430_KeepOrPickGeneral	medium	Snippets: type 4 slot +0x28 member/general pick; code keeps or queries leadership 50+
+0047a5b0	Class_0065a490_KeepOrReleaseMember	high	Snippet: slot +0x38 keeps member unless injured/prisoner else releases; code clears bit 1
+0047ae20	CountPlannerFailureAndCheckLimit	high	snippets: failure counted vs slot +0x24, past it +0x20 gains 0x80; code matches
+0047b870	ReleasePlannerMember	high	Snippet: lets team member go; code clears planner fields on record and removes from set
+0047c210	Class_0065a568_SumTeamSkill	medium	snippet: slot +0x18 sums team skill, 0 if bit 0x20; code sums +0x4c
+0047c6f0	Class_0065a568_TestTargetBit8	medium	snippet: troops, bit 8 copy at 0x47c71e; code tests +0x2c & 8
+0047c7f0	Class_0065a5c0_SumTeamSkill	medium	snippet: slot +0x18 sums team skill, 0 if bit 0x20; code sums +0x50
+0047cd40	Class_0065a5c0_TestTargetBit10	medium	snippet: facilities, bit 0x10; code tests +0x2c & 0x10
+0047d320	Class_0065a618_IsSubdueTargetStillValid	high	Snippet: abort test record +0x2c bit 0x20; code agrees
+0047d4d0	ReportSabotageMissionResult	high	Snippet: slot +0x30 report for Sabotage; result 0 sets 0x80000000, failure counts
+0047f2c0	Class_0065a768_HandleMissionReport	high	Snippets: slot +0x30 report for Recon, success marks target seen; code matches
+0047f320	Class_0065a768_SelectReconnaissanceTeam	medium	Snippet: Reconnaissance team selector sets +0x20 bit 1; code consistent
+0047f500	ReconPlannerDropFirstDecoy	medium	Snippets: sets +0x20 bit 2, drops first decoy; code matches
+0047f720	Class_0065a7b0_HandleMissionReport	high	Snippets: slot +0x30 report for Recon, success marks target seen; code matches
+0047f790	Class_0065a7b0_SelectReconTeam	high	Snippets: Recon selector for subtype 5; code finds one character and holds it
+00480860	Class_0065a860_HandleMissionReport	high	Snippets: slot +0x30 report, success marks target seen; code matches
+00480e10	Class_0065a8a8_GetCancelKeyEspionageSum	high	Snippet: cancel key = team records +0x44 summed; code sums +0x44
+00481100	SetDecoySelectionDone	medium	Snippets: slot +0x4c takes no decoys; code sets +0x20 bit 2 only
+004814f0	Class_0065a900_GetPlannerKindDiplomacy	high	Snippet: Diplomacy slot +0x40 = 0xb; code returns 0xb
+00481eb0	Class_0065a900_IsDiplomacyTargetStillValid	high	Snippet: abort test record +0x2c bit 0x40; code agrees
+004820e0	Class_0065a958_SumTeamSkill	medium	snippet: slot +0x18 sums team skill, 0 if bit 0x20; code sums avg
+00482ec0	Class_0065a9b0_SelectDecoys	medium	Snippets: Abduction selector decoys capped at (defense+2)/2; code does that
+00485f60	Class_0065abf0_OnMissionReport	high	ai-mission-planning.md: AI player slot +0x128 receives Mission Report 0x1f0; calls FUN_004195f0
+004864d0	Class_0065ad70_FileChatMessage	medium	snippet: other side's message path; code files message if type 0x11
+00486520	Class_0065ad70_UpdatePerFrame	medium	Advisor update, pops and delivers notification batch; movie-flow.md per-frame path
+004865b0	Class_0065ad70_InitBattleAlertRetreatOption	high	Snippet: asks CanBattleAlertRetreat and passes answer to dialog; code agrees
+00486950	Class_0065ad70_PlaySound621	medium	snippet: sound 621 (0x26d) played by vtac; code starts sound 0x26d
+00486d80	Class_0065ad70_OnObjectParentChanged	high	README: player's slot +0x14c called with (object, old, new) on parent change; code notifies windows
+00487810	ForwardBuildTargetIfAgentActive	medium	snippet: needs agent at +0xc0; code calls AcceptAgentBuildTargetIfActive
+004878d0	SetPendingMapActionThunk	medium	Snippet: stores pending action kind and code; code wraps SetPendingMapAction
+00487f30	Player_HasPendingNotifications	high	snippet: +0x5c notification list count; code returns count != 0
+00487f40	Class_0065ad70_FileChatOrQueueOrder	medium	code: type 0x11 files chat and deletes, else Player_QueueOrder
+00487f80	SetAgentActiveNotificationFlag	medium	Snippets: writer of 0x4000 flag; code sets/clears DAT_006b28b0 bit 0x4000 by param
+00487fb0	Agent_GetGalaxyScore	medium	snippet: 4369a0 -> 487fb0 -> 43a250 on the agent; code guards +0xc0
+00487fd0	PostAdviceCategoryIfAgentLoaded	medium	code calls PostPendingAgentAdviceByCategory if +0xc0 set
+004883d0	Class_0065ad70_ExecuteOrderKind5	medium	snippet: vt17c builds order kind 5; code Order_ValidateAndExecute(5)
+004888c0	Player_IsHoldReleased	medium	snippet: both players' +0x48 are 0; code returns +0x48 == 0
+00488a30	MessageManager_Load	high	Snippet: load restores saved unread mask +0x50; code reads stream
+00488b90	StoryMovieQueue_Pump	high	Snippets: oldest story movie plays one at a time; code drains queue by state bits
+00488ca0	Player_RemoveMessage	high	snippet: kind 6 remove, clear 0x20000000, delete; code agrees
+00488d20	FileBattleReportMessage	high	Builds battle report, stores +0x50 flag, files message
+0048a3b0	FileIncomingChatMessageFromOtherSide	medium	snippet: other side's message; code builds IncomingChatMessage and files it
+0048ad30	RecruitmentDoneMsg_GetKind	medium	snippet: its kind is 8; code returns 8
+0048bbf0	FillUnitsDestroyedMessage	medium	Snippet: Saboteurs/Shortfall messages via it; code sets event 0xc, sound 0x456, picture 0x3f5/0x3f6
+0048c2a0	GetManufacturingMessageCategoryMask	high	Snippet table: mask 0x008 is Manufacturing; code returns 8
+0048e890	Class_0065b490_OnFacilityDestroyedLine	medium	story-message-classes.md: slot +0x1c sets bit 0x10, lists facility 0x302 family 0x20..0x2f
+0048e940	Class_0065b490_TrackDisasterResourceMessages	medium	Snippets: Natural Disaster 0x154 / resources 0x155; code sets/clears flag 8
+0048f1e0	Class_0065b520_BuildForceDiscoveryMessage	high	snippets: notification 0x362 Force discovery message; code tests 0x362
+0048fdf0	Class_0065b5f0_BuildCharacterHealthMessage	high	Snippets: notification 0x106 Character Health; code requires 0x106 on character family
+00490340	Class_0065b638_BuildCaptureEventMessage	medium	Snippets: capture/Jabba messages by case; code handles event 0x1e0 with side names
+00491500	Class_0065b6c8_BuildMissionEndedMessage	high	Snippets: notification 0x1f1 mission foiled/failed messages by end code
+00492330	Class_0065b6c8_SetListAt90AndNotify	medium	code stores param at +0x90, kind 0x14, notifies children
+00494d20	Class_0065b710_SetListAt94AndNotify	medium	code stores param at +0x94, kind 0x14, notifies children
+00494df0	AppendEspionageSystemLines	medium	snippet: espionage report lists systems 0x710e; code 0x710e/0x710f
+004952a0	Class_0065b758_HandleBombardEvent14f	medium	Snippet: 0x14f with system resolving (FUN_004952a0); code tests 0x14f and sets +0x40
+00495bf0	Class_0065b798_BuildPersonnelArriveMessage	medium	Snippet: Personnel Arrive builder 0x200; code builds message with character picture
+004960f0	Class_0065b828_BuildBlockadeMessage	high	snippets: notification 0x14e Blockade message; code tests 0x14e, system +0x88 flag
+00496770	Class_0065b870_BuildAssaultReport	medium	Snippets: report titles 0x7098-0x709a, pictures 0x2b9a-c; code picks text ids and picture
+004974f0	FeedBatchToMessageClass	high	movie-flow.md: feeds every record via record vt+0x1c
+00497530	Class_0065b870_GetReportKind	high	snippets: kind 7 attacker, 3 otherwise; code returns 7 for own side else 3
+004981c0	Class_0065b948_BuildFleetEventMessage	medium	Snippets: Fleet Arrives case 1 sets message object; code handles event 0x105 on fleet/system
+00499460	Class_0065bab0_BuildUprisingMessage	high	snippets: notification 0x14b Uprising Begins/Ends; code tests 0x14b, system side bits
+00499760	Class_0065baf8_BuildSystemJoinsMessage	high	Snippets: System Joins report notification 0x100; code builds text 0x703a-0x703d
+0049b060	Class_0065bc08_ReadWithdrawnSideOnSystemEvent	medium	Snippet: +0x54 is withdrawn side from +0x78 >> 2; code agrees on event 0x14d
+0049c0d0	Battle_BuildAlertTexts	high	Snippets: battle alert with TEXTSTRA 0x7020..0x7025; code picks the string id by sides
+0049c780	GalaxyModel_Ctor	medium	snippet: agent's galaxy model at agent+0x3c; code zeroes fields
+0049cd70	GalaxyModel_SetValue80	medium	snippet: model's setters write +0x80 (FUN_0049cd70); code stores +0x80
+0049da70	ListSectorSystemRecordsByDistance	medium	README/build-orders: FUN_0049da70 lists a sector's system records via FUN_004c6460; code wraps it
+0049e600	Class_0065bc98_AdvancePhaseOrReset	medium	snippet: VT[5] resets to idle if state != 1; code matches
+0049e660	Class_0065bc98_ResetAndReportRefusal	high	snippet: VT[6] refusal reaction resets fields; code matches
+0049e7a0	FindIdleProducerNearTarget	high	agent_build.rs: find_idle_producer, nearest idle producer of the kind
+0049ea40	CreateBuildOrderForWork	medium	Snippet: o=FUN_0049ea40(kind) creates order, sets side, work id family 0xa0..0xaf
+0049eb50	GetBuildOrderMessageIdByKind	high	snippet: kind 1->0x210,2->0x211,3->0x212; code matches
+0049ec00	GetProducerManagerForBuildKind	medium	Snippet: producer the kind builds with; code switches on +0x34 kind to area manager
+0049f4b0	Class_0065bd10_WindowProc	high	Snippet: slot [5] FUN_0049f4b0 is window proc; code handles messages
+0049fef0	Class_0065bd10_DrawTargetPicture	medium	Snippets: target picture box and label placement; code blits centred bitmap then draws label
+004a0b00	Class_0065bd10_Save	medium	Writes via SaveStream_WriteU32; pairs with read slot 004a0b90
+004a0b90	Class_0065bd10_Load	medium	Reads via SaveStream_ReadU32; pairs with write slot 004a0b00
+004a1590	RefreshMissionsWindowRows	medium	missions_window.rs: one mission row; code walks missions, adds/removes rows
+004a1f60	GetMissionsWindowSide	high	Snippets: FUN_004a1f60's side for Missions window; code returns side from characters
+004a24b0	GetMissionTabSide	medium	Snippet: side bits of member at system, else player's; code returns +0x24>>6&3
+004a25c0	ResolveViewerCopyOrCloseWindow	high	Snippets: resolves viewer copy, closes window (slot +0x30) when it no longer resolves; code matches
+004a2c80	Class_0065bda0_CollectSelectedItems	high	fleet-window.md: slot +0x58 gives the selected items of the hit list; code walks list
+004a2d60	Class_0065bda0_FlagRefreshOnNotify60	medium	snippet: slot +0x60 sets bit 0x10000000 for listed families
+004a2e70	Class_0065bda0_FlagRefreshOnNotify5c	medium	snippet: slot +0x5c sets bit 0x10000000 for listed families
+004a3340	RebuildFleetWindowList	medium	fleet_window.rs: Fleet window walk and title strip side; code walks children, sets +0x16c
+004a37c0	FleetWindow_BuildEntryBitmap	medium	Snippets: fleet entry layers; code builds 0x5b x 0x32 DIB with 0x28a0/0x28d2 frames
+004a6390	FleetWindow_OnPaneCommand	medium	Snippet: strip 0x6a/0x6b and 0x29b refill right list; code switch on command ids
+004a66a0	GetObjectContentFlags	high	fleet_window.rs: content flags 1 squadrons 2 regiments 4 personnel; code builds bitmask
+004a7390	HandleKeyEscapeClosesWindow	medium	snippet: Escape closes via slot +0x30; code 0x1b calls slot 0x30
+004a86d0	Class_0065be30_WindowProc	high	Snippet: slot [5] FUN_004a86d0 is window proc; code handles messages
+004a8790	Class_0065be30_BuildDefensesWindow	medium	Snippets: Defenses window tabs, list scroll bar; code creates CoolStrobeButtons
+004aa470	DefensesWindow_GetDropTargetSystem	medium	snippets: move released over window targets its system; code returns subject
+004aa4d0	Class_0065be30_ShowObjectSelectTab	high	Snippet: slot +0x6c shows object, picks page by family; code selects tab by type range
+004aa6d0	Class_0065be30_SaveState	high	Snippet: save state; code writes id and +0x24 via SaveStream_WriteU32
+004aa760	Class_0065be30_LoadState	high	Snippet: save state; code reads +0x24 via SaveStream_ReadU32
+004ab840	MenuItem_Init	medium	code sets item fields, colors 0x2ffffff/0x2808080; snippet
+004abb80	MenuRow_GetWidth	high	snippet: row width = icon column + 12 + text width
+004abc70	MenuRow_LayoutAt	high	snippet: row layout; code sets rect, icon x 6, centers text
+004ac3a0	Class_0065bf80_HandleMessage	high	Code: window message handler for 0x100, 0x201, 0x204, 0x40e; snippet: drops edit
+004adaf0	SubtractPlanWantsFromCounts	high	ai-sector-plans.md: plan slot +0x50 wants subtracted from counts
+004add40	ShouldGiveUpPlanner	medium	ai_planner.rs: gives up first held planner per type via FUN_004b1650/slot 0x4c/FUN_004b16d0
+004af6d0	RefreshSectorRoleMarks	high	Snippets: clears 0x1f00000 then marks targets by role; code matches
+004b06b0	AiPlanner_ResolveFlagshipFleetMove	medium	Snippet: state 6 flagship stays or goes to +0x3c; code reads +0x60 bits
+004b1070	AiPlan_SettleFleetRoles	medium	snippets: state 0xe settles held fleets' roles at target; code tests role bits 0xf0000000
+004b1650	AIShouldGiveUpType3	medium	AI give-up check type 3: two or more, or one with no fleet
+004b1690	Class_0065c0b0_CanGiveUpAny	medium	Snippets: slot +0x4c kind-other gives up any General; code: id found and count at +0xcc > 0
+004b16d0	ShouldGiveUpCommanderPlanner	medium	ai_planner.rs: type 5, more than one or any without troop ships; code matches
+004b1800	PickRequestedMissionPlannerKind	medium	Snippets: slot +0x1c gives 3 with a fleet held else 5; code outputs 3 or 5
+004b24b0	Class_0065c108_MarkConsolidationBase	medium	Snippets: kind 5 base marks & 0xfffeffff | 0x60000, release & 0xfff8ffff; code matches
+004b2d70	Class_0065c108_PlanAttacker	medium	snippet: +0x3c attacker (kind 3 code); code flags fleet prevailing at system
+004b3830	Class_0065c160_MarkPlanCycledAndSectorReviewed	high	Snippet: kind 3 slot +0x20 sets 0x4000000, 0x8000000, 0x20000; code agrees
+004b3880	Class_0065c160_PlanCharacterTarget	medium	sector-plans: slot +0x24 Abduction/Assassination; code ends in AI_FindOpponentCharacterAtSystem
+004b4d90	Class_0065c1b8_ReportAssaultWorkLeft	medium	Snippets: report sets 0x20000 with +0x2c 8 and 0x400; code matches
+004b51b0	Class_0065c1b8_PlanEspionageTarget	high	ai.rs: Espionage slot +0x28 kind 6; code picks 0x200/4 then random 0x200 fallback
+004b5370	Class_0065c1b8_PlanReconTarget	high	ai.rs: Reconnaissance slot +0x2c; code picks system seen longest ago, forbids 0x8000000
+004b5540	Class_0065c1b8_BuildKind6TargetQueries	medium	Snippets: kind 6 query step (FUN_004b5540); code runs QuerySectorSystems flag sequence incl. HQ step
+004b5b20	Class_0065c1b8_UpdateConquestBaseMarks	medium	kind 6 base marks &0xfffdffff|0x50000, release &0xfff8ffff; code matches
+004b5f30	Class_0065c1b8_BoardRegimentsAtBase	medium	ai-sector-plans: slot +0x38 regiments board at base
+004b6b70	Class_0065c1b8_PlanLoneFleetRandomSystem	high	Snippet: lone strong fleet goes to random system of sector; code uses Ai_PickRandomSystemInSector
+004b7b10	Class_0065c210_PlanSabotageTarget	medium	sector-plans: slot +0x30 Sabotage; code queries 0x40000/0x100 then further masks
+004b8b30	HasMoreThanOneType4Planner	medium	slot +0x4c for kinds 4,6: more than one (+0xcc > 1); code matches
+004b9290	PlannerRequestFleetOrTroopPlanner	medium	type 3 with fleet, else type 5 with troop ships; code matches
+004ba5e0	Class_0065c2c0_SetSectorReportBits	high	ai_planner.rs: kind 1 report sets 0x4000000, 0x8000000, 0x20000 from sector +0x2c 0x80000
+004ba830	Class_0065c2c0_PlanEspionageTarget	high	ai.rs: Espionage slot +0x28 kind 1; code picks +0x2c 0x200, +0x30 4 system
+004bb630	Class_0065c2c0_PlanLoneFleetPatrol	medium	Snippet: kind 1 slot +0x54 lone fleet goes to system seen longest ago
+004bbf50	CreateCommandOrderForMember	high	Snippet: gives the Command order on the member; code creates order if kind 0x30..0x3b
+004bc180	IsNotAtBlockadedSystem	high	ai-command-planners: pick must not stand at blockaded system
+004bc410	Class_0065c380_SetOwnerPlanId	high	Writes +0x4c and member record +0x2c; ai-command-planners.md
+004bc5d0	RefreshPlannerFlagshipAndStation	high	ai_module_c.rs: reads owner's flagship and station, sets bit 2; code matches
+004bc6d0	Class_0065c380_RefreshMemberFlags	high	Snippet: slot +0x28 of types 3,5 clears bits and sets kept/in-place by member; code does this
+004bca20	AIPlanner_GiveOfficerOrder	medium	snippets: state 4 gives the order; code makes move order to station
+004bd0a0	ChooseGatheringPlace	high	Snippets: state 6 gathering place +0x38; code picks own unblockaded system
+004bd7d0	GetRecordSector	medium	ai-mission-planning.md: gives a record's sector; code returns the record after a call
+004be4c0	ReleasePlannerMembersUnlessMissionRuns	high	Snippet: state 9 releases members unless +0x20&0xe0000000; code agrees
+004be930	AddAiModuleById	medium	snippet: FUN_004be930 with module ids; code AiPlayer_CreateModules
+004bf300	AIPlayer_AskStrategyModule	medium	Snippet: asks strategy +0x60 when present; code calls its slot 0x10 if non-null
+004bf480	SectorPlanModule_CompleteImmediately	medium	snippet: Empire completes at once; code sets +0x20=1, state 0
+004c0d00	Advisor_ProcessReactionBits	medium	Snippets: advisor reactions to DAT_006b28b0 bits, skip schedules short form; code tests bits
+004c16a0	EmpireAdvisor_OnProducerRefusal	medium	agent-build-orders.md: {0xa0,3} +0x64 IMP-22 side; code writes 100 (+0x64) and +8
+004c19f0	AdvisorReactToOrderStatus	medium	side handler for advisor reactions to status pairs; code branches on (kind,code)
+004c21d0	ScheduleRepeatedStatusMessageSide2	medium	Snippet: same status as last -> +0x40 then +0x44; code writes those slots
+004c2230	ScheduleRandomGenericReactionAt48	medium	Random of 2 slots at +0x48.. set to clock+10; generic refusal reaction
+004c2270	ScheduleOneOfFourAdviceMessagesBank108	high	Snippet: advice picks one of four only while none waits; code checks +0x108..+0x114
+004c22c0	ScheduleOneOfTwoMessagesBank118	medium	Snippet: 0x2b picks one of two; code RandomBelowN(2) into +0x118
+004c27b0	ManuMgr_GetTargetKey	high	Snippets: reads the manager's TargetKey (+0x7c); code copies +0x7c out
+004c2940	Class_0065c4c8_HandleRefusedOrderStatus	high	Snippet: advisor slot +0xc receives refused order status words; code dispatches by status range
+004c2b20	Class_0065c4c8_UpdateAdvisorSchedule	high	Snippets: Alliance advisor update plays entries (FUN_004c2b20); code walks schedule queueing messages
+004c3060	RunAdvisorPendingAction	medium	kind 3 sets game ending state; code switches on pending action kind then clears it
+004c30c0	GalaxyView_ApplyBriefingAction	high	snippets: briefing action on galaxy view; code switch on action showing displays
+004c3860	AllianceAdvisor_OnProducerRefusal	medium	agent-build-orders.md: {0xa0,3} +0x60 C3PO side; code writes +0x60 and +8
+004c3bb0	Advisor_ReactToOrderStatusAtSystem	medium	Snippets: advisor reaction to order status when target is a system; code tests status pairs
+004c4390	ScheduleRandomGenericReactionAt44	medium	Random of 2 slots at +0x44.. set to clock+10; generic refusal reaction
+004c43d0	ScheduleRepeatedStatusMessageSide1	medium	Snippet: same status as last -> +0x3c then +0x40, memory clears; code writes those slots
+004c4430	AllianceAdvisor_PickAdviceMessage	medium	advisor_schedule.rs: advice picks one of four when none waits; code uses +0x114..
+004c4480	ScheduleOneOfTwoMessagesBank124	medium	Snippet: 0x2b picks one of two; code RandomBelowN(2) into +0x124
+004c5000	GetObjectPictureId	medium	snippets: object's own picture; code (vtable+0x30 & 0xfff)+0x1000
+004c6460	ListSystemRecordsByBitFilter	medium	Snippets: keeps record with required bits and none excluded, lists system records; code lists 0x90..0x97
+004c6770	AgentGalaxyModel_Refresh_004c6770	medium	snippet: agent galaxy record model refreshed by 004c6770; code refills 10 records
+004c6830	TallySystemIntoSectorCounts	medium	sums system bits 4/8 into sector counts +0x68/+0x6c; code increments them
+004c6f00	AiProduction_ChooseMineOrRefinery	medium	Snippet: phase 2 raw vs refined, mine else refinery; code compares +0xa8/+0xac
+004c7220	CreateStartConstructionOrder	high	manage-automation.md Phase 4: creates order 0x210
+004c7650	FindMostUnderGarrisonedSystem	high	agent_automation.rs: phase 2 finds most under-garrisoned owned system
+004c7860	FindTrainingSystemNearTarget	high	agent_automation.rs: phase 1 locates system with training capacity near target
+004c79e0	Garrison_CalcTroopRequest	medium	Snippet: phase 3 troop deficit need - current, clamped by capacity; code matches
+004c86b0	ServeSectorPlannerRequests	high	cancels +0xe4 planner and makes +0xe0 type, attaches; code matches
+004c94c0	AIModuleB_SendIdleFleetToBase	medium	snippets: idle fleet goes to nearest base; code walks fleets
+004c9cb0	FleetCycle_PickRegimentBase	medium	Snippet: fleet cycle state 4 picks planner base for carried regiments; code walks planned sectors
+004ca5e0	PickCapitalShipBuildKind	medium	Snippets: kind of capital ship to build (+0x60 flags, +0x68 tried); code counts roles
+004cacc0	AiProduction_PlanShipyardSite	medium	Snippets: sets shipyard mark 0x200000 when ordering one; code picks site via sector/system queries
+004cb1d0	AIModule2_ChooseScrapOrder	medium	Snippet: module 2 state 0xb a Scrap or none; code finds facilities in system
+004cbcf0	CreateBuildOrderState0f	medium	snippet: state 0xf Build; code CreateOrder(0x210)
+004cbe10	AdoptOrRequestShipyardTarget	medium	Snippet: FUN_004cbe10 adopt or request bit 2; code uses shipyard budget
+004cc360	ClaimProductionTarget	medium	snippet: claim step; code scans list picks best candidate
+004cc990	AIModule_SetReadyUnlessSuspended	medium	snippets: VT[4] skips state 2 modules; code sets state 1 unless state 1 or 2
+004cd580	ModuleA_ChooseTargetSystem	medium	Snippets: module 0xa state 2 takes a target ranking on key 1; code builds sector/system lists
+004cd860	AIYardCycle_BorrowYardNearTarget	medium	Snippet: takes yard nearest target, marks site 0x200000; code queries sector systems/yard
+004ce350	AiCreateDestinationOrder	medium	Snippet: gives Destination 0x214 on shipyard manager; code CreateOrder(0x214) with target
+004cfac0	AIModule8_StepPlanner	medium	Snippet: state 4 planner's step; code calls Planner_Step if object exists
+004d01a0	AiTraining_KeepTrainingSite	high	Snippets: keeps a training site with idle facility; code tests mark 0x400000 and 0x400
+004d0d30	ScrapConstructionYardsAtTarget	medium	module 5 state: takes target's construction yards unless marked 0x3800000
+004d1850	CreateBuildOrderState0b	medium	snippet: state 0xb Build; code CreateOrder(0x210)
+004d2580	AiMissionModule_CancelAndBuildPlanner	high	Snippet: state 1 cancels then builds; code frees +0x314 then AI_CreatePlanner from +0x318
+004d2610	FindNextPlannerWithRequest	high	Snippets: mission module state 2 scans sector planners from cursor +0x44; code sets +0x40/+0x44
+004d2690	ProcessSectorPlannerRequest	high	Snippets: cancels, builds requested planner, hands it over; code matches
+004d27b0	AdvancePlannerOneStep	high	Calls planner slot +0x2c; ai-mission-planning.md ticks the planner
+004d2b30	AssignNextShipNameFromTextstra	medium	Snippet: name 0x5200 list of FUN_004d2b30; code picks next TEXTSTRA 0x51xx/0x52xx name
+004d34c0	FindSquadronSurplusSource	high	ai-production-modules.md: FUN_004d34c0 finds the squadron-surplus source sector (0x2000000)
+004d4370	FindSystemShortOfSquadrons	high	ai_module7.rs: FUN_004d4370 finds the system short of squadrons into +0x54
+004d5000	AIModule7_ChooseTarget	high	ai-production-modules: state 2 chooses target +0x58 for module 7
+004d5510	AiShipyard_ScrapObstructingFacilities	high	Snippets: spares marked training and construction yards; code matches 0x400000/0x3800000
+004d5af0	PlanScrapSpareShipyard	medium	ai-production-modules.md: FUN_004d5af0 is a Scrap or none; code walks shipyards
+004d6290	AIModule7_AdoptOrRequestShipyard	medium	Snippet: adopt or request bit 8, state 0xd of module 7; code uses ShipyardBudget
+004d67e0	AIModule7_ClaimShipyard	medium	Snippet: module 7 state 0xd claim; code scans systems and picks best by +0x58
+004d8fe0	Module3_ChooseFacilityToScrap	medium	Snippets: module 3 yard cycle state 6, = FUN_004e3a40 on +0x58; code same scrap choice
+004d9fb0	CreateBuildOrder	high	Creates order 0x210 for family 0xa0..0xa1; ai-production-modules.md state 0xc Build
+004daca0	KeepSiteWithIdleYard	high	ai_module1.rs: keep a site that has an idle construction yard; code walks sites
+004dcc40	AiModule1_AdoptYardSystemOrAsk	high	Snippet: module 1 state 10 adopt yard system as site or ask; code scans systems, claims record
+004dd050	AiYard_GetWantedYardUpkeep	high	Snippets: percent of capacity less sites, 0 when short; code matches
+004dd120	AiClaimSiteWithMostYards	high	Snippet: claim site with most yards that no module claims; code tracks max +0x60 and unclaimed
+004de130	AiModule6_PlanOffensiveRegimentMoves	high	Snippets: invasion true planned regiment moves with controller bit 0x10; code matches
+004dfa70	AIModule6_ClearBudgetReturnZero	medium	Clears +0x60, regiment budget, always returns 0 (ai-production-modules)
+004dfa80	BuildMoveOrderOrNone	medium	snippet: state 8 a Move or none; code creates order 0x200
+004dfcf0	ChooseProductionTarget	medium	snippet: chooses target +0x58; code queries sectors/systems
+004e0a30	AIModule6_DestinationOnTroopManager	high	Snippet: state 0xc Destination on troop manager; code CreateOrder(0x214)
+004e0b70	ProdModule_CreateBuildOrder212	high	snippet: state 0xd Build 0x212 class +0x5c count +0x60; code CreateOrder(0x212)
+004e0c90	ProdModule_CreateDestinationOrder214	high	snippet: state 0xc Destination; code CreateOrder(0x214)
+004e0dd0	ProdModule_CreateBuildOrder210	high	snippet: state 0xd Build; code CreateOrder(0x210) with class and count
+004e1060	QueryDefenseDestinationSystem	medium	Snippet: Defended destination query near 0x800000; code queries sector systems, sets +0x28 bit 1 on miss
+004e3a40	Module2_ChooseFacilityToScrap	medium	Snippets: module 2 state 4, a Scrap order or none; code walks facilities with 0x200000/0x400000 sparing flags
+004e5210	AdvisorReactions_SaveList	medium	snippet: advisor_reactions; code writes U32 count then items
+004e5710	AIStrategy_StoreMissionRequests	medium	snippets: asks missions, cancels planner; code stores +0x318/+0x31c/+0x314
+004e57e0	RunStrategyPlannerRequests	medium	Snippets: module 0xd state 4 asks for planners, names first non-kept strategy planner; code matches
+004e5b10	FindYardTargetSector	high	Posture 4 first plan: highest waiting module bit picks yard kind, queries +0x2c 2 sectors; code switches on bits
+004e6110	Class_0065c8c0_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004e62b0	Class_0065c8c0_ChooseSharedSectors	high	Snippets: shared sector choices by four queries; code runs QueryGalaxySectors lists
+004e6a60	Class_0065c8f0_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004e77f0	Class_0065c920_GetRetreatWord	high	Snippet: slot +0x10 retreat word 0.9 default, attack ratio at own system; code agrees
+004e7990	Class_0065c920_NamePlanSectors	medium	Posture strategy slot +0x14: queries sectors, adds kind 5 plan entries; snippets list it among postures 7/2
+004e8290	ChooseStrategyMissionStartAndCancel	medium	Snippets: a row of the strategy's missions; code picks mission rows to start and to cancel
+004e87a0	Class_0065c950_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004e8940	Class_0065c950_ChoosePlanSectors	medium	ai_strategy.rs: posture slot +0x14 names sectors by kind (kind 6/5, 0x408 queries); code queries sectors
+004e94f0	Class_0065c980_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004e9690	Class_0065c980_ChoosePlanSectors	medium	ai_strategy.rs: posture four slot +0x14, kind 4 yard sector first (FUN_004e5b10) then tail; code agrees
+004e9ec0	Class_0065c9b0_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004ea060	Class_0065c9b0_ChooseSectorsPosture5	high	Snippet: posture 5 strategy slot +0x14; kind 2 on 0x40000 sectors else stale sectors
+004eaaa0	StrategyRequestPlanners	high	asks type 1/6 planner or cancel from +0x35c vs +0x220; code matches
+004eabb0	Class_0065c9e0_GetForceRatio	medium	snippet: seven strategy slots same code; code ratio of +0x58 sums
+004ebe40	RefreshSystemRecordFromViewerCopy	medium	Snippet: sets system record bits 4/8/0x10 and 0x800/0x1000; code reads GetViewerCopy and sets flags
+004ed950	Character_ValidateOrderViaSlot2d0	high	snippet: slot +0x2d4 runs slot +0x2d0; code calls vtable+0x2d0
+004edc80	Character_GetExclusiveSide	high	Snippets: side class serves alone 1 or 2 else none; code reads class +0x40/+0x44
+004edd30	Character_SetEnhancedEspionage	high	README: setter clamps 0..0x7fff and notifies; code writes +0x7e
+004edfb0	SetEffectiveLeadership	high	Snippet: setter clamps to 0..0x7fff; code clamps and writes +0x88 then notifies
+004eec60	Character_UpdateSideForCaptive	medium	Snippets: prisoner carries captor's side; code flips side when captive bit set
+004eecb0	ApplyForceShareToDiplomacy	high	Snippet: skill + skill*Force/100 sets enhanced diplomacy; code agrees
+004ef260	Character_AutorouteIfInForeignContainer	medium	snippets: member in other side's abode autoroutes; code sets autorouting if side differs
+004f03d0	SyncSideViewField92	medium	snippet: stores and syncs both sides' views; code copies short at +0x92
+004f0580	SyncSideViewField98	high	snippet: mirrors +0x98 into the two side views; code copies short at +0x98
+004f18e0	Character_HandleCaptured	medium	snippets: sets Autorouting on capture and remove request; code does both
+004f1fd0	Character_PostUiNotice1E0	high	snippet: 0x1e0 notification; code posts UI notice 0x1e0
+004f26d0	CopyObjectId	medium	stores an id into a holder; code copies one dword
+004f26e0	GroupFirstItemOrNull	high	snippet: first item null gives 0; code returns null or param
+004f2a10	BuildEmptyMenuObjectList	medium	object-popup-menu.md: FUN_004f2a10's empty object list; code builds list object and returns 1
+004f2ad0	GameObj_0065ce68_SetDestroyed	medium	Snippet: slot +0x100 -> FUN_004fb200 -> FUN_004f7560 sets Destroyed; code forwards
+004f2b30	GameObj_0065ce68_ForwardCallSlot88	medium	snippet chain forwards to slot +0x88; code only calls FUN_004fb490
+004f2bd0	GameObj_0065ce68_NotifyAutoroutingChanged	high	snippet: notifier slot +0x13c raises 0x307; code PostGameEvent_0x307
+004f2db0	LookupCapitalShipObject	medium	Snippet: capital ships 0x14..0x1c; code does range lookup 0x14..0x1c
+004f31b0	ListViewerSystemCopies	high	Snippet: walks the viewer side's system copies; code walks families 0x90..0x98
+004f3630	LookupFleetObject	medium	Snippet: walks fleets 0x08..0x10; code does range lookup 8..0x10
+004f42a0	CreateFleetNumberCounterNode	medium	Snippet: missing node made by FUN_004f42a0; code allocs and constructs node
+004f44b0	IdSet_Insert	medium	Snippet: set insert of keyed tree; code allocs entry and inserts
+004f4850	GameObject_ComputeMoveTripDays	medium	Snippets: 0x241 gives the trip's days for Move confirmation
+004f4a00	Class_0065d0c0_BuildMissionCreateCommand	medium	Snippets: builds command 0x250 from the team; code creates and fills an order
+004f52c0	Object_CheckMissionLegality	medium	snippet: lists MISSNSD records passing legality; code ValidateMissionMembers
+004f5500	Class_0065d170_GetOrderId	high	snippet: slot +0xc returns the id; code returns 0x241
+004f57b0	AddSystemToVisitedList	medium	adds attack target to plan's visited list +0x5c; code inserts tree node
+004f6270	GetObjectNameOrClassName	high	snippets: own name else class name; code checks +0x34 then class +0x2c
+004f62d0	GameObj_GetNameOrClassName	high	Snippets: own name else its class's; code returns +0x34 else class+0x34
+004f63d0	GetClassPictureId	medium	Snippet: class's picture; code returns class +0x30 & 0xfff
+004f6b90	TestWalkModeFlag	medium	Snippets: walk mode 1/2/3 tests +0x50 bits 0/4/6; code switch on mode 1..4 returns the bit
+004f6c70	AllCopiesDestroyedForDelete	high	Walks 3 copies needing destroyed bit (per-side-object-views.md)
+004f7260	SetDeploymentCount	high	capshp.cpp validator writes byte 1 of +0x40 (DeploymentCount) after ValidateRange
+004f72f0	SetDestinationCount	high	capshp.cpp DestinationCount setter; validates range, writes +0x40 byte 2
+004f7720	SetSeenByAllianceFlag	high	per-side-object-views.md: FUN_004f7720 writes +0x50 0x80 (Alliance) and syncs copies
+004f7c70	SyncEmpireSeenFromContainer	medium	Snippets: HQ copy live via seen bit (-> 0050ac80); code derives bit from container, calls Object_SetSeenByEmpire
+004f7ed0	DestroyObjectWithReason	medium	death_star.rs: regiment destroyed with the system's reason; code calls destroy slot +0xac
+004f8340	RebuildViewCopyFromMaster	medium	frozen-to-live rebuilds copy via FUN_004f8340; code runs FUN_004f7e30 sync
+004f8680	HandOverFacilityToHolder	medium	Snippets: facility handover on holder change; sets Autorouting if not Completed
+004f8710	DestroyOrAutorouteChild	high	Snippets+code: completed non-enroute destroyed with reason, else Autorouting
+004f9190	CreateSideViewCopiesAndName	medium	Creates per-side copies, then names new fleet (fleet-names.md)
+004f9510	SendEventToSideView	high	Snippets: hands event to the side's view; code calls view slot +0x24
+004f9860	CheckObjectOrderAllowed	medium	Snippets: refuses order for en-route product; code validates order via vt58 and status bits
+004f9a60	SyncSideViewerCopies	medium	Snippets: froze the side's copy; code loops sides 1..2 setting sync state, copies on 2->1
+004f9ca0	SyncObjectCopyOwner	high	Snippet: owner field sync of the copy; code writes side bits when they differ
+004fa150	Command_GetObjectId	medium	snippet: command's object at +0x3c (FUN_004fa150); code copies id
+004fa2a0	SyncViewCopyByte2	medium	snippet: syncs byte 2 of +0x40 to view copy; code copies byte from master view
+004fae40	NotifyChildrenOfHolderChange	medium	Walks system children (mode 3) calling slot +0xb0, posts 0x302/0x318; snippets: holder change
+004fb200	SetDestroyedFromReason	high	README: slot +0x100 chain sets Flags50 destroyed bit to (reason != 0); code does that
+004fb310	PostObjectUsableChangedEvent	medium	Snippets: usable handler slot +0x110, event 0x301; code posts game event 0x301
+004fb490	CallSlot88ReturnNonZero	high	snippet: forwards to slot +0x88; code returns result != 0
+004fb810	PostObjectExistingChangedEvent	medium	Snippet: raises event 0x300 (existing flag); code calls PostGameEvent(0x300)
+004fba10	GameObject_ArmArrivalTimerAndPostEvent	medium	Code SetTimerArmed(0x387) + PostGameEvent(0x306); snippets name both
+004fca30	FleetCopy_SendEnRouteToLocationUnknown	medium	gid-fleet-marks.md: moves en route copy to 0xf2 container via FUN_004fcb50
+004fcf20	ObjectMenu_BuildOrderListIfAllowed	medium	Snippet: lists orders the selection may take; code gates ObjectMenu_ComputeOrderGates
+004fd220	QueueOrderOnScheduler	high	snippet: passes order to scheduler queue; code calls Scheduler_QueueOrder
+004fd280	GetEstimatedCompletionDayIfSameSide	medium	snippet: Estimated Day of Completion; code gated call to 555e60
+004fd2e0	GetNextBatchId	high	snippet: new batch id via hook DAT_006b2af4; code calls hook
+004fd300	DispatchMessageToHook	high	snippet: message -> DAT_006b2ae0 hook; code calls that hook if set
+004fd350	InvokeTimerInsertHook	medium	snippet: DAT_006b2ad8 hook (FUN_004fd350); code calls hook
+004fd390	DispatchEventToHook	high	snippet: event -> hook DAT_006b2af8; code calls that hook if set
+004fd3d0	IsNotificationAllowed	medium	Snippets: notify only when FUN_004fd3d0 and FUN_004fd600 allow; code calls hook else returns 1
+004fd490	CopyNotificationContext	medium	snippet: copies ctx; code copies 6 dwords +4..+0x18
+004fd620	EventContext_SetSideFlag	medium	snippet: sets +0xc Alliance / +0x10 Empire; code stores by side 1/2
+004fdbc0	Fleet_CheckCanScrap	high	scrap-order.md: fleet scrap check slot +0x5c -> FUN_004ffa70
+004fe230	SetFlag58Bit0AndNotifyBothSides	medium	Snippet: FUN_004fe230(1) sets +0x58 bit 0; code sets flag and notifies both sides
+004feea0	CountSystemFleets	high	Snippets: fleets at a system; CountSystemObjectsInRange 8..0x10
+004ff570	Fleet_NoteContainerChangeClearSpare	medium	products.rs: leaving fleet stops being spare; code calls Fleet_ClearSpareBits
+004ffa70	CheckFleetScrapAllowed	high	scrap-order.md: own side, ships completed and not en route
+004ffc90	Fleet_AcceptJoinMove	medium	snippets: move onto a fleet joins it; code handles unit join
+00500550	GetShipClassMaxHull	high	build-delivery.md: max hull at +0xc0 is FUN_00500550; code reads class +0xc0
+005006a0	SumSubsystemHitCounters	high	Sums six 4-bit counters of +0x64; snippet: n = sum of six counters
+00500b40	CapShip_GetLoadRoomForObjectType	medium	Snippets: room is capacity less units aboard; code returns capacity minus child count
+00501040	CapShip_CountDirectChildrenMode3	medium	Snippet: slot +0x240 counts children in mode 3; code agrees
+00501230	CapShip_GetBackupHyperdriveLoss	high	Snippets: backup hits x hyperdrive rating; code multiplies hits by rating
+00503550	CountSystemSquadrons	high	CountSystemObjectsInRange over 0x1c..0x20; snippet: squadrons count
+005038b0	FightSquad_OnLossesChanged	medium	snippet: +0x260 on change calls +0x25c if within +0x244
+00503f50	ReadSaveFamily3C	medium	snippet: 0x3c via FUN_00503f50 36 bytes; code Character_ReadFields
+005042a0	TroopReg_CheckScrapAllowed	medium	snippet: regiment +0x5c check; code calls 004f9860
+00504350	TroopReg_CheckCanMoveObject	medium	Regiment slot +0x6c: FUN_004f9860 else status 1/1 (regiment-unload.md)
+005044f0	CountSystemRegiments	high	Snippet: FUN_005044f0(copy, side, 1) counts regiments 0x10..0x14; code CountSystemObjectsInRange 0x10-0x14
+00504d50	GetAllObjectsIterator	medium	snippet: walks every object types 1..0xff; code range 1..0xff
+00504e60	ResolveObjectByDatId	medium	scrap.rs: object does not resolve (0x12); code GetObjectByDatId with family range check
+00506110	FindHeadquartersObject	medium	finds the HQ by its object; code searches range 0x20..0x22
+005066a0	ResolveMinorCharacterObject	medium	Snippet: Chewbacca minor character via FUN_005066a0 -> FUN_00506740; code returns out value
+00506740	ResolveCharacterObjectById	medium	snippet: Chewbacca path takes destroyed object; code id lookup family 0x38..0x3b
+00506e10	GetGalaxy	high	snippet: DAT_006b2bb0 galaxy global; code returns it
+00506e60	GetWinnerSquadronLandingFlag	medium	Snippet: game flag +0xbc gating winner squadrons; code reads global +0xbc
+00506e80	GetGalaxyObject	medium	Snippet: global +0xc0 galaxy found (thunk of FUN_00506e80); code returns global +0xc0
+00506ed0	GetJabbasPalace	high	Snippet: Jabba's Palace galaxy +0xdc; code returns it
+00506fb0	GetLeiaMasterObject	high	Snippet: Leia 0x31000241 via FUN_00506fb0; code calls GetObjectByDatId(0x31000241)
+00507010	GetLukeCharacter	high	annotated-functions: Luke 0x32000242 object lookup FUN_00507010; code looks up that id
+00507070	GetVaderCharacter	high	Snippets: Vader 0x35000281; code GetObjectByDatId(0x35000281)
+005073d0	System_CheckMoveOrderBlockade	medium	Snippets: blockaded system refuses squadron 0x204 with 0x90/4; code tests 0x204/0x240/0x241
+00507d00	System_ValidateOrderBlockadeLimit	medium	snippet: refuses 0x90/6 if not blockaded; code agrees
+00508070	System_GetOwnPlaceKey	high	snippet: slot +0xc answers its own key as the place it is in
+00509530	FindBestCommanderByCombat	high	Snippets: best Commander by combat slot +0x1f0, replaces only on more; code compares +0x1f0
+005097d0	FindSideSpareFleetAtSystem	high	snippets: side's bit-1 spare fleet at the system; code walks fleets testing +0x58 bit1
+005099c0	System_GetCounter44BySide	medium	snippet: rec[+0x44+4s]; code reads +0x44+side*4, side 1..3
+005099f0	System_GetCounter50BySide	medium	snippet: rec[+0x50+4s]; code reads +0x50+side*4, side 1..3
+00509a20	GetSideBlockadeLosses	medium	loyalty md: FUN_00509a20(s)=rec[+0x44+4s]+rec[+0x50+4s] plus side 3's; code agrees
+00509ad0	GetBattleWinnerSide	high	Returns battle object +100 = winner; battle-flow.md 'winner is the battle's (FUN_00509ad0)'
+0050b4d0	System_RecordRevoltByHolder	medium	code calls System_RecordRevolt with side bits if bit 2 else 0
+0050c1e0	CheckManagerPointsStillNeeded	medium	Eligibility check calling GetManagerPointsStillNeeded on the area manager
+0050c560	ApplyProductionModifierToFacility	high	production_cycle.rs: system +0x70 given to facility via FUN_0055a7a0 SetProductionModifier
+0050c580	UpdateShipFastRepair	high	Snippet: FastRepair holds at side system with usable yard; code calls CombatUnit_SetFastRepair
+0050c6c0	RecordBattleWithdrawSideOnDeparture	high	Snippets: departure records withdrawn side +0x78 bits 2..3 (->0050a0b0); code calls System_SetBattleWithdrawSide
+0050ce20	SetAssaultFieldForSide	medium	Snippet: Planetary Assault per-side value at +0x44+4*side; code writes it for side 1..3
+0050ce50	SetBlockadeSideValue	medium	Snippet: stores at +0x50+4*side at blockade start; code writes that slot for side 1..3
+0050cee0	System_SetCounter64BySide	high	snippet: setter for +100+4*side; code writes +100+side*4
+0050f0b0	BuildSystemOrderMenuLists	high	snippet: static lists built once; code AgentMenu_AddItem under once-flag
+00510b80	System_OnWithdrawnSideChanged	high	Snippets: copies withdraw percent to regiments if DAT_006b90e0; code matches
+00511710	System_OnRepairBitChanged	medium	snippet: slot +0x234 -> 50c350 walks fleets for repair; code forwards
+00512d00	CreateSpareFleet	high	Creates fleet class 0x8000004 and sets spare bits; fleet-join-split.md 'gets one from FUN_00512d00'
+00513650	RunWorldBuildStage2	medium	snippet: sets mode 2; code calls SetWorldBuildStage(2)
+00513a50	LoadGalaxyTreesFromSave	high	Reads three galaxy object trees; original-save-format.md
+00517be0	System_UpdateVictoryOnControlChange	medium	snippet: Coruscant path to victory conditions word; code updates victory word
+00517cd0	UpdateVictoryWordOnObjectChange	medium	Event300 handler -> FUN_00517cd0 -> victory word store; code updates word
+00518530	FindContainingSystem	medium	snippet: finds the same system; code resolves container's system
+00518a70	ApplyGalaxyWideSupportEvents	medium	Snippet: galaxy-wide support events after destroyed system; code loops all entries
+00518ac0	ApplySectorSupportEventToContainer	medium	Snippets: FUN_00518ac0 -> FUN_00518b20 sector event; code resolves container then calls FUN_00518b20
+00518b20	ApplySectorSupportEventToSystems	medium	Snippets: hands each system of the sector to FUN_00518be0; code walks container children calling it
+00518be0	CreateSectorSupportEvent	high	Snippets: attacker support below limit gets event 0x373, negated for Empire; code builds Event373
+00519910	CreateGalaxyChildObjects	medium	Snippets: creates abodes as galaxy children with side; code factory-creates 0x98000440.. objects
+00519d00	AiEvaluateGalaxy	medium	Snippets: global galaxy evaluation of the AI pipeline
+0051ad90	CreateAllianceHqGarrison	medium	Snippet: FUN_0051ad90 passes the Alliance HQ system to garrison create; code gets system then creates
+0051af00	CreateFixedFleetAtSpecialSystem	medium	Snippets: creates fleet 0x08000004 at fixed system; code CreateGameObjFromFactory(0x8000004) then fills
+0051b080	Seed_CreateCoruscantFixedFleet	medium	planet-squadrons doc: 0x53 FUN_0051b080 new fleet 0x08000004 at Coruscant; code creates it
+0051b7f0	RunSetupPassOverAllObjects	high	economy.rs: setup stage 0x17 runs slot +0xc0 over every object; code loops objects
+0051b940	PushSetupViewsToBothSides	high	Snippet: runs FUN_0051b990 on Alliance copy then Empire copy; code agrees
+0051be90	SeedGarrisonTableRows	medium	seeds.rs/planet-squadrons: loops table rows first..last, seeds each group aboard container
+0051c000	Scheduler_GetStage	high	snippet: stage in DAT_006b2bb4 (FUN_0051c000); code returns it
+0051c0d0	CountDeathStarShieldsAtSystem	medium	display 0x73 Death Star Shields; walks families 0x25..0x26
+0051c140	CreateFacilityFamily25Object	medium	Snippet table: 0x25 creator, vtable 0x0065eaf8; code ctors it
+0051c410	SerializeRequestToBuffer	medium	Snippet: serializes request via vtable +0xc/+8; code writes size then object
+0051c740	Class_0065ece0_Ctor	high	snippet: game settings defaults 0,0,7,0 (FUN_0051c740); code sets them
+0051c9b0	SetPanelUnit	medium	Snippets: the panel's unit; code writes +4
+0051cb90	FindNextResearchLevelIfEnabled	medium	snippet: walks orders from level+1; code guards FindNextResearchLevel
+0051cc30	FindNextResearchLevelFamily28	medium	snippet: calls 0051cb90 with family 0x28; code does
+0051ce00	GetGameObject	medium	Snippets: game object whose +0xc is the sub-tick count; code returns global
+0051cec0	LoadGameState	high	snippet: load game state reads galaxy; code uses SaveStream_ReadU32
+0051d6c0	Scheduler_BuildGalaxyObject	high	snippet: +0xc0 galaxy object 0x1b0 bytes built here; code allocs 0x1b0
+0051d800	AdvanceSetupStage	high	Runs one world-build stage, sets +0x2c when done; timer-scheduler.md
+0051dce0	HasEnemyGravityWellIfEnabled	medium	code calls HasEnemyGravityWell if +0xc0; snippet chain
+0051dd20	ExecuteAndDeleteOrder	high	Snippets: calls order slot +0x20 and deletes it; code does exactly that
+0051dea0	AdvanceSubTick	high	Snippets: raises the day after the last sub-tick; code bumps counters and rollover
+0051df30	ExecuteQueuedEventsPass	medium	snippets: executes player's orders in its pass; code runs timer queues
+0051e220	Scheduler_SyncSnapshot	medium	snippet: sync snapshot every 0x28 sub-ticks (hyp); code tests %0x28
+0051e910	MessageQueue_FindOrCreateBatchId	medium	snippet: files record in group, new group takes batch id; code same
+0051ebb0	ReturnsTrueNoOp	high	plan doc: one no-op helper FUN_0051ebb0; code returns 1
+0051fe20	Class_0065ed28_ValidateOrder	medium	snippets: order +0x18 check, refuses empty team via FUN_00553770; code validates and sets status
+0051ff30	Class_0065ed28_ValidateMemberCommand	medium	Order validator running each member's command (FUN_00553960)
+00520ac0	GetMissionPhase	high	phase +0x54 -> +0x1c read by FUN_00520ac0; code matches
+00520ae0	IsMissionPhasePastLanding	high	Snippet: phase above 6 past landing; code returns 6 < phase
+00520af0	MissionLastPhaseReachedOrTargetUnchanged	medium	False when last phase below 5 and target differs (lifecycle)
+00520b20	IsMissionInTransitPhase	high	Phase +0x68 == 4; missions.rs PHASE_TRANSIT
+00520b70	GetYardProcessingRate	high	Snippets: yard class +0x5c rate; code returns class+0x5c else 0
+00520bb0	IsMissionLeadAwayFromOrigin	high	Snippets: lead position differs from target; code compares +0x78 != +0x6c
+00520d60	MissionHasAnyMembers	medium	Snippet: walks member lists (empty -> arm timer); returns FUN_00525a00 non-empty test
+00520f40	GetMissionMembersLocation	medium	Snippet: members' location at system or abode; code checks families 0x90..0x9f
+00521160	GetSideCopyOfMissionTarget	high	Snippets: side's own copy of the target (FUN_00521160); code reads side bits, GetSideViewObject
+005211c0	GetSideOwnCopyOfMissionContainer	medium	Snippets: before phase 5 the side's own copy of container; code reads side bits, view object at +0x74
+005215e0	Mission_GetBaseTargetRules	high	Snippet: base rules slot +0x1bc; code returns FUN_00523670/FUN_00523450 callbacks
+00522b30	ValidateMissionMemberAdd	high	snippets: accepts families 0x30..0x3f, not on mission, same side/place; code agrees
+005233a0	AbortMissionIfWaiting	medium	mission slot +0x1d8 calls +0x1dc(2) when phase timer wait; code agrees
+00523450	Mission_ValidateBaseRules	medium	Snippets: base mission rules slot +0x1bc; code emits refusal codes
+005236e0	SetMissionTimerFromRecord	medium	Snippets: min + rand(spread) timer from MISSNSD record; code reads delay/spread
+00524b10	System_OnChangeReturnOne	medium	Snippets: system +0x1ec change slot only returns 1
+00524fb0	Fleet_OnSystemDestroyedNoop	high	Snippet: fleet's destroyed hook does nothing, returns 1; code returns 1
+00525070	PostMissionMessage1F1	medium	Snippet: sender of 0x1f1 mission message; code posts 0x1f1 notice when entity valid
+00525a00	IsMissionMemberListNonEmpty	medium	Code returns +0x2c != 0 after member iterator begin; snippets: empty member list check
+00526560	GetSectorMapX	medium	Snippets: record +0x48 is sector map position x (hyp); code reads sector +0x48 or 0
+00526670	GetFleetMessageCategoryMask	high	Snippet table: mask 0x080 is Fleet; code returns 0x80
+005269b0	GameObj_0065f280_CheckCanMoveObject	medium	HQ slot +0x6c: runs FUN_004f9860 object check, status 1/1 on fail
+00526a60	CountHeadquartersObjects	high	Snippet: holder's HQ objects 0x20..0x21; code counts objects in range 0x20..0x22
+00526f00	Regiment_GetOfficerRankGeneral	high	regiment slot +0x1bc is 3, a General; code returns 3
+00526f10	ReadSaveNoExtraFields	medium	snippet: kinds 0x20,0x22..0x25 extra 0 bytes; code calls base reader
+005271c0	CreateFacilityFamily23Object	medium	Snippet table: 0x23 creator, vtable 0x0065f640; code ctors it
+00527450	CreateFacilityFamily22Object	medium	Snippet table: 0x22 creator, vtable 0x0065f828; code allocs and ctors it
+00527740	CreateFacilityFamily24Object	medium	Snippet table: 0x24 creator, vtable 0x0065fa10; code ctors it
+00528100	ManagerHasWorkingYard	high	Snippet: FUN_00528100(0) = yard not Suspended; code walks yards testing +0x60 bit 0
+005287f0	CopyProductsUnlessBits30Set	medium	manufacturing md: skips when +0x24 bits 0x30 set; else Order_SetDecoyList on products +0x54->+0x18
+00528890	ManufacturingQueueAcceptsProduct	high	audit-report.md: acceptance filter; code checks flags and same side
+00528d30	FindBestCompletionDay	medium	manufacturing.rs: searches least completion day from yards; code uses yard periods and CeilDiv
+00529090	ValidateManagerCompletion	medium	snippet: 00529090 -> 00528d30; code forwards
+00529360	GetBestBuildTime	medium	snippet: today plus the best time FUN_00529360
+00529a40	PushSystemChildFamilies	medium	snippet: pushes system's 0xa0..0xaf children; code ranges 0xa0..0xb0
+00529c30	ManuMgr_ValidateAndSetReserved	medium	Snippet: after validation sets Reserved; code calls slot +0x1dc then SetReserved
+00529cf0	ManuMgr_OnProductExistingChanged	medium	Event 0x300 handler per snippets; code syncs product in queue then updates points
+0052a140	CreateOrderProductObjects	medium	Snippets: order's units become objects at the order; code creates GameObj per list item
+0052a800	ManuMgr_SetSeedKeyFromProduct	high	snippet: ProductKey sets SeedKey; code calls ManuMgr_SetSeedKey
+0052ad30	ManuMgr_SetProductNameFromProduct	high	snippet: sets ProductName; code calls ManuMgr_SetProductName
+0052b820	ManuMgr_ApplyTargetGetDeployment	medium	code sets target key then returns deployment container
+0052bee0	CompleteProductAndSendEnroute	medium	Snippets: product departs for destination; code sets constructed, enroute active, completed
+0052c2e0	CreateFacilityFamily2aObject	medium	Snippet table: 0x2a creator, vtable 0x0065fe60; code ctors it
+0052c610	CreateFacilityFamily29Object	medium	Snippet table: 0x29 creator, vtable 0x00660070; code ctors it
+0052c930	CreateFacilityFamily28Object	medium	Snippet table: 0x28 creator, vtable 0x00660280; code ctors it
+0052e970	CheckOrderMaintenanceFits	high	snippets: refuses what unallocated maintenance cannot take; code cost*count vs +0x58-+0x5c, status 0xf3
+0052eb10	GetResearchDoneFlagForType	medium	Reads +0xac/+0xb0/+0xb4 by type; side's Done flag per mission-lifecycle
+0052ef90	SetRawMaterialsOnHand	high	Code writes field +0x78 (index 0x1e) and notifies; side-resource-monitors.md raw setter
+0052f050	SetSideQueueCount80	medium	snippet: +0x80 counts waiting requests; code writes field 0x20 (+0x80) and notifies
+0052f0c0	SetSideQueueCount84	medium	snippet: +0x84 counts waiting requests; code writes field 0x21 (+0x84) and notifies
+005302c0	AllocateShipClassNumber	high	Snippet: side's class counter incremented, never lowered; code increments +0x20 and returns new number
+005305c0	SetSideCostScaleIfPositive	medium	writes +0xc0 only if >0; snippet: side +0xc0 set through it
+00531a70	SyncRawMaterialsToSideView	medium	Snippet: raw materials mirror routine +0x78; code copies +0x78, notifies +0x1d0
+00532350	Side_ArmResearchTimerWhenInPlay	high	research.rs: arms timer 0x381 when the side comes into play; code SetTimerArmed(0x381)
+005330b0	ValidateSideObjectLists	high	snippet: validates objects in side's list iff +0x58==1; code agrees
+00533570	AppendSideWaitRequestQueue80	medium	snippet: facility appends a request; code bumps count at +0x80 via 0052f050
+00533610	QueueRefinedMaterialRequest	medium	production_cycle.rs: FUN_00533610 queues a request when no refined material; code adds a queue entry
+005338a0	Role_GetDefaultGnprtb	medium	Snippet: special forces -> default via FUN_004f63f0(1); code GetGnprtb_1(1)
+00533c60	Role_RepeatSlot1c0	high	snippet: +0x1c4 calls +0x1c0 again; code does
+00533f20	SetClampedAttributeAt5c	medium	snippet: mission skill setter; code clamps 0..0x7fff, writes +0x5c
+00533fa0	SetClampedAttributeAt5e	medium	snippet: mission skill setter; code clamps, writes short +0x5e
+00534020	SetClampedAttributeAt60	medium	snippet: mission skill setter; code clamps, writes short +0x60
+00534120	SetClampedAttributeAt64	medium	snippet: mission skill setter; code clamps, writes short +0x64
+00534c00	RetireCharacter	medium	snippets: Retire order effect, destruction reason 0x14; code calls vtable+0xac with 0x14
+00535760	GetRoleHomeObject	medium	Copies +0x70 home object id; jabba-palace.md
+00536300	Role_SetSystemFromHomeObject	medium	snippet: slot +0x244 sets +0x74 to home object's system
+00537030	OrderQueue_RemoveNode	medium	snippet: take head of +0xa4 then 537030; code List_RemoveNode
+005385f0	Class_006610f0_ValidateBuildOrder	medium	Snippets: build order's check on room and maintenance; code fills status context
+00539090	Class_006612a8_Create	high	snippet: factory registered for order 0x216; code alloc + Class_006612a8_Ctor
+00539fd0	GameObj_GetSideCopy	medium	Snippet: per-side view of each object; code returns FUN_005844e0(side) copy if +0x20 set
+0053a6e0	GetFacilityCycleCounter	high	production_cycle.rs: FUN_0053a6e0 is the cycle counter; code reads +0x24 of the +0x54 object
+0053aac0	WakeInactiveYardOrStop	medium	Inactive usable yard to state 1, else FUN_0053ab10; fastest-first wake
+0053ab50	Yard_ReadSaveFields	high	snippet: yards 0x28..0x2a 12 bytes +0x58..+0x60; code reads 3 u32
+0053b140	ProcFacil_SetDefaultCapacity	medium	Snippet: chain sets pair (50,0) via slot +0x114; code forwards slot +0x114
+0053b2a0	ProcFacil_OnSuspendedChanged	medium	snippet: SetSuspended -> slot +0x1d4 -> FUN_0053ab10
+0053bbd0	ShipClass_GetCannonAttackStrength	high	snippet: class +0xb8 laser / +0xb4 ion strength; code reads +0xb0+idx*4
+0053c100	Class_006617f8_IsMoveOrderEnabled	medium	snippets: Move order enabled slot +0x18; code checks team then sub-orders
+0053c4b0	SplitTeamMoveOrder	medium	Snippets: refuses empty team 1/0x16 then splits into sub-orders
+0053e150	DivideInt	medium	Snippets: scaled integer division by DAT_00661a88; code returns a/b
+0053e190	MulDivByPercentBase	medium	Snippets: percent base of transit and cost; code is MulDiv(a,b,DAT_00661a88)
+0053ef50	GetSideViewObjects	medium	Snippets: walks the side's view of objects for side 1/2; code dispatches to FUN_0053f030
+0053f090	GetObjectViewForSide_0053f090	medium	Snippets: each object's view for that side; code iterates and returns view pointer
+0053f150	CheckTeamMembersAcceptTarget	medium	Snippets: each member accepts the target (slot +0x2c); code loops members calling vtable +0x2c
+0053f3a0	RemoveObjectViewCopiesIfEnabled	medium	calls FUN_00585c70 when global set; snippet: removes three copies
+0053fcd0	QueueGameEvent	medium	Queues event via FUN_004fd390; snippets: event queued (FUN_0053fcd0)
+0053ff90	CreateEventRecordWithContext	medium	snippet: queues 0x307 copying ctx with 4fd490; code creates event by id
+00540270	SetTimerDelaySpread	high	Writes bits 1..15 of +4 capped by DAT_00661a8c; timer-scheduler.md
+00540450	GetParentContainerId	medium	Snippet: product's +0x1c parent container; code copies +0x1c id or empty
+00540da0	Event230_CallMemberSlot1c0	high	snippet: +0x18 calls slot +0x1c0; code does
+00540e70	Event230_CallMemberSlot1c4	high	snippet: +0x1c calls slot +0x1c4; code does
+00541eb0	MoveContext_CopyConstruct	high	Snippet: copies the context into the command; code copies fields
+00542b60	CreateMissionFromOrder	medium	missions created through FUN_00542b60; code validates 0x240/0x241 and members
+00542ee0	FindEndedMissionMemberDestination	medium	missions.rs: member's destination for FUN_00548910; code tries container, +0x70, autoroute
+00543040	ResolveAutorouteDestination	medium	snippets: autoroute destination for captive/escapee; code calls FindAutorouteDestination
+00543410	Order_ValidateTarget	high	snippet: step 4 the target (FUN_00543410); code per-kind target check
+005434b0	FindLukeAndLocation	medium	snippets: looks up Luke's record, needs a location; code finds record then container
+00543760	GetVaderObjectAndContainer	high	final_battle.rs: Vader's record 0x35000281 lookup; code fills object and container
+005438a0	IsNamedStoryCharacter	high	README: filter for Luke, Leia, Han, Chewbacca, Vader, Emperor; code compares six ids
+005439e0	IsCharacterFreeAndNotOnMission	high	Snippet: free and +0x78&0x80 clear; code calls IsCharacterFree
+00544130	MissionMgr_CheckLukePalaceRescue	high	Snippets: Luke Palace story check with Han held; code calls MissionMgr_SetLukePalace
+005445d0	MissionMgr_CheckDarthPickupCondition	medium	Snippets: DarthPickup waits to see rescuers held; code checks Leia, Han, Chewbacca
+00545180	RunCompletedCharacterMoveOrder	medium	snippet: 547180 Move then 556710 for a character; code matches
+00545540	MissionMgr_RunStoryChecksOnEvent	medium	snippet: story-check handler run on events; code calls MissionMgr_RunStoryChecks
+005457f0	RunStoryChecksForEvent	medium	Snippets: story path; code gates MissionMgr_RunStoryChecks on FUN_005438a0
+00545df0	MissionMgr_OnCharacterAutoroutingCompleted	medium	Snippet: handler sends completed character to FUN_00548da0; code runs story checks
+00547180	CreateCharacterMoveOrder	medium	Snippet lists it as Move order; code builds CreateMoveOrder with 0x41000001
+00547480	CreateMoveOrderForMission	high	final-battle.md: FUN_00547480 is a Move order 0x41000001; code calls CreateMoveOrder with that id
+00548910	SendEndedMissionMembersHome	high	missions.rs: members of ended mission sent home on Return order; code SendHomeEndedMissionMember
+00548da0	RouteCompletedCharacterAtLocation	medium	snippet: takes character location, calls 00548e90; code matches
+00548e90	GatherAutoroutingCharactersAtPlace	high	Snippet: gathers every autorouting character at one place; code tests +0x78 bit 6 in containers
+00549230	IssueAdriftOrAutoroutingOrders	medium	snippets: Adrift/Autorouting orders for characters (->00547880/00547740); code walks fleet members
+00549a20	InjureLukeInFinalBattle	high	Snippet: Luke takes injury in Empire win; code ApplyLukeDefeatInjury then slot 0x2f0
+0054a800	MissionMgr_OnLukeDagobahRequired	high	Snippet: hook disarms timer after LukeDagobahRequired; code checks Luke Dagobah, SetTimerArmed 0x392
+0054c110	ValidateMembersCanMove	medium	Snippets: Move check calls member slot +0x1c8 per member; code loops members
+0054c440	CheckMissionRecordLegalForObject	medium	Snippets: class's legality/creation check for MISSNSD record; code builds context and calls check
+0054c7d0	SettleOrSendAdriftCharacters	medium	Snippets: adrift characters settle or set out; code walks children testing adrift bit
+0054ee30	SubmitCommandToOrderQueue	medium	Snippet: sub-orders go out via FUN_0054ee30, submits command; code TimerQueue_Reinsert
+0054f3e0	MoveContext_CopyConstructThunk	medium	Snippet: FUN_0054f3e0 -> FUN_00541eb0; pure forwarder
+0054f5b0	RoomTable_GetRowForKind	medium	Snippets: nine type ranges for room; code builds range sets and returns table row
+0054fca0	Room_ComputeRoomForUnit	medium	Snippets: adds or subtracts need, +8 room left; code adds/subtracts param_3+8 by mode
+0054fd90	CheckNodeRoomForNeed	medium	Snippet: checks node room per range, need negated by mode; code calls room check by mode
+0054ff00	WriteBackRoomRanges	medium	Copies 9 range entries back; FUN_00550eb0 writes lowered room via it
+00550200	ValidateProductRangeAndState	medium	snippet: nine ranges {1,0x19}, destroyed, created; code matches
+00550bd0	CheckNodeRoomAllRanges	medium	Snippet: checks node's room per range via FUN_0054fd90; code loops 9 ranges
+00550eb0	WriteLoweredRoomBackToNodes	medium	snippets: FUN_00550eb0 checks room per range and writes lowered room back (FUN_0054ff00); code agrees
+00551100	RouteContext_Setup	high	route context holds side +0x14/+0x18, kind +0x1c, mode +0x20; code writes them
+005511d0	SetupCharacterMoveOrderKind	medium	Snippets: sets up character order kind 0x241; code picks 0x204/0x241 by type range then FUN_00551100
+00551270	ValidateObjectRouteToDestination	medium	Snippet: route refusal per object (FUN_00551270); code resolves destination and validates
+005513a0	ValidateMoveOrder	medium	Snippets: move validator used by autoroute search; code resolves and validates destination
+00551630	IssueMoveOrder	medium	snippets: FUN_00551630 issues the move after the route legs; code builds legs and runs them
+00551770	PlaceMembersAlongMoveRoute	medium	Snippet: route places members at destination via FUN_00552300; code runs leg builders
+00551900	PlanRouteLegToTarget	medium	Snippet: leg per queued product runs FUN_00551900 -> FUN_00552300; code builds route leg
+00551a20	CheckBuildUnitRoomAtSite	medium	build_selection.rs: per-unit room check for Build Selection; code chains 005504d0/00552300/00552dd0
+00551b50	ValidateMoveOrderCandidate	medium	snippet: move validator step; code runs staged checks
+00552000	GiveBackProductRoom	medium	Snippets: gives units' room back via FUN_00552dd0 mode 0; code calls it on the replaced products
+00552150	Move_BuildLegsForObjects	high	snippet: builds a leg per listed object (FUN_00552000); code loops
+00552d10	BuildRoomNodeForDestination	medium	Snippets: builds a room node (FUN_00552d10 -> FUN_00550700); code allocs node and calls it
+00552f40	ValidateProductResolves	medium	snippet: product resolves else {1,0x12}; code matches
+00553130	ResolveSideViewObject	medium	snippet: finds destination in side's table; code returns side view object
+005531b0	CheckRouteDestinationKind	high	non system/fleet/ship fails route with 1/0x25; code tests families
+00553410	ValidateManagerDestinationSides	medium	Snippets: status 1/0x24 and 1/0x28 side refusals; code sets those statuses
+005535b0	BuildCommandPerTeamMember	medium	Snippets: makes one move command per member; code loops team building commands via FUN_0053f150
+00553720	ScanEventsForYesAndNoAnswers	high	Code sets out flags yes/no from each item's slot +0x14; character-command.md
+00553960	ValidateEachTeamEvent	high	Snippets: runs each event's +0x1c validator; code loops list calling vtable +0x1c until failure
+00553aa0	FleetJoin_RefuseMoveIntoOwnFleet	high	Snippet: move into own fleet refused 0x26; code posts (1,0x26) on destination match
+00553b80	ResolveProducerSide	medium	producer's side from first manager +0x24 bits 6..7 in 1..3; code matches
+00554150	LookupSystemDistanceRow	medium	Snippet: row of origin in table +0x68 via FUN_0058afd0; code guards +0x68
+00554170	AcceptMemberContainerAsMoveOrigin	medium	Snippet: agent mission tries member container; code runs move validator and route checks
+00554740	CheckOwnContainerMoveTarget	medium	Snippets: search's first step accepts its own container; code validates target
+00554ab0	TryMoveToJoinedContainer	medium	Snippet: autorouting first candidate is the +0x70 container joined from; code validates move
+00554f80	CheckSystemWithOwnFleetMoveTarget	high	Snippets: step of own fleets with room in a system; code walks fleets of side calling ValidateMoveTarget
+005550e0	TryMoveToOwnBlockadedSystem	high	Snippet: side's blockaded system; code tests same side and +0x88 bit 0x20
+005551e0	TryMoveToSideThreeSystem	medium	Snippet: side-3 system step; code tests system side bits 0xc0 and validates move
+00555410	CheckObjectAndDestinationSameSystem	high	Snippets: tells whether object and destination resolve to same system; code wraps that
+00555920	ValidateFleetMoveDestination	medium	Snippet: validator refuses 1/0x18 zero speed, 1/0x22; code checks reasons 0x18, 0x28, 1
+00555d30	ComputeObjectTransitDaysChecked	medium	Setup in transit-time chain; code calls ComputeProductTransitDays
+00555d90	ComputeDeploymentTransitDays	medium	Snippet: deployment trip with ship speed +0x6c for 0x14..0x1f; code matches
+00555e60	ComputeEstimatedCompletionDay	high	snippet: today plus best time; code writes today + time
+00555f00	ValidateOrderManagerCompletion	medium	snippet: completion 00555f00 -> 00529090; code forwards
+005560b0	GetEnrouteArrivalDay	medium	Snippet: gives arrival day when en route; code checks bit 4 and adds transit time
+00556f20	GameObj_00662158_AlwaysSeenByEmpire	medium	snippet: always seen; code calls Object_SetSeenByEmpire(1)
+00556fa0	ArmDisasterAndResourceTimers	high	Snippets: arms galaxy timers 0x38f and 0x390 with GNPRTB 7717-7720; code does so
+00557490	ShipClass_GetArcWeaponRating	high	snippet: +0x1fc(arc,weapon) = FUN_00557490; code calls GetWeaponRating
+005575f0	CombatUnit_CanAcceptScrapOrder	medium	Snippet: Scrap slot +0x5c; code checks FUN_004f9860 order rules
+005576a0	CombatUnit_CheckOrderAllowed	medium	snippet: squadron's only check slot +0x6c; code calls FUN_004f9860
+00557c00	CombatUnit_ArmRepairTimer	high	Snippet: slot arms timer 0x380 on record +0x54+0x18; code SetTimerArmed(0x380)
+00558350	InitEmptyObjectOrderListOnce	medium	snippet: builds list once; code guarded init of static list
+00558380	BuildBaseObjectOrderList	medium	Snippet: base order list of object menu; code builds list and copies to global
+00558680	RollPercentBelowDamageControl	medium	Snippet: roll 0..99 under damage_control; code RollPercentBelow
+00559f90	InformantSupportRollFails	high	Snippet: informant incident when support roll fails; code returns RollPercentBelow()==0
+0055a080	GetSupportControlSide	high	Snippet: support side vs GNPRTB 7760; code returns 1 or 2/3 from support
+0055b010	ProcFacil_00662778_ZeroProcessedPoints	medium	Snippet: zeroes second half of point pair; code calls Facility_ZeroAllocation
+0055b0c0	ProcFacil_00662778_ForwardToBaseVt114	medium	snippet chain; code forwards to ProcFacil_vt114
+0055bed0	LookupSuccessTableRow	medium	mission-lifecycle.md: MSTB/decoy row lookup via FUN_0058b7e0 step lookup; code forwards
+0055bfd0	LoadMissionGnprtbParameters	high	Snippet: GNPRTB 6156..6168 etc; code loads 0x1800.. params
+0055c940	Espionage_RollRevelationCounts	high	mission-lifecycle.md: Espionage revelation counts; code rolls GNPRTB 6176-6181 into 3 outputs
+0055cac0	RollMissionSupportGain	medium	Snippets: base+rand on own side, neutral pair if side 3; code matches
+0055d5b0	GetEvent53TextIds	medium	snippet: 0x53 row; code returns 0x53, GNPRTB 5136/5137
+0055d5e0	GetGnprtb5138And5139	medium	Snippet: returns SDPRTB 5139 beside constant 0x54; code outputs those
+0055d730	RollSeedGroupFromTable3	high	snippet: rolls 1..100 in seed table 3; code table 3
+0055d780	RollSeedGroupFromTable4	high	snippet: rolls 1..100 in seed table 4; code table 4
+0055d900	BuildSectorSupportEvent	high	Snippet: builds family 0x92..0x94 / 0x90..0x92 filters with SDPRTB 5128..5131; code sets those
+0055e970	RollBombardmentDestroyed	high	bombardment.rs: destroyed when defense below draw GNPRTB 0x602..0x603; code does that
+0055ed30	FindCharacterCommandPlace	medium	status_window.rs: finds fleet/system a commanding character stands at; code checks container families
+00560200	ApplyForceEncounterLessons	medium	snippets: encounter lessons/confrontation of two Force users; code compares encounter days
+00560d50	ClearCommandsOnObjectMove	medium	Snippets: move takes admiral's command; code sets Character_SetCommandKind(0) on ship characters
+00561340	CheckEmperorSeatForType34Object	medium	type 0x34 test then UpdateEmperorAtCoruscant; char mgr handler
+005613f0	CharMgr_OnCoruscantSideChange	medium	snippet: char mgr side-change handler for Coruscant; code checks 0x90 range
+00561470	OnObjectPlacedUpdateHqLossAndSeatBonus	medium	class 0x20-0x21 -> HQ lost loyalty; class 0x30-0x3b -> FUN_005618d0
+005615b0	CheckEmperorSeatForType34ObjectById	medium	resolves id, type 0x34 test, UpdateEmperorAtCoruscant
+005618d0	SetCharacterSeatOfPowerBonus	high	writes +0x92 = GNPRTB 3076 when SeatOfPower and class 2; code calls SetLeadershipBonus
+00561b60	Character_ApplyLukeWoundInjury	high	Snippet: Luke wounded; code RollLukeWoundInjury then injury slot 0x2f0
+005620c0	Manager_AlwaysSeenByEmpire	medium	snippet: always seen; code returns Object_SetSeenByEmpire(1)!=0
+00562400	CharacterMgr_ApplySeatOfPowerToAll	high	Snippet: loops every character calling FUN_005618d0 on SeatOfPower change; code loops
+005639c0	Record_ReturnCode303	medium	snippet: only return 0x303; code returns 0x303
+00566de0	CoreSystem_PlaceSeedFacilities	high	core system slot +0x1cc places seed facilities per energy slot; code rolls table
+00569060	MessageGroupKey_Equals	high	snippet: equality over all five keys; code compares 5 words
+005690b0	MessageGroupKey_IsLess	high	snippet: order over all five keys; code lexicographic compare
+0056a530	RimSystem_SyncViewCopy	medium	snippet: sync of copy's vtable +0x24 for system; code validates then syncs
+0056a6f0	RimSystem_SeedRimFacilities	high	Snippets: places mine class per energy slot; code loops SystemEnergy creating facilities
+0056a7f0	RimSystem_SyncAllFields	high	snippet: RimSystem_vt24 -> 56a7f0 mode 1 syncs every field
+0056aaa0	Mission_ReadSave	medium	snippet: missions via 56aaa0 and kin; code reads mission fields
+0056be20	CheckMissionSystemTargetRules	medium	Snippet: system rules alone; code calls FUN_005868c0 with result cleared
+0056bec0	Class_00664b28_SetReconResultSuccess	high	Recon slot +0x27c sets result 3, no skill raise
+0056c510	CheckResearchMissionTarget	medium	Snippet: research mission target must run a yard; code checks research skill/yard
+0056cb20	Class_00664db8_GetSuccessChanceZero	medium	snippet: FUN_0056cb20: 0; code writes 0 returns 1
+0056cb40	MissionKind53_ReadSave	high	snippet: 0x53 via 56cb40 56 bytes; code base read then 2 u32
+0056da80	Mission_00665058_ApplyPickupHit	medium	Snippet: Pickup hit takes palace prisoners; code sets pickup in progress, role parent on captives
+0056e650	Class_006652e8_ApplyPalaceRescueSuccess	high	Snippet: palace rescue success frees Han and prisoners; code adds skills, frees prisoners
+0056ebc0	Mission_00665578_GetMissionKind	high	Snippet: Move class vtable 0x665578 FUN_0056ebc0 = 0x41; code returns 0x41
+005703b0	JediTraining_SetTeacher	high	Snippet: stores teacher at +0xa8; code writes +0xa8 and notifies
+00570bc0	JediTraining_CheckClassRecordRules	medium	Snippet: creation-time rules on class records; code reports refusals 0x40
+00572470	DagobahMission_SucceedWithResult3	medium	dagobah.md: hit +0x27c sets 3; code sets 1 and Mission_DidPhase10Succeed(3)
+005730b0	Mission_ReadSaveWithExtra	medium	snippet: 0x52,0x55,0x58,0x71 via 5730b0; code base read then extra
+00573ff0	Class_00667a18_RollDiplomacyMemberSuccess	medium	Snippet: diplomacy (stormtroopers - support)+diplomacy; code calls CalcDiplomacyMemberChance
+005757f0	Class_006685c0_GetTargetRules	medium	snippet: slot +0x1bc class's own rules; code sets two callbacks
+00576960	Mission_00668d58_GetAdriftDetectionMode	high	snippet: Adrift's detection word; code AdriftMission_GetDetectionModeWord
+00577130	GameObj_00669260_GetOwnPlaceKey	high	snippet: slot +0xc answers its own key as the place; same body as system
+005796c0	Event200_CheckScrapAllowed	medium	Resolves object then its slot +0x5c; scrap-order.md +0x18
+0057c4a0	Order240_GetOrderId	high	snippet: slot +0xc returns the id; code returns 0x240
+0057db20	Order242_GetOrderId	high	snippet: slot +0xc returns the id; code returns 0x242
+0057e0d0	Event214_ValidateMoveOrder	high	move-order.md: +0x1c Validate resolves object and destination, calls slot +0x1e4
+00580580	CreateAbortMissionOrder	medium	Snippet: order 0x250 abort, vtable 0x669b70; code allocs and constructs it
+00580b00	Class_00669c08_ExecuteCreateFleet	medium	Snippets: Create Fleet runs at once via this; code validates and routes order
+00580d80	Class_00669c60_IsCommandOrderChecked	medium	Snippet: Command orders' slot +0x14 check answers 0 for multi-select
+00580db0	Class_00669c60_CheckSingleObjectCommand	medium	character-command.md: +0x18 refuses selection of more than one object
+00582200	Class_00669ec8_BuildSubOrders	medium	Snippet: Build the sub-orders for team and target; code builds via FUN_005535b0
+00582b90	MissionChecker_Init	high	Stores 14 params into checker fields, sets vtable
+005841a0	ObjectTreeNode_ReadData	medium	snippet: node data u32 (FUN_005841a0); code clears list, reads +0xc
+00584320	Class_0066a168_CompareByFamilyThenId	high	bombardment.rs: orders container by family then id; code compares vt+4 then +0x18
+00584470	ViewGroup_ClearCopySlot	medium	snippet: FUN_00584470 clears a slot; code zeroes slot by side index
+005844e0	GetObjectViewForSide_005844e0	high	Snippet: per-side copy at +0x24 + side*4; code returns that for side 0..2
+00585c70	RemoveObjectViewCopyTriple	high	snippet: removes all three copies from group; code loops 3 slots
+00585dc0	SideTable_FindNodeById	medium	snippet: fleet in side's table (53efd0 -> 585dc0); code tree search
+005868c0	MissionTarget_CheckSystemRules	medium	Snippet: system rules, uprising columns; code checks +0x88 bit 2 and sets reason
+00587250	MissionFunctor_Init	high	Snippet: base stores the manager at +4; code stores +4 and vtable
+005873c0	Class_0066a818_PickCountedItem	medium	Snippet: counted decoy taken via FUN_005873c0; code counts to target then stores item
+00587470	BombardNthVisitor_Visit	medium	bombardment-order: take the nth; code compares counter +8 to target +0xc
+00587b70	CountTeamMembersNotDecoying	medium	Snippet: count of team special forces not decoying (FUN_00587b70); code wraps counter
+00587bb0	WalkMissionMembersCheckCounted	medium	decoy-roll.md: walks team/decoy chars and special forces
+005891e0	Class_0066a850_RollEvasionVsRandomDefender	medium	Snippet: random defender walk; code picks one and calls Mission_RollMemberEvasion
+005898f0	RunMissionDetectionPasses	high	Snippet: runs detection pass twice with +0x44 set and clear; code agrees
+00589a40	MissionDetection_SetupPassFlags	high	snippets: setup sets flags by mode; code matches
+0058a530	EncounterRemovePairFromSets	medium	Snippet: takes both out of the detection sets; code EncounterPick_MarkRemoved x4
+0058a7e0	FillDefenderForceUserSets	medium	Snippet: fills defenders' Force user sets from system and fleets; code walks them
+0058a9e0	PickNextForceUserPairing	medium	Snippets: next pick from pair of sets, Luke then Vader then random; code matches
+0058ab00	PickNextEncounterMember	high	Luke, then Vader, then random from sets (mission_detection)
+0058ac50	IdSet_MarkEntryPicked	medium	Snippet: picks Luke by id lookup; code finds id, marks +0x1c picked
+0058afd0	ResolveSystemRecordFromId	medium	code maps ids 0x90..0x97 to system record index
+0058b7e0	LookupMstbStepIfValid	medium	If table valid, calls MstbTable_StepLookup; decoy-roll.md step lookup
+0058b9b0	Class_0066a8d0_Ctor	medium	snippet: assault object base; code inits fields and vtable
+0058c810	Assault_LandAttackingRegiments	high	Snippet: landing moves regiments, bound by garrison; code walks attacking regiments
+0058ce70	DestroySystemWithReason	medium	bombardment-order.md: slot +0xac with reason 0x10 or 0xf
+0058d020	ApplyBombardDamageToTarget	medium	snippet: slot or energy/raw decrement; code dispatches facility vs energy/raw
+0058d1a0	BombardCountVisitor_Visit	medium	bombardment-order: visitors count; code increments +8, *out=0, returns 1
+0058d210	Class_0066a920_CountVisit	medium	bombardment-order: visitors count; code increments +8, *out=0, returns 1
+0058d2f0	Class_0066a930_NthVisit	medium	bombardment-order: take the nth; code stores args when counter matches
+0058d440	Class_0066a938_CheckDeathStarFamily	high	snippet: Death Star family 0x18..0x1b; code tests vt4 type in range
+00592500	IsBetrayalPhase	high	snippet: slot +0x1c8 is +0x68==9; code returns that
+00592600	Mission_ValidateExtendedRules	medium	Snippets: chains to base rules FUN_00523450, adds +0x70 explored and rule 3
+00595b10	QueueBattleKeyCommand	medium	Snippet: FUN_00595b10(0x20) queues key as command; code forwards to module dispatch
+00595c20	SendTacticToInputState	medium	Snippet: FUN_00595c20(tactic) goes to input state slot +0x28
+00595d60	Battle_SwitchToBattleModule	medium	Snippets: battle object built then module run per mode; code SwitchToModule per param_2 mode
+00596340	CreateBattlePersonAndSetCommander	medium	Constructs BattlePerson then sets tactical/abstract commander; README: builds each battle person
+00596820	EnterTacticalBattleModule	medium	Snippet: switch to module 10 (FUN_00596820); code SwitchToModule(10)
+00596870	GetShipDamageRecordById	medium	Code looks up capital ship or fighter by id and copies the 11-word record
+00596a50	Tactical_IsBattlePaused	medium	snippet: paused when +0x8c8 not 0; code returns +0x8c8 != 0
+00596a70	SendWithdrawCommandIfAnyCanJump	medium	snippet: Withdraw confirm sends cmd 0x7a; code gates on CanAnyUnitJump
+00596ac0	WarnWithdrawHyperdriveCommand	medium	Snippet: withdrawal path calls hyperdrive warning; code calls Tactical_WarnWithdrawHyperdrive
+00596b90	SetTacticalMusicVolume	medium	snippet: also gets music volume in tactical states
+005970d0	PostMessageBuffer	medium	Snippet: posts buffer, size, 4; code forwards to message data manager
+00597480	GetVideoManagerLobbyFlag	medium	snippet: flag DAT_006be354 (hyp lobby launch); code returns it
+005974c0	ClearVideoManagerLobbyFlag	medium	snippet: reset step; code zeroes DAT_006be354
+00599c80	CallSelectionStateSlot4	medium	snippet: asks selection state's slot +4; code vtable+4 call
+0059a470	DispatchCommandToTaskForceMgr	medium	snippet: pair with 0x7a send; code EnsureTaskForceManager then call
+0059a6a0	StepTacticalBattleFrame	medium	Reentrancy guard, runs FUN_005aacb0, returns done flag +0x8c4; battle-flow.md
+0059a750	Battle_CreateDeathStarObject	medium	snippet: Death Star object built from FUN_0059a750; code DeathStarUnit_Construct
+0059ab40	Class_0066bb00_WndProc	medium	snippet: builds battle scene; code WndProc handles WM_CREATE etc
+0059b450	UpdateTaskForceButtonTooltips	medium	Snippet: task force tooltip/enabled state; code updates tooltip text and button style
+0059b550	TacticalHud_UpdateTaskForceTooltips	high	tooltips.md: task-force button tooltips Unassigned vs Task Force N; code matches
+0059b620	PostFighterGroupCommand	medium	Posts command uVar4+0xb per fighter group; snippet: button posts command 0xb+n
+0059bd30	CreateTacticalOptionsAndPauseButtons	high	code builds buttons 0xad18 and 0xad22; tooltips.md
+0059be80	CreateTaskForceHeaderButtons	high	Snippet: group bar headers; code creates task force buttons with number colour 0x2ffffff
+0059c4d0	CreateHighlightShipsButtons	medium	snippet: highlight buttons 0xad16/0xad17; code constructs both
+0059c650	CreateTacticalCameraButtons	high	code builds zoom in/out/rotate buttons 0xad1b..; tooltips.md
+0059cbe0	SetBattleButtonPressed	medium	snippet: sets button state of 0xad22; code sets/clears style by param==1
+0059cc60	StopMusicAndPlayTrenchRunFilm	high	state 6 wrapper only stops music and plays film 201 (0x71 -> 201)
+0059cc80	PlayFilm202StopMusic	medium	Snippet: state 7 wrapper plays film 0x70 (MDATA.202); code stops music, plays 0x70
+0059ef20	ToggleEmpireLitFlag	medium	Snippet: +0x110 is the Empire's toggle; code flips +0x110
+0059ef40	ToggleAllianceLitFlag	medium	Snippet: +0x10c is the Alliance toggle; code flips +0x10c
+0059f350	TacticalInterface_SwapState	high	snippet: states swapped by it; code deletes old DAT_006bc464, stores new
+0059f4d0	ShowHullVisualByStateFlags	medium	snippet: calls hull vt+0xc by +0x100 flag; code picks by flags
+0059f560	SelectNavPointMarkerMaterial	high	Snippets: marker material by state, first match wins (+0x20,+0x2c); code branches on fields
+0059f5f0	Panel_GetFighterGroupButtonFlag	medium	README: gate selection commands; flags +0x154 for fighter groups; code indexes by <4
+0059faf0	InitDesiredDirectionZero	medium	Snippet: constructor's desired-direction init stays zero; code zeroes vector
+0059fb10	Vector4_SetXYZWMinusOne	medium	Code writes x,y,z and w=-1.0f; snippets use it to init direction vectors
+0059fbd0	ToggleNavigationPointSet	high	code flips set flag and each point's hidden +0x34; snippet
+0059fd40	TacticalController_DispatchCommand	medium	snippets: command 0x7b and set buttons; code switches on command id
+005a0300	GetTaskForceGroupSlot	medium	Searches 8 group slots at +0x164, else -1; slot for route voice
+005a0320	RemoveFighterGroupFromCommandPanel	high	tactical_view.rs: takes fighter groups off the command panel, flags +0x154; code clears them
+005a03f0	SetForceSlotEntry	medium	Writes param into slot <8 at +0x164; snippet: each new force goes to next slot
+005a0410	RemoveCapitalTaskForceFromCommandPanel	high	Snippet: capital task forces through FUN_005a0410 (+0x164); code clears +0x164 slot
+005a0840	TacticalView_MarkRoutePointMaterials	high	tactical_view.rs: sets +0x20 on first route point, +0x2c on later; code matches
+005a0ad0	PostBattleCommand	high	Allocs class 0x66bd48 object holding key, posts it; snippet: queues key as command
+005a11e0	StartSelectedUnitHumSound	high	Snippets: selected unit's hum via slot +0x6c sound; code requests tactical effect sound
+005a1400	Class_0066bba8_Tick	high	snippet: per-frame slot +0x30 of the state; code stops hum when sound ended
+005a2260	GetMoverAnchorPosition	medium	Snippet: copies +0x30..+0x3c anchor; code copies 4 words out
+005a2e30	Class_0066bc98_Tick	high	snippet: per-frame slot +0x30 of the state; code stops hum when sound ended
+005a3020	Class_0066bc98_HandleCapitalManeuverPick	medium	snippet: capital maneuver voice 0x22..; code adds 0x22/0x9c
+005a3630	Class_0066bc48_PlayCapitalMissionVoice	high	Snippet: capital mission 0x78..; code uses +0x78/+0xf6 voice offset and plays it
+005a3850	Class_0066bc48_PlayCapitalFormationVoice	medium	Snippet lists it for capital formation; code adds 0x6f/0xed to the voice index and plays it
+005a3aa0	Class_0066bc48_HandleCapitalAttackPick	medium	snippet: capital attack; code target link and attack drop
+005a3f00	Class_0066bc48_HandleCapitalManeuverPick	medium	snippet: capital maneuver voice; code 0x22/0x9c, route points
+005a4330	Class_0066bc48_StopHumWhenPaused	medium	snippet: slot +0x30 stops hum on pause; code checks +0x8c8
+005a48d0	Class_0066bbf8_PlayFighterMissionVoice	high	Snippet: fighter mission 0x80..; code uses +0x80/+0xfe offset and plays it
+005a4e50	Class_0066bbf8_HandleFighterManeuverPick	medium	snippet: fighter maneuver voice 0x2a/0xa4; code agrees
+005a5230	Class_0066bbf8_RequestSelectionHum	high	Slot +0x3c hums the group's unit (tactical.rs)
+005a5270	Class_0066bbf8_Tick	high	snippet: per-frame slot +0x30 of the state; code stops hum when sound ended
+005a56b0	AssaultSummary_GetBattleReportType	high	snippet: slot +0xc returns 0x0f battle-report type; code returns 0xf
+005a5b60	GetAllianceSideId	high	abstract-battle.md: slot +0x04 side id, side 0 = Alliance (+0x24c); code returns 0
+005a5cf0	PlayTargetDestroyedVoice	high	tactical.rs: destruction callback selects voice lines; code requests tactical effect sounds
+005a5fb0	CallInputStateSlot8	medium	snippet: jmp [vt+8] on current input state
+005a6340	FindTacticalUnit	medium	README: finds any unit; returns node minus 0xd4
+005a6660	AssignNextBattleIdForSide	medium	snippet: takes side index; code Battle_NextIdForSide
+005a66a0	GetBattleDeathStar	medium	snippet: Death Star on the battle; code returns +0x44
+005a66f0	EmpireCommander_GetSideId	medium	Snippets: Empire side 1 slot +0x04; code returns 1
+005a6b40	Tactical_StepJumpFlight	medium	snippets: owns jumping ship 4000ms jump/250ms flight; code plays jump sound 0x1d/0x1f, accelerates
+005a8af0	SetCommanderRetreatOrder	high	Snippet: gives commanders retreat order at +0x80; code writes +0x80 by side
+005a8d30	TacticalDropShipAttack	medium	Snippet: drops ship's attack / leaves task force; code clears target and updates task force
+005a9030	PlaceUnitInFight	high	Snippets: places participants by X-slot/Z-lane; code sets position and AddUnitToFight
+005a9470	AddUnitToBattleLists	medium	Tactical manager adds carried squadron to unit lists
+005a96b0	TacticalEventQueue_DispatchDue	medium	snippets: runs events at turn/step; code pops due events and dispatches by type
+005a9d10	Class_0066c2d0_StepCommander	medium	snippet: commanders step through FUN_005c8780 via it
+005a9de0	Class_0066c2d0_StepBattleUnits	medium	Per-step unit recharge (ms*0.001) and hangar launch loop
+005a9ec0	Class_0066c2d0_UpdateTacticalFrame	medium	Snippets: frame slot +0x98 handles battle end state; code is the per-frame update
+005aa970	Tactical_FindNearestEnemyUnit	high	snippets: nearest enemy by squared 3D distance; code matches
+005aac30	Class_0066c2d0_IncrementPauseCount	high	tactical-effect-call-rate.md: vt0 counts +0x8c8 up and sets button state
+005aac60	Class_0066c2d0_DecrementPauseCount	high	Snippet: vt4 counts +0x8c8 down; code decrements, clamps 0
+005aacb0	RunTacticalManagerUpdate	medium	Snippets: sets state, skips update while paused, calls slot +0x9c; code is the state-driven update
+005aaf50	DropAttackTargetByIds	medium	Resolves two ids, calls TacticalGroup_DropAttackTarget; snippet: target-lost for player side
+005aaf90	GetTacticalBattleManager	high	Returns DAT_006bc4a0; README: tactical battle manager singleton
+005ab0e0	TacticalManager_BuildBattleScene	medium	snippets: installs radii, Death Star sprite 5010/5020; code builds scene and HUD
+005ada10	Tactical_UpdateVoiceAnnouncer	medium	Snippets: opening and Death Star announcer events 0x90-0x94, 0x11c; code matches
+005adfa0	BuildFighterForceForGroup	high	Snippets: one fighter force per side and group with mover; code allocs force on first member of group
+005ae1d0	HasPendingArrivals	high	snippet: no arrivals pending; code calls Battle_HasPendingArrivals
+005ae1f0	TacticalBattle_SetupView	medium	snippet: state 1 sets up the view (FUN_005ae1f0); code walks units
+005ae460	AssignFighterGroupColors	medium	tactical.rs: class-first red/blue/green/gold fighter assignment; code counts per class
+005af440	Battle_RegisterBattlePerson	high	Snippet: registers battle person at +0x254/+0x25c; code stores id by side
+005af4e0	CreateTacticalDeathStar	medium	Snippet: FUN_005af4e0 stores +0x6c=100 laser charge, shield flag; code allocs object, 0x42c80000
+005af5f0	ConstructBattleWithSideCommanders	high	Snippets: builds the battle's two commanders with vectors (0,0,1)/(0,0,-1); code constructs them
+005af910	BattleUnit_Escape	high	snippets: unit escapes, state 9; code sets state 9
+005afc80	IsCarrierInFieldState2	medium	Snippet: needs ship to exist and be in state 2 (+0x170); code agrees
+005b0100	Class_0066c140_GetHumSoundEvent	high	Snippets: capital ship hum 0x17..0x19 by hull +0x3c8; code matches
+005b0170	Class_0066c140_PlayShipDestructionSound	high	Snippet: destruction sound 9/10/11 by hull; code plays 9/10/11
+005b0280	BuildCapitalShipDamageRecord	high	Snippet: the 11-word record read by FUN_00596870; code fills 11 words from ship fields
+005b1680	GetWeaponsSubsystemRatio	high	subsystem-damage-path: weapons ratio getter
+005b1740	GetTractorSubsystemRatio	high	subsystem-damage-path: tractor beam ratio getter
+005b1790	Ship_GetTractorBeamPower	high	Snippets: tractor beam has power (FUN_005b1790); code hull ratio minus hits
+005b1970	Class_0066c560_ApplySubsystemHit	high	abstract_battle.rs: hit cases tractor/hyperdrive; code increments per-component hits
+005b1c00	TacticalUnit_BuildSetupRecord	medium	snippet: unit's setup record; code copies 0x1a words from the unit
+005b2080	HandleIonCannonFireEvent	high	Snippets: ion-cannon fire event FUN_005b2080 with threshold; code starts beam via target slot +0xcc
+005b23a0	Ship_GetTorpedoStrength	medium	Snippet: torpedoes (FUN_005b23a0); code scales count at +0x134 by hull ratio
+005b24d0	Class_0066c560_AddGravityTarget	high	Snippet: four gravity targets; code fills first free of 4 slots at +900
+005b2520	EnableGravityControlOnTarget	high	Snippet: target-side FUN_005b2520 enables state at +0x3a4; code sets +0x3a4=1 and sound
+005b2570	TractorHoldTarget	medium	Snippets: holds target in tractor beam; code plays sound 6 then FUN_005c5f20(target)
+005b2720	Tactical_DestroyStrandedUnit	medium	snippets: units without hyperdrive destroyed at side end, event 0x2f; code kills unit in fight
+005b2a20	OnLaserHitEvent	high	snippet: hit event 0x11 -> target slot +0xd8; code calls +0xd8
+005b2a70	OnIonHitEvent	high	snippet: hit event 0x12 -> +0xdc; code calls +0xdc
+005b2ac0	OnTurbolaserHitEvent	high	snippet: hit event 0x13 -> +0xe0; code calls +0xe0
+005b2b10	OnTorpedoHitEvent	high	snippet: hit event 0x14 -> +0xd4; code calls +0xd4
+005b2c70	HandleTorpedoFireEvent	medium	Snippets: torpedo/fighter-attack fire event with threshold; code starts beam when both units in fight
+005b2d20	Class_0066c560_DestroyUnit	medium	Snippets: event 0x2f destroys unit without hyperdrive; code sets state 0xb
+005b2f30	Class_0066c560_StepFormationMember	medium	snippets: caps member speed at mover's, vertical step among nearby ships; code agrees
+005b3a40	Class_0066c560_RollWeaponTurnDraw	medium	Snippets: weapon draws 0..2 open turn; code calls Tactical_RandomRange(0,2) per ship
+005b50b0	Vec3_GetCachedLength	medium	Code computes sqrt of squares into param_1[3] once, cached with -1 sentinel
+005b5750	Class_0066c560_ApplyTorpedoHitDamage	high	Snippets: capital ship torpedo damage slot, shield draw, hull sound 0x11; code matches
+005b5b60	Class_0066c560_ApplyIonDamage	high	snippets: event 0x12 ion hit on shields, overflow stun; code matches
+005b6530	Class_0066c560_CheckDirectShotAtTarget	medium	snippets: returns 2 beyond longest range, 1 arc not ready; code range/arc check
+005b6980	EmptyWeaponArc	high	tactical-weapon-loop.md: disables and empties one weapon arc
+005b69b0	SetFighterDeployed	medium	Writes +0x108=0, +0x170=2; squadron starts deployed/in fight
+005b69f0	Unit_IsInHangar	high	Snippets: unit in state 1 is in a hangar; code returns +0x170 == 1
+005b7780	Unit_GetDamageRateAgainst	high	Snippets: what source deals target per second; code sums weapon rates
+005b7a80	Unit_GetAbstractBattleStrength	medium	Snippets: strength used by abstract battle; code sums weighted firepower ratio
+005b7d10	IsUnarmed	high	Snippet: unarmed ships; code returns 1 only if all 4 weapon slots are zero
+005b7d60	CarriesOnlyIonOrTurbolasers	high	snippet: capital ship only ion/turbolasers; code no lasers and armed
+005b8400	RemoveDestroyedBattleGroupMember	medium	code removes destroyed member and posts event 0x2c
+005b8450	Hangar_LaunchSquadron_005b8450	medium	Snippet: unit leaves carrier hangar; code decrements counts at +8/+0xc
+005b84a0	DockGroupInHangar	high	docks only while hangar +8 < +0x10, sets state 1 and home carrier +0x164
+005b8570	Hangar_AddSquadron	medium	Snippet: sets +0x164 and list, launch timer draw 0..8; code bumps counts, Squadron_StartInHangar
+005b8630	TakeDockedFighterIn	medium	Snippets: docking squadron taken in, state 4; code sets +0x35c=4, removes from group
+005b8c70	Hangar_LaunchSquadron_005b8c70	high	Snippet: FUN_005b8c70 launches squadron from hangar; code calls Tactical_LaunchSquadron, decrements counts
+005b8d10	DockHangarSquadronsOnJump	medium	Snippet: carrier jump docks hangar state 5; code sets state 5, removes group member
+005b8df0	Class_0066c028_GetHumSoundEvent	high	Snippets: fighter group hum event 0x16 - (side != 0); code returns exactly that
+005ba0b0	Class_0066c028_PlayIonAtFighterSound	medium	Snippet: sound event 5 ion cannon at fighter group; code requests effect sound 5
+005ba2f0	Class_0066c028_ResetFighterRecovery	medium	Snippet: resets recovery to state 0; code clears home carrier +0x164
+005ba380	Squadron_GetMaxFighterCount	high	tactical-panel-text.md: trunc(max hull/8), at least 1; code matches
+005c0500	Class_0066c880_UpdateManager	high	Snippet: manager update slot +0x9c with timeGetTime turns; code agrees
+005c0b60	Class_0066c880_AddDeathStarToTargets	medium	snippet: adds operational Death Star to target list; code checks DeathStar
+005c0f80	UpdateBattleButtonIfActive	medium	snippet: -> FUN_0059cbe0 button state; code gates on DAT_006bc45c
+005c0fb0	PlayTrenchRunSuccessFilm	medium	Snippets: state 6 wrapper requests film 0x71 (FUN_0059cc60); code calls it when flag set
+005c0ff0	RequestTrenchRunFailedMovie	high	tactical-death-star-path: state 7 wrapper, movie 0x70 failed run; code calls FUN_0059cc80
+005c1060	Tactical_SetBattleScene	high	snippet: DAT_006bc700 set via 5c1060; code stores global
+005c1160	CycleTacticalLodSlots	high	Snippets: selects slots 2,1,0 then restores saved slot; code matches
+005c1200	TriggerDeathStarShotVisual	medium	snippet: called on Death Star visual at shot; code calls vt4 if active
+005c12a0	MoveTacticalUnitVisual	medium	snippet: moves unit along vector; code vt+0x1c on object
+005c1e80	PlaceNavigationMarker	high	snippet: one marker per shown point; code NavigationMarker_PlaceAtPoint
+005c1f10	Tactical_CreateCapitalShipHull	high	README: called with hull position/forward; builds Class_0066d198 hull
+005c1fc0	CreateFighterGroupObject	high	snippet: fighter group class 0x66d1f8 built by it; code ctor
+005c2060	Class_0066c960_HandleWindowMessage	medium	Snippets: posts clicks; code is a window message handler (WM_CREATE, WM_PAINT)
+005c55b0	Class_0066ca98_WindowProc	medium	code handles WM_PAINT/1/0x102/0x111, defers to WindowProc
+005c5eb0	CountFighterUnits	medium	Snippet: side's fighter unit count (+0x64); code counts list items
+005c6070	GetGroupFirstUnit	medium	Snippets: force's first member / current squadron; code returns child's child via slot +0x10
+005c65e0	TaskForce_UpdateTurnNearestEnemy	medium	Force turn slot +0x10: updates, then FindNearestEnemyForForce
+005c7150	GetFighterGroupColor	high	tactical_resources.rs: group colour from +0xbc; code returns +0xbc
+005c7e10	SetCommanderMode	high	README/tactical.rs: commander mode +0x08 set by FUN_005c7e10; code writes +8
+005c7f70	Class_0066cc48_ComputeTaskForceStrength	high	Snippet: strengths summed over tactical task forces; code sums per-unit terms into +0x3c
+005c81d0	Tactical_BuildFormationSortedList	high	Snippets: sorts by -(speed+10000*range); code builds that key list
+005c83c0	Class_0066cc48_DivideSourceAcrossLeaders	high	tactical-collision-formation.md: divides source object list across formation leaders
+005c8780	TacticalCommander_Review	high	Snippets: each review of the side's commander, withdrawal, superlaser; code agrees
+005c8e10	Class_0066cc48_RebuildTargetList	high	README: commander step rebuilds target list +0x90 by priority
+005c9c50	RebuildCapitalForceMover	medium	snippet: rebuilds only class 3; code CapitalForce_BuildMover
+005ca6d0	Class_0066cd28_InstallOrderExecutor	medium	Snippets: order's executor installed on event 0xa; code switches on order and allocs handler
+005cae10	HandleTaskForceTargetEvent	high	Snippet: event 0x36 handler replacing target list; code calls slot 0x1c
+005caf20	HandleTrenchRunStateEvent	medium	Snippets: event 0x3c handler -> FUN_005caf50 -> FUN_005cfec0; code forwards state
+005caf50	AbortTrenchRunIfRunning	medium	Snippet: event 0x3c on trench run; code calls TrenchRun_Abort when state is 6
+005cb950	TaskForce_SetTarget	high	README: sets a target, clears +0x98 and adds the target; code matches
+005cc300	Class_0066bf70_StepWithdrawalOrder	high	Snippets: order step heading for exit line each step; code uses side forward vector, withdraw time
+005cd2d0	ComputeTurnAngleFromDotProduct	medium	tactical-maneuver-movement.md: derives angular difference from clamped dot product
+005ce950	EnterSquadronInXSearchTree	medium	snippet: squadron put into tree for search at its x
+005ceda0	TacticalOrder_Load	medium	Snippet: order code and target state serialized; code reads via SaveStream_ReadU32
+005cee20	TacticalOrder_Save	medium	Snippet: order code and target state serialized; code writes via SaveStream_WriteU32
+005cf190	Class_0066cee8_FinishReachedWaypoint	medium	Snippets: complete reached waypoint (005cf190/005cf8f0); code calls vt+8 when flag +0x14 is 0
+005cf8f0	FinishWaypointAndClearIntent	medium	Snippets: complete reached waypoint and clear movement intent; code calls clear then vt+8
+005cf910	SetOrderTarget	medium	Snippets: executor setter of retained target; code writes +0xc
+005cf920	GetOrderTarget	medium	Snippets: executor getter of retained target; code reads +0xc
+005cf930	TacticExecutor_InitClearActive	medium	order-execution.md: executor initializer; code only zeroes +4
+005cf940	Class_0066cdf8_ResetRecoveryStates	high	tactical.rs: slot 8 resets each member's state to 0; code zeroes +0x35c
+005cf980	Class_0066cdf8_ReserveRecoveryCarriers	high	Snippets: reserves a carrier with room for fighter group; code calls Fighter_ReserveCarrier
+005d0340	Class_0066d0a8_PlayDeathStarOrderSound	medium	Snippets: events 0x115/0x139/0x12d/0x131; code requests those effect sounds
+005d04e0	TrenchRun_ApplyManeuverFailureDamage	medium	Snippets: trench run damage draw scale, lethal 100000, commander cap; consistent
+005d0af0	Class_0066ceb8_ClearEscortTarget	medium	README: its +8 only clears its own +0xc; escort target install/clear; code agrees
+005d0b00	ResetAttackExecutorState	medium	Snippets: reset/setter/getter trio listed with reset first; code zeroes +4 and +0xc
+005d21b0	FindObjectFurthestAlongDirection	medium	Code walks list, keeps object with max dot(position, direction); default dir = -side forward
+005d2f50	PlaceImpactEffectFrameTowardCamera	high	Snippet: places effect frame on unit vector toward camera; code agrees
+005d3060	PlaceFieldDecalBehindUnit	medium	tactical-impact-effect-path.md: FUN_005d2f50 with vector negated, field frame behind unit
+005d3180	Class_0066d198_DeleteHullVisual	medium	vtable 4 deletes hull's mesh visual (tactical-impact-effect-path)
+005d39a0	SetupTacticalFieldDecalOrigins	high	snippets: passes DAT_0066d164 size and (64,64) origin to decal setter; code matches
+005d3ac0	Class_0066d198_SetFieldEffect	medium	snippets: shared tractor/gravity field slot; code sets mode with decals 0xdc0/0xe24
+005d41a0	TacticalEffectSequence_Advance	high	Snippets: adds one render call per call, 0.1s swap timer; code increments +0x140 and swaps
+005d58c0	Scene_AddHolocubeMeshes	high	README: adds both cube meshes when option 0x2000000 is set; code matches
+005def00	Class_0066d608_WindowProc	medium	reverse-engineering-map: builds mission panel; code is a WM_CREATE/PAINT/command window proc
+005df110	Class_0066d608_CreateDeathStarCommandButtons	medium	Snippets: Death Star command panel; code builds strobe buttons by side
+005e1550	Class_0066d670_CreateManeuversMissionsButtons	high	Snippet: fighter panel buttons 0xdd02/0xdd01; code constructs two CoolStrobeButtons
+005e1fd0	FighterPanel_CreateTextLabels	high	tactical-panel-text.md: fighter panel labels font 8; code creates 7 text objects
+005e4b40	Class_0066d6e0_PaintUnitOrderCaption	medium	Snippets: caption is unit group/Task Force Unassigned; code draws group name
+005ee370	IsSquadronBeforeByXThenId	high	compares x at +0x30 then id +0xec; snippet: ties by id
+005f1050	CreateWithdrawalTextObjects	high	withdrawal confirmation texts, font 10, two text objects; code matches
+005f30d0	String_Append	high	Snippet: append string; code concatenates param_2 string onto param_1
+005f35e0	String_Assign_005f35e0	medium	Frees old buffer and fills +4 from param; used to store row/name text
+005f3ad0	AppendCharToNameBoxString	medium	Snippet: every edit allocates a buffer; code builds old text plus one appended char
+005f4ed0	Class_0066dcc0_Ctor	medium	snippet: word 1 cleared by 5f4ed0; code sets vtable and +4=0
+005f5100	AvlRebalanceFromNode	high	Snippets: rebalances children AVL tree by object key; code rotates by balance
+005f5440	IdList_AddWithNextId	high	Snippets: list's next id counter from 1; code assigns id and inserts node
+005f54a0	DeleteMessageById	high	message_log.rs: delete a message by key; code finds, unlinks, deletes
+005f5500	IdTree_FindNodeByKey	medium	snippets: finds planner by id; code walks binary tree on +0x18
+005f5600	SetListNodeKey	high	Snippets: key at +0x18 orders the list (FUN_005f5600); code writes param to +0x18
+005f5610	Node_ReadKeyFromSave	medium	snippet: node key; code SaveStream_ReadU32 into +0x18
+005f58b0	ClearOrderList	medium	snippet: FUN_005f58b0 clears list; code List_Clear
+005f58d0	EffectList_AddNode	high	snippet: adds the node with FUN_005f58d0; code SortedList_Insert
+005f5920	EffectList_FindNodeByKey	high	snippet: finds first node with that key; code loops comparing +0xc
+005f5970	RemoveListNodeByKey	high	snippet: removes node by key; code finds, unlinks, deletes
+005f5da0	AgentAdviceList_SaveItems	medium	snippet: list +0x154 save; code writes count then item slot 8
+005f6470	Tree_InsertNodeIfAbsent	medium	Code inserts node only when lookup returns 0; snippet: adds menu item
+005fbd20	Bitmap_ConstructFromResource	medium	snippets: loads keyed bitmap (res id, key flag); code ctor taking id and key
+006002c0	TextWindow_SelectFont	high	snippet: selects +0x7c font; code SelectObject into DC, saves old +0x80
+00600310	ControlWindowProc	medium	Snippet: WM_SIZE and WM_DESTROY handled in it; code is a WndProc dispatching messages
+00600e20	Tooltip_UnhookMouseHook	high	snippet: unhooks it; code UnhookWindowsHookEx
+00601340	SendCaptureTickAndIsDone	medium	Sends 0x40d to capture window; true when none (animations done)
+00601930	TextObject_InitRect	medium	Snippet: text object default colour 0x2000000; code sets rect and defaults
+00602060	AnimationTimer_Start	high	snippet: (re)start it; code timeSetEvent with AnimationTimer_Callback
+006028c0	Class_0066df58_HandleMessage	medium	Snippets: has no WM_MOUSEMOVE case; code is a window message switch
+00603010	SetButtonStateColor	high	snippet: FUN_00603010(4,0x2ffffff) state colour; code stores per state
+00603120	IsButtonFlagSet	high	Returns (+0xc4 & mask)!=0; main-menu-animation.md and tooltips.md
+00606960	Class_0066e060_PostCloseMessage	medium	snippet: slot +0x30 close; code posts 0x405 to window
+00607390	HasWindowFlagBits	high	code tests +0xb8 & mask == mask
+006075e0	SetBackgroundPanelById	medium	Snippets: switches background panel (10540/10541); code looks up panel and stores at +0xa4
+00607610	ComposeBackgroundLayerFromBitmap	medium	Snippet: backgrounds composed via FUN_00607610; code builds bitmap object into window
+006082c0	SetListRowDimensions	medium	message_index.rs: FUN_006082c0(_,w,h) sets row 346x21; code stores +0xcc/+0xd0
+00608300	ListControl_SetBackgroundFromBitmapRect	medium	Snippet: background from pane art; code makes DIB and copies a bitmap rect
+006098f0	FindListItemByValue	medium	snippet: Topic box item; code walks items matching +0xc
+00609940	SetListSelectedTextColor	high	Snippet: +0xdc is the selected colour (FUN_00609940); code writes +0xdc
+00609960	DrawListDragImage	medium	Snippet: selected rows' images into drag bitmap; code calls ListItem_DrawSelectedImage then keyed blits
+00609a00	ListBox_RepaintItems	high	fleet-window.md: FUN_00609a00 repaint; code fills background and draws each item
+00609dd0	ListBox_OffsetPointByScroll	medium	fleet-window.md: first visible pixel +0xc4; code subtracts it from a point
+00609e20	ListBox_UpdateItemShownRects	medium	fleet-window.md: keeps +0x40..+0x4c at content position less first visible pixel
+0060a560	CreateListScrollBar_0060a560	medium	snippet: builds scroll bar row; code ctor + window create
+0060a670	ScrollList_SetRange	medium	snippet: sets range FUN_0060a670 -> 60b590; code forwards if +4 set
+0060a860	ListWindow_FindItemById	high	Snippet: walks list, returns item whose +0xc equals the key; code agrees
+0060b3d0	ScrollBar_CopyTrackAndThumb	medium	snippet: track and thumb copied into bar buffer
+0060b590	ListScrollBar_SetRange	medium	snippet: bar +0xdc range; code stores +0xdc if positive
+0060b840	ExpandTextTemplateResource	medium	Loads resource text, appends chars, substitutes 4 params; move-order.md: loads templates
+0060b9d0	FillMessageTextSubstitutions	medium	fills message title/body from four params; code forwards if enabled
+0060bd20	Bitmap_SetPairResourceIds	medium	Snippets: loads keyed bitmap by id; code reloads bitmaps at +0x20/+0x24 when ids at +0x10/+0x12 change
+0060c1f0	PostMissionDropDownToggleCommand	high	Snippet: posts command 1000 to toggle drop-down; code PostMessageA WM_COMMAND 1000
+0060d700	TabControl_AddTabButton	medium	Snippets: copies pressed bitmap into unset selected state; code reparents button, inserts, selects tab
+0060da10	TabStrip_SetPaneBackdrop	high	Snippet: strip surface becomes pane, tab backdrops +0xa4 point to it; code agrees
+0060dbb0	StartDragImageFromBitmap	medium	drags band images; code frees old bitmap, creates sized copy, stores it
+0060dce0	DragImage_Start	medium	Snippet: starts drag image, clears WS_CLIPCHILDREN; code creates two DIB surfaces and clears style bit
+0060e3b0	Track_SetTickPenColor	medium	sector_window.rs: tick pen 0x808080; code recreates pen via CreatePen
+0060f2d0	FrameList_InitEmpty	medium	snippet: frame list object ctor; code sets vtable, zero fields
+0060f3c0	FrameNode_Init	medium	snippet: frame node built per frame; code sets bitmap and vtable
+0060fff0	Class_0066e2e8_PageOnTimer	medium	snippet: track paging timer; code pages toward cursor
+00610be0	InitDirectSoundWrapper	medium	code forwards to InitDirectSound
+00610c00	SetMusicPlayback	medium	Snippets: FUN_00610c00(0) stops the music; code is a thin wrapper to FUN_00610dd0
+00610c90	SoundHandle_StopWithFlag	medium	snippet: FUN_00610c90(..,1) stops sound objects; code forwards to stop
+00610cd0	SetEffectsVolumeGlobal	medium	Snippet: effects volume path calls it to write Volume; code stores global
+00611580	Sound_StartPlayback	medium	Snippet: sets playing bit 5 when buffer starts; code sets 0x20 on success
+006117d0	SoundHandle_Stop	medium	snippet: stops hum via 6117d0 -> 6126e0; code finds sound, stops, purges
+00612630	SoundManager_PlayWithFlags	medium	snippet: calls Play with looping flags; code SoundBuffer_PlayWithFlags
+006126e0	SoundManager_StopAndFree	medium	snippet: buffer stop then frees sound object; code calls SoundObject_Free
+00619730	ExceptionHandlerCleanupNoop	high	annotated-functions: exception handler cleanup; empty body
+0061a620	CompareStringsNoCaseN	medium	snippet: compares ignoring case; code lowercase-compares up to n
+00628e60	CreateGameSpeedMessage	medium	Snippet: 0x280 message class vtable 0x66f488; code allocs 0x30, ctor
