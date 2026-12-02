@@ -119,7 +119,25 @@ test("strict coverage requires all 106 catalog and A0 records", () => {
   assert.equal(result.summary.journey_cells, 53);
   assert.equal(result.summary.snapshot_cells, 53);
   assert.equal(result.summary.a0_coverage, 106);
-  assert.equal(result.summary.status, "runnable-not-accepted");
+  // Every TAC cell of the ledger passes since the 2026-10-28 batch, so full
+  // coverage with the ledger as it stands is accepted.
+  assert.equal(result.summary.status, "accepted");
+
+  // Full coverage with one cell not yet accepted is runnable, not accepted.
+  const openLedger = clone(ledger);
+  const openCell = openLedger.surfaces
+    .filter(({ id }) => /^TAC-0[1-7]$/.test(id))
+    .flatMap((surface) => surface.acceptance_cells)
+    .find((cell) => cell.status === "pass");
+  openCell.status = "pending";
+  const open = buildTacticalMatrix({
+    surfaceLedger: openLedger,
+    catalog: completeCatalog(cells),
+    a0Manifest: completeManifest(cells),
+    strict: true,
+  });
+  assert.equal(open.summary.a0_coverage, 106);
+  assert.equal(open.summary.status, "runnable-not-accepted");
 });
 
 test("release acceptance always implies strict catalog and A0 coverage", () => {

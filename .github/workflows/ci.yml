@@ -1,0 +1,121 @@
+# Checks that need no original game files. The repository holds none of them
+# (data/base and the A0 captures are ignored and must never reach a hosted
+# runner), so tests that read them stay #[ignore]d here, and the browser gate
+# batch runs on the owner's machine (agent_docs/agent-tooling.md).
+# Owner decision 2026-12-02: GitHub-hosted runners only, no self-hosted runner.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: 1.99.1
+
+jobs:
+  rust:
+    name: Rust tests and provenance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ env.RUST_TOOLCHAIN }}-
+      - name: Check
+        run: cargo check --workspace
+      - name: Workspace tests
+        run: cargo test --workspace --no-fail-fast
+      - name: Interface fixture tests
+        run: cargo test -p rebellion-app --features interface-test-fixtures
+      - name: Provenance of rules
+        run: cargo run -q -p provenance-scan -- check
+
+  wasm:
+    name: WebAssembly build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: wasm-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: wasm-${{ env.RUST_TOOLCHAIN }}-
+      - name: Build rebellion-app for wasm32
+        run: cargo build --release --target wasm32-unknown-unknown -p rebellion-app
+
+  tools:
+    name: Harness and asset tool tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/interface-parity/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Harness dependencies
+        working-directory: tools/interface-parity
+        run: npm ci --ignore-scripts
+      - name: Harness unit tests
+        working-directory: tools/interface-parity
+        run: node --test *.test.mjs
+      - name: Catalog and matrix validation
+        working-directory: tools/interface-parity
+        run: |
+          node validate-catalog.mjs
+          node validate-tactical-matrix.mjs
+          node verify-production-exclusion.mjs
+          node verify-tactical-a0-exclusion.mjs
+      - name: Asset tool tests
+        run: go test ./tools/stage-ui-assets
+
+  lint:
+    # Informational until the audited formatting and strict Clippy baselines
+    # close (CLAUDE.md, "Commands"); a failure here does not fail the run.
+    name: Format and Clippy (informational)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: System libraries
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt -c clippy
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Format
+        run: cargo fmt --check --all
+      - name: Clippy
+        if: always()
+        run: cargo clippy --workspace --all-targets -- -W clippy::pedantic -D warnings

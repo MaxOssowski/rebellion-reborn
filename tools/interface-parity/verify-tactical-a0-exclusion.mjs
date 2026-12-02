@@ -10,6 +10,8 @@ const root = path.resolve(here, "../..");
 const tracked = execFileSync("git", ["ls-files", "-z"], {
   cwd: root,
   encoding: "utf8",
+  // The tracked list passed the default 1 MiB buffer (spawnSync ENOBUFS).
+  maxBuffer: 64 * 1024 * 1024,
 })
   .split("\0")
   .filter(Boolean);

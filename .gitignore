@@ -59,8 +59,7 @@ progress.json
 .artifacts/
 tools/interface-parity/node_modules/
 
-# Local-only automation definitions and machine-local test links
-.github/workflows/
+# Machine-local test links
 sharpen-test
 
 # Claude Code project files
