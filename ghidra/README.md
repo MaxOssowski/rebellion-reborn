@@ -49,6 +49,24 @@ column and the code before relying on it. Apply a table to a fresh project
 with `ApplyEvidenceNames.java` (replaces default and slot names only) and the
 fixes with `ApplyNameFixes.java`.
 
+Later on 2026-12-03 two more sources were used:
+
+| Table | Names | Source |
+|-------|-------|--------|
+| `generated/crt-names.tsv` | 233 | The static Visual C++ runtime (0x618a00-0x629000), named by matching each body against the VC5/VC6 CRT source (constants, Win32 calls, structure). Ghidra's bundled Function ID databases start at VC6 and matched only 21 functions, nearly all already named (`DumpFunctionIdMatches.java`) |
+| `generated/vtable-pattern-names.tsv` | 83 | Vtable slots whose role the code itself proves: 65 message `Handle` slots (call a method on the handler argument), 14 `Save`/`Load`-family slots with stream calls of the matching direction, 4 scalar deleting destructors |
+| `generated/vtable-family-names.tsv` | 694 | Vtable slots named from the body plus the names of the same virtual slot in related classes (`classes.tsv`, `class-slots.tsv`); a slot is the same virtual only below the length of the highest ancestor that has it |
+
+Copying a role from one related name without the code was tried and
+rejected: earlier names often describe one implementation (an override named
+`GetShields` in one class counts children in another). An audit of 40 random
+family names found 4 wrong, all one pattern (`*_CanTakeOrderKind`: the slot
+returns the order list and only records error 0x17 when the kind is
+missing); those 42 names were dropped, the source name was corrected in
+`name-fixes.tsv`, and the 6 vague ones were dropped. After these 1,010
+names the project names 9,279 functions; 2,776 `FUN_` and 784 vtable-slot
+placeholders remain.
+
 ## Scholar Documents (7 analysis docs, 6,049 lines)
 
 | Document | Lines | What It Covers |

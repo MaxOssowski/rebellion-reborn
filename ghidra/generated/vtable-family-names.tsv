@@ -1,0 +1,694 @@
+00404910	Class_00658550_StepFrameAndGetRect	medium	decrements ticks/frames, fills dirty rect from bitmap width/height; related Step/RunOneTick
+004049a0	Class_00658550_LoadFrames	high	loads RCDATA resource, builds frame bitmaps per slot, plays sound; related AdvisorClip_LoadFrames
+00404b40	Class_00658550_ClearFramesAndRunEndCallback	high	clears each frame slot then calls end callback at +0x50; related OnEnd/RunEndAction
+00404b90	Class_00658550_ZeroTicks	high	sets tick counter +0x54 to 0; related AdvisorClip_ZeroTicks
+0040db20	Class_00658788_InitWindow	medium	resets globals, seeds RandomStream, inits "Rebellion" session state; related window Init/Build names
+0040dc30	Class_00658788_Paint	high	composes background layers 0x2774-0x2777 and draws window strings; related *_Paint
+0040dfd0	Class_00658788_CreateControls	high	creates CoolDragList controls with scrollbars; related *_CreateControls
+0040ec60	Class_00658788_HandleMessage	high	switch on WM_LBUTTONDOWN/WM_TIMER/0x40c, falls back to BaseWindow_HandleMessage
+00411b00	Class_006587e8_SetUpFrameSlots	medium	calls base setup, allocs zeroed slot array sized from param+0x24; related *_SetUp
+00411f00	Class_00658818_LoadFrames	high	loads RCDATA resource and builds frame bitmaps per slot; related AdvisorClip_LoadFrames
+00412610	Class_00658550_SetUpFrameSlots	medium	calls base setup, allocs zeroed bitmap slot array sized from param+0x24; related *_SetUp
+00412660	Class_00658878_CountDownTicks	medium	decrements tick counter +0x54, returns 1 when it reaches 0; related IsDone/Step
+00412680	Class_00658878_LoadFramesAndEnableAdvisor	high	loads RCDATA frame bitmaps, plays sound, calls EnableAdvisor
+00412830	Class_00658878_ClearFrames	medium	calls slot+8 with 0 on each frame slot (vt1c sets bitmaps there); related OnEnd
+0041bf50	Class_00658a68_LoadFromStream	high	calls Class_0066dd08_LoadFromStream then SaveStream_ReadU32 field, count and child records
+00420bc0	Class_00658aa0_ScalarDeletingDtor	medium	slot 0 thunk to Class_00658ad0_ScalarDeletingDtor; related Class_0066e118_ScalarDeletingDtor
+00420c90	Class_00658b18_ReadFromStream	high	base read then IStream_ReadU32 into six fields
+00420cd0	Class_00658b18_WriteToStream	high	base write then Stream_WriteU32Raw six fields
+00420e50	Class_00658b28_ReadFromStream	high	base read then IStream_ReadU32 five fields
+00420eb0	Class_00658b28_WriteToStream	high	base write then Stream_WriteU32Raw five fields
+00421010	Class_00658b38_Execute	medium	order-family slot 0x20; related Class_0065ed28_Execute, MoveOrderBase_Execute, BombardmentOrder_Execute
+00421200	Class_00658ba0_ReadFromStream	high	base read then IStream_ReadU32 fields 0x20,0x24,0x34 and sub-record 0x28
+00421250	Class_00658ba0_WriteToStream	high	base write then Stream_WriteU32Raw fields 0x20,0x24,0x34 and sub-record 0x28
+0042ebc0	Class_00658c40_IsIdLess	high	returns 1 when a's +0x2c id < b's by high byte then low 24 bits
+00435660	Class_00658d90_LoadFromStream	high	SaveStream_ReadU32 field and count, constructs and reads child records (related *_Save names are wrong here)
+00438d80	Class_00658db8_DrawTextObjects	high	calls TextObject_Draw for up to four text objects present; related Draw/Paint
+0043a3a0	Class_00658e38_DispatchToHandler	medium	if handler param non-null, calls handler vtable method with this object's fields
+0043df10	Class_006592f8_DispatchToHandler	medium	if handler param non-null, calls handler vtable method with this object
+0043e4c0	Class_00658e98_DispatchToHandler	medium	if handler param non-null, calls handler vtable method with this object's fields
+0043e690	Class_00659318_DispatchToHandler	medium	if handler param non-null, calls handler vtable method with this object's fields
+0043e980	Class_00658e58_DispatchToHandler	medium	if handler param non-null, calls handler vtable method with this object's fields
+0043ebc0	Class_00659758_DispatchToHandler	medium	calls handler vtable +0x1c with this object's data; without handler calls FUN_0041dc80
+0043edd0	Class_00659798_DispatchToHandler	medium	if handler param non-null, calls handler vtable +0x1c with this object's data
+0043ef70	Class_006597b8_DispatchToHandler	medium	if handler param non-null, calls handler vtable +0x1c with this object's data
+0043f0a0	Class_006597d8_DispatchToHandler	medium	if handler param non-null, calls handler vtable +0x1c with this object's data
+00440480	Class_00659a58_Load	high	base load FUN_004f5e00 then IStream_ReadU32 +0x2c; slot 8 is the matching write
+004404b0	Class_00659a58_Save	high	base FUN_004f5e50 then Stream_WriteU32Raw +0x2c
+004405b0	Class_00659a98_Load	high	base read then IStream_ReadU32 of +0x20,+0x24,+0x28
+004405f0	Class_00659a98_Save	high	base write then Stream_WriteU32Raw of +0x20,+0x24,+0x28
+00440790	Class_00659aa8_Load	high	base read then IStream_ReadU32 +0x20,+0x24 and sub-reads
+004407e0	Class_00659aa8_Save	high	base write then Stream_WriteU32Raw +0x20,+0x24 and sub-writes
+004408f0	Class_00659ab8_Load	medium	only calls base FUN_0051f9a0, the read used by sibling slot-4 Load bodies
+00440900	Class_00659ab8_Save	medium	only calls base FUN_0051f9e0, the write used by sibling slot-8 Save bodies
+00440aa0	Class_00659ac8_Load	high	base read then IStream_ReadU32 +0x2c and sub-read
+00440ad0	Class_00659ac8_Save	high	base write then Stream_WriteU32Raw +0x2c and sub-write
+00440b00	Class_00659ac8_IsEnabledReturnsTrue	medium	returns 1; related order slot names IsEnabled/ValidateOrder
+00440b70	Class_00659ac8_ValidateReturnsTrue	medium	returns 1; related order slot names *_Validate
+00440be0	Class_00659ac8_Execute	medium	calls FUN_004fd0a0(this+0x30, this+0x20); related names *_Execute
+00440d20	Class_00659b08_Save	high	base write FUN_004f5e50 then Stream_WriteU32Raw +0x2c
+00440d50	Class_00659b08_IsEnabledReturnsTrue	medium	returns 1; related order slot names IsEnabled/ValidateOrder
+00440dc0	Class_00659b08_ValidateReturnsTrue	medium	returns 1; related order slot names *_Validate
+00440e30	Class_00659b08_ExecuteReturnsTrue	medium	returns 1; related order slot names *_Execute
+00442cf0	Class_00659bb8_Close	medium	singleton posts msg 0x405 to its HWND else calls vt8; related Close/PostCloseMessage
+00444370	Class_00659c18_Draw	medium	draws two TextObjects; related slot names Draw/Paint
+00450640	Class_00659d28_ForwardKeyDownToChild	high	calls child(+0x20)->vt14(0x100 WM_KEYDOWN, key args); related OnKeyDown
+00452a50	Class_00659de0_HandleCommand	medium	command 1 calls vt30 (close); related HandleCommand names
+004540b0	Class_00659e68_OnChangeNotice	medium	updates shown side +0x148, reselects tab, invalidates; related OnChangeNotice
+00454b30	Class_00659e68_OnObjectLeave	medium	finds list item by object id, unlinks it, closes tabs; related OnObjectLeave
+00455060	Class_00659e68_InitWindow	medium	builds bitmaps, text, rects for window; related Init*Window/Build*Window
+00458d20	Class_00659e68_SelectTabForObject	high	maps object type 0x28-0x2d to tab id 0x68-0x6c and TabControl_SelectTab
+00458ea0	Class_00659e68_SaveState	high	writes key via FUN_004ecea0 and SaveStream_WriteU32 of +0x24; related SaveState
+00458f50	Class_00659e68_LoadState	high	FUN_004ece90 + SaveStream_ReadU32 into +0x24; related LoadState
+0045d2b0	Class_00659f18_SaveState	high	writes key FUN_004ecea0 + SaveStream_WriteU32 of +0x24; related SaveState
+0045d360	Class_00659f18_LoadState	high	FUN_004ece90 + SaveStream_ReadU32 into +0x24, resolves +0x144; related LoadState
+0045f090	Class_00659fa8_Draw	medium	blits bitmap and draws TextObjects; related slot names Draw/Paint
+00461730	Class_0065bf80_OnObjectLeaveNop	medium	empty body; related names all OnObjectLeave
+00464c00	Class_0065a130_Draw	medium	draws a TextObject; related slot names Draw/Paint
+0046c9e0	Class_0065a218_SetFocusByMode	high	SetFocus to child +0x128 when mode +0x118 is 0x97, else child +0x130
+00472c60	Class_0065a370_GetValueByKey	medium	returns field selected by key flag bits; related GetValueByKey/GetValue
+00476520	Class_0065a3b0_Load	high	Node_ReadKeyFromSave then many SaveStream_ReadU32 fields
+00479aa0	Class_0065a3c0_Load	medium	only calls base Class_0065c318_Load
+00479ab0	Class_0065a3c0_Save	medium	only calls base Class_0065c318_Save
+00479fb0	Class_0065a400_Load	medium	only calls base Class_0065c380_Load
+00479fc0	Class_0065a400_Save	medium	only calls base Class_0065c380_Save
+0047d410	Class_0065a670_Load	medium	only calls base Class_0065c408_Load
+0047d420	Class_0065a670_Save	medium	only calls base Class_0065c408_Save
+0047f630	Class_0065a7b0_Load	medium	base Class_0065c3b0_vt4 then FUN_004ece90 key read
+0047f650	Class_0065a7b0_Save	medium	base Class_0065c3b0_vt8 then FUN_004ecea0 key write
+004820b0	Class_0065a510_Save	medium	only calls base Class_0065c3b0_vt8 (slot-8 write in related classes)
+00482560	Class_0065a958_ChooseTarget	medium	scans systems/fleets, picks target id, sets flag 0x10; related *_ChooseTarget
+004831d0	Class_0065a510_Load	medium	only calls base Class_0065c3b0_vt4 (slot-4 load in related classes)
+00484fb0	Class_0065aa70_QueueOrder	high	tracks order kinds 1/5 then QueuePlayerOrder_00536fe0; related Player_QueueOrder
+00485030	Class_0065aa70_ProcessNextQueuedOrder	medium	dequeues an order, switches on its kind (2,4,0x12,0x15), then deletes it
+00485340	Class_0065aa70_DiscardMessage	high	deletes the passed object via its scalar deleting dtor; related DispatchMessage
+00485f80	Class_0065abf0_HandleMissionMessage1F1	high	forwards to Handle_MissionMessage1F1
+00486330	Class_0065ad70_Load	high	Class_0065aef0_Load, SaveStream_ReadU32, MessageManager_Load, rebuilds agent
+00486490	Class_0065ad70_InitializeAgent	medium	Agent_Initialize when agent +0xc0 present, then sets game speed 2
+00486500	Class_0065ad70_Tick	high	returns Agent_Tick() when agent present; related AiPlayer_Tick
+00486580	Class_0065ad70_DispatchMessage	medium	calls message vt18(this) then Player_FileOrDeleteMessage; related DispatchMessage
+004866b0	Class_0065ad70_PostPeriodicAdvice	medium	updates day display then Agent_PostPeriodicAdvice
+00486800	Class_0065ad70_OnSideMaintRequired	medium	updates maint display then GalaxyModel_SetSideMaintRequiredThunk; related name agrees
+00486b60	Class_0065ad70_NotifyParentChanged	medium	resolves old/new parents, NotifyWindowsParentChanged/NewContainer if galaxy view
+0048a7c0	Class_0065b070_Load	high	SaveStream_ReadU32 fields, loads pending order, LoadPlayerOrderQueue
+0048b260	Class_0065b140_GetKind	medium	returns per-class constant 0x2b (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048b5d0	Class_0065b188_GetKind	medium	returns per-class constant 0x2a (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048b850	Class_0065b1d0_GetKind	medium	returns per-class constant 0x29 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048b960	Class_0065b140_Load	high	base Class_0065c4f0_vt4 then SaveStream_ReadU32 +0x64
+0048b980	Class_0065b140_Save	high	base Class_0065c4f0_vt8 then SaveStream_WriteU32 +0x64
+0048bc70	Class_0065b218_GetKind	medium	returns per-class constant 0x22 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048c310	Class_0065b260_GetKind	medium	returns per-class constant 0x21 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048c8b0	Class_0065b2a8_GetKind	medium	returns per-class constant 0x28 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048cd70	Class_0065b2f0_GetKind	medium	returns per-class constant 0x27 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048cfe0	Class_0065b338_GetKind	medium	returns per-class constant 0x26 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048d360	Class_0065b380_GetKind	medium	returns per-class constant 0x25 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048d450	Class_0065b3c8_Load	medium	only calls parent Class_0065c570_Load in Load slot
+0048d630	Class_0065b3c8_GetKind	medium	returns per-class constant 0x23 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048e480	Class_0065b408_GetKind	medium	returns per-class constant 0x24 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048e580	Class_0065b450_Load	high	Class_0065c570_Load then SaveStream_ReadU32 field +100
+0048e670	Class_0065b450_GetCategoryMask	medium	returns 0x400; related Get*MessageCategoryMask
+0048e680	Class_0065b450_GetKind	medium	returns per-class constant 0x1f (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048e800	Class_0065b490_Load	medium	calls parent Load-slot Class_0065c4f0_vt4 then stream helper
+0048e820	Class_0065b490_Save	medium	calls parent Save-slot Class_0065c4f0_vt8 then stream helper
+0048ec70	Class_0065b490_GetKind	medium	returns per-class constant 0x20 (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048f0d0	Class_0065b4d8_GetKind	medium	returns per-class constant 0x1d (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048f660	Class_0065b520_GetKind	medium	returns per-class constant 0x1c (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048f770	Class_0065b450_Save	high	Class_0065c570_Save then SaveStream_WriteU32 field +100
+0048f900	Class_0065b568_GetKind	medium	returns per-class constant 0x1e (distinct across sibling message classes); related GetKind/GetBattleReportType
+0048fcf0	Class_0065b5a8_GetKind	medium	returns per-class constant 0x1a (distinct across sibling message classes); related GetKind/GetBattleReportType
+00490f30	Class_0065b638_GetKind	medium	returns per-class constant 0x19 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00491180	Class_0065b680_GetKind	medium	returns per-class constant 0x18 (distinct across sibling message classes); related GetKind/GetBattleReportType
+004913f0	Class_0065b6c8_Load	high	parent vt4 then SaveStream_ReadU32 of four fields
+00494d70	Class_0065b710_DeleteOwnedObject	high	calls virtual deleting dtor(1) on object at +0x90 and clears the pointer
+004953b0	Class_0065b758_GetKind	medium	returns per-class constant 0x15 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00495d40	Class_0065b798_GetKind	medium	returns per-class constant 0x14 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00496000	Class_0065b7e0_GetKind	medium	returns per-class constant 0x13 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00497660	Class_0065b8b8_Load	high	parent vt4 then SaveStream_ReadU32 +100,+0x68
+00497910	Class_0065b8b8_Save	high	parent vt8 then SaveStream_WriteU32 +100,+0x68
+00498ba0	Class_0065b990_GetKind	medium	returns per-class constant 0xc (distinct across sibling message classes); related GetKind/GetBattleReportType
+00498e10	Class_0065b9d8_GetKind	medium	returns per-class constant 0xb (distinct across sibling message classes); related GetKind/GetBattleReportType
+00499020	Class_0065ba20_GetKind	medium	returns per-class constant 10 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00499350	Class_0065ba68_GetKind	medium	returns per-class constant 9 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00499cd0	Class_0065bb40_GetKind	medium	returns per-class constant 5 (distinct across sibling message classes); related GetKind/GetBattleReportType
+00499dc0	Class_0065b0b0_Load	medium	only calls base Class_0065c4f0_vt4; related slot names *_Load
+00499dd0	Class_0065b0b0_Save	medium	only calls base Class_0065c4f0_vt8; related slot names *_Save
+0049a290	Class_0065bbd0_Load	medium	calls Class_0065c538_Load then two stream helpers
+0049f0f0	Class_0065bcb8_SaveState	high	SaveStream_WriteU32 of field +0x24; related SaveState
+0049f110	Class_0065bcb8_LoadState	high	SaveStream_ReadU32 into field +0x24; related LoadState/RestoreState
+004a0560	Class_0065bd10_OnObjectAdded	medium	finds/refreshes list row for object and selects it; related OnObjectAdded/OnObjectArrive
+004a06d0	Class_0065bd10_OnObjectLeave	medium	looks up object among children and refreshes rows; related OnObjectLeave/OnObjectLeftSystem
+004a0870	Class_0065bd10_OnObjectChanged	medium	updates row bitmap and name for object; related OnChangeNotice
+004aa890	Class_0065bec0_IsLessThan	high	returns 1 if a and b non-null and a+0x24 < b+0x24
+004ab2b0	Class_0065bef0_CreateDibSurface	high	creates compatible DC, Surface_CreateDibSection, shade table, Window_SetSurfaceBitmap
+004ac4b0	Class_0065bf80_GetObjectAtPointNone	medium	returns empty object id; related GetTargetObjectAtPoint/HitTest
+004ac520	Class_0065bf80_GetDropTargetAtPoint	medium	forwards to own hit-test slot 0x68; related GetDropTarget/GetTargetAtPoint
+004acb20	Class_0065bf80_GetRenameEditRect	medium	fills rect 0,0,0x4b,0x14; related FleetWindow_GetRenameEditRect
+004b7060	Class_0065c210_Load	medium	Class_0065c0b0_Load then stream helper
+004b9250	Class_0065c268_Load	medium	Class_0065c0b0_Load then member object's load slot
+004ba5c0	Class_0065c108_Load	medium	only calls Class_0065c0b0_Load
+004ba5d0	Class_0065c108_Save	medium	only calls Class_0065c0b0_Save
+004bceb0	Class_0065c3b0_Load	medium	only calls Class_0065a4d0_ReadFromStream
+004bcec0	Class_0065c3b0_Save	medium	only calls Class_0065a4d0_WriteToStream
+004c4c50	Class_0065c4f0_Load	medium	calls Class_0065c538_Load then stream helpers
+004d3070	Class_0065c7b8_Load	high	Class_0065c868_Load then SaveStream_ReadU32 of five fields
+004d6ca0	Class_0065c7b8_Save	high	Class_0065c868_Save then SaveStream_WriteU32 of five fields
+004e7790	Class_0065b828_GetKind	medium	returns per-class constant 7 (distinct across sibling message classes); related GetKind/GetBattleReportType
+004e94d0	Class_0065c8c0_Load	medium	only calls Class_0065c898_Load
+004e94e0	Class_0065c8c0_Save	medium	only calls Class_0065c898_Save
+004eca00	Class_0065ca30_Load	medium	Node_ReadKeyFromSave then reads field +0x1c
+004ed060	Mission_00665578_GetMessageParameterName	high	param 7 picks string by field 0x5c thresholds else GetMessageParameterName
+004ed390	Character_CheckOrderKind	medium	sets status, looks up order in Character_GetClassOrderList; related CanTakeOrderKind
+004f11c0	Character_NoteContainerChange	medium	Role_vtf4 then Character_CanHeal; related NoteContainerChange*
+004f1310	Character_OnUsableChanged	medium	Role_vt110 then free-captive check; related PostObjectUsableChangedEvent/OnUsableChanged
+004f1520	Character_OnChangeApplyDiplomacyForce	medium	System_OnChangeReturnOne then ApplyForceShareToDiplomacy
+004f1550	Character_OnChangeApplyEspionageForce	medium	System_OnChangeReturnOne then Character_ApplyForceToEspionage
+004f24e0	Character_CreateInstance	medium	Heap_Alloc + Class_00661ac0_Ctor; related *_CreateInstance
+004f2860	GameObj_0065ce68_CheckOrderKind	medium	sets status 0x17, returns 1; related CanTakeOrderKind/CheckOrderKinds
+004f2a90	GameObj_0065ce68_NotifyHolderChange	medium	forwards to NotifyChildrenOfHolderChange
+004f2af0	GameObj_0065ce68_OnUsableChanged	medium	forwards to PostObjectUsableChangedEvent
+004f2b70	GameObj_0065ce68_RecomputeUsable	medium	forwards to Fleet_RecomputeUsable
+004f2bb0	GameObj_0065ce68_OnExistingChanged	medium	forwards to PostObjectExistingChangedEvent
+004f4450	Class_0065d040_CreateInstance	medium	Heap_Alloc + Class_0065d1f0 ctor; related *_CreateInstance
+004f4790	Class_0065d0c0_Load	high	base load then IStream_ReadU32 of +0x44,+0x48
+004f47f0	Class_0065d0c0_Save	high	base save then Stream_WriteU32Raw of +0x44,+0x48
+004f5650	Class_0065d1c8_CreateInstance	medium	Heap_Alloc + Class_0065ca50_Construct; related *_CreateInstance
+004f5710	Class_0065d1c8_SaveItems	high	SaveStream_WriteU32 item count then each item's slot 0x14
+004f59f0	Class_0065d1c8_CompareObjectIds	high	copies ids of both args, returns 1 when one id is less than the other
+004f5d10	Class_0065d210_GetStaticTeam	medium	returns lazily built static Class_0065d040 object; related Order_GetTeam
+004f6540	GameObj_CheckOrderKind	medium	sets status 0x17, returns 1; related CanTakeOrderKind/CheckOrderKinds
+004f65b0	GameObj_CheckCanScrap	medium	sets status 0x17, returns 1; related CheckCanScrap/CanAcceptScrapOrder
+004f6790	GameObj_CheckCanMove	medium	sets status 0x17, returns 1; related CheckCanMoveObject/CanTakeMoveOrder
+004f6880	GameObj_CheckDestination	medium	sets status 0x25, returns 1; related AcceptDestination/CheckMoveOrderBlockade
+004f68f0	GameObj_GetRoomForUnit	medium	zeroes three room outputs, status 0x27; related GetRoomForUnit/CheckRoom
+004f8760	GameObj_SetAutoroutingIfIdle	medium	if completed and not en route calls slot 0xac, else GameObj_SetAutorouting(1)
+004fadd0	GameObj_CreateInstance	medium	Heap_Alloc + Class_00662140_Ctor; related *_CreateInstance
+004fe7d0	Fleet_SyncCopy	medium	calls Fleet_SyncBattleBlockadeBombardAssault after validation; related SyncCopy
+005000e0	CapShip_0065d650_Load	medium	calls CapitalShip_LoadWrapper; slot named Fleet_LoadVirtual
+00500380	CapShip_0065d930_GetFamily	medium	returns 0x18; slot 4 read as family code range checks (0x14-0x1b) in Fleet_vtcc/System_vtc4
+00500ac0	CapShip_AcceptDestination	medium	calls ValidateManagerDestinationSides with destination; matches Fleet_AcceptDestination
+00502800	CapShip_NoteContainerChange	medium	forwards to base Detector_vtf4 chain; related NoteContainerChangeEnroute
+00502840	CapShip_OnDestroyed	medium	calls CombatUnit base then walks aboard characters calling vt 0x2e8; related OnDestroyed
+00502c50	CapShip_CreateInstance	high	Heap_Alloc(0x2c) + Class_00662738_Ctor; slot named CreateInstance in related classes
+00503220	FightSquad_GetWeaponArcRating	medium	ShipClass_GetArcWeaponRating * squadron count vt254; matches CapShip_GetWeaponArcRating
+00503500	FightSquad_GetFamily	medium	returns 0x1c family code; slot 4 used as family range check elsewhere
+00503870	FightSquad_NoteContainerChange	medium	forwards to FUN_00557b40 -> Detector_vtf4 base; related NoteContainerChangeEnroute
+00503d20	Role_0065e160_Load	medium	calls ReadSaveFamily3C; slot named Fleet_LoadVirtual
+00503d80	Role_0065e160_GetFamily	medium	returns 0x3c; its Load reads ReadSaveFamily3C
+00504660	TroopReg_SyncFields	medium	calls TroopReg_SyncBlockadeAndWithdrawPercent; slot named SyncCopy in systems
+00512c90	System_CreateInstance	high	Heap_Alloc(0x84) + Class_00662760_Ctor; slot named CreateInstance in related classes
+005139e0	GameObj_0065e938_CreateInstance	high	Heap_Alloc(0x1b0) + GameObj_0065e938_Ctor
+00513f60	GameObj_0065e938_GetFamily	medium	returns 0xf1 family code; slot 4 used as family range check elsewhere
+0051c1d0	GameObj_0065f280_Load	medium	calls ReadSaveNoExtraFields; slot named Fleet_LoadVirtual
+0051c1e0	GameObj_0065eaf8_CreateInstance	high	Heap_Alloc(0x58) + GameObj_0065eaf8_Ctor
+00520460	Class_0065ed80_IsEnabled	medium	forwards to Class_0065ed28_ValidateOrder; related BombardOrder_IsEnabled, Order0x234_IsEnabled
+00520470	Class_0065ed80_Validate	medium	forwards to Class_0065ed28_ValidateMemberCommand; related MoveOrder_Validate etc.
+00520480	Class_0065ed80_Execute	medium	sets result -1 then Class_0065ed28_Execute; related Execute names
+00521500	Mission_GetOrderList	medium	FUN_00525620 is the menu builder used by Mission_vt58; related GetOrderList
+00524a60	Mission_NoteContainerChange	medium	forwards to GameObj_NoteContainerChangeEnroute base
+00524a80	Mission_OnDestroyed	medium	calls GameObj_OnDestroyed then clears mission objective key
+00525690	Mission_CreateInstance	medium	Heap_Alloc(0x38) + Class_0066a0b0_Ctor; slot named CreateInstance
+00526600	GameObj_0065f0b0_CreateInstance	high	Heap_Alloc(0x58) + GameObj_0065f0b0_Ctor
+00526f70	GameObj_0065f458_OnSideChanged	medium	forwards to GameObj_006613a8_vtf0; related OnSideChanged/NotifyChildrenOfHolderChange
+00527140	GameObj_0065f640_GetFamily	medium	returns 0x23 family code; slot 4 used as family range check elsewhere
+00527250	GameObj_0065f640_CreateInstance	high	Heap_Alloc(0x58) + GameObj_0065f640_Ctor
+00527440	GameObj_0065f828_GetFamily	medium	returns 0x22 family code; slot 4 used as family range check elsewhere
+005276c0	GameObj_0065fa10_GetFamily	medium	returns 0x24 family code; slot 4 used as family range check elsewhere
+00527b40	Class_0065fbec_GetMessageParameterName	high	param 5 -> mission class name, 6 -> signed number, else base GetMessageParameterName
+00527c20	ManuMgr_GetOrderList	medium	ManuMgr_EnsureAgentMenuItems then FUN_00520600; related GetOrderList
+0052c260	ProcFacil_0065fe60_GetFamily	medium	returns 0x2a facility family code; slot 4 range-checked 0x28-0x2f in System_vtc4
+0052c590	ProcFacil_00660070_GetFamily	medium	returns 0x29 facility family code; slot 4 range-checked in System_vtc8
+0052c8b0	ProcFacil_00660280_GetFamily	medium	returns 0x28 facility family code; System_vtc8 family 0x28 -> yard check
+0052cd60	ProcFacil_00660490_OnUsableChanged	medium	forwards to ProcFacil_vt110; slot declared PostObjectUsableChangedEvent, Fleet_OnUsableChanged
+0052cd80	ProcFacil_00660490_OnSuspendedChanged	high	forwards to ProcFacil_OnSuspendedChanged
+0052cf30	Mine_GetFamily	medium	returns 0x2d facility family code; slot 4 range-checked 0x28-0x2f elsewhere
+0052d0e0	Mine_OnSideChanged	medium	forwards to ProcFacil_00662778_ZeroProcessedPoints; related OnSideChanged
+0052d100	Mine_SetDefaultCapacity	medium	base then SetCapacityAllocatedPair(0x32,0)+SetFacilityPointPair; related ProcFacil_SetDefaultCapacity
+0052d180	Mine_OnUsableChanged	medium	forwards to ProcFacil_00662778_vt110; slot declared PostObjectUsableChangedEvent
+0052d1a0	Mine_GetProcessingCycleDays	medium	GetYardProcessingRate then Facility_GetCycleLengthDays
+0052d360	Refinery_GetFamily	medium	returns 0x2c; System_vtc4 family 0x2c -> UpdateRawMaterialAllocated
+0052d540	Refinery_SetDefaultCapacity	medium	base then SetCapacityAllocatedPair(0x32,0)+SetFacilityPointPair; related ProcFacil_SetDefaultCapacity
+0052e4e0	Side_GetFamily	medium	returns 0xf3 family code; slot 4 used as family code elsewhere
+00530d30	Side_SyncFields	medium	validates entity then Side_SyncAllFields; slot named SyncCopy in systems
+00533a70	Role_CheckCanMoveObjectAllowed	medium	sets result -1 (ok) and returns 1; related CheckCanMoveObject/CanTakeMoveOrder
+00536050	Role_OnUsableChanged	medium	forwards to GameObj_0065ce68_vt110; slot declared PostObjectUsableChangedEvent
+00536070	Role_NoteContainerChange	medium	calls GameObj_0065ce68_NoteContainerChangeEnroute then message display check
+005361e0	Role_RecomputeUsable	medium	forwards to GameObj_0065ce68_vt120; slot declared Fleet_RecomputeUsable
+00536200	Role_NotifyAutoroutingChanged	medium	forwards to GameObj_0065ce68_NotifyAutoroutingChanged
+00537100	Class_00661040_GetOrderId	medium	returns 0x214 order id; related Class_0065d170_GetOrderId, MoveOrder_GetKind0x204
+00537c60	Class_00661098_GetOrderId	medium	returns 0x215 order id; related GetOrderId names
+00537c70	Class_00661098_IsEnabled	medium	calls Class_0065ed80 IsEnabled, returns result==-1; related IsEnabled names
+00537da0	Class_00661098_PreValidateSystem	medium	calls Order_PreValidateSystem then per-target checks; related PreValidateSystem
+00538fc0	Class_00661250_GetOrderId	medium	returns 0x213 order id; related GetOrderId names
+00539100	Class_006612a8_GetOrderId	medium	returns 0x216 order id; related GetOrderId names
+00539180	Class_006612a8_PreValidateSystem	medium	calls Order_PreValidateSystem then sets targets' flag; related PreValidateSystem
+0053b160	ProcFacil_OnUsableChanged	medium	calls base usable-changed slot 0x110 then FUN_0053ab10; related PostObjectUsableChangedEvent
+0053b1b0	ProcFacil_OnExistingChanged	medium	calls base slot 0x128 (PostObjectExistingChangedEvent role) and returns its result
+0053d430	Class_00661900_PreValidateSystem	medium	calls Order_PreValidateSystem then checks object id ranges; declared Order_PreValidateSystem
+0053da70	Class_00661958_GetKind0x203	medium	returns 0x203; related Order GetOrderId/MoveOrder_GetKind0x204
+0053daa0	Class_00661958_ValidateOrder	medium	calls base vt18, sets error 0x15 when count>1, returns no-error; related Class_0065ed28_ValidateOrder
+0053dbd0	Class_00661958_PreValidateSystem	medium	calls Order_PreValidateSystem then iterates list; declared Order_PreValidateSystem
+0053ded0	Class_00661a08_GetKind0x205	medium	returns 0x205; related Order GetOrderId/MoveOrder_GetKind0x204
+005408e0	Class_00661ac0_SaveToStream	high	chain of stream writers ending in SaveStream_WriteU32(+0x34)
+00540a30	Class_00661ad8_SaveToStream	medium	forwarder; related Class_00662738_Save, Class_0066a178_SaveToStream
+00541100	Event30E_GetKind0x30E	medium	returns 0x30e (own type code); related Order0x201_GetKind/Order240_GetOrderId
+00541180	Event30E_LoadFromStream	medium	forwards to base slot 8; related Event216_LoadFromStream/Event373_Load
+00541190	Event30E_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00541200	Event30E_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+005413c0	Event312_GetKind0x312	medium	returns 0x312 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+00541440	Event312_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+005414b0	Event312_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00541670	Event314_GetKind0x314	medium	returns 0x314 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+00541710	Event314_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00541780	Event314_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00541940	Event30B_GetKind0x30B	medium	returns 0x30b (own type code); related Order0x201_GetKind/Order240_GetOrderId
+005419d0	Event30B_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00541a40	Event30B_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00541c80	Event321_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00541cf0	Event321_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00543a10	MissionMgr_GetOrderList	medium	ensure-menu helper then copies list DAT_006b92e8; related GetOrderList
+00549b60	MissionMgr_InitArmStoryTimers	high	only calls MissionMgr_ArmStoryTimers(param_2,param_3)
+00549ba0	MissionMgr_SyncFieldsIfValid	high	ValidateEntityForNotification then MissionMgr_SyncAllFields; related SyncCopy
+0054cfb0	Event250_GetKind0x250	medium	returns 0x250 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054d030	Event250_LoadFromStream	high	base load then SaveStream_ReadU32 x3 and member loads
+0054d090	Event250_SaveToStream	high	base save then SaveStream_WriteU32 x3 and member saves
+0054d570	Timer38B_GetKind0x38B	medium	returns 0x38b (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054d8a0	Timer38C_GetKind0x38C	medium	returns 0x38c (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054dbf0	Event30C_GetKind0x30C	medium	returns 0x30c (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054dc70	Event30C_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+0054dce0	Event30C_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+0054dea0	Event30D_GetKind0x30D	medium	returns 0x30d (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054df30	Event30D_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+0054dfa0	Event30D_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+0054e170	Class_00661f20_CheckEnabled	medium	resolves member mission then calls its slot 0x1c0; like Event230_CallMemberSlot1c0
+0054e4d0	Timer392_GetKind0x392	medium	returns 0x392 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054e800	Timer393_GetKind0x393	medium	returns 0x393 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+0054ed90	Class_00661fd8_LessByField40	high	returns a+0x40 < b+0x40 (true if either null)
+0054ee90	Class_00662018_LessByVirtual28	high	returns a->vt28() < b->vt28() (true if either null)
+00556200	GameObj_00662158_GetOrderList	medium	ensure-menu helper then copies list DAT_006bb348; related GetOrderList
+00556e90	GameObj_00662158_InitArmDisasterTimers	high	only calls ArmDisasterAndResourceTimers(param_2,param_3)
+00556ed0	GameObj_00662158_SyncCopyIfValid	medium	ValidateEntityForNotification then FUN_00557120; related CoreSystem_SyncCopy
+00557510	CombatUnit_GetOrderList	medium	CombatUnit_EnsureAgentMenuItems then copies list; related GetOrderList
+00557b40	TroopReg_NoteContainerChange	medium	forwards to base Detector_vtf4; related NoteContainerChangeEnroute
+00557b90	CombatUnit_OnDestroyed	medium	forwards to Detector slot 0x11c -> GameObj_0065ce68_OnDestroyed
+00557bb0	CombatUnit_OnExistingChanged	medium	forwards to slot 0x128 base; declared PostObjectExistingChangedEvent
+00557ec0	Detector_GetOrderList	medium	InitEmptyObjectOrderListOnce then copies list; related GetOrderList
+00557fa0	Detector_CheckOrderAllowed	medium	CheckObjectOrderAllowed, error 1 on failure; related scrap/command checks
+00558270	Detector_NoteContainerChangeEnroute	medium	forwards to GameObj_0065ce68_NoteContainerChangeEnroute
+00558290	GameObj_006613a8_OnUsableChanged	medium	forwards to base slot 0x110; related PostObjectUsableChangedEvent/Fleet_OnUsableChanged
+005582b0	Detector_OnDestroyed	medium	forwards to GameObj_0065ce68_OnDestroyed
+005582d0	GameObj_006613a8_OnExistingChanged	medium	forwards to base slot 0x128; declared PostObjectExistingChangedEvent
+005582f0	Detector_PostGameEvent0x31D	high	only calls PostGameEvent_0x31D
+0055b0e0	ProcFacil_00662778_OnUsableChanged	medium	ProcFacil usable-changed then Facility_ZeroAllocation; related OnUsableChanged
+0055b110	ProcFacil_00662778_OnSuspendedChanged	medium	ProcFacil_OnSuspendedChanged then Facility_ZeroAllocation
+0055b140	ProcFacil_00662778_OnExistingChanged	medium	forwards to ProcFacil slot 0x128; declared PostObjectExistingChangedEvent
+0055b160	ProcFacil_00662778_SetState	medium	calls ProcFacil_SetState then FUN_0055aa80
+0055b3a0	ManuMgr_006629a0_GetOrderList	medium	EnsureAgentMenuItem0212Added then copies list; related GetOrderList
+0055b740	ManuMgr_00662c00_GetOrderList	medium	EnsureAgentMenuItem0210Added then copies list; related GetOrderList
+0055bac0	ManuMgr_00662e60_GetOrderList	medium	EnsureAgentMenuItems0215And0211Added then copies list; related GetOrderList
+0055bca0	ManuMgr_006629a0_SyncCopyIfValid	medium	ValidateEntityForNotification then FUN_0055bd00; related CoreSystem_SyncCopy
+0055be10	ManuMgr_00662e60_SetTargetAndClearPoints	medium	forwards to ManuMgr_SetTargetAndClearPoints
+0055efd0	CharacterMgr_GetOrderList	medium	ensure-menu helper then copies list DAT_006bb798; related GetOrderList
+00562060	CharacterMgr_SyncIfValid	high	ValidateEntityForNotification then CharacterMgr_SyncOnNotification
+005620a0	MissionMgr_GetSeenBit	medium	returns bool of seen-flag helper call; declared GameObj_GetSeenBit
+005620e0	CharacterMgr_CallUpdateEmperorAtCoruscant	high	base ReturnsTrueNoOp and UpdateEmperorAtCoruscant, returns both ok
+00562d60	Event373_GetKind0x373	medium	returns 0x373 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+00562e50	Event373_CheckEnabled	medium	resolves member via FUN_00506000 when no error; related Event250_CheckEnabled
+00562f00	Event373_Validate	medium	resolves member via FUN_00506000 when no error; related Event250_Validate
+00563170	Event225_GetKind0x225	medium	returns 0x225 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+005631f0	Event225_CheckEnabled	medium	resolves member then calls its slot 0x1bc; related Event230_CallMemberSlot1c0/CheckEnabled
+005632c0	Event225_Validate	medium	resolves member then calls its slot 0x1c0; related Event230_CallMemberSlot1c4/Validate
+00563570	Event224_GetKind0x224	medium	returns 0x224 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+005635f0	Event230_LoadFromStream	medium	forwards to base slot 8; related Event216_LoadFromStream/Event373_Load
+00563600	Event230_SaveToStream	medium	forwards to base slot 0xc; related Event216_SaveToStream/Event373_Save
+00563620	Event224_CheckEnabled	medium	resolves member then calls its slot 0x1c4; related Event230_CallMemberSlot1c0/CheckEnabled
+005636f0	Event224_Validate	medium	resolves member then calls its slot 0x1c8; related Event230_CallMemberSlot1c4/Validate
+00563a40	Event303_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00563ab0	Event303_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00563cf0	Event304_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00563d60	Event304_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00563f90	Event305_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00564000	Event305_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+005641c0	Event309_GetKind0x309	medium	returns 0x309 (own type code); related Order0x201_GetKind/Order240_GetOrderId
+00564240	Event309_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+005642b0	Event309_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00564470	Event310_GetTypeId	medium	returns 0x310 matching class code; related GetKind/GetOrderId/ReturnCode303
+005644f0	Event310_CheckEnabledReturnsTrue	medium	clears error, returns 1; related Event250_CheckEnabled/Event201_CheckMoveEnabled
+00564560	Event310_ValidateReturnsTrue	medium	clears error, returns 1; related Event250_Validate/Event201_ValidateMove
+00564720	Event30F_GetTypeId	medium	returns 0x30f matching class code; related GetKind/GetOrderId/ReturnCode303
+005649d0	Event31B_GetTypeId	medium	returns 0x31b matching class code; related GetKind/GetOrderId/ReturnCode303
+00564cd0	Event311_GetTypeId	medium	returns 0x311 matching class code; related GetKind/GetOrderId/ReturnCode303
+00564d50	Event30E_SaveToStream	medium	forwards to base slot 0xc; related Event216_SaveToStream/Event373_Save
+00564f90	Event319_GetTypeId	medium	returns 0x319 matching class code; related GetKind/GetOrderId/ReturnCode303
+005651c0	Event319_GetCategoryMask	medium	returns 0x801; related Message_GetCategory*/GetChatCategoryMask
+005652b0	Timer383_GetTypeId	medium	returns 899 matching class code; related GetKind/GetOrderId/ReturnCode303
+005655e0	Timer384_GetTypeId	medium	returns 900 matching class code; related GetKind/GetOrderId/ReturnCode303
+00565910	Timer385_GetTypeId	medium	returns 0x385 matching class code; related GetKind/GetOrderId/ReturnCode303
+00565c40	Timer386_GetTypeId	medium	returns 0x386 matching class code; related GetKind/GetOrderId/ReturnCode303
+00565f70	Timer38D_GetTypeId	medium	returns 0x38d matching class code; related GetKind/GetOrderId/ReturnCode303
+005662a0	Timer38E_GetTypeId	medium	returns 0x38e matching class code; related GetKind/GetOrderId/ReturnCode303
+005665f0	Timer38F_GetTypeId	medium	returns 0x38f matching class code; related GetKind/GetOrderId/ReturnCode303
+00566940	Timer390_GetTypeId	medium	returns 0x390 matching class code; related GetKind/GetOrderId/ReturnCode303
+00566bf0	CoreSystem_GetFamilyId	medium	returns constant 0x90; related DeathStarShield_GetFamily/GetMissionKind
+00568f00	Class_00663990_IsKeyLess	medium	builds keys from both args and returns MessageGroupKey_IsLess
+00569880	GameObj_006639b8_GetFamilyId	medium	returns constant 0xf2; related DeathStarShield_GetFamily/GetMissionKind
+00569f20	Mission_00663e08_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056a000	Mission_00663e08_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+0056a090	Mission_00663e08_GetFamilyId	medium	returns constant 0x69; related DeathStarShield_GetFamily/GetMissionKind
+0056a490	RimSystem_GetFamilyId	medium	returns constant 0x92; related DeathStarShield_GetFamily/GetMissionKind
+0056a8d0	Mission_00664388_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056aa20	Mission_00664388_GetFamilyId	medium	returns constant 0x42; related DeathStarShield_GetFamily/GetMissionKind
+0056ac90	Class_00664600_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+0056c390	Class_00664db8_LoadVirtual	high	only calls MissionKind53_ReadSave; related Fleet_LoadVirtual
+0056c3b0	Class_00664db8_SyncCopyIfValid	high	ValidateEntityForNotification then Class_00664db8_SyncOnNotification; related CoreSystem_SyncCopy
+0056d2c0	Mission_00665058_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056d3a0	Mission_00665058_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+0056d470	Mission_00665058_GetFamilyId	medium	returns constant 0x73; related DeathStarShield_GetFamily/GetMissionKind
+0056da40	Mission_00664388_LoadVirtual	high	only calls Mission_ReadSave; related Fleet_LoadVirtual
+0056de30	Class_006652e8_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+0056dec0	Class_00663b78_LoadVirtual	medium	only calls FUN_0056da40 which only calls Mission_ReadSave; related Fleet_LoadVirtual
+0056ea60	Mission_00665578_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056ed40	Character_006657f0_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056eed0	Character_006657f0_GetFamilyId	medium	returns constant 0x30; related DeathStarShield_GetFamily/GetMissionKind
+0056f080	Character_00665be0_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056f1f0	Character_00665be0_SyncCopyIfValid	medium	ValidateEntityForNotification then one sync call; related CoreSystem_SyncCopy/RimSystem_SyncViewCopy
+0056f220	Character_00665be0_GetFamilyId	medium	returns constant 0x38; related DeathStarShield_GetFamily/GetMissionKind
+0056f570	Luke_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056f840	Luke_LoadVirtual	high	only calls MainCharacter_Load; related Fleet_LoadVirtual
+0056f850	Luke_SaveVirtual	medium	only calls Han_SaveToStream
+0056f860	Luke_SyncCopyIfValid	high	ValidateEntityForNotification then Luke_SyncStoryFlags; related CoreSystem_SyncCopy
+0056f8a0	Luke_GetFamilyId	medium	returns constant 0x32; related DeathStarShield_GetFamily/GetMissionKind
+0056fdb0	Leia_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+0056ff70	Leia_SyncCopyIfValid	high	ValidateEntityForNotification then Leia_SerializeSyncKnowsHeritage; related CoreSystem_SyncCopy
+0056ff90	Leia_GetFamilyId	medium	returns constant 0x31; related DeathStarShield_GetFamily/GetMissionKind
+00570560	Class_00664890_LoadVirtual	high	only calls Mission_ReadSaveWithExtra; related Fleet_LoadVirtual
+005705b0	Class_006667d8_RemoveMember	high	Mission_RemoveMember then Mission_End check and slot 0x1dc call; related Mission_RemoveMember
+00571d30	Mission_00666d00_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+00571e10	Mission_00666d00_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+00571ea0	Mission_00666d00_GetFamilyId	medium	returns constant 0x72; related DeathStarShield_GetFamily/GetMissionKind
+005725b0	Han_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+005727e0	Han_SyncCopyIfValid	high	ValidateEntityForNotification then Han_SyncOnNotification; related CoreSystem_SyncCopy
+00572800	Han_GetFamilyId	medium	returns constant 0x33; related DeathStarShield_GetFamily/GetMissionKind
+00572a70	Han_OnCaptured	high	Character_OnCaptured then Han_SetCapturedByBountyHunters when param_2==0
+00573a20	Character_00667628_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+00573b90	Character_00667628_GetFamilyId	medium	returns constant 0x34; related DeathStarShield_GetFamily/GetMissionKind
+005742b0	Mission_00667ca8_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+00574390	Mission_00667ca8_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+00574440	Mission_00667ca8_GetFamilyId	medium	returns constant 0x6a; related DeathStarShield_GetFamily/GetMissionKind
+00574860	DagobahMission_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+00574940	DagobahMission_GetTargetRules	high	stores Mission_ResolveTargetLocation + validator fn ptrs, returns 1; related GetBaseTargetRules
+00574a50	DagobahMission_SaveVirtual	high	only calls DagobahMission_SaveToStream
+00574a60	DagobahMission_SyncCopyIfValid	high	ValidateEntityForNotification then DagobahMission_SerializeSyncFirstTrainingDay; related CoreSystem_SyncCopy
+00574a90	DagobahMission_GetFamilyId	medium	returns constant 0x71; related DeathStarShield_GetFamily/GetMissionKind
+00575440	Character_006681d0_GetOrderList	medium	base list call then adds one DAT entry; related *_GetOrderList/GetMenuOrders
+005755b0	Character_006681d0_GetFamilyId	medium	returns constant 0x35; related DeathStarShield_GetFamily/GetMissionKind
+00576060	Mission_00668850_GetOrderList	medium	returns FUN_00576270() which vt58 searches with AgentMenu_FindItem; related impls GetOrderList
+005761d0	Mission_00668850_GetMissionKind	medium	returns constant 0x43; sibling Mission_00665578_GetMissionKind in same slot
+00576430	Class_00668ac8_GetTargetRules	medium	fills callbacks Mission_ResolveTargetLocation + checker; related Class_006685c0_GetTargetRules
+00576810	Mission_00668d58_GetOrderList	medium	returns FUN_00576ac0() which vt58 searches with AgentMenu_FindItem; related impls GetOrderList
+00576980	Mission_00664388_SyncCopyIfValid	medium	ValidateEntityForNotification then one sync call; related CoreSystem_SyncCopy/RimSystem_SyncViewCopy
+005769a0	Mission_00668d58_GetMissionKind	medium	returns constant 0x44; sibling Mission_00665578_GetMissionKind in same slot
+00576c80	Class_00668fd0_GetTargetRules	medium	fills callbacks Mission_ResolveTargetLocation + checker; related Class_006685c0_GetTargetRules
+00577190	GameObj_00669260_GetOrderList	medium	returns FUN_00577740() which vt58 searches with AgentMenu_FindItem; related impls GetOrderList
+00577270	GameObj_00669260_ValidateMoveDestination	medium	order 0x240/0x241 type check + ValidateManagerDestinationSides; related Fleet_AcceptDestination
+005773b0	GameObj_00669260_CheckRoomForType	medium	sets room outputs by type range 0x30..0x40; related Fleet_GetRoomForUnit, System_CheckRoom
+00577910	Event370_Load	medium	delegates to FUN_0054f550; same slot as Event373_Load/LoadFromStream impls
+00577920	Event370_Save	medium	delegates to FUN_0054f570; same slot as Event373_Save/SaveToStream impls
+00577940	Event370_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+005779b0	Event370_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+00577be0	Event371_GetKind	high	returns 0x371, the class's own event/timer code; related impls GetKind/GetOrderId
+00577c60	Event371_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+00577cd0	Event371_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+00577e20	Event371_GetMessageCategory	medium	returns constant 0x21; slot declared as Message_GetCategoryMission, related impls are category getters
+00577f10	Timer382_GetKind	high	returns 0x382, the class's own event/timer code; related impls GetKind/GetOrderId
+00578240	Timer381_GetKind	high	returns 0x381, the class's own event/timer code; related impls GetKind/GetOrderId
+00578590	Timer394_GetKind	high	returns 0x394, the class's own event/timer code; related impls GetKind/GetOrderId
+005788e0	Event315_GetKind	high	returns 0x315, the class's own event/timer code; related impls GetKind/GetOrderId
+00578960	Event315_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+005789d0	Event315_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+005792f0	Event202_ResolveAndCallObjectSlot64	high	resolves object by id at +0x3c, then calls its vtable slot 0x64; cf Event200_ResolveAndCallObjectSlot60
+005793c0	Event202_ResolveAndCallObjectSlot68	high	resolves object by id at +0x3c, then calls its vtable slot 0x68; cf Event200_ResolveAndCallObjectSlot60
+00579a90	Event205_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+00579b00	Event205_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+00579cd0	Event372_GetKind	high	returns 0x372, the class's own event/timer code; related impls GetKind/GetOrderId
+00579d50	Event372_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+00579dc0	Event372_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+00579f90	Event372_GetMessageCategory	medium	returns constant 0x998; slot declared as Message_GetCategoryMission, related impls are category getters
+0057a100	Event301_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057a170	Event301_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057a330	Event31D_GetKind	high	returns 0x31d, the class's own event/timer code; related impls GetKind/GetOrderId
+0057a3b0	Event31D_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057a420	Event31D_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057a650	Event300_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057a6c0	Event300_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057a880	Event308_GetKind	high	returns 0x308, the class's own event/timer code; related impls GetKind/GetOrderId
+0057a900	Event308_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057a970	Event308_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057abb0	Event306_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057ac20	Event306_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057ade0	Event316_GetKind	high	returns 0x316, the class's own event/timer code; related impls GetKind/GetOrderId
+0057ae60	Event316_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057aed0	Event316_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057b090	Event307_GetKind	high	returns 0x307, the class's own event/timer code; related impls GetKind/GetOrderId
+0057b110	Event307_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057b180	Event307_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057b3d0	Event302_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057b440	Event302_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057b600	Event318_GetKind	high	returns 0x318, the class's own event/timer code; related impls GetKind/GetOrderId
+0057b680	Event318_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057b6f0	Event318_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057b7d0	Event318_GetMessageCategory	medium	returns constant 0x800; slot declared as Message_GetCategoryMission, related impls are category getters
+0057b940	Event321_LoadFromStream	medium	forwards to base slot 8; related Event216_LoadFromStream/Event373_Load
+0057b950	Event321_SaveToStream	medium	forwards to base slot 0xc; related Event216_SaveToStream/Event373_Save
+0057bba0	Event31A_GetKind	high	returns 0x31a, the class's own event/timer code; related impls GetKind/GetOrderId
+0057bc20	Event31A_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057bc90	Event31A_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057bd20	Event31A_GetMessageCategory	medium	returns constant 0x999; slot declared as Message_GetCategoryMission, related impls are category getters
+0057be10	Timer387_GetKind	high	returns 0x387, the class's own event/timer code; related impls GetKind/GetOrderId
+0057c5a0	Event240_CallGalaxySlot1c0	high	GetGalaxyObject then calls its vtable slot 0x1c0 with object id; cf Event230_CallMemberSlot1c0
+0057c660	Event240_CallGalaxySlot1c4	high	GetGalaxyObject then calls its vtable slot 0x1c4 with object id; cf Event230_CallMemberSlot1c0
+0057c8a0	Event30A_GetKind	high	returns 0x30a, the class's own event/timer code; related impls GetKind/GetOrderId
+0057c920	Event30A_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057c990	Event30A_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057cb50	Timer388_GetKind	high	returns 0x388, the class's own event/timer code; related impls GetKind/GetOrderId
+0057ce80	Timer389_GetKind	high	returns 0x389, the class's own event/timer code; related impls GetKind/GetOrderId
+0057d1e0	Timer38A_GetKind	high	returns 0x38a, the class's own event/timer code; related impls GetKind/GetOrderId
+0057d510	Event317_GetKind	high	returns 0x317, the class's own event/timer code; related impls GetKind/GetOrderId
+0057d590	Event317_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057d600	Event317_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057d870	Event313_GetKind	high	returns 0x313, the class's own event/timer code; related impls GetKind/GetOrderId
+0057d8f0	Event313_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+0057d960	Event313_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+0057dba0	Event242_CallGalaxySlot1c8	high	GetGalaxyObject then calls its vtable slot 0x1c8 with object id; cf Event230_CallMemberSlot1c0
+0057dc60	Event242_CallGalaxySlot1cc	high	GetGalaxyObject then calls its vtable slot 0x1cc with object id; cf Event230_CallMemberSlot1c0
+0057dfc0	Event214_Load	medium	delegates to FUN_0054f470+member vt10; same slot as Event373_Load/LoadFromStream impls
+0057dfe0	Event214_Save	medium	delegates to FUN_0054f490+member vt18; same slot as Event373_Save/SaveToStream impls
+0057e660	Event202_Load	medium	delegates to FUN_0054f470+FUN_005f3580; same slot as Event373_Load/LoadFromStream impls
+0057e680	Event202_Save	medium	delegates to FUN_0054f490+FUN_005f3590; same slot as Event373_Save/SaveToStream impls
+0057e6a0	Event215_ResolveAndCallObjectSlot1c4	high	resolves object by id at +0x3c, then calls its vtable slot 0x1c4; cf Event200_ResolveAndCallObjectSlot60
+0057e7a0	Event215_ResolveAndCallObjectSlot1c8	high	resolves object by id at +0x3c, then calls its vtable slot 0x1c8; cf Event200_ResolveAndCallObjectSlot60
+0057eaa0	Event213_ResolveAndCallObjectSlot1cc	high	resolves object by id at +0x3c, then calls its vtable slot 0x1cc; cf Event200_ResolveAndCallObjectSlot60
+0057eb70	Event213_ResolveAndCallObjectSlot1d0	high	resolves object by id at +0x3c, then calls its vtable slot 0x1d0; cf Event200_ResolveAndCallObjectSlot60
+0057efb0	Event216_ResolveAndCallObjectSlot1d8	high	resolves object by id at +0x3c, then calls its vtable slot 0x1d8; cf Event200_ResolveAndCallObjectSlot60
+0057f080	Event216_ResolveAndCallObjectSlot1dc	high	resolves object by id at +0x3c, then calls its vtable slot 0x1dc; cf Event200_ResolveAndCallObjectSlot60
+0057f470	Event210_ResolveAndCallObjectSlot1bc	high	resolves object by id at +0x3c, then calls its vtable slot 0x1bc; cf Event200_ResolveAndCallObjectSlot60
+0057f540	Event210_ValidateMoveOrder	medium	resolves obj, slot 0x1c0, ValidateMoveOrder, ReleaseOrderingManagerRoom, maintenance sum; related ValidateMove
+0057fac0	Event221_ResolveAndCallObjectSlot1bc	high	resolves object by id at +0x3c, then calls its vtable slot 0x1bc; cf Event200_ResolveAndCallObjectSlot60
+0057fb90	Event221_ResolveAndCallObjectSlot1c0	high	resolves object by id at +0x3c, then calls its vtable slot 0x1c0; cf Event200_ResolveAndCallObjectSlot60
+0057fe90	Event220_ResolveAndCallObjectSlot1c4	high	resolves object by id at +0x3c, then calls its vtable slot 0x1c4; cf Event200_ResolveAndCallObjectSlot60
+0057ff60	Event220_ResolveAndCallObjectSlot1c8	high	resolves object by id at +0x3c, then calls its vtable slot 0x1c8; cf Event200_ResolveAndCallObjectSlot60
+00580230	Event3F0_GetKind	high	returns 0x3f0, the class's own event/timer code; related impls GetKind/GetOrderId
+00580370	Event3F0_CheckEnabledReturnsTrue	medium	trace then return 1; related vt18 impls are CheckEnabled/CanMove checks
+005803e0	Event3F0_ValidateReturnsTrue	medium	trace then return 1; related vt1c impls are Validate/ValidateMove
+005806b0	Class_00669bc8_Load	high	base read then IStream_ReadU32 x3 into +0x2c/+0x30/+0x34
+00580700	Class_00669bc8_Save	high	base write then Stream_WriteU32Raw x3 from +0x2c/+0x30/+0x34
+00580750	Class_00669bc8_IsEnabledReturnsTrue	medium	trace then return 1; related BombardOrder_IsEnabled, Order0x234_IsEnabled
+005807c0	Class_00669bc8_ValidateReturnsTrue	medium	trace then return 1; related MoveOrder_Validate, Order0x234_Validate
+00580830	Class_00669bc8_ExecuteScheduleEvent3F0	medium	allocates Event3F0 and InvokeTimerInsertHook; related impls are Execute
+00580a80	Class_00669c08_GetOrderKind	medium	returns 0x270, an order code; order-class slot with MoveOrder_GetKind0x204, Class_0065d170_GetOrderId
+00580fa0	Class_00669cb8_GetOrderKind	medium	returns 0x260, an order code; order-class slot with MoveOrder_GetKind0x204, Class_0065d170_GetOrderId
+005812c0	Class_00669e18_GetOrderKind	medium	returns 0x268, an order code; order-class slot with MoveOrder_GetKind0x204, Class_0065d170_GetOrderId
+00582850	Class_00669f78_GetOrderKind	medium	returns 0x223, an order code; order-class slot with MoveOrder_GetKind0x204, Class_0065d170_GetOrderId
+00582920	Class_00669fd0_GetOrderKind	medium	returns 0x222, an order code; order-class slot with MoveOrder_GetKind0x204, Class_0065d170_GetOrderId
+00583d40	Class_0066a0e0_Load	high	SaveStream_ReadU32 into +0xc and +0x14 plus sub-read
+00583e40	Class_0066a0f0_Load	medium	delegates to Class_00661ad8_vt4; same slot as Event373_Load/LoadFromStream impls
+00583e50	Class_0066a0f0_Save	medium	delegates to Class_00661ad8_vt8; same slot as Event373_Save/SaveToStream impls
+00584870	Class_006617b4_GetMessageParameterName	medium	switch on parameter code appends name strings (0x4da1/0x4da2); declared GetMessageParameterName
+00585f50	Class_0066a220_CompareKeyLess	high	returns key(param_1) < key(param_2) via FUN_005843d0, null-safe
+00586100	Class_0066a230_Load	medium	delegates to FUN_00586340; same slot as Event373_Load/LoadFromStream impls
+00586110	Class_0066a230_Save	medium	delegates to FUN_00586360; same slot as Event373_Save/SaveToStream impls
+00586290	Class_0066a230_ValidateViaSlot18	medium	forwards to own vtable slot 0x18; related impls are Validate
+00586e00	Class_0066a558_GetTargetRules	medium	fills handler pair (Mission_ResolveTargetLocation,...) returns 1; related GetTargetRules
+0058e6b0	Class_0066a958_LoadFromStream	high	base LoadFromStream then SaveStream_ReadU32 count/fields, loads child items
+0058e770	Class_0066a958_SaveToStream	high	base vt8 then SaveStream_WriteU32 count/fields, child vt4 writes
+0058e870	Class_0066a958_LoadFromCsv	high	CSV field reader FUN_00584e60 parses fields then creates/loads child items
+0058f210	Class_0066a9a0_ReadFromStream	high	calls FUN_0058f970 (SaveStream_ReadU32 fields); related ReadFromStream
+0058f240	Class_0066a9a0_WriteToStream	high	calls FUN_0058f9b0 (SaveStream_WriteU32 fields); related WriteToStream
+0058f270	Class_0066a9a0_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+0058f2a0	Class_0066a9a0_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+0058f530	Class_0066a9b8_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+0058f560	Class_0066a9b8_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field, creates nodes
+0058fc60	Class_0066a9e8_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+0058fc90	Class_0066a9e8_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+0058fe20	Class_0066aa00_ReadFromStream	high	FUN_00584c10 does SaveStream_ReadU32 of fields; related ReadFromStream
+0058fe40	Class_0066aa00_WriteToStream	high	FUN_00584c90 does SaveStream_WriteU32 of fields; related WriteToStream
+0058fe60	Class_0066aa00_AddToChecksum	high	FUN_00584d10 feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+0058fe80	Class_0066aa00_ReadFromCsv	high	FUN_00584d80 CSV field parse
+00590000	Class_0066aa20_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00590040	Class_0066aa20_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+005901f0	Class_0066aa40_ReadFromStream	high	SaveStream_ReadU32/ReadU16 of fields
+005902d0	Class_0066aa40_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00590330	Class_0066aa40_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00590590	Class_0066aa60_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+005905c0	Class_0066aa60_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00590740	Class_0066aa80_ReadFromStream	high	SaveStream_ReadU32/ReadU16 of fields
+005907e0	Class_0066aa80_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00590830	Class_0066aa80_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+005909f0	Class_0066aaa0_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00590f70	Class_0066aac0_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00591320	Class_0066aae0_ReadFromCsv	high	FUN_00595980 CSV field parse, same as sibling slot 0x14
+00591460	Class_0066aaa0_ReadFromStream	high	base read FUN_005955b0 then SaveStream_ReadU32 field
+005914c0	Class_0066aaa0_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+005914f0	Class_0066ab00_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00591660	Class_0066aae0_ReadFromStream	high	FUN_00595780 does SaveStream_ReadU32 of fields
+00591680	Class_0066aae0_WriteToStream	high	FUN_00595830 does SaveStream_WriteU32 of fields
+005916a0	Class_0066aae0_AddToChecksum	high	FUN_005958e0 feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+005916c0	Class_0066ab20_ReadFromCsv	high	FUN_00595980 CSV field parse, same as sibling slot 0x14
+005918e0	Class_0066ab40_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00591930	Class_0066ab40_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00591b90	Class_0066ab60_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00591bc0	Class_0066ab60_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+00591f60	Class_0066ab80_AddToChecksum	high	feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00592020	Class_0066ab80_ReadFromCsv	high	CSV field reader FUN_00584e60 + string-to-int per field
+005922d0	Class_0066aba0_ReadFromStream	high	FUN_005955b0 does SaveStream_ReadU32 of field
+005922f0	Class_0066aba0_WriteToStream	high	FUN_005955e0 does SaveStream_WriteU32 of field
+00592310	Class_0066aba0_AddToChecksum	high	FUN_00595610 feeds fields to FUN_005f60f0 -> FUN_005f6040 CRC32 table update
+00592330	Class_0066aba0_ReadFromCsv	high	FUN_00595640 CSV field parse
+00592400	Mission_0066abc0_GetOrderList	medium	lazy-inits static order list (FUN_00525670) and copies it; related GetOrderList
+005924e0	Mission_0066abc0_GetTargetRules	high	fills rule pair (Mission_ResolveTargetLocation, Mission_ValidateExtendedRules)
+00593400	Mission_0066ae50_GetOrderList	medium	lazy-inits static order list (FUN_00525670) and copies it; related GetOrderList
+005934e0	Mission_0066ae50_GetTargetRules	high	fills rule pair (Mission_ResolveTargetLocation, MissionRule_ValidateObjectTarget)
+00593790	Mission_0066b0e0_GetOrderList	medium	lazy-inits static order list (FUN_00525670) and copies it; related GetOrderList
+00594220	Mission_0066b378_GetOrderList	medium	lazy-inits static order list and copies it; related GetOrderList
+00594300	Mission_0066b378_GetTargetRules	high	fills rule pair (Mission_ResolveTargetLocation, FUN_00594320), returns 1
+00594580	Character_0066b608_GetOrderList	medium	lazy-inits static order list and copies it; related GetOrderList
+00594660	Character_0066b608_CheckRetireOrder	medium	sets order key (0x30,1) and returns 1; related Role_CheckRetireOrder
+00594d60	Class_0066ba48_LoadFromStream	high	base LoadFromStream, SaveStream_ReadU32 count+len, IStream_Read name, loads children
+00594e10	Class_0066ba48_SaveToStream	high	base vt8, SaveStream_WriteU32 count+strlen, writes name, children vt4
+00594f30	Class_0066ba48_LoadFromCsv	high	CSV field reader FUN_00584e60 reads name then creates/loads child items
+0059a7d0	Class_0066baf0_CompareLess	high	returns a<b by u16 +0x18 then u16 +0x1a
+005a0d10	Class_0066be30_HandleUnitPick	medium	FindTacticalUnit(arg); own side vs manager side -> creates next selection state
+005a0f20	Class_0066bb58_HandleUnitPick	medium	FindTacticalUnit(arg); own side vs manager side -> creates Class_0066bce8 or bba8 state
+005a1240	Class_0066bba8_HandleUnitPick	medium	FindTacticalUnit(arg); own side vs manager side -> creates Class_0066bce8 or bba8 state
+005a1a60	Class_0066bce8_SetTaskForceMission	medium	CreateTaskForceForShip, plays order sound, task force vt+0x64(arg); related Play*MissionVoice
+005a1ac0	Class_0066bce8_SetTaskForceTactic	high	CreateTaskForceForShip then TaskForce_SetTactic(arg)
+005a1af0	Class_0066bce8_HandleUnitPick	medium	FindTacticalUnit(arg); own side vs manager side -> creates next selection state/links target
+005a1f30	Class_0066bce8_HandleManeuverPick	medium	moves task force or TaskForce_AddRoutePoint/RemoveRoutePoint; related HandleManeuverPick
+005a21e0	Class_0066bce8_PickNearestEnemyToGroup	high	finds nearest enemy to group lead unit position, calls vtc pick on it
+005a2920	Class_0066bc98_SetTaskForceFormation	medium	builds task force per ship and FUN_005cb160(arg); related PlayCapitalFormationVoice
+005a2a40	Class_0066bc98_SetTaskForceTactic	high	builds task force, TaskForce_SetTactic(arg); related SetTaskForceTactic
+005a2c70	Class_0066bc98_SetTaskForceMission	medium	builds task force, plays order sound, calls task force vt+0x64(arg); related Play*MissionVoice
+005a3250	Class_0066bc98_PickNearestEnemyToGroup	high	averages group unit positions, finds nearest enemy unit, calls vtc pick on it
+005a4180	Class_0066bc48_PickNearestEnemyToGroup	high	averages group unit positions, finds nearest enemy unit, calls vtc pick on it
+005a50d0	Class_0066bbf8_PickNearestEnemyToGroup	high	averages group unit positions, finds nearest enemy unit, calls vtc pick on it
+005a5600	Class_0065b948_GetKind	medium	returns per-class constant 0xd (distinct across sibling message classes); related GetKind/GetBattleReportType
+005a5920	Class_0065b900_GetKind	medium	returns per-class constant 0xe (distinct across sibling message classes); related GetKind/GetBattleReportType
+005a5980	Class_0065b8b8_GetKind	medium	returns per-class constant 0x10 (distinct across sibling message classes); related GetKind/GetBattleReportType
+005a5b10	Class_0066be80_PickNearestEnemyToPoint	high	nearest enemy unit to fixed point DAT_006bc940, calls vtc pick on it
+005a5b80	Class_0066be80_Tick	medium	checks Death Star state, returns next selection state; related *_Tick
+005a61f0	Class_0066bdf0_ScalarDeletingDtor	medium	forwards to Class_0066be08_ScalarDeletingDtor; slot declared as ScalarDeletingDtor
+005a6850	Class_0066c110_ScalarDeletingDtor	medium	only forwards to a ScalarDeletingDtor; slot declared Class_0066dd14_ScalarDeletingDtor
+005ae320	Class_0066c3b8_ScalarDeletingDtor	medium	only forwards to a ScalarDeletingDtor; slot declared Class_0066dd14_ScalarDeletingDtor
+005b00a0	Class_0066c140_PlayLaserAtFighterGroupSound	medium	RequestTacticalEffectSound(0); related PlayLaserAtFighterGroupSound
+005b00e0	Class_0066c140_PlayIonAtFighterSound	medium	RequestTacticalEffectSound(2); related Class_0066c028_PlayIonAtFighterSound
+005b1410	Class_0066c560_TurnTowardVector	high	returns 0 if speed 0 else Mover_TurnTowardVector(angle,rate)
+005b8250	Class_0066c558_ScalarDeletingDtor	medium	only forwards to a ScalarDeletingDtor; slot declared Class_0066dd14_ScalarDeletingDtor
+005b8260	Class_0066c550_ScalarDeletingDtor	medium	only forwards to Class_0066c560_ScalarDeletingDtor; slot declared ScalarDeletingDtor
+005b97a0	Class_0066c028_TurnTowardVector	medium	rotates forward vector toward target by limited angle, renormalizes; base calls Mover_TurnTowardVector
+005b9a20	Class_0066c028_ComputeFacingVector	medium	picks stored/target/side-forward direction, normalizes, outputs vector
+005ba0d0	Class_0066c028_PlayShipDestructionSound	medium	RequestTacticalEffectSound(9); related Class_0066c140_PlayShipDestructionSound
+005ba190	Class_0066c028_GetSpeed	medium	speed from commander rating minus tractor drag, 0 floor; related TacticalShip_GetSpeed
+005be290	Class_0066c7c8_AddItemUnlessIdListed	high	scans list for an item with the same vt1c id; adds via IdList_AddWithNextId only if none found
+005be840	Class_0066c7c8_HandleMessageTypesKLM	high	reads message type byte; >=0x4b handled: 'K' stores value per index, 'L'/'M' call battle manager
+005be9e0	Class_0066c7c8_OtherSideValueEquals	high	compares slot 0x868[local side==0] (the other side's entry) with the argument
+005bea10	Class_0066c7c8_SetOtherSideValue	high	stores the argument in slot 0x868[local side==0], the other side's entry; returns 1
+005bef90	Class_0066c7c8_DockFighterGroupsInHangars	medium	walks units in fight, calls DockGroupInHangar for groups with a carrier/Death Star, then posts 0x4a commands
+005bf950	Class_0066c880_AssignSide	medium	stores side at 0x27b, sets labels and Tactical_ComputeBattleExtent(side); related TacticalBattle_AssignComputerSide
+005bf9e0	Class_0066c880_AddItemUnlessIdListed	high	adds item via IdList_AddWithNextId unless an item with same vt1c id exists; deletes the duplicate
+005bff30	Class_0066c880_ProcessIncomingUntilTimeBudget	medium	loops timeGetTime: pops queued buffers, builds messages, handles via vt74 or vt2c until param ms elapse
+005c0050	Class_0066c880_HandleMessageTypeK	high	reads message type byte; >0x4a handled; 'K' raises per-index counter 0x868 to the received value
+005c0390	Class_0066c880_IsWithinOtherSideCounter	high	true if value < 0x8ac or <= the other side's counter at 0x868[local side==0]
+005c03d0	Class_0066c880_PostCounterMessageK	high	if value is counter+1 or 0, bumps counter 0x880 and posts a 0x4b ('K') message with side and value
+005c33c0	Class_0066c9c0_CompareLess	high	string compare at 0x18 (String_OperatorLess), tie broken by uint at 0x24
+005c3440	Class_0066c9a0_CompareLess	high	less-than by ushort at 0x18 then uint at 0x1c
+005c7130	Class_0066bee0_InstallOrderExecutor	high	only calls Class_0066cd28_InstallOrderExecutor
+005c9570	Class_0066cc28_CompareLess	high	lexicographic less-than on floats 0x18,0x2c, uints 0x20,0x24, float 0x28
+005c9610	Class_0066cc38_CompareLess	high	less-than on float 0x18, tie broken by FUN_005ced40 on 0x1c
+005cbcd0	Class_0066cd10_ScalarDeletingDtor	medium	slot 0 thunk calling Class_0066cd28_ScalarDeletingDtor
+005cd6b0	Class_0066df18_OnRightClickReturnZero	medium	base returns 0; related impls are right-click handlers (ShowContextMenu, OnRightClick)
+005d1080	Class_0066c3f8_RebuildForces	medium	splits list into groups creating Class_0066bf70 forces; related TacticalList_RebuildForces
+005d1240	Class_0066c3f8_DivideSourceAcrossLeaders	medium	splits list into ~sqrt(n) groups, creates leader Class_0066bf70, adds rest; related same
+005d1410	Class_0066c3f8_RegroupCapitalShips	medium	drops type-3 messages, re-splits forces via vt20 into 3 groups; related RegroupCapitalShips
+005d4790	Class_0066d1f8_HideVisual	high	if shown: frame DeleteVisual (D3DRM vt 0xa4) of current LOD visual, clear flag, remove list node
+005d4800	Class_0066d1f8_ShowVisual	high	if not shown: frame AddVisual (D3DRM vt 0x48) of current LOD visual, set flag, add effect node
+005d4af0	Class_0066d1f8_SelectLod	medium	projects size via camera fov tan, picks level 0/1/2 and switches LOD; related TacticalHull_SelectLod
+005d5950	Class_0066d278_HideVisual	medium	calls vt30 (delete current visual) and clears shown flag 0x38
+005d59b0	Class_0066d278_DeleteMeshVisual	high	if shown, frame DeleteVisual (D3DRM vt 0xa4) of visual 0x64; related ShipHull_DeleteMeshVisual
+005d5b10	Class_0066c990_LoadAndCache	medium	loads a resource through manager +0x128 by ushort key and inserts a key->result node in a tree
+005d5ed0	Class_0066c9e8_FindOrLoadCached	medium	looks up short key in list, else loads via +0xc vt4; fetches object via +0x128, caches in tree node
+005d6240	Class_0066c9b0_FindOrLoadCached	medium	looks up string key in list, else loads via +0xc vt4; fetches object, caches it in a tree node
+005d8c20	Class_0066d310_ScalarDeletingDtor	medium	slot 0 thunk calling Class_0066d320_ScalarDeletingDtor
+005d9230	Class_0066d3b0_HideVisual	medium	calls vt30 (delete current visual), clears visual 0xd and state 0xe
+005d9250	Class_0066d3b0_ShowVisual	medium	if state!=1: vt30 then frame AddVisual of variant visual by 0x3c, state=1
+005d9350	Class_0066d3b0_DeleteCurrentVisual	high	frame DeleteVisual (D3DRM vt 0xa4) of the visual selected by state 1/2/3
+005d9d80	Class_0066d478_ApplyZoomStep	medium	command 1/2 scales camera distance by a factor and clamps to min/max into 0x38
+005daa30	Class_0066d538_WndProc	high	handles WM_PAINT, WM_CREATE, WM_COMMAND, key msgs, 0x405; else Class_0066ded8_WindowProc
+005dca60	Class_0066d5a0_WndProc	high	WM_PAINT/WM_CREATE/WM_COMMAND/WM_KEYDOWN dispatch, else Class_0066ded8_WindowProc
+005dd290	Class_0066d5a0_SetDisplayedUnit	medium	stores unit at 200 and updates maneuver/order buttons; related UpdateOrderButtons
+005df7a0	Class_0066d608_SetDisplayedUnit	medium	stores unit at 0xc0, shows/hides buttons by unit kind and Death Star attack, refreshes
+005e1660	Class_0066d670_OnCommand	high	WM_COMMAND slot: ids 0xdd01/0xdd02 call actions on unit 0x9c
+005e3e10	Class_0066d6e0_WndProc	high	WM_PAINT/WM_CREATE/WM_COMMAND/key dispatch, else Class_0066ded8_WindowProc
+005e45a0	Class_0066d6e0_HandleKeyMessage	high	on Tab keydown sends command 0xdd03 with Shift or 0xdd04 without
+005e6d30	Class_0066d750_WndProc	high	WM_PAINT/WM_CREATE/WM_COMMAND/key dispatch, else Class_0066ded8_WindowProc
+005e7400	Class_0066d750_OnCommand	high	WM_COMMAND slot: switch on ids 0xdd01..0xdd07, then refreshes via vt3c
+005e74e0	Class_0066d750_HandleKeyMessage	high	on Tab sends command 0xdd02 with Shift or 0xdd03 without
+005e7b10	Class_0066d750_SetDisplayedUnit	medium	stores unit at 0xc0 and paints its bitmap, commander name, group and status texts
+005e9bd0	Class_0066d7b8_WndProc	high	WM_CREATE and WM_PAINT handling, else Class_0066ded8_WindowProc
+005e9e00	Class_0066d8c0_LoadFromStream	high	base LoadFromStream then SaveStream_ReadU32/ReadFourU32 of fields; related LoadFromStream
+005e9ec0	Class_0066d8c0_SaveToStream	high	base SaveToStream then SaveStream_WriteU32/Stream_WriteFourU32 of fields
+005ec570	Class_0066d928_CompareLess	high	less-than on float 0x18, tie broken by float 0x1c
+005ec6a0	Class_0066d948_ScalarDeletingDtor	medium	slot 0 thunk calling Class_0066d968_ScalarDeletingDtor
+005ec6b0	Class_0066d8c0_ScalarDeletingDtor	medium	slot 0 thunk calling Class_0066d8e0_ScalarDeletingDtor
+005edd50	Class_0066ccf0_Save	high	SaveStream_WriteU32 of fields 4, linked id, 0xc..0x14, 0x30..0x38
+005eece0	Class_0066db80_CompareLess	medium	ordering predicate: 1 if this has 0x144 set and other not, or 0x80==1 and other not
+005eed70	Class_0066db90_CompareLess	high	less-than on product 0x18*0x1c, then 0x1c, then 0x20
+005ef0f0	Class_0066dbc8_WndProc	high	WM_PAINT/WM_COMMAND/key/0x2b dispatch, else Class_0066ded8_WindowProc
+005f0d10	Class_0066dc30_WndProc	high	WM_PAINT/WM_CREATE/WM_COMMAND/key dispatch, else Class_0066ded8_WindowProc
+005f11b0	Class_0066d538_HandleKeyMessage	medium	key slot called from WndProc for 0x100/0x101; this one only reads Shift state on Tab
+005f5880	Class_0066dcf8_CompareLess	high	1 if both non-null and uint 0xc of first < second
+005f65c0	Class_0066dd60_IsLess	high	returns int 0x18 of a < int 0x18 of b
+005f65e0	Class_0066dd60_IsEqual	high	returns int 0x18 of a == int 0x18 of b
+005fb140	Class_0066de40_ClearBuffer	high	zeroes 512-byte buffer at +4, sets pointer 0x208 to it and count 0x204=0
+005fb240	Class_0066de28_ClearBuffer	high	zeroes 512-byte buffer at +4, sets pointer 0x208 and count 0x204=1
+006015a0	Class_0066df40_CompareLess	high	lexicographic less-than on ints 0x18, 0x20, 0x1c, 0x24
+00603c60	Class_0066dfb8_InvokeCallback	high	calls the function pointer at 0x38 if set
+006044e0	Class_0066e000_CompareLess	high	returns int 0x24 of a < int 0x24 of b
+00606940	Class_0066e060_ForwardKeyDownToChild	high	sends WM_KEYDOWN (0x100) with args to child window 0x20 via its vt14 WndProc
+0060a410	Class_0066e0c0_ScalarDeletingDtor	medium	slot 0 thunk calling Class_0066e0f0_ScalarDeletingDtor
+0060b4d0	Class_0066e158_GetThumbRectEmpty	medium	base writes an all-zero rect; related impls are GetThumbRect
+0060beb0	Class_0066e1b0_GetNextLink	medium	returns field 8; related MessageIndexRow_GetNextLink
+0060bec0	Class_0066e1b0_GetPreviousLink	medium	returns field 4; related MessageIndexRow_GetPreviousLink
+0060e460	Class_0066e258_WndProc	high	WM_PAINT draws frame, filled bar (value/max) and tick lines; else DefWindowProcA
+0060f6d0	Class_0066e2e8_OnScrollCommand	medium	switch on scroll code: line steps via target vt, codes 2/3 call page handlers, updates thumb
+0060fea0	Class_0066e2e8_TrackThumbDrag	medium	while dragging maps cursor to scroll position, scrolls target and ScrollBar_CopyTrackAndThumb
+00610160	Class_0066e340_OnScrollCommand	medium	switch on scroll code: line steps via target vt, codes 2/3 call page handlers, updates thumb
+00610510	Class_0066e340_LayoutArrows	high	MoveWindow of bar and both arrow buttons; related ListScrollBar_LayoutArrows
+00610900	Class_0066e340_TrackThumbDrag	medium	while dragging maps cursor x to scroll position, scrolls target and updates thumb
+00612c00	Class_0066e3d0_ClearItems	medium	UnlinkAndDeleteAllListItems then sets state 8 to 2
+00613f50	Class_0066e3f8_InvokeCallback	high	calls function pointer 0x38 with argument 0x3c if set
+006152f0	Class_0066e408_CompareLess	high	less-than on product 0x18*0x1c, then 0x1c, then 0x20
+00615690	Class_0066e4e4_DoAllocate	high	allocates larger buffer, copies data, frees old, Streambuf_SetBuffer; related DoAllocate
+006157d0	Class_0066e4e4_Overflow	high	streambuf put-char: grows buffer via vt28 when full, stores byte, advances put pointer
+00615860	Class_0066e4e4_Underflow	high	streambuf get: returns byte at get pointer or -1 (EOF) when no data
+00617010	Class_0066e59c_Overflow	high	file streambuf put-char: flushes/sync, stores byte or writes it directly; -1 on failure
+006170a0	Class_0066e59c_Underflow	high	file streambuf get: refills buffer via read FUN_0061b8d0, returns next byte or -1
+00628ee0	Class_00659b08_Load	high	base read FUN_004f5e00 then IStream_ReadU32 +0x2c

@@ -1,0 +1,233 @@
+00618b46	__NLG_Notify	medium	exsup: stores code, EAX dest, EBP frame into __NLG_Destination globals
+00618b90	__onexit	high	lockexit, _msize/_realloc grow of onexit_begin/end table by 0x10, append fn, unlockexit
+00618c20	_atexit	high	(_onexit(fn) == NULL) ? -1 : 0
+00618dd0	__ArrayUnwind	medium	SEH frame, while(--count>=0) call dtor; vector ctor/dtor iterator unwind helper
+00618f40	_fclose	high	_IOSTRG 0x40 check, lock file, _fclose_lk, unlock
+00618f80	__fclose_lk	high	flag&0x83: _flush, _freebuf, _close(fd), free _tmpfname at +0x1c
+00618ff0	_fread	high	lock stream (4th arg), _fread_lk, unlock
+00619030	__fread_lk	high	count*size, 0x10c buffer flags, _filbuf, _read bulk, sets _IOEOF 0x10 / _IOERR 0x20
+00619170	_malloc	high	_nh_malloc(size, _newmode)
+00619190	__nh_malloc	high	size<0xffffffe1, size 0->1, _heap_alloc loop with _callnewh
+006191e0	__heap_alloc	high	round to 16, sbh threshold, lock 9 _HEAP_LOCK, __sbh_alloc_block else HeapAlloc
+00619240	_ftell	high	lock stream, _ftell_lk, unlock
+00619270	__ftell_lk	high	_lseek(fd,0,1), _osfile FTEXT 0x80 newline count, 0x200 bufsize, EINVAL 0x16
+00619420	_fseek	high	lock stream, _fseek_lk, unlock
+00619460	__fseek_lk	high	whence 0/1/2, clear _IOEOF, SEEK_CUR via _ftell_lk, _flush, _lseek
+00619500	__fsopen	high	_getstream, _openfile(name,mode,shflag,stream), unlock stream
+00619540	_fopen	high	_fsopen(name, mode, _SH_DENYNO 0x40)
+00619740	__cfltcvt_init	medium	fills 6-entry _cfltcvt_tab (cfltcvt, cropzeros, fassign, forcdecpt, positive, cldcvt)
+00619ad0	__chdir	high	SetCurrentDirectoryA, GetCurrentDirectoryA, SetEnvironmentVariableA "=X:"; map name _chdir
+00619b70	__chdrive	high	drive 1..31, lock 0xc, SetCurrentDirectoryA "X:", EACCES/ERROR_INVALID_DRIVE 0xf
+00619bf0	_toupper	high	C locale a-z fast path, else locale refcount/lock 0x13 around _toupper_lk
+00619c80	__toupper_lk	high	isctype _LOWER, lead byte check, __crtLCMapStringA LCMAP_UPPERCASE 0x200
+00619f90	_isdigit	high	_pctype & _DIGIT 4 or _isctype when mb_cur_max>1
+00619fc0	_isxdigit	high	_pctype & _HEX 0x80 or _isctype
+00619ff0	_isspace	high	_pctype & _SPACE 8 or _isctype
+0061a020	_ispunct	high	_pctype & _PUNCT 0x10 or _isctype
+0061a0c0	_qsort	high	CUTOFF 8, med-of-three swap, explicit lo/hi stacks of 30, shortsort
+0061a270	_shortsort	high	selection sort with comp callback and swap
+0061a2d0	_swap	high	byte swap of width bytes when a != b
+0061a340	__CIacos	medium	ST0 to double arg, call acos; intrinsic acos wrapper
+0061a4d1	__seh_longjmp_unwind@4	high	_local_unwind2(jmpbuf->Registration +0x18, jmpbuf->TryLevel +0x1c)
+0061aad0	__setlocale_set_cat	high	_expandlocale, malloc copy, __lc_category[cat] swap, init func call, restore on failure
+0061ac30	__setlocale_get_all	high	malloc 0x351, _strcats "LC_COLLATE=...;" over categories, same-locale collapse
+0061ad50	__expandlocale	high	"C" fast path, cache compare, __lc_strtolc, __get_qualified_locale, __lc_lctostr
+0061af50	__strcats	high	varargs: strcat n strings onto outstr
+0061b0b0	__lc_lctostr	high	strcpy language, _strcats "_" country, "." codepage at +0x40/+0x80
+0061b2a0	_fflush	high	NULL -> flsall(FLUSHNULL 0); else lock, _fflush_lk, unlock
+0061b2e0	__fflush_lk	high	_flush then _IOCOMMIT 0x4000 -> _commit(fd)
+0061b320	__flush	high	(_IOREAD|_IOWRT)==_IOWRT and bigbuf, _write buffered count, _IOERR 0x20, _IORW 0x80
+0061b3a0	_flsall	high	lock 2 _IOB_SCAN, iterate __piob, FLUSHALL counts / FFLUSHNULL error
+0061b540	__close	high	fh < _nhandle, FOPEN check, lock_fhandle, _close_lk, EBADF 9
+0061b5b0	__close_lk	high	_get_osfhandle, stdout/stderr share check, CloseHandle, _free_osfhnd, _dosmaperr
+0061b640	__write	high	fh validation, lock_fhandle, _write_lk, EBADF
+0061b6c0	__write_lk	high	FAPPEND lseek end, FTEXT LF->CRLF 0x400 buffer, WriteFile, ENOSPC 0x1c, ctrl-Z
+0061b8d0	__read	high	fh validation, lock_fhandle, _read_lk, EBADF
+0061b950	__read_lk	high	pipech, ReadFile, FTEXT CRLF->LF, ctrl-Z 0x1a, FEOFLAG/FCRLF
+0061bb80	__lseek	high	fh validation, lock_fhandle, _lseek_lk, EBADF
+0061bc00	__lseek_lk	high	_get_osfhandle, SetFilePointer, _dosmaperr, clear FEOFLAG 0xfd
+0061c1d0	__dosmaperr	high	set _doserrno, errtable lookup, EACCES 0xd range 19..36, ENOEXEC 8 range 188..202, EINVAL
+0061c250	__errno	high	&_getptd()->_terrno (+8)
+0061c260	___doserrno	high	&_getptd()->_tdoserrno (+0xc)
+0061c270	_strtol	high	strtoxl(nptr,endptr,base,0)
+0061c290	_strtoxl	high	whitespace, sign, base 0/16 0x prefix, overflow ERANGE 0x22, flags 1/2/4/8
+0061c520	_strtoul	high	strtoxl(nptr,endptr,base,FL_UNSIGNED 1)
+0061c540	__sopen	high	oflag/shflag/pmode, SECURITY_ATTRIBUTES, CreateFileA dispositions, _alloc_osfhnd, EMFILE 0x18
+0061c8e0	__setmode_lk	medium	_O_BINARY 0x8000 / _O_TEXT 0x4000 toggles FTEXT in _osfile, EINVAL; no lock
+0061c950	___InternalCxxFrameHandler	high	magic 0x19930520, unwinding flags 0x66, FrameUnwindToState, FindHandler
+0061ca20	FindHandler	high	0xe06d7363 rethrow via ptd+0x6c/0x70, GetRangeOfTrysToCheck, type match, CatchIt
+0061cce0	FindHandlerForForeignException	high	ptd+0x68 translator (_CallSETranslator), catch(...) handlers, CatchIt
+0061cdc0	___FrameUnwindToState	high	walks unwind map to target state calling _CallSettingFrame(...,0x103)
+0061ce80	CatchIt	high	BuildCatchObject, _UnwindNestedFrames, FrameUnwindToState, CallCatchBlock, _JumpToContinuation
+0061cf10	CallCatchBlock	high	saves ptd curexception +0x6c/+0x70, _CallCatchBlock2, finally restores and destroys object
+0061d0a0	BuildCatchObject	high	catch type flags ref/simple/copy-ctor, _ValidateRead/Write, AdjustPointer, copy ctor call
+0061d2b0	__DestructExceptionObject	medium	SEH frame, if pThrowInfo->pmfnUnwind call dtor on pExceptionObject
+0061d330	AdjustPointer	high	PMD mdisp/pdisp/vdisp adjustment
+0061d3b0	__mtinit	high	_mtinitlocks, TlsAlloc, calloc(1,0x74) ptd, TlsSetValue, _initptd, thread id, -1 handle
+0061d410	__initptd	high	ptd->_pxcptacttab = _XcptActTab (+0x50), _holdrand = 1 (+0x14)
+0061d540	_inconsistency	high	SEH frame, call __pInconsistency if set, then terminate()
+0061d5d0	__cinit	high	_FPinit (_fpmath) if present, _initterm C init then C++ init tables
+0061d600	_exit	high	doexit(code, 0, 0)
+0061d640	_doexit	high	_C_Termination_Done, onexit table reverse, _initterm pre/terminators, ExitProcess
+0061d700	__lockexit	high	_lock(_EXIT_LOCK1 0xd)
+0061d710	__unlockexit	high	_unlock(_EXIT_LOCK1 0xd)
+0061d720	__initterm	high	call each non-null fn pointer in [begin,end)
+0061d740	_realloc	high	NULL->malloc, 0->free, sbh find/resize/alloc+copy+free, HeapReAlloc, newh retry
+0061d8f0	__msize	high	lock 9, __sbh_find_block paragraphs<<4, else HeapSize
+0061d960	__heap_init	high	HeapCreate(0,0x1000,0), __sbh_new_region, HeapDestroy on failure
+0061d9a0	__mtinitlocks	high	InitializeCriticalSection on the 4 preallocated CRT locks
+0061dab0	__lock_file2	high	i<_IOB_ENTRIES 0x14 -> _lock(i+0x1c) else EnterCriticalSection(stream+0x20)
+0061db20	__unlock_file2	high	i<0x14 -> _unlock(i+0x1c) else LeaveCriticalSection(stream+0x20)
+0061db50	__sbh_new_region	high	VirtualAlloc reserve 0x400000, commit 0x10000, region header 0x2020, 0xf0/0xf1 page counts
+0061dcc0	__sbh_release_region	high	VirtualFree region, unlink from ring, HeapFree header or mark static -1
+0061dd20	__sbh_decommit_pages	high	VirtualFree MEM_DECOMMIT pages with 0xf0 free, -1 mark, release empty region
+0061ddf0	__sbh_find_block	high	region ring search, paragraph alignment, page offset >= 0x100, map entry address
+0061de50	__sbh_free_block	high	add paras back to page free count, 0xf1, count free pages ==0x20 -> decommit(0x10)
+0061deb0	__sbh_alloc_block	high	rover region search, page free counts, alloc_block_from_page, commit new pages, new region
+0061e0f0	__sbh_alloc_block_from_page	high	page free-run search from pstarting with para map bytes, wrap around
+0061e270	__sbh_resize_block	high	grow in place if following paras free or shrink, update page counts
+0061e340	__flsbuf	high	_IOWRT/_IORW checks, stdout/stderr _isatty, _getbuf, _write, _IOERR 0x20
+0061e470	__output	high	printf state machine (char class table, flags ' #+-0', I64, h/l), write_char
+0061ee00	_write_char	high	putc into stream (_flsbuf on overflow), count or -1
+0061ee50	_write_multi_char	high	repeat write_char n times until error
+0061ee90	_write_string	high	write_char each of len chars until error
+0061eed0	_get_int_arg	high	va_arg int
+0061eef0	_get_int64_arg	high	va_arg __int64
+0061ef10	_get_short_arg	high	va_arg short
+0061ef30	__freebuf	high	(_IOREAD|_IOWRT|_IORW) and _IOMYBUF 8: free base, clear 0x408
+0061ef70	__filbuf	high	_IOSTRG check, _getbuf, _read into buffer, FTEXT|FPIPE 0x82 -> _IOCTRLZ 0x2000, 0x200->0x1000
+0061f060	__callnewh	high	call _pnhHeap new handler if set, return 1 on success
+0061f080	__openfile	high	mode chars r/w/a + t b c n D R S T, _sopen(...,0x1a4), _cflush++
+0061f250	__getstream	high	lock 2, scan __piob, malloc 0x38 FILE with critical section, init fd -1
+0061f330	__isctype	high	_pctype for c+1<=256 else __crtGetStringTypeA on lead-byte pair
+0061f410	__frnd	medium	frndint of double argument
+0061f430	__handle_qnan1	high	if !_matherr_flag _umatherr(_DOMAIN 1,...) else errno EDOM 0x21, _rstorfp(cw)
+0061f480	__except1	high	flags/opcode/arg/res/cw; _handle_exc then _raise_exc, _errcode, _umatherr or _set_errno, _ctrlfp(cw,0xffff)
+0061f540	__raise_exc	high	builds _FPIEEE_RECORD, codes 0xc000008f/93/91/8e/90, RaiseException, restores cw from record
+0061f880	__handle_exc	high	masked-exception default results per FP flag (overflow/underflow/zerodiv/inexact), denormalize via _decomp
+0061fbb0	__umatherr	high	fills _exception with _get_fname(opcode), calls _matherr, _set_errno on 0, restores cw
+0061fc60	__set_errno	high	type 1 (DOMAIN) -> errno 0x21 EDOM; 2..3 -> 0x22 ERANGE
+0061fc90	__get_fname	high	linear lookup of opcode in {opcode,name} table, returns name pointer or 0
+0061fcc0	__errcode	high	FP flags -> matherr type: 0x20->5, 8->1, 4->2, 1->3, 2->4
+0061fd00	__set_exp	high	replaces double exponent bits: (exp+0x3fe)<<4 with mask 0x800f
+0061fd40	__sptype	high	classifies 0x7ff00000/0xfff00000/0x7ff8 QNaN/SNaN -> 1..4
+0061fda0	__decomp	high	splits double into mantissa and exponent, normalizes denormals, exp -0x3fe
+0061feb0	__statfp	medium	returns FPU status word; used by _raise_exc for exception status bits
+0061fec0	__clrfp	medium	returns FPU status word (fnclex); called just before RaiseException in _raise_exc
+0061fee0	__ctrlfp	medium	FPU control-word set/get; called as (cw,0xffff) to restore control word
+0061ff10	__set_statfp	medium	called with FP flag bits 8/0x10 from _handle_exc to raise status bits
+0061ff90	__ms_p5_test_fdiv	high	Pentium FDIV bug test: computed constant < 0 returns 1
+0061ffe0	__ms_p5_mp_test_fdiv	high	GetProcAddress KERNEL32 IsProcessorFeaturePresent(0) else _ms_p5_test_fdiv
+00620010	__forcdecpt	high	tolower!='e' skip digits, insert locale decimal point and shift string
+00620160	__cftoe	high	_fltout2 + _fptostr(ndec+1) + _cftoe2 e-format
+006201e0	__cftoe2	medium	writes sign, decimal point, 'e+000' template, 'E' if caps, exponent digits /100 /10
+006202e0	__cftof	high	_fltout2 + _fptostr(decpt+ndec) + _cftof2 f-format
+00620350	__cftof2	medium	f-format: leading '0', decimal point, shift and 0x30 zero padding for negative decpt
+00620410	__cftog	high	g-format: decpt -5<..<ndec chooses _cftof2 else _cftoe2
+00620540	_shift	medium	memmove(s+dist, s, strlen(s)+1) helper of cvt.c
+00620950	__startTwoArgErrorHandling	medium	FP lib: stores two args + ST0 result, calls _87except(opcode,&exc,&cw)
+00620b40	__powhlp	high	pow special cases for +-inf exponent/base, uses _d_inttype for odd/even
+00620d70	__d_inttype	medium	_fpclass check, floor(x)==x then x/2 floor -> 2 even, 1 odd, 0 non-int
+00620e00	__mbctoupper	high	_mbctype 0x20 SBLOW -> _mbcasemap; lead byte -> __crtLCMapStringA LCMAP_UPPERCASE 0x200
+00620ea0	___crtLCMapStringA	high	LCMapStringW/A probe, MultiByteToWideChar, LCMapStringW, WideCharToMultiByte
+006210d0	_strncnt	high	counts chars up to n or NUL (helper of __crtLCMapStringA)
+00621350	__ismbblead	high	x_ismbbtype(c,0,_MLEAD 4)
+00621370	_x_ismbbtype	high	(_mbctype+1)[c] & kmask || _pctype[c] & cmask
+00621540	_parse_cmdline	high	quote and backslash rules, counts args/chars, _mbctype lead-byte handling
+00621750	___crtGetEnvironmentStringsA	high	GetEnvironmentStringsW/A probe, WideCharToMultiByte copy, FreeEnvironmentStrings
+006218b0	__setmbcp	high	lock 0x19, getSystemCP, built-in cp table, GetCPInfo LeadByte ranges -> _mbctype
+00621ae0	_getSystemCP	high	-2 GetOEMCP, -3 GetACP, -4 __lc_codepage, sets fSystemSet
+00621b30	_CPtoLCID	high	932->0x411, 936->0x804, 949->0x412, 950->0x404
+00621b90	_setSBCS	high	clears _mbctype, __mbcodepage, __ismbcodepage, __mblcid, __mbulinfo
+00621bd0	_setSBUpLow	high	GetCPInfo, GetStringTypeA + LCMapStringA lower/upper into _mbctype/_mbcasemap
+00621db0	___initmbctable	high	_setmbcp(-3 _MB_CP_ANSI)
+00621dc0	__FF_MSGBANNER	high	error mode/app type check, _NMSG_WRITE(252), _NMSG_WRITE(255)
+00621e00	__NMSG_WRITE	high	'Runtime Error!\n\nProgram: ', GetModuleFileNameA, WriteFile to stderr handle
+00621fe0	_tolower	high	locale-locked wrapper (lock 0x13, InterlockedIncrement) around _tolower_lk
+00622070	__tolower_lk	high	C locale A-Z +0x20 else __crtLCMapStringA LCMAP_LOWERCASE 0x100
+00622170	___crtCompareStringA	high	CompareStringW/A probe, MultiByteToWideChar both strings, CompareStringW
+00622440	___crtGetLocaleInfoW	high	GetLocaleInfoW/A probe; A path converts with MultiByteToWideChar
+00622570	___crtGetLocaleInfoA	high	GetLocaleInfoW/A probe; W path converts with WideCharToMultiByte
+00623020	_fix_grouping	high	converts grouping string digits '0'-'9' to values, removes ';'
+00623150	__get_lc_lconv	medium	__getlocaleinfo for monetary LCTYPEs 0x15/0x14/0x16/0x17/0x18/0x50.. into lconv
+006232a0	__free_lc_lconv	medium	frees lconv monetary strings unless they point to C locale defaults
+00623650	___get_qualified_locale	high	language/country table bsearch, GetLcidFrom*, IsValidCodePage, IsValidLocale, 0x1001/0x1002
+00623850	_GetLcidFromLangCountry	high	EnumSystemLocalesA, abbrev len 3 checks, requires 0x100/0x200 and 7 flags
+00623bc0	_GetLcidFromLanguage	high	language only: EnumSystemLocalesA, flag 4 required
+00623d00	_GetLcidFromCountry	high	country only: EnumSystemLocalesA, flag 4 required
+00623de0	_GetLcidFromDefault	high	flags |= 0x104, GetUserDefaultLCID
+00623e00	_ProcessCodePage	high	"ACP"/"OCP" compares, LOCALE_IDEFAULTANSICODEPAGE 0x1004 / 0xb, atoi
+00623ef0	_TestDefaultCountry	high	searches short table of country ids, returns 0 if found
+00623f20	_TestDefaultLanguage	high	GetLocaleInfo((lcid&0x3ff)|0x400, LOCALE_ILANGUAGE), LcidFromHexString, GetPrimaryLen
+00623fb0	_IsThisWindowsNT	medium	GetVersionExA dwPlatformId==2; selects GetLocaleInfoA vs crt version
+00624120	_LcidFromHexString	high	hex string a-f/A-F to integer
+00624160	_GetPrimaryLen	high	counts leading alphabetic chars
+00624280	__commit	high	_osfile FOPEN check, _lock_fhandle, FlushFileBuffers, errno 9 EBADF
+00624320	_calloc	high	n*size rounded to 16, __sbh_alloc_block under lock 9 + zero, HeapAlloc(8), new handler loop
+00624470	__alloc_osfhnd	high	lock 0x12, allocates 0x480-byte ioinfo blocks of 32, _nhandle += 0x20, critical sections
+006245e0	__set_osfhnd	high	sets osfhnd if -1, console app SetStdHandle(-10/-11/-12)
+00624690	__free_osfhnd	high	resets osfhnd to -1, console app SetStdHandle(...,NULL)
+00624730	__get_osfhandle	high	returns osfhnd if FOPEN else errno EBADF
+00624780	__lock_fhandle	high	lazy InitializeCriticalSection under lock 0x11, EnterCriticalSection of ioinfo
+006247f0	__unlock_fhandle	high	LeaveCriticalSection of ioinfo lock
+00624820	__chsize_lk	medium	_lseek end, SetEndOfFile shrink or write 0x1000 zero blocks in binary mode; no fh lock
+00624970	___CxxUnhandledExceptionFilter	high	0xe06d7363 with magic 0x19930520 -> terminate, else previous filter if valid code
+00624a00	__ValidateRead	high	IsBadReadPtr wrapper
+00624a20	__ValidateWrite	high	IsBadWritePtr wrapper
+00624a40	__ValidateExecute	high	IsBadCodePtr wrapper
+00624a80	__getbuf	high	_cflush++, malloc 0x1000 _IOMYBUF 8 else _IONBF 4 with 2-byte _charbuf
+00624ae0	__isatty	high	_osfile & FDEV 0x40
+00624b10	_wctomb	high	locale-lock wrapper around _wctomb_lk
+00624b80	__wctomb_lk	high	C locale <0x100 store byte else WideCharToMultiByte, errno 0x2a EILSEQ
+00624cf0	___crtGetStringTypeW	high	GetStringTypeW/A probe, WideCharToMultiByte, GetStringTypeA with 0xffff sentinels
+00624e80	___crtGetStringTypeA	high	GetStringTypeW/A probe, MultiByteToWideChar, GetStringTypeW
+00624fc0	__control87	high	(new&mask)|(~mask&_abstract_cw()), _hw_cw
+00625000	__controlfp	high	_control87(new, mask & ~_EM_DENORMAL 0xfff7ffff)
+00625020	__abstract_cw	high	x87 control word -> abstract _EM_/_RC_/_PC_/_IC_ bits
+006250c0	__hw_cw	medium	called by _control87 with abstract cw (body not decompiled)
+00625150	__ZeroTail	high	_LDBL12 mantissa bits after nbit all zero (3 dwords)
+006251c0	__IncMan	high	adds 1 at bit nbit with ___addl carry propagation
+00625230	__RoundMan	high	round-half bit test with _ZeroTail, _IncMan, clears tail bits
+006252d0	__CopyMan	high	copies 3-dword mantissa
+006252f0	__FillZeroMan	high	zeroes 3-dword mantissa
+00625300	__IsZeroMan	high	tests 3-dword mantissa all zero
+00625320	__ShrMan	high	shifts 3-dword mantissa right by n bits
+006253e0	__ld12cvt	high	_LDBL12 to double/float via FpFormatDescriptor (bias 0x3fff, width 0x40/0x20)
+006255b0	__ld12tod	medium	_ld12cvt with _DoubleFormat descriptor
+006255d0	__ld12tof	medium	_ld12cvt with _FloatFormat descriptor
+006255f0	__atodbl	medium	__strgtold12 then _ld12tod
+00625630	__atoflt	medium	__strgtold12 then _ld12tof
+00625670	__fptostr	high	copies digits with '0' padding, rounds on '5'+, carries '9', adjusts decpt
+00625710	__fltout2	high	_dtold, $I10_OUTPUT(ld,17,0,&fos), fills STRFLT sign/decpt/mantissa
+006257a0	___dtold	medium	double -> 80-bit long double (bias 0x3c00, normalize mantissa)
+00625860	__fptrap	high	_amsg_exit(2) R6002 floating point not loaded
+00626600	__87except	high	maps FP error type to flags, _handle_exc, _raise_exc, _ctrlfp, _matherr, _set_errno
+00626720	__fpclass	high	returns _FPCLASS_ bits 0x200/4/2/1/0x80/0x10/0x40/0x20/0x100/8
+006267c0	_wcslen	high	wide string length
+006267e0	___crtMessageBoxA	high	LoadLibraryA user32.dll MessageBoxA/GetActiveWindow/GetLastActivePopup
+00626870	___getlocaleinfo	high	LC_INT_TYPE via __crtGetLocaleInfoW digits; LC_STR_TYPE __crtGetLocaleInfoA + malloc copy
+00626a20	__itoa	high	radix 10 negative -> xtoa(val,buf,10,1) else unsigned
+00626a60	_xtoa	high	digit loop with '0'/'a'-10 ('W'), optional '-', reverse buffer
+00626ba0	___tzset	high	first-time flag under _TIME_LOCK 0xb calls _tzset
+00626be0	__tzset	high	_ENV_LOCK 0xc getenv TZ, GetTimeZoneInformation, _timezone/_daylight/_dstbias, tzname
+00626ef0	__isindst_lk	medium	tzinfo DST start/end via cvtdate, ms-of-day compare; no lock taken
+00627160	_cvtdate	high	day-of-year tables, weekday calc 0x16d/-0x63db, 86399999 ms wrap, dststart/dstend
+00627300	__chkstk	high	stack probe: touch pages by 0x1000 for EAX bytes
+00627540	_siglookup	medium	scans 12-byte _XcptActTab entries (count _XcptActTabCount) for SigNum at +4
+00627580	___addl	high	32-bit add with carry out
+006275b0	___add_12	high	12-byte add with ___addl carries
+00627620	___shl_12	high	12-byte shift left by 1
+00627650	___shr_12	high	12-byte shift right by 1
+00627680	___mtold12	high	digit string to 12-byte mantissa (x10 via shl/add), exponent 0x404e normalize
+00627780	___strgtold12	high	string-to-_LDBL12 state machine: sign, decimal point, 'D/E/d/e' exponent
+006282a0	_wcstombs	high	locale-lock wrapper around _wcstombs_lk
+00628320	__wcstombs_lk	high	WideCharToMultiByte 0x220, C locale byte copy, ERROR_INSUFFICIENT_BUFFER 0x7a, EILSEQ
+00628510	_wcsncnt	high	counts wide chars up to n incl. terminator
+00628550	__getenv_lk	medium	_environ / __wtomb_environ, name length and '=' match via _mbsnbicoll; caller holds lock
+006285e0	___ld12mul	high	12-byte long double multiply with overflow 0x7fff8000 and rounding
+006288a0	___multtenpow12	high	power-of-ten tables (pos/neg), 3 bits at a time, ___ld12mul
+00628930	__mbsnbicoll	high	__crtCompareStringA(__mblcid, NORM_IGNORECASE, n,n, __mbcodepage) - 2
+00628970	___wtomb_environ	high	_wenviron to multibyte via WideCharToMultiByte, __crtsetenv each
+006289f0	___crtsetenv	high	'=' split, copy environ, findenv, realloc environ, SetEnvironmentVariableA path
+00628c00	_findenv	high	_mbsnbicoll name compare with '=' or NUL; negative index if absent
+00628dc0	__strdup	high	strlen + malloc + copy
