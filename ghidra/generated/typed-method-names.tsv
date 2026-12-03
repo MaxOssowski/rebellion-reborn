@@ -1,0 +1,40 @@
+004f80e0	GameObj_SetDepartureFromSelfOrContainer	medium	IsObjectEnRoute, GetCharacterContainer, SetGameObjDestinationLocationAtDepartureKey
+004f81c0	GameObj_SetETAFromSelfOrContainer	medium	IsObjectEnRoute, GetCharacterContainer, SetGameObjETA with self or container value
+004f8c60	GameObj_WriteDebugLogLine	medium	LogBuffer_AppendString of day, s_Alliance/s_Empire/s_Neutral side, text, integer
+004f9450	GameObj_SaveBaseRecord	medium	base save then SaveStream_WriteU32 Flags50 and fields 0x40-0x4c, vtable save
+004f9ba0	GameObj_SyncNameFromSideCopy	medium	ShouldSyncObjectCopy, String_IsEqual of GameObj_GetNameOrClassName, String_Assign, notify
+004fef70	Fleet_SaveFlags58	medium	GameObj base save FUN_004f9450 then SaveStream_WriteU32 Flags58
+00503660	FightSquad_SaveSquadSizeDamage	medium	base save FUN_00557970 then SaveStream_WriteU32 SquadSizeDamage
+00503690	FightSquad_SyncRepairAndSquadSize	medium	CombatUnit_SyncRepairState then FightSquad_SyncSquadSizeDamage when mode 1
+005046d0	TroopReg_Save	medium	base save FUN_00558110, SaveStream_WriteU32 Flags5c and WithdrawPercent
+0050ac80	System_UpdateSeenBySideFlags	medium	SetSeenByAllianceFlag and Object_SetSeenByEmpire from FUN_005131b0 and owner side bits
+0050b760	System_UpdatePopulated	medium	System_SetPopulated(FUN_005131b0()), cleared again if Flags50&8
+0050bc60	System_EnsureSpareFleets_Flag1	medium	counts fleets per side, CreateSpareFleet(side,1) for a side with none
+0050be00	System_EnsureSpareFleets_Flag0	medium	counts fleets per side, Fleet_ClearSpareBits, CreateSpareFleet(side,0) for a side with none
+0050c350	System_UpdateFastRepairOfShips	medium	walks fleets' GetFleetCapitalShips and system ships, UpdateShipFastRepair on each
+00518dd0	GameObj_0065e938_Load	medium	base record load, recreates member, SaveStream_ReadU32 x8 and sub-loads
+00518ef0	GameObj_0065e938_Save	medium	GameObj base save FUN_004f9450, SaveStream_WriteU32 x8 and sub-saves
+0052e740	ProcFacil_GetCapacityCopy	medium	copies this->Capacity into the out param via FUN_00520580 and returns it
+00530dd0	Side_Load	medium	SaveStream_ReadU32 SideMaintRequired, RawMaterials, RdOrder/RdDone, VictoryConditions
+00531020	Side_Save	medium	SaveStream_WriteU32 SideMaintRequired, RawMaterials, RdOrder/RdDone, VictoryConditions
+00531b70	Side_SyncRawRequestCountNotify	medium	copies RawRequestCount from side copy if changed, notifies vtable 0x22c old/new
+00531c00	Side_SyncRefinedRequestCountNotify	medium	copies RefinedRequestCount from side copy if changed, notifies vtable 0x230 old/new
+00533080	Side_AreRequestListsAllocated	medium	returns 1 only if RawRequests, RefinedRequests and a third list are non-null
+005332a0	Side_DestroyRequestLists	medium	deletes RawRequests, RefinedRequests and a third object via vtable dtor, nulls them
+0053a080	GameObj_LoadWithClassRecord	medium	base load FUN_005405a0, SaveStream_ReadU32 id, GetMissionClass -> ClassRecord
+0053a130	GameObj_SaveWithClassRecord	medium	base save FUN_005405d0, SaveStream_WriteU32 of ClassRecord+0x18 id
+0053ab10	ProcFacil_SetStateInactive	medium	SetProcFacilProcFacilState(this,4); state 4 is what WakeInactiveYardOrStop wakes
+005405a0	GameObj_LoadKeyAndSide	medium	Node_ReadKeyFromSave, SaveStream_ReadU32 KeyAndSide
+005405d0	GameObj_SaveKeyAndSide	medium	FUN_005f5630 then SaveStream_WriteU32 KeyAndSide; pair of 005405a0
+00549ea0	MissionMgr_Load	medium	base load, SaveStream_ReadU32 Flags58, BuildMissionLegalityTable
+00549f00	MissionMgr_Save	medium	base save, SaveStream_WriteU32 Flags58; pair of MissionMgr load
+005574d0	CombatUnit_GetCannonAttackStrength	high	if ClassRecord: returns ShipClass_GetCannonAttackStrength
+00557940	FightSquad_LoadFlags5c	medium	TroopReg base load then SaveStream_ReadU32 Flags5c
+00557970	FightSquad_SaveFlags5c	medium	TroopReg base save then SaveStream_WriteU32 Flags5c
+005580e0	Detector_LoadBaseFields	medium	FUN_00569890 base load then SaveStream_ReadU32 Flags58
+00558110	Detector_SaveBaseFields	medium	FUN_004f29d0 base save then SaveStream_WriteU32 Flags58
+0055aa80	ProcFacil_RefreshInactiveState	medium	Usable+capacity check: WakeInactiveYardOrStop if state 4, else SetProcFacilProcFacilState(4)
+0055ae60	ProcFacil_SyncCapacityNotify	medium	side copy Capacity differs -> copy into this, notify vtable 0x20c
+005621b0	CharacterMgr_LoadFields	medium	base record load then SaveStream_ReadU32 Flags58 and next field (not for copies)
+00562200	CharacterMgr_SaveFields	medium	base save FUN_004f9450 then SaveStream_WriteU32 Flags58 and next field
+0056cb80	Class_00664db8_SaveRdPointsAndOrders	medium	base save then SaveStream_WriteU32 RdPoints, RdOrders

@@ -67,6 +67,31 @@ missing); those 42 names were dropped, the source name was corrected in
 names the project names 9,279 functions; 2,776 `FUN_` and 784 vtable-slot
 placeholders remain.
 
+### Types of `this` from call sites
+
+MSVC passes `this` in ECX. `scripts/DumpThisCalls.java` reports, for every
+direct call, whether the caller hands its own entry ECX on: unchanged since
+entry in straight-line code (`entry`), or reloaded from a callee-saved
+register that is only ever assigned from the entry ECX (`saved`).
+`scripts/infer_this_classes.py` starts from functions whose class is known
+(vtable slots, `class-methods.tsv`, constructors, class-name prefixes) and
+gives each ECX-using callee the lowest common ancestor of its known callers'
+classes, until nothing changes. It agreed with the name prefix for 171 of
+184 named functions; most of the rest inferred a subclass.
+
+`generated/inferred-methods.tsv` lists the 245 functions whose inferred
+class has a field layout; `ApplyClassTypes.java` made them `__thiscall`
+methods of that class, so their code reads `this->KeyAndSide` instead of
+`param_1 + 0x24`. `generated/typed-method-names.tsv` names 40 of the 107
+unnamed ones from the typed code (mostly save/load pairs and side-copy
+syncs).
+
+The limit is the field table: `class-fields.tsv` knows fields only where a
+named notifying setter or a hand trace gave one (1,564 rows), and many
+accesses stay `field_0xNN`. Neither one-line getters (6 new fields), the
+class records at `+0x2c`, nor the save-tree tools give names in bulk; more
+fields need traces of their own.
+
 ## Scholar Documents (7 analysis docs, 6,049 lines)
 
 | Document | Lines | What It Covers |
