@@ -88,9 +88,40 @@ syncs).
 
 The limit is the field table: `class-fields.tsv` knows fields only where a
 named notifying setter or a hand trace gave one (1,564 rows), and many
-accesses stay `field_0xNN`. Neither one-line getters (6 new fields), the
-class records at `+0x2c`, nor the save-tree tools give names in bulk; more
-fields need traces of their own.
+accesses stay `field_0xNN`. Neither one-line getters (6 new fields) nor the
+save-tree tools give names in bulk; more fields need traces of their own.
+
+### Class records from the DAT layouts
+
+Every game object points at its class record at `+0x2c`
+(`GameObj_LoadWithClassRecord` looks it up by the object's family, vtable
+slot `+4`, and the saved id). The record is the `*SD.DAT` record at `+0x28`:
+CAPSHPSD `maintenance_cost` (DAT `0x24`) is read at `+0x4c`, MJCHARSD
+`is_alliance`/`is_empire` at `+0x40`/`+0x44`, `hyperdrive` at `+0x6c`. The
+DAT file names are RCDATA resources 1700-1717, loaded by `FUN_005674e0`; each
+file's header gives the family range its records cover.
+
+`scripts/derive_record_types.py` turns the dat-dumper layouts
+(`tools/dat-dumper/src/types`) into `generated/record-fields.tsv` (18 record
+types, 300 fields; classes spanning several files get the shared fields:
+`ShipRecord`, `UnitRecord`, `AnyFacilityRecord`, `PersonnelRecord`,
+`DatRecord`) and maps every class with a family to its record type in
+`generated/class-records.tsv`. `ApplyRecordTypes.java` creates the record
+structures and types the `ClassRecord` field of 66 class structures, so
+`this->ClassRecord->hull` reads by name. Run it after `ApplyClassTypes.java`,
+which rebuilds the class structures without it.
+
+The game reads records through few, small getters rather than copying
+values into the objects, so this gave names, not fields: about 170 record
+reads in the whole program, and `generated/record-getter-names.tsv` (21
+getters and their thunks). One old name was wrong: `0x502f60` returns
+CAPSHPSD `gravity_well_projector` or FIGHTSD `bombardment_defense`, not a
+bombardment value. Some getters are shared code: `0x520b80` (`+0x60`) and
+`0x520ba0` (`+0x68`) sit in the vtables of ships, troops and facilities,
+whose records hold different fields there, so their names stay
+caller-specific. `DumpThisCalls.java` now also reports `load:<off>`, ECX
+loaded from a field of `this`; the 198 `load:2c` calls are AI planners,
+whose `+0x2c` is not a class record.
 
 ## Scholar Documents (7 analysis docs, 6,049 lines)
 

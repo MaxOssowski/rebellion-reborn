@@ -1,0 +1,390 @@
+record	offset	size	name	dat
+FleetRecord	0x28	4	id	FLEETSD
+FleetRecord	0x2c	4	field2	FLEETSD
+FleetRecord	0x30	4	production_family	FLEETSD
+FleetRecord	0x34	4	next_production_family	FLEETSD
+FleetRecord	0x38	4	family_id	FLEETSD
+FleetRecord	0x3c	2	text_stra_dll_id	FLEETSD
+FleetRecord	0x3e	2	field7	FLEETSD
+TroopRecord	0x28	4	id	TROOPSD
+TroopRecord	0x2c	4	field2	TROOPSD
+TroopRecord	0x30	4	production_family	TROOPSD
+TroopRecord	0x34	4	next_production_family	TROOPSD
+TroopRecord	0x38	4	family_id	TROOPSD
+TroopRecord	0x3c	2	text_stra_dll_id	TROOPSD
+TroopRecord	0x3e	2	field7	TROOPSD
+TroopRecord	0x40	4	is_alliance	TROOPSD
+TroopRecord	0x44	4	is_empire	TROOPSD
+TroopRecord	0x48	4	refined_material_cost	TROOPSD
+TroopRecord	0x4c	4	maintenance_cost	TROOPSD
+TroopRecord	0x50	4	research_order	TROOPSD
+TroopRecord	0x54	4	research_difficulty	TROOPSD
+TroopRecord	0x58	4	uprising_defense	TROOPSD
+TroopRecord	0x5c	4	detection	TROOPSD
+TroopRecord	0x60	4	bombardment_defense	TROOPSD
+TroopRecord	0x64	4	attack_strength	TROOPSD
+TroopRecord	0x68	4	defense_strength	TROOPSD
+CapShipRecord	0x28	4	id	CAPSHPSD
+CapShipRecord	0x2c	4	field2	CAPSHPSD
+CapShipRecord	0x30	4	production_family	CAPSHPSD
+CapShipRecord	0x34	4	next_production_family	CAPSHPSD
+CapShipRecord	0x38	4	family_id	CAPSHPSD
+CapShipRecord	0x3c	2	text_stra_dll_id	CAPSHPSD
+CapShipRecord	0x3e	2	field7	CAPSHPSD
+CapShipRecord	0x40	4	is_alliance	CAPSHPSD
+CapShipRecord	0x44	4	is_empire	CAPSHPSD
+CapShipRecord	0x48	4	refined_material_cost	CAPSHPSD
+CapShipRecord	0x4c	4	maintenance_cost	CAPSHPSD
+CapShipRecord	0x50	4	research_order	CAPSHPSD
+CapShipRecord	0x54	4	research_difficulty	CAPSHPSD
+CapShipRecord	0x58	4	uprising_defense	CAPSHPSD
+CapShipRecord	0x5c	4	detection	CAPSHPSD
+CapShipRecord	0x60	4	shield_strength	CAPSHPSD
+CapShipRecord	0x64	4	sub_light_engine	CAPSHPSD
+CapShipRecord	0x68	4	maneuverability	CAPSHPSD
+CapShipRecord	0x6c	4	hyperdrive	CAPSHPSD
+CapShipRecord	0x70	4	hyperdrive_if_damaged	CAPSHPSD
+CapShipRecord	0x74	4	turbolaser_fore	CAPSHPSD
+CapShipRecord	0x78	4	ion_cannon_fore	CAPSHPSD
+CapShipRecord	0x7c	4	laser_cannon_fore	CAPSHPSD
+CapShipRecord	0x80	4	turbolaser_aft	CAPSHPSD
+CapShipRecord	0x84	4	ion_cannon_aft	CAPSHPSD
+CapShipRecord	0x88	4	laser_cannon_aft	CAPSHPSD
+CapShipRecord	0x8c	4	turbolaser_port	CAPSHPSD
+CapShipRecord	0x90	4	ion_cannon_port	CAPSHPSD
+CapShipRecord	0x94	4	laser_cannon_port	CAPSHPSD
+CapShipRecord	0x98	4	turbolaser_starboard	CAPSHPSD
+CapShipRecord	0x9c	4	ion_cannon_starboard	CAPSHPSD
+CapShipRecord	0xa0	4	laser_cannon_starboard	CAPSHPSD
+CapShipRecord	0xa4	4	turbolaser_range	CAPSHPSD
+CapShipRecord	0xa8	4	ion_cannon_range	CAPSHPSD
+CapShipRecord	0xac	4	laser_cannon_range	CAPSHPSD
+CapShipRecord	0xb0	4	turbolaser_attack_strength	CAPSHPSD
+CapShipRecord	0xb4	4	ion_cannon_attack_strength	CAPSHPSD
+CapShipRecord	0xb8	4	laser_cannon_attack_strength	CAPSHPSD
+CapShipRecord	0xbc	4	overall_attack_strength	CAPSHPSD
+CapShipRecord	0xc0	4	hull	CAPSHPSD
+CapShipRecord	0xc4	4	tractor_beam_power	CAPSHPSD
+CapShipRecord	0xc8	4	tractor_beam_range	CAPSHPSD
+CapShipRecord	0xcc	4	gravity_well_projector	CAPSHPSD
+CapShipRecord	0xd0	4	interdiction_strength	CAPSHPSD
+CapShipRecord	0xd4	4	bombardment_modifier	CAPSHPSD
+CapShipRecord	0xd8	4	damage_control	CAPSHPSD
+CapShipRecord	0xdc	4	weapon_recharge_rate	CAPSHPSD
+CapShipRecord	0xe0	4	shield_recharge_rate	CAPSHPSD
+CapShipRecord	0xe4	4	fighter_capacity	CAPSHPSD
+CapShipRecord	0xe8	4	troop_capacity	CAPSHPSD
+CapShipRecord	0xec	4	field51	CAPSHPSD
+FighterRecord	0x28	4	id	FIGHTSD
+FighterRecord	0x2c	4	field2	FIGHTSD
+FighterRecord	0x30	4	production_family	FIGHTSD
+FighterRecord	0x34	4	next_production_family	FIGHTSD
+FighterRecord	0x38	4	family_id	FIGHTSD
+FighterRecord	0x3c	2	text_stra_dll_id	FIGHTSD
+FighterRecord	0x3e	2	field7	FIGHTSD
+FighterRecord	0x40	4	is_alliance	FIGHTSD
+FighterRecord	0x44	4	is_empire	FIGHTSD
+FighterRecord	0x48	4	refined_material_cost	FIGHTSD
+FighterRecord	0x4c	4	maintenance_cost	FIGHTSD
+FighterRecord	0x50	4	research_order	FIGHTSD
+FighterRecord	0x54	4	research_difficulty	FIGHTSD
+FighterRecord	0x58	4	uprising_defense	FIGHTSD
+FighterRecord	0x5c	4	detection	FIGHTSD
+FighterRecord	0x60	4	shield_strength	FIGHTSD
+FighterRecord	0x64	4	sub_light_engine	FIGHTSD
+FighterRecord	0x68	4	maneuverability	FIGHTSD
+FighterRecord	0x6c	4	hyperdrive	FIGHTSD
+FighterRecord	0x70	4	hyperdrive_if_damaged	FIGHTSD
+FighterRecord	0x74	4	turbolaser_fore	FIGHTSD
+FighterRecord	0x78	4	ion_cannon_fore	FIGHTSD
+FighterRecord	0x7c	4	laser_cannon_fore	FIGHTSD
+FighterRecord	0x80	4	turbolaser_aft	FIGHTSD
+FighterRecord	0x84	4	ion_cannon_aft	FIGHTSD
+FighterRecord	0x88	4	laser_cannon_aft	FIGHTSD
+FighterRecord	0x8c	4	turbolaser_port	FIGHTSD
+FighterRecord	0x90	4	ion_cannon_port	FIGHTSD
+FighterRecord	0x94	4	laser_cannon_port	FIGHTSD
+FighterRecord	0x98	4	turbolaser_starboard	FIGHTSD
+FighterRecord	0x9c	4	ion_cannon_starboard	FIGHTSD
+FighterRecord	0xa0	4	laser_cannon_starboard	FIGHTSD
+FighterRecord	0xa4	4	turbolaser_range	FIGHTSD
+FighterRecord	0xa8	4	ion_cannon_range	FIGHTSD
+FighterRecord	0xac	4	laser_cannon_range	FIGHTSD
+FighterRecord	0xb0	4	turbolaser_attack_strength	FIGHTSD
+FighterRecord	0xb4	4	ion_cannon_attack_strength	FIGHTSD
+FighterRecord	0xb8	4	laser_cannon_attack_strength	FIGHTSD
+FighterRecord	0xbc	4	overall_attack_strength	FIGHTSD
+FighterRecord	0xc0	4	torpedoes	FIGHTSD
+FighterRecord	0xc4	4	torpedoes_range	FIGHTSD
+FighterRecord	0xc8	4	squadron_size	FIGHTSD
+FighterRecord	0xcc	4	bombardment_defense	FIGHTSD
+AllFacilityRecord	0x28	4	id	ALLFACSD
+AllFacilityRecord	0x2c	4	field2	ALLFACSD
+AllFacilityRecord	0x30	4	production_family	ALLFACSD
+AllFacilityRecord	0x34	4	next_production_family	ALLFACSD
+AllFacilityRecord	0x38	4	family_id	ALLFACSD
+AllFacilityRecord	0x3c	2	text_stra_dll_id	ALLFACSD
+AllFacilityRecord	0x3e	2	field7	ALLFACSD
+AllFacilityRecord	0x40	4	extra1	ALLFACSD
+AllFacilityRecord	0x44	4	extra2	ALLFACSD
+AllFacilityRecord	0x48	4	extra3	ALLFACSD
+AllFacilityRecord	0x4c	4	extra4	ALLFACSD
+AllFacilityRecord	0x50	4	extra5	ALLFACSD
+AllFacilityRecord	0x54	4	extra6	ALLFACSD
+AllFacilityRecord	0x58	4	extra7	ALLFACSD
+DefenseFacilityRecord	0x28	4	id	DEFFACSD
+DefenseFacilityRecord	0x2c	4	field2	DEFFACSD
+DefenseFacilityRecord	0x30	4	production_family	DEFFACSD
+DefenseFacilityRecord	0x34	4	next_production_family	DEFFACSD
+DefenseFacilityRecord	0x38	4	family_id	DEFFACSD
+DefenseFacilityRecord	0x3c	2	text_stra_dll_id	DEFFACSD
+DefenseFacilityRecord	0x3e	2	field7	DEFFACSD
+DefenseFacilityRecord	0x40	4	is_alliance	DEFFACSD
+DefenseFacilityRecord	0x44	4	is_empire	DEFFACSD
+DefenseFacilityRecord	0x48	4	refined_material_cost	DEFFACSD
+DefenseFacilityRecord	0x4c	4	maintenance_cost	DEFFACSD
+DefenseFacilityRecord	0x50	4	research_order	DEFFACSD
+DefenseFacilityRecord	0x54	4	research_difficulty	DEFFACSD
+DefenseFacilityRecord	0x58	4	bombardment_defense	DEFFACSD
+DefenseFacilityRecord	0x5c	4	attack_strength	DEFFACSD
+DefenseFacilityRecord	0x60	4	shield_strength	DEFFACSD
+FacilityRecord	0x28	4	id	MANFACSD PROFACSD
+FacilityRecord	0x2c	4	field2	MANFACSD PROFACSD
+FacilityRecord	0x30	4	production_family	MANFACSD PROFACSD
+FacilityRecord	0x34	4	next_production_family	MANFACSD PROFACSD
+FacilityRecord	0x38	4	family_id	MANFACSD PROFACSD
+FacilityRecord	0x3c	2	text_stra_dll_id	MANFACSD PROFACSD
+FacilityRecord	0x3e	2	field7	MANFACSD PROFACSD
+FacilityRecord	0x40	4	is_alliance	MANFACSD PROFACSD
+FacilityRecord	0x44	4	is_empire	MANFACSD PROFACSD
+FacilityRecord	0x48	4	refined_material_cost	MANFACSD PROFACSD
+FacilityRecord	0x4c	4	maintenance_cost	MANFACSD PROFACSD
+FacilityRecord	0x50	4	research_order	MANFACSD PROFACSD
+FacilityRecord	0x54	4	research_difficulty	MANFACSD PROFACSD
+FacilityRecord	0x58	4	bombardment_defense	MANFACSD PROFACSD
+FacilityRecord	0x5c	4	processing_rate	MANFACSD PROFACSD
+CharacterRecord	0x28	4	id	MJCHARSD MNCHARSD
+CharacterRecord	0x2c	4	field2	MJCHARSD MNCHARSD
+CharacterRecord	0x30	4	production_family	MJCHARSD MNCHARSD
+CharacterRecord	0x34	4	next_production_family	MJCHARSD MNCHARSD
+CharacterRecord	0x38	4	family_id	MJCHARSD MNCHARSD
+CharacterRecord	0x3c	2	text_stra_dll_id	MJCHARSD MNCHARSD
+CharacterRecord	0x3e	2	field7	MJCHARSD MNCHARSD
+CharacterRecord	0x40	4	is_alliance	MJCHARSD MNCHARSD
+CharacterRecord	0x44	4	is_empire	MJCHARSD MNCHARSD
+CharacterRecord	0x48	4	refined_material_cost	MJCHARSD MNCHARSD
+CharacterRecord	0x4c	4	maintenance_cost	MJCHARSD MNCHARSD
+CharacterRecord	0x50	4	research_order	MJCHARSD MNCHARSD
+CharacterRecord	0x54	4	research_difficulty	MJCHARSD MNCHARSD
+CharacterRecord	0x58	4	diplomacy_base	MJCHARSD MNCHARSD
+CharacterRecord	0x5c	4	diplomacy_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x60	4	espionage_base	MJCHARSD MNCHARSD
+CharacterRecord	0x64	4	espionage_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x68	4	ship_design_base	MJCHARSD MNCHARSD
+CharacterRecord	0x6c	4	ship_design_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x70	4	troop_training_base	MJCHARSD MNCHARSD
+CharacterRecord	0x74	4	troop_training_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x78	4	facility_design_base	MJCHARSD MNCHARSD
+CharacterRecord	0x7c	4	facility_design_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x80	4	combat_base	MJCHARSD MNCHARSD
+CharacterRecord	0x84	4	combat_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x88	4	leadership_base	MJCHARSD MNCHARSD
+CharacterRecord	0x8c	4	leadership_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x90	4	loyalty_base	MJCHARSD MNCHARSD
+CharacterRecord	0x94	4	loyalty_variance	MJCHARSD MNCHARSD
+CharacterRecord	0x98	4	jedi_probability	MJCHARSD MNCHARSD
+CharacterRecord	0x9c	4	is_known_jedi	MJCHARSD MNCHARSD
+CharacterRecord	0xa0	4	jedi_level_base	MJCHARSD MNCHARSD
+CharacterRecord	0xa4	4	jedi_level_variance	MJCHARSD MNCHARSD
+CharacterRecord	0xa8	4	can_be_admiral	MJCHARSD MNCHARSD
+CharacterRecord	0xac	4	can_be_commander	MJCHARSD MNCHARSD
+CharacterRecord	0xb0	4	can_be_general	MJCHARSD MNCHARSD
+CharacterRecord	0xb4	4	is_unable_to_betray	MJCHARSD MNCHARSD
+CharacterRecord	0xb8	4	is_jedi_trainer	MJCHARSD MNCHARSD
+SpecialForceRecord	0x28	4	id	SPECFCSD
+SpecialForceRecord	0x2c	4	field2	SPECFCSD
+SpecialForceRecord	0x30	4	production_family	SPECFCSD
+SpecialForceRecord	0x34	4	next_production_family	SPECFCSD
+SpecialForceRecord	0x38	4	family_id	SPECFCSD
+SpecialForceRecord	0x3c	2	text_stra_dll_id	SPECFCSD
+SpecialForceRecord	0x3e	2	field7	SPECFCSD
+SpecialForceRecord	0x40	4	is_alliance	SPECFCSD
+SpecialForceRecord	0x44	4	is_empire	SPECFCSD
+SpecialForceRecord	0x48	4	refined_material_cost	SPECFCSD
+SpecialForceRecord	0x4c	4	maintenance_cost	SPECFCSD
+SpecialForceRecord	0x50	4	research_order	SPECFCSD
+SpecialForceRecord	0x54	4	research_difficulty	SPECFCSD
+SpecialForceRecord	0x58	4	diplomacy_base	SPECFCSD
+SpecialForceRecord	0x5c	4	diplomacy_variance	SPECFCSD
+SpecialForceRecord	0x60	4	espionage_base	SPECFCSD
+SpecialForceRecord	0x64	4	espionage_variance	SPECFCSD
+SpecialForceRecord	0x68	4	ship_design_base	SPECFCSD
+SpecialForceRecord	0x6c	4	ship_design_variance	SPECFCSD
+SpecialForceRecord	0x70	4	troop_training_base	SPECFCSD
+SpecialForceRecord	0x74	4	troop_training_variance	SPECFCSD
+SpecialForceRecord	0x78	4	facility_design_base	SPECFCSD
+SpecialForceRecord	0x7c	4	facility_design_variance	SPECFCSD
+SpecialForceRecord	0x80	4	combat_base	SPECFCSD
+SpecialForceRecord	0x84	4	combat_variance	SPECFCSD
+SpecialForceRecord	0x88	4	leadership_base	SPECFCSD
+SpecialForceRecord	0x8c	4	leadership_variance	SPECFCSD
+SpecialForceRecord	0x90	4	loyalty_base	SPECFCSD
+SpecialForceRecord	0x94	4	loyalty_variance	SPECFCSD
+SpecialForceRecord	0x98	4	mission_id	SPECFCSD
+MissionRecord	0x28	4	id	MISSNSD
+MissionRecord	0x2c	4	field2	MISSNSD
+MissionRecord	0x30	4	production_family	MISSNSD
+MissionRecord	0x34	4	next_production_family	MISSNSD
+MissionRecord	0x38	4	family_id	MISSNSD
+MissionRecord	0x3c	2	text_stra_dll_id	MISSNSD
+MissionRecord	0x3e	2	field7	MISSNSD
+MissionRecord	0x40	4	is_alliance	MISSNSD
+MissionRecord	0x44	4	is_empire	MISSNSD
+MissionRecord	0x48	4	special_force_eligibility	MISSNSD
+MissionRecord	0x4c	4	target_flags	MISSNSD
+MissionRecord	0x50	4	timer_min_days	MISSNSD
+MissionRecord	0x54	4	timer_spread_days	MISSNSD
+MissionRecord	0x58	4	repeats	MISSNSD
+MissionRecord	0x5c	4	hidden	MISSNSD
+MissionRecord	0x60	4	detection_phases	MISSNSD
+MissionRecord	0x64	4	can_resign	MISSNSD
+MissionRecord	0x68	4	flag_col10	MISSNSD
+MissionRecord	0x6c	4	container_loss_ends	MISSNSD
+MissionRecord	0x70	4	explored_container	MISSNSD
+MissionRecord	0x74	4	needs_populated_container	MISSNSD
+MissionRecord	0x78	4	target_loss_ends	MISSNSD
+MissionRecord	0x7c	4	own_side_target	MISSNSD
+MissionRecord	0x80	4	other_side_target	MISSNSD
+MissionRecord	0x84	4	opponent_target	MISSNSD
+MissionRecord	0x88	4	revolting_target	MISSNSD
+MissionRecord	0x8c	4	calm_target	MISSNSD
+MissionRecord	0x90	4	prisoner_target	MISSNSD
+MissionRecord	0x94	4	free_target	MISSNSD
+SectorRecord	0x28	4	id	SECTORSD
+SectorRecord	0x2c	4	field2	SECTORSD
+SectorRecord	0x30	4	production_family	SECTORSD
+SectorRecord	0x34	4	next_production_family	SECTORSD
+SectorRecord	0x38	4	family_id	SECTORSD
+SectorRecord	0x3c	2	text_stra_dll_id	SECTORSD
+SectorRecord	0x3e	2	field7	SECTORSD
+SectorRecord	0x40	4	group	SECTORSD
+SectorRecord	0x44	4	galaxy_size	SECTORSD
+SectorRecord	0x48	2	x_position	SECTORSD
+SectorRecord	0x4a	2	y_position	SECTORSD
+SystemRecord	0x28	4	id	SYSTEMSD
+SystemRecord	0x2c	4	field2	SYSTEMSD
+SystemRecord	0x30	4	production_family	SYSTEMSD
+SystemRecord	0x34	4	next_production_family	SYSTEMSD
+SystemRecord	0x38	4	family_id	SYSTEMSD
+SystemRecord	0x3c	2	text_stra_dll_id	SYSTEMSD
+SystemRecord	0x3e	2	field7	SYSTEMSD
+SystemRecord	0x40	4	sector_id	SYSTEMSD
+SystemRecord	0x44	4	picture_id	SYSTEMSD
+SystemRecord	0x48	4	field10	SYSTEMSD
+SystemRecord	0x4c	2	x_position	SYSTEMSD
+SystemRecord	0x4e	2	y_position	SYSTEMSD
+SystemRecord	0x50	4	field13	SYSTEMSD
+EntityRecord	0x28	4	id	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x2c	4	field2	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x30	4	production_family	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x34	4	next_production_family	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x38	4	family_id	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x3c	2	text_stra_dll_id	ABODESD MANMGRSD UNIQUESD
+EntityRecord	0x3e	2	field7	ABODESD MANMGRSD UNIQUESD
+DatRecord	0x28	4	id	all
+DatRecord	0x2c	4	field2	all
+DatRecord	0x30	4	production_family	all
+DatRecord	0x34	4	next_production_family	all
+DatRecord	0x38	4	family_id	all
+DatRecord	0x3c	2	text_stra_dll_id	all
+DatRecord	0x3e	2	field7	all
+ShipRecord	0x28	4	id	CAPSHPSD FIGHTSD
+ShipRecord	0x2c	4	field2	CAPSHPSD FIGHTSD
+ShipRecord	0x30	4	production_family	CAPSHPSD FIGHTSD
+ShipRecord	0x34	4	next_production_family	CAPSHPSD FIGHTSD
+ShipRecord	0x38	4	family_id	CAPSHPSD FIGHTSD
+ShipRecord	0x3c	2	text_stra_dll_id	CAPSHPSD FIGHTSD
+ShipRecord	0x3e	2	field7	CAPSHPSD FIGHTSD
+ShipRecord	0x40	4	is_alliance	CAPSHPSD FIGHTSD
+ShipRecord	0x44	4	is_empire	CAPSHPSD FIGHTSD
+ShipRecord	0x48	4	refined_material_cost	CAPSHPSD FIGHTSD
+ShipRecord	0x4c	4	maintenance_cost	CAPSHPSD FIGHTSD
+ShipRecord	0x50	4	research_order	CAPSHPSD FIGHTSD
+ShipRecord	0x54	4	research_difficulty	CAPSHPSD FIGHTSD
+ShipRecord	0x58	4	uprising_defense	CAPSHPSD FIGHTSD
+ShipRecord	0x5c	4	detection	CAPSHPSD FIGHTSD
+ShipRecord	0x60	4	shield_strength	CAPSHPSD FIGHTSD
+ShipRecord	0x64	4	sub_light_engine	CAPSHPSD FIGHTSD
+ShipRecord	0x68	4	maneuverability	CAPSHPSD FIGHTSD
+ShipRecord	0x6c	4	hyperdrive	CAPSHPSD FIGHTSD
+ShipRecord	0x70	4	hyperdrive_if_damaged	CAPSHPSD FIGHTSD
+ShipRecord	0x74	4	turbolaser_fore	CAPSHPSD FIGHTSD
+ShipRecord	0x78	4	ion_cannon_fore	CAPSHPSD FIGHTSD
+ShipRecord	0x7c	4	laser_cannon_fore	CAPSHPSD FIGHTSD
+ShipRecord	0x80	4	turbolaser_aft	CAPSHPSD FIGHTSD
+ShipRecord	0x84	4	ion_cannon_aft	CAPSHPSD FIGHTSD
+ShipRecord	0x88	4	laser_cannon_aft	CAPSHPSD FIGHTSD
+ShipRecord	0x8c	4	turbolaser_port	CAPSHPSD FIGHTSD
+ShipRecord	0x90	4	ion_cannon_port	CAPSHPSD FIGHTSD
+ShipRecord	0x94	4	laser_cannon_port	CAPSHPSD FIGHTSD
+ShipRecord	0x98	4	turbolaser_starboard	CAPSHPSD FIGHTSD
+ShipRecord	0x9c	4	ion_cannon_starboard	CAPSHPSD FIGHTSD
+ShipRecord	0xa0	4	laser_cannon_starboard	CAPSHPSD FIGHTSD
+ShipRecord	0xa4	4	turbolaser_range	CAPSHPSD FIGHTSD
+ShipRecord	0xa8	4	ion_cannon_range	CAPSHPSD FIGHTSD
+ShipRecord	0xac	4	laser_cannon_range	CAPSHPSD FIGHTSD
+ShipRecord	0xb0	4	turbolaser_attack_strength	CAPSHPSD FIGHTSD
+ShipRecord	0xb4	4	ion_cannon_attack_strength	CAPSHPSD FIGHTSD
+ShipRecord	0xb8	4	laser_cannon_attack_strength	CAPSHPSD FIGHTSD
+ShipRecord	0xbc	4	overall_attack_strength	CAPSHPSD FIGHTSD
+UnitRecord	0x28	4	id	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x2c	4	field2	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x30	4	production_family	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x34	4	next_production_family	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x38	4	family_id	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x3c	2	text_stra_dll_id	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x3e	2	field7	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x40	4	is_alliance	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x44	4	is_empire	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x48	4	refined_material_cost	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x4c	4	maintenance_cost	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x50	4	research_order	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x54	4	research_difficulty	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x58	4	uprising_defense	CAPSHPSD FIGHTSD TROOPSD
+UnitRecord	0x5c	4	detection	CAPSHPSD FIGHTSD TROOPSD
+AnyFacilityRecord	0x28	4	id	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x2c	4	field2	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x30	4	production_family	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x34	4	next_production_family	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x38	4	family_id	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x3c	2	text_stra_dll_id	ALLFACSD DEFFACSD MANFACSD PROFACSD
+AnyFacilityRecord	0x3e	2	field7	ALLFACSD DEFFACSD MANFACSD PROFACSD
+PersonnelRecord	0x28	4	id	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x2c	4	field2	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x30	4	production_family	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x34	4	next_production_family	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x38	4	family_id	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x3c	2	text_stra_dll_id	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x3e	2	field7	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x40	4	is_alliance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x44	4	is_empire	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x48	4	refined_material_cost	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x4c	4	maintenance_cost	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x50	4	research_order	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x54	4	research_difficulty	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x58	4	diplomacy_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x5c	4	diplomacy_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x60	4	espionage_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x64	4	espionage_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x68	4	ship_design_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x6c	4	ship_design_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x70	4	troop_training_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x74	4	troop_training_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x78	4	facility_design_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x7c	4	facility_design_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x80	4	combat_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x84	4	combat_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x88	4	leadership_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x8c	4	leadership_variance	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x90	4	loyalty_base	MJCHARSD MNCHARSD SPECFCSD
+PersonnelRecord	0x94	4	loyalty_variance	MJCHARSD MNCHARSD SPECFCSD

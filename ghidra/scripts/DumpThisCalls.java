@@ -6,9 +6,11 @@
 // straight-line code), or reloads ECX from a callee-saved register that the
 // function only ever assigns from the entry ECX (`MOV ESI,ECX`). Anything
 // else (a spilled slot, LEA of a member, a branch in between) is reported as
-// unknown, never as `this`.
+// unknown, never as `this`. `load:<off>` is ECX loaded from a field of
+// `this` (`MOV ECX,[ESI+0x2c]`: the callee runs on the object's class record),
+// `lea:<off>` its address.
 //
-// Output TSV: caller, callee, call address, kind (entry|saved|lea:<off>|other)
+// Output TSV: caller, callee, call address, kind (entry|saved|lea:<off>|load:<off>|other)
 // Arguments: OUT.tsv
 //@category OpenRebellion
 
@@ -38,6 +40,27 @@ public class DumpThisCalls extends GhidraScript {
 
     private static boolean isEcx(Object o) {
         return o instanceof Register && ((Register) o).getName().equals("ECX");
+    }
+
+    /** True when ECX still holds the entry value just before `insn`. */
+    private boolean entryEcxAt(Instruction insn, Function caller) {
+        Instruction prev = insn;
+        for (int steps = 0; steps < 40; steps++) {
+            if (prev.getAddress().equals(caller.getEntryPoint())) {
+                return true;
+            }
+            for (Reference ref : getReferencesTo(prev.getAddress())) {
+                if (ref.getReferenceType().isFlow() && !ref.getReferenceType().isCall()) {
+                    return false;
+                }
+            }
+            prev = prev.getPrevious();
+            if (prev == null || !caller.getBody().contains(prev.getAddress())
+                || prev.getFlowType().isCall() || prev.getFlowType().isJump() || writes(prev, "ECX")) {
+                return false;
+            }
+        }
+        return false;
     }
 
     @Override
@@ -108,6 +131,12 @@ public class DumpThisCalls extends GhidraScript {
                                 String reg = ((Register) src[0]).getName();
                                 if (writesTo.getOrDefault(reg, 0) == 1 && fromEntryEcx.getOrDefault(reg, false)) {
                                     kind = "saved";
+                                }
+                            } else if (mnem.equals("MOV") && src.length == 2 && src[0] instanceof Register
+                                && src[1] instanceof Scalar && prev.getDefaultOperandRepresentation(1).startsWith("dword ptr [")) {
+                                String reg = ((Register) src[0]).getName();
+                                if (reg.equals("ECX") && entryEcxAt(prev, caller) || writesTo.getOrDefault(reg, 0) == 1 && fromEntryEcx.getOrDefault(reg, false)) {
+                                    kind = "load:" + Long.toHexString(((Scalar) src[1]).getUnsignedValue());
                                 }
                             } else if (mnem.equals("LEA") && src.length == 2 && src[0] instanceof Register
                                 && src[1] instanceof Scalar) {
