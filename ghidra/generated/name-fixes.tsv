@@ -20,3 +20,7 @@ function	name	was
 00501640	SetTractorBeamPowerCHAllocated	GetTractorBeamPowerCHAllocated
 005016e0	SetSpeedCHAllocated	GetSpeedCHAllocated
 00501780	SetPrimaryHyperdriveModifier	GetPrimaryHyperdriveModifier
+00604500	IdTree_FindById	CloseWindowById
+0052bed0	ChildWalk_GetCurrent	GetHeadquartersObject
+00583c40	String_GetCStr	GetCharacterRecordName
+005c5eb0	Collection_CountItems	CountFighterUnits
