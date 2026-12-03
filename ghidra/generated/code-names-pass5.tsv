@@ -1,0 +1,836 @@
+function	name	confidence	evidence
+00401030	EnableControlsIfGalaxyViewActive_Guarded	high	only calls EnableControlsIfGalaxyViewActive when global DAT_006be3b8 is set
+004012d0	ShowQuitQuestion_Guarded	high	only calls MainMenu_ShowQuitQuestion(0xb) when DAT_006be3b8 is set
+004013a0	RunLoadGameRequest_Guarded	high	only calls BuildAndRunLoadGameRequest when DAT_006be3b8 is set
+004019c0	OpenHelpFile_Guarded	high	returns OpenHelpFile() when DAT_006be3b8 is set, else 0
+00401a20	SetDisplayOptions_Guarded	high	only calls SetDisplayOptions when DAT_006be3b8 is set
+00402230	AiCharacterRecord_Refresh	medium	obj type 30-3F, IsLukeOrVader force flags, 8 rating vcalls 1dc-1f8 stored; caller AI_RefreshRecordsPhase4
+004032c0	AiPlayer_StepBuildCharacterRecords	medium	GetSideCharacterList, ObjectRegistry_NextObject 30-40, Class_006584a0 record, AddSystemToVisitedList
+00403a30	AiPlayer_AddOrRefreshCharacterRecord	medium	IdSet_Find; new Class_006584a0 record + AddSystemToVisitedList, else RefreshPlannerRecord
+00403bf0	IdSet_RemoveIfPresent	medium	IdSet_Find then CopyObjectId + FUN_00403d80 (IdSet_Remove)
+00403d80	IdSet_RemoveById	high	IdSet_Remove(&by-value id) then id dtor
+00404060	Class_00658518_Dtor	medium	only resets vtable to Class_00658518; called from unwind handlers
+0040c490	ObjectKey_GetHigh8	medium	returns *key >> 24; callers split object keys in battle setup
+0040c4a0	ObjectKey_GetLow24	medium	returns *key & 0xffffff; callers split object keys in battle setup
+0040c770	Class_00658650_Dtor	medium	only resets vtable to Class_00658650; called from unwind handlers
+004106f0	PostRequestAndDelete	medium	SerializeRequestToBuffer, PostMessageBuffer, CommMgr_FlushQueuesIfActive, then vdelete request
+00411270	BuildUserNameString	medium	String with id 0x110c then GetUserNameA assigned into result string
+00411340	BuildComputerNameString	medium	String with id 0x1110 then GetComputerNameA assigned into result string
+004114c0	PostSaveSlotHeadersRequest	medium	Class_00658b18 request filled from ReadSaveSlotHeader slots 1-5, serialized and posted
+00411860	Class_006587e0_Assign	medium	copy-assign of save slot header (string + 6 dwords); caller ReadSaveSlotHeader
+00415a00	SaveSlot_ReadHeaderName	medium	SaveSlot_ReadHeader then copies its name string out; caller SaveGame_WriteFile
+00415ad0	BuildSaveFilePath	medium	GetInstalledLocationSetting + rcdata 0x610 + 0x611/0x612 formatted with slot; save read/write callers
+00416d90	DestroyOneButtonAlertDialog	medium	DestroyWindow + vdelete of global dialog DAT_006b146c; caller CreateOneButtonAlertDialog
+00417b40	Class_0065abf0_DestroyMembers	medium	chain of member Class_00658c40..00658d08 Dtors; caller Class_0065abf0_Dtor
+00417cf0	Class_0065abf0_ReadFields	medium	SaveStream_ReadU32 runs, BuildClassRecords, member loads, GetSectorRecord; caller Class_0065abf0_ReadFromStream
+004197b0	AiPlayer_HandleFacilityRdLevel	medium	sets planner flags then SetFacilityLevel(level, side); caller AiPlayer_OnConstructionYardRdOrder
+004198a0	AiPlayer_HandleShipRdLevel	medium	sets planner flags then ClassTree_RefreshBestClassFigures; caller AiPlayer_OnShipyardRdOrder
+0041b0d0	FindCharacterByQueryWrapper	high	forwards all 8 args to FindCharacterByQuery
+0041b110	MarkFleetSystemAiRecordDirty	medium	fleet id 08-0F: FindFleetRecordById, its system id 90-97: FindSystemAiRecord, MarkAiRecordDirty
+0041c150	IdList_FindById	medium	walks list via +8 comparing each item id (FUN_0041c2c0 copy) with *param
+0041ca10	ExpandBoundsByShortRect	medium	init or grow int bounds [l,t,r,b] from short rect at +0x20..+0x26
+0041cca0	Advisor_CreateGlobalObjectWrapper	high	forwards to Advisor_CreateGlobalObject
+0041cd10	PlayerManager_ReadStateCreatingIfNeeded	medium	GetPlayerManager -> FUN_00435db0 read; else CreateAdvisorObject and retry; caller Game_ReadState
+0041d010	PlayerManager_CheckBothPlayersDone	high	GetPlayerManager guard then CheckBothPlayersDone
+0041d3d0	PlayerManager_MarkMessageCategoryRead	high	GetPlayerManager guard then MarkMessageCategoryReadIfEnabled
+0041d520	GalaxyView_SetRefinedMaterialsMonitor	medium	GetGalaxyView guard, GetResourceMonitorValue(0x14d,..); 0x14d paired with RefinedMaterials at 00422620
+0041d540	GalaxyView_SetRawMaterialsMonitor	medium	GetGalaxyView guard, GetResourceMonitorValue(0x14c,..); 0x14c paired with RawMaterials at 00422620
+0041d560	GalaxyView_SetMaintenanceMonitor	medium	GetGalaxyView guard, GetResourceMonitorValue(0x14e,..); 0x14e paired with MaintUsed; caller OnSideMaintRequired
+0041d620	GalaxyView_UpdateTimeBarSpeedBitmap	high	GetGalaxyView guard then UpdateTimeBarSpeedBitmap(a,b,0)
+0041de70	Class_00658a9c_WriteState	medium	WriteStreamPositionMarker, SaveStream_WriteU32 of 7 fields, game object write; caller Session_WriteSave
+0041e1a0	HasGameObject	high	returns GetGameObject() != 0
+0041e1f0	HasEnemyGravityWellIfEnabled_Guarded	high	HasGameObject guard then HasEnemyGravityWellIfEnabled
+0041e330	Class_00658a9c_Init	medium	sets default fields and GetDataLocationSetting; callers Class_00658a9c ctors, Game_ReadState
+0041e360	Class_00658a9c_Shutdown	medium	frees data location string, Advisor_Destroy, FUN_0051cea0; callers Class_00658a9c_Dtor, Game_ReadState
+0041e390	AdvanceSubTickIfTimerElapsed	medium	HasGameTimerElapsed, IsGameOver, GameSpeed_ResetSubTickTimer, AdvanceSubTick, StartGalaxyWindowEndingIfOpen
+0041e550	RegisterFactoriesOnce	high	once-flag: RegisterObjectFactoriesOnce, RegisterUiMessageFactories, RegisterOrderFactories
+00420930	CountCharsToNextWhitespace	medium	advances string until newline/space/tab, counting chars; callers text wrap/draw
+00420ba0	MovieCaption_LayoutTextWrapper	medium	string init then MovieCaption_LayoutText
+00420c20	Class_00658b18_Create	high	Heap_Alloc(0x3c) then Class_00658b18_Ctor
+00420de0	Class_00658b28_Create	high	Heap_Alloc(0x34) then Class_00658b28_Ctor(0,0,0,0,0)
+00420f60	Class_00658b38_Create	high	Heap_Alloc(0x50) then Class_00658b38_Ctor
+00421190	Class_00658ba0_Create	high	Heap_Alloc(0x38) then Class_00658ba0_Ctor
+0042a730	GalaxyView_UpdateBandDestinationName	medium	if window (id<<6|9) open: ManufacturingBand_UpdateDestinationName
+0042a7a0	GalaxyView_WriteBandProductLine	medium	if window (id<<6|9) open: WriteBandProductLine
+0042a810	GalaxyView_RefreshBandProduct	medium	if window (id<<6|9) open: ManufacturingWindow_RefreshBandProduct; then refresh object
+0042a890	GalaxyView_SetBandTrackStep	medium	if window (id<<6|9) open: SetBandTrackStepIfChanged
+0042abd0	GalaxyView_RefreshObjectInWindows	medium	GidItem_DrawSystemMark, notify each open window holding id (vcall 0x64), GalaxyView_DrawRailSlot
+0042ee50	LoadAiModuleCPlannerList	medium	reads count, per item type id -> AiModuleC_CreatePlanner, vload, IdList_AddWithNextId
+0042eee0	SavePlannerListWithTypeIds	medium	SaveStream_WriteU32 count, per item vcall 0x18 id + vsave; caller SaveAiControllerState
+0042f510	LoadMissionPlannerList	medium	reads count, per item two ids -> CreateMissionPlannerBySubtype, vload, IdList_AddWithNextId
+0042f5b0	SaveMissionPlannerList	medium	writes count, per item key>>24 + vcall 0x14 subtype + vsave; caller SaveAiControllerState
+0042ff30	AddFleetRecordIfAbsent	medium	FindFleetRecordById on record id; if none AddSystemToVisitedList(record); caller Class_00658c90_Load
+00430120	AiPlayer_EnsureFleetRecord	medium	fleet id: FindFleetRecordById, else FindViewerFleetAtSystem + FleetRecord_Build + register
+004304d0	AiPlayer_StepBuildShipRecords	medium	LookupCapitalShipObject, AiShipRecord_Construct, ObjectRegistry_NextObject 14-1C; AiPlayer_StepInitialization
+004306e0	AiPlayer_AddOrRefreshShipRecord	medium	IdSet_Find; else GetSideViewObjectIfTypeRange14To1B + AiShipRecord_Construct + register
+00430b80	AiPlayer_StepBuildSectorRecords	medium	Class_00658d30 record, BuildSectorRecord, AddSystemToVisitedList, ObjectRegistry_NextObject
+00430c90	MarkSectorAiRecordDirty	medium	GetSectorRecord then FUN_004321d0 (sets dirty field)
+00430cc0	LoadAndAddSectorRecord	medium	new Class_00658d30, FUN_00431550 stream load, AddSystemToVisitedList
+00431040	AiPlayer_StepBuildSystemRecords	medium	ListViewerSystemCopies, FindSystemAiRecord else new Class_00658d70 record + register
+00431170	MarkSystemAiRecordDirty	high	FindSystemAiRecord then MarkAiRecordDirty
+004311a0	StampSystemAiRecordDay	high	FindSystemAiRecord then AiRecord_StampCurrentDayAndMarkDirty
+004311f0	LoadAndAddSystemAiRecord	medium	new Class_00658d70, vcall 8 stream load, AddSystemToVisitedList; caller Class_00658d08_Load
+00431550	AiSectorRecord_Load	medium	SaveStream_ReadU32/U16 fields, SectorRecord_SetSystemSlot x10, 0x5a dwords
+004321d0	AiSectorRecord_MarkDirty	medium	sets +0x20=1 and flag 0x80000000; callers AiSector_ClearPlan, Sector_SetPlan, MarkAiRecordDirty
+00432fd0	AiFleetRecord_Load	medium	SaveStream_ReadU32 fields, Class_0065ca50 entries loaded+added, 0x1e dwords; caller Class_00658c90_Load
+00433c60	Class_00658d70_LoadFromStream	medium	vt8 body: SaveStream_ReadU32/U16 fields and 0x3c dwords, sets loaded flag
+00435b90	PlayerManager_Construct	medium	Class_00661030_Ctor + field init; caller CreateAdvisorObject (object returned by GetPlayerManager)
+00435d40	PlayerManager_Destruct	medium	deletes player objects at +0x10/+0x14, Class_00661030_Dtor; caller Advisor_Destroy
+00435db0	PlayerManager_ReadState	medium	SaveStream_ReadU32 fields, FUN_00436690 creates players by kind, vloads them
+00436690	PlayerManager_CreatePlayerByKind	medium	kind 1 Class_0065ad70, 2 Class_0065aa70, 3 Class_0065abf0 stored in slot +0x10+i*4
+004376a0	Class_00658da0_LoadList	medium	SaveStream_ReadU16 count, per item U32 type -> FUN_00437780 create, vload, IdList_AddWithNextId
+00437720	Class_00658da0_SaveList	medium	writes count, per item vcall 0xc type via SaveStream_WriteU32 + vsave
+0043a320	Class_00658e38_Create	high	Heap_Alloc(0x2c) then Class_00658e38_Ctor
+0043a420	Class_00658e58_Create	high	Heap_Alloc(0x2c) then Class_00658e58_Ctor, returns the object
+0043a510	Class_00658e78_Create	high	Heap_Alloc(0x2c) then Class_00658e78_Ctor, returns the object
+0043a5f0	Class_00658e98_Create	high	Heap_Alloc(0x2c) then Class_00658e98_Ctor, returns the object
+0043a6e0	Class_00658eb8_Create	high	Heap_Alloc(0x2c) then Class_00658eb8_Ctor, returns the object
+0043a7e0	Class_00658ed8_Create	high	Heap_Alloc(0x2c) then Class_00658ed8_Ctor, returns the object
+0043a8d0	Class_00658ef8_Create	high	Heap_Alloc(0x2c) then Class_00658ef8_Ctor, returns the object
+0043a9d0	Class_00658f18_Create	high	Heap_Alloc(0x2c) then Class_00658f18_Ctor, returns the object
+0043aac0	Class_00658f38_Create	high	Heap_Alloc(0x2c) then Class_00658f38_Ctor, returns the object
+0043abb0	Class_00658f58_Create	high	Heap_Alloc(0x2c) then Class_00658f58_Ctor, returns the object
+0043aca0	Class_00658f78_Create	high	Heap_Alloc(0x2c) then Class_00658f78_Ctor, returns the object
+0043ad90	Class_00658f98_Create	high	Heap_Alloc(0x2c) then Class_00658f98_Ctor, returns the object
+0043ae80	Class_00658fb8_Create	high	Heap_Alloc(0x2c) then Class_00658fb8_Ctor, returns the object
+0043af70	Class_00658fd8_Create	high	Heap_Alloc(0x2c) then Class_00658fd8_Ctor, returns the object
+0043b060	Class_00658ff8_Create	high	Heap_Alloc(0x2c) then Class_00658ff8_Ctor, returns the object
+0043b150	Class_00659018_Create	high	Heap_Alloc(0x2c) then Class_00659018_Ctor, returns the object
+0043b240	Class_00659038_Create	high	Heap_Alloc(0x2c) then Class_00659038_Ctor, returns the object
+0043b310	Class_00659058_Create	high	Heap_Alloc(0x2c) then Class_00659058_Ctor, returns the object
+0043b3e0	Class_00659078_Create	high	Heap_Alloc(0x2c) then Class_00659078_Ctor, returns the object
+0043b4c0	Class_00659098_Create	high	Heap_Alloc(0x2c) then Class_00659098_Ctor, returns the object
+0043b5b0	Class_006590b8_Create	high	Heap_Alloc(0x2c) then Class_006590b8_Ctor, returns the object
+0043b690	Class_006590d8_Create	high	Heap_Alloc(0x2c) then Class_006590d8_Ctor, returns the object
+0043b780	Class_006590f8_Create	high	Heap_Alloc(0x2c) then Class_006590f8_Ctor, returns the object
+0043b870	Class_00659118_Create	high	Heap_Alloc(0x2c) then Class_00659118_Ctor, returns the object
+0043b960	Class_00659138_Create	high	Heap_Alloc(0x2c) then Class_00659138_Ctor, returns the object
+0043ba50	Class_00659158_Create	high	Heap_Alloc(0x2c) then Class_00659158_Ctor, returns the object
+0043bb40	Class_00659178_Create	high	Heap_Alloc(0x2c) then Class_00659178_Ctor, returns the object
+0043bc30	Class_00659198_Create	high	Heap_Alloc(0x2c) then Class_00659198_Ctor, returns the object
+0043bd20	Class_006591b8_Create	high	Heap_Alloc(0x34) then Class_006591b8_Ctor, returns the object
+0043be70	Class_006591d8_Create	high	Heap_Alloc(0x2c) then Class_006591d8_Ctor, returns the object
+0043bf60	Class_006591f8_Create	high	Heap_Alloc(0x2c) then Class_006591f8_Ctor, returns the object
+0043c050	Class_00659218_Create	high	Heap_Alloc(0x2c) then Class_00659218_Ctor, returns the object
+0043c170	Class_00659238_Create	high	Heap_Alloc(0x2c) then Class_00659238_Ctor, returns the object
+0043c270	Class_00659258_Create	high	Heap_Alloc(0x2c) then Class_00659258_Ctor, returns the object
+0043c340	Class_00659278_Create	high	Heap_Alloc(0x2c) then Class_00659278_Ctor, returns the object
+0043c410	Class_00659298_Create	high	Heap_Alloc(0x2c) then Class_00659298_Ctor, returns the object
+0043c4e0	Class_006592b8_Create	high	Heap_Alloc(0x2c) then Class_006592b8_Ctor, returns the object
+0043c5b0	Class_006592d8_Create	high	Heap_Alloc(0x2c) then Class_006592d8_Ctor, returns the object
+0043c900	Class_00659318_Create	high	Heap_Alloc(0x2c) then Class_00659318_Ctor, returns the object
+0043cae0	Class_00659358_Create	high	Heap_Alloc(0x2c) then Class_00659358_Ctor, returns the object
+0043cbd0	Class_00659378_Create	high	Heap_Alloc(0x2c) then Class_00659378_Ctor, returns the object
+0043cce0	Class_00659398_Create	high	Heap_Alloc(0x2c) then Class_00659398_Ctor, returns the object
+0043cda0	Class_006593b8_Create	high	Heap_Alloc(0x2c) then Class_006593b8_Ctor, returns the object
+0043ce60	Class_006593d8_Create	high	Heap_Alloc(0x2c) then Class_006593d8_Ctor, returns the object
+0043cf50	Class_006593f8_Create	high	Heap_Alloc(0x2c) then Class_006593f8_Ctor, returns the object
+0043d030	Class_00659418_Create	high	Heap_Alloc(0x2c) then Class_00659418_Ctor, returns the object
+0043d110	Class_00659438_Create	high	Heap_Alloc(0x3c) then Class_00659438_Ctor, returns the object
+0043d290	Class_00659458_Create	high	Heap_Alloc(0x2c) then Class_00659458_Ctor, returns the object
+0043d380	Class_00659478_Create	high	Heap_Alloc(0x2c) then Class_00659478_Ctor, returns the object
+0043d470	Class_00659498_Create	high	Heap_Alloc(0x2c) then Class_00659498_Ctor, returns the object
+0043d570	Class_006594b8_Create	high	Heap_Alloc(0x2c) then Class_006594b8_Ctor, returns the object
+0043d660	Class_006594d8_Create	high	Heap_Alloc(0x2c) then Class_006594d8_Ctor, returns the object
+0043d730	Class_006594f8_Create	high	Heap_Alloc(0x2c) then Class_006594f8_Ctor, returns the object
+0043d800	Class_00659518_Create	high	Heap_Alloc(0x2c) then Class_00659518_Ctor, returns the object
+0043d8d0	Class_00659538_Create	high	Heap_Alloc(0x2c) then Class_00659538_Ctor, returns the object
+0043d9c0	Class_00659558_Create	high	Heap_Alloc(0x2c) then Class_00659558_Ctor, returns the object
+0043da90	Class_00659578_Create	high	Heap_Alloc(0x2c) then Class_00659578_Ctor, returns the object
+0043df80	Class_006595b8_Create	high	Heap_Alloc(0x2c) then Class_006595b8_Ctor, returns the object
+0043e070	Class_006595d8_Create	high	Heap_Alloc(0x2c) then Class_006595d8_Ctor, returns the object
+0043e140	Class_006595f8_Create	high	Heap_Alloc(0x2c) then Class_006595f8_Ctor, returns the object
+0043e200	Class_00659618_Create	high	Heap_Alloc(0x2c) then Class_00659618_Ctor, returns the object
+0043e2c0	Class_00659638_Create	high	Heap_Alloc(0x2c) then Class_00659638_Ctor, returns the object
+0043e380	Class_00659658_Create	high	Heap_Alloc(0x2c) then Class_00659658_Ctor, returns the object
+0043e440	Class_00659678_Create	high	Heap_Alloc(0x2c) then Class_00659678_Ctor, returns the object
+0043e620	Class_006596b8_Create	high	Heap_Alloc(0x2c) then Class_006596b8_Ctor, returns the object
+0043e800	Class_006596f8_Create	high	Heap_Alloc(0x2c) then Class_006596f8_Ctor, returns the object
+0043e8f0	Class_00659718_Create	high	Heap_Alloc(0x2c) then Class_00659718_Ctor, returns the object
+0043ea00	Class_00659738_Create	high	Heap_Alloc(0x2c) then Class_00659738_Ctor, returns the object
+0043ead0	Class_00659758_Create	high	Heap_Alloc(0x2c) then Class_00659758_Ctor, returns the object
+0043ee90	Class_006597b8_Create	high	Heap_Alloc(0x2c) then Class_006597b8_Ctor, returns the object
+0043f030	Class_006597d8_Create	high	Heap_Alloc(0x2c) then Class_006597d8_Ctor, returns the object
+0043f180	Class_006597f8_Create	high	Heap_Alloc(0x2c) then Class_006597f8_Ctor, returns the object
+0043f270	Class_00659818_Create	high	Heap_Alloc(0x2c) then Class_00659818_Ctor, returns the object
+0043f360	Class_00659838_Create	high	Heap_Alloc(0x3c) then Class_00659838_Ctor, returns the object
+0043f4e0	Class_00659858_Create	high	Heap_Alloc(0x2c) then Class_00659858_Ctor, returns the object
+0043f5d0	Class_00659878_Create	high	Heap_Alloc(0x2c) then Class_00659878_Ctor, returns the object
+0043f6c0	Class_00659898_Create	high	Heap_Alloc(0x2c) then Class_00659898_Ctor, returns the object
+0043f7b0	Class_006598b8_Create	high	Heap_Alloc(0x2c) then Class_006598b8_Ctor, returns the object
+0043f8a0	Class_006598d8_Create	high	Heap_Alloc(0x2c) then Class_006598d8_Ctor, returns the object
+0043f990	Class_006598f8_Create	high	Heap_Alloc(0x2c) then Class_006598f8_Ctor, returns the object
+0043fa80	Class_00659918_Create	high	Heap_Alloc(0x2c) then Class_00659918_Ctor, returns the object
+0043fb70	Class_00659938_Create	high	Heap_Alloc(0x34) then Class_00659938_Ctor, returns the object
+0043fca0	Class_00659958_Create	high	Heap_Alloc(0x2c) then Class_00659958_Ctor, returns the object
+0043fd90	Class_00659978_Create	high	Heap_Alloc(0x2c) then Class_00659978_Ctor, returns the object
+0043fe80	Class_00659998_Create	high	Heap_Alloc(0x2c) then Class_00659998_Ctor, returns the object
+0043ff70	Class_006599b8_Create	high	Heap_Alloc(0x2c) then Class_006599b8_Ctor, returns the object
+00440060	Class_006599d8_Create	high	Heap_Alloc(0x2c) then Class_006599d8_Ctor, returns the object
+00440150	Class_006599f8_Create	high	Heap_Alloc(0x2c) then Class_006599f8_Ctor, returns the object
+00440240	Class_00659a18_Create	high	Heap_Alloc(0x2c) then Class_00659a18_Ctor, returns the object
+00440350	Class_00659a38_Create	high	Heap_Alloc(0x34) then Class_00659a38_Ctor, returns the object
+00440410	Class_00659a58_Create	high	Heap_Alloc(0x30) then Class_00659a58_Ctor, returns the object
+00440540	Class_00659a98_Create	high	Heap_Alloc(0x2c) then Class_00659a98_Ctor, returns the object
+00440880	Class_00659ab8_Create	high	Heap_Alloc(0x20) then Class_00659ab8_Ctor, returns the object
+00440a30	Class_00659ac8_Create	high	Heap_Alloc(0x4c) then Class_00659ac8_Ctor_00440910, returns the object
+00440cb0	Class_00659b08_Create	high	Heap_Alloc(0x30) then Class_00659b08_Ctor, returns the object
+00440f20	GetBottomChildWindow	medium	GetTopWindow then GetWindow(GW_HWNDNEXT) to the last sibling; caller walks back with GW_HWNDPREV
+00442c20	InstallThreadMouseHook	high	unhooks then SetWindowsHookExA(WH_MOUSE=7, ..., GetCurrentThreadId)
+00442c60	RemoveThreadMouseHook	high	UnhookWindowsHookEx(DAT_006b28f8) and clears the handle
+0044a050	DrawPairedNameColumns	medium	walks two lists in step, TextObject_SetOrigin/SetText(name)/Draw for each pair
+0044edb0	AddObjectBitmapListItem	medium	BuildObjectMarkedBitmap, centred BlitBitmapKeyed, Class_00659ba0_Ctor1 + name, SortedList_Insert
+00458410	SystemWindow_ClearSlotSelection	medium	clears bit 0 of one or all 3 slot flags at +0x1d0, InvalidateRect, UpdateWindow
+00458500	Class_00659e68_FreeSlotResources	medium	from Class_00659e68_Dtor: for 3 slots at +0x1c0 Bitmap_Release/delete bitmaps and objects
+004585a0	SystemWindow_MarkSlotSelected	medium	sets bit 0 of slot flags, InvalidateRect, counts selected slots into +0x260, UpdateWindow
+00471340	BattleSummary_SwitchPage	medium	switch on page id 0x6f-0x72 shows/hides panels, SetBackgroundPanelById, stores page at +0x17c
+00472750	UnlinkAndDeleteListItems	medium	iterates list at +0x124, LinkedList_UnlinkNode and virtual delete each item
+00476110	FindFleetRecordForId	medium	CopyObjectId(param) then FindFleetRecordById; callers AiModule9_WeighFleet, ReleaseFleetFromPlanner
+00476c80	SectorPlanner_RemoveMissionPlanner	medium	List_RemoveNode + delete, decrements SectorPlanner_GetMissionPlannerCount slot, AiMission_EmptyGatheringPlace
+0047aa90	FindSystemAiRecordForId	medium	CopyObjectId(param) then FindSystemAiRecord; callers AI module PlanYards/PlanDefenses
+00485440	SubmitOrderToPlayersIfSet	high	if param != 0 SubmitOrderToPlayers(param)
+004855b0	SendRequestMessage	medium	SerializeRequestToBuffer, PostMessageBuffer(...,2,1), CommMgr_FlushQueuesIfActive
+0049c8a0	GalaxyModel_LoadState	medium	field layout of GalaxyModel_Ctor (+0x74..+0xf8); save twin FUN_0049c9f0 (audit fix)
+0049c9f0	Agent_SaveCoreFields	medium	from Agent_Serialize: SaveStream_WriteU32 of +0x78,+0x7c, 30 dwords at +0x80, +0xf8, optional object id
+0049d610	BuildRecordListMatchingFlags	medium	new Class_00658a58 list; adds items whose +0x24/+0x28 flags match required/excluded masks; RenumberListItems
+0049de40	WriteItemListAndThreeItemIds	medium	SaveStream_WriteU32 count + each item id + item save, then ids of items at +0x10,+0x14,+0x18
+004a2430	ListWindow_GetFirstSelectedItem	medium	DragList_GetFirstSelected then ListWindow_FindItemById
+004ace40	IdList_AddKeyIfAbsent	medium	IdTree_FindNodeByKey; if absent new Class_0066dcec node, SetListNodeKey, IdList_AddWithNextId
+004be610	Class_0065c6b4_LoadList	medium	clears list, SaveStream_ReadU32 count, per item Class_0065c6b4_Construct + _Load + Tree_InsertNode
+004be6b0	Class_0065c6b4_SaveList	medium	SaveStream_WriteU32 count, Class_0065c6b4_Save per list item
+004beea0	LoadOrderReplyList	medium	clears list, SaveStream_ReadU32 count, per item Class_0065c858_Ctor + LoadSavedOrderReplies
+004bf030	AddFiledOrderReply	medium	new Class_0065c858, AiPlayer_FileOrderReply, IdList_AddWithNextId; caller Player_FileOrDeleteMessage
+004c4a20	Sound_PlayById	medium	fills sound request with id param_2 (low 16 bits), Sound_Start; caller PlayOrderAcknowledgementSound
+004c5880	Class_0065c610_CreateAndLoad	medium	Heap_Alloc(200) Class_0065c610_Ctor_004c5e20, FUN_004c60d0 reads stream, sets +0x34, adds to list
+004c5d50	Class_0065ca10_CreateAndLoad	medium	Heap_Alloc(0x9c) Class_0065ca10_Ctor, vt+8 (Load) from stream, AddSystemToVisitedList
+004c60d0	Class_0065c610_Load	medium	SaveStream_ReadU32/ReadU16 of fields, 10 entries via FUN_004c67f0, 26 dwords at +0x60
+004e5160	Class_0065ca40_LoadList	medium	clears list, SaveStream_ReadU32 count, per item Class_0065ca40_Construct + vt+4 load + IdList_AddWithNextId
+004ebcc0	Class_0065ca10_Load	high	only SaveStream_ReadU32/ReadU16 of fields +0x1c..+0x98
+004ecda0	Class_0065ca50_Create	high	Heap_Alloc(0x1c) then Class_0065ca50_Ctor_004eccd0, returns the object
+004ed9d0	Character_CheckOrderAllowed	medium	GameObj::CheckObjectOrderAllowed then adds refusal reasons: OnMission, Captured, GetGnprtb_2579
+004eddb0	Character_SetShipDesign	medium	clamped short +0x80 synced to side copies via 004efec0; status-window.md: +0x80 is the Ship Design rating
+004ede30	Character_SetTroopTraining	medium	clamped short +0x82 synced to side copies; status-window.md: +0x82 is Troop Training
+004edeb0	Character_SetFacilityDesign	medium	clamped short +0x84 synced to side copies; status-window.md: +0x84 is Facility Design
+004efdc0	Character_SyncEnhancedDiplomacy	medium	copies +0x7c from master copy; caller Character_SetEnhancedDiplomacy writes +0x7c
+004efe40	Character_SyncEnhancedEspionage	medium	copies +0x7e from master copy; caller Character_SetEnhancedEspionage writes +0x7e
+004efec0	Character_SyncShipDesign	medium	copies +0x80 from master copy, notifies; status-window.md +0x80 Ship Design
+004eff50	Character_SyncTroopTraining	medium	copies +0x82 from master copy, notifies; status-window.md +0x82 Troop Training
+004effe0	Character_SyncFacilityDesign	medium	copies +0x84 from master copy, notifies; status-window.md +0x84 Facility Design
+004f0070	Character_SyncEffectiveCombat	medium	copies +0x86 from master copy; character-injury.md: +0x86 is effective combat
+004f0100	Character_SyncEffectiveLeadership	medium	copies +0x88 from master copy; caller SetEffectiveLeadership writes +0x88
+004f0460	Character_SyncInjury	medium	copies +0x94 from master copy; caller Character_SetInjury writes +0x94 (character-injury.md)
+004f07c0	Character_GetEncounterKey	medium	CopyObjectId(this+0x9c) into out param; caller SyncCharacterEncounterKey
+004f0910	Character_GetTraitorDiscoveredKey	medium	CopyObjectId(this+0xa0) into out param; caller SyncCharacterTraitorDiscoveredKey
+004f0a60	Character_GetForceUserDiscoveredKey	medium	CopyObjectId(this+0xa4) into out param; caller SyncCharacterForceUserDiscoveredKey
+004f0bb0	Character_GetCommandingKey	medium	CopyObjectId(this+0xa8) into out param; caller SyncCharacterCommandingKey
+004f12e0	Character_RecomputeUsableThenHealingFlag	medium	Role_RecomputeUsable, then Character_UpdateHealingFlag when it returns nonzero
+004f29e0	GameObj_SyncAllFieldsIfValid	medium	ValidateEntityForNotification then GameObj_SyncAllFields
+004f3900	GetSideViewSectors	high	GetSideViewObjects with family range 0x80..0x90
+004f4000	Class_00661aecList_CopyFrom	medium	clears list, allocs Class_00661aec copy per source item, IdList_AddWithNextId; sets +0xc ok flag
+004f40b0	Class_00661aecList_Load	high	List_DeleteAllItemsAndReset, SaveStream_ReadU32 +0xc and count, reads Class_00661aec items
+004f41c0	Class_00661aecList_Save	high	SaveStream_WriteU32 +0xc and item count, writes each item; callers Side_Save
+004f4220	Class_00661aecList_AddToChecksum	medium	checksums +0xc and count then each item; caller Class_0066a9b8_AddToChecksum
+004f4270	IdList_AddWithNextIdIfNonNull	high	IdList_AddWithNextId when param nonzero, returns param != 0
+004f4290	List_CountItemsAsShort	high	returns List_CountItems as a 16-bit value
+004f4430	List_DiffersFrom	medium	returns !FUN_004f43d0 (element-wise list equality); callers Set/Sync*SelectList
+004f5760	Class_0065d1c8_AddToChecksum	medium	checksums List_CountItems then calls each item's slot +0x18 with the stream
+004f5910	IdSet_FindAndUnlink	high	IdSet_Find then List_Unlink on the found node, returns it
+004f5ba0	Class_0065d1f0_Clone	medium	Heap_Alloc(0x20) then Class_0065d1f0_Ctor_004f5b30(this)
+004f5e00	Record_LoadFields20To28	medium	base FUN_0051f9a0 then IStream_ReadU32 +0x20,+0x24,+0x28; callers Class_*_Load
+004f5e50	Record_SaveFields20To28	medium	base FUN_0051f9e0 then Stream_WriteU32Raw +0x20,+0x24,+0x28; callers Class_*_Save
+004f6e10	GameObj_GetLockCount	medium	reads aux record +8; callers GameObj_IncrementLockCount/DecrementLockCount
+004f7f80	GameObj_SetLockCount	medium	writes aux record +8; callers GameObj_IncrementLockCount/DecrementLockCount
+004f90b0	EnterCriticalSectionIfFlagged	medium	CriticalSection_Enter(+0x38) when +0x34 < 0
+004f90d0	LeaveCriticalSectionIfFlagged	medium	CriticalSection_Leave(+0x38) when +0x34 < 0
+004f90f0	ClearFlags24Locked	medium	clears bits of +0x24 inside the +0x38 critical section
+004f9130	SetFlags24Locked	medium	sets bits of +0x24 inside the +0x38 critical section
+004fa210	GameObj_SyncDeploymentCount	medium	copies byte 1 of +0x40 from master copy; caller SetDeploymentCount
+004fa7d0	GameObj_SyncSeenByAllianceFlag	medium	UpdateMaskedBits(0x80, master Flags50); caller SetSeenByAllianceFlag
+004fa860	GameObj_SyncSeenByEmpireFlag	medium	UpdateMaskedBits(0x100, master Flags50); caller Object_SetSeenByEmpire
+004fc5c0	GameObj_CreateAuxRecord	medium	stores vtable slot +0xe8 result at this+0x54, returns nonzero
+004fc5e0	GameObj_DeleteAuxRecord	medium	deleting-dtor on this+0x54 record and clears it; caller GameObj_Dtor
+004fd4e0	Record_LoadSixU32Fields	high	SaveStream_ReadU32 +4..+0x18; caller GameObj_0065e938_Load
+004fd540	Record_SaveSixU32Fields	high	SaveStream_WriteU32 +4..+0x18; caller GameObj_0065e938_Save
+004fd840	Fleet_SumCapitalShipUnitCounts	medium	walks GetFleetCapitalShips children, adds CountFleetUnits of each into out
+004fe2a0	Fleet_SetFlag58Bit1AndNotifyBothSides	high	Manager_SetFlagMask58(2), sync side copies 1 and 2 via 004ff210, slot +0x1dc
+004fef10	Fleet_CreateSideViewCopiesAndSetBit0	medium	CreateSideViewCopiesAndName then SetFlag58Bit0AndNotifyBothSides(1); caller Fleet_SetupSide
+004ff180	Fleet_SyncFlag58Bit0	medium	UpdateMaskedBits(1, master Flags58); callers SetFlag58Bit0AndNotifyBothSides
+004ff210	Fleet_SyncFlag58Bit1	medium	UpdateMaskedBits(2, master Flags58); caller 004fe2a0 sets bit 1
+004ff2a0	Fleet_SyncFlag58Bit2	medium	UpdateMaskedBits(4, master Flags58); caller Fleet_ClearSpareBits sets mask 4
+005008a0	CapShip_CheckOrderKinds	medium	same body as FightSquad_CheckOrderKinds with CapShip_AddOrderMenuItems + AgentMenu_FindItem
+00501f40	FightSquad_SaveFlagsAndSquadSize	high	FightSquad_SaveFlags5c then SaveStream_WriteU32 SquadSizeDamage and next field
+00501f80	CapShip_SyncCombatFields	medium	CombatUnit_SyncRepairState then hull, shield, weapon recharge, tractor, speed, hyperdrive syncs
+00502560	CapShip_SyncTractorBeamPowerCHAllocated	medium	copies bits 8-11 of +0x64; caller setter checks s_Invalid_TractorBeamPowerCHAllocated
+00502600	CapShip_SyncSpeedCHAllocated	medium	copies bits 12-15 of +0x64; caller setter checks s_Invalid_SpeedCHAllocated
+005026a0	CapShip_SyncPrimaryHyperdriveModifier	medium	copies bits 16-19 of +0x64; caller setter s_Invalid_PrimaryHyperdriveModifier
+00502750	CapShip_SyncBackupHyperdriveModifierHits	medium	copies bits 20-23 of +0x64; caller CapShip_SetBackupHyperdriveModifierHits
+005034c0	FightSquad_SyncOnNotification	medium	ValidateEntityForNotification then FightSquad_SyncRepairAndSquadSize
+005035c0	FightSquad_Create	high	Heap_Alloc(100) then FightSquad_Ctor
+00503b70	Role_0065e160_CheckOrderKinds	medium	same body as FightSquad_CheckOrderKinds with SpecialForce_CopyUnitOrderMenu
+005041e0	TroopReg_CheckOrderKinds	medium	same body as FightSquad_CheckOrderKinds with Regiment_GetMenuOrders + AgentMenu_FindItem
+00505010	ResolveCapitalShipByDatId	high	GetObjectByDatId with family check 0x14..0x1c (CAPSHPSD); caller Object_AsCapitalShip
+00505120	ObjectRegistry_FirstCharacter	high	FUN_0053efb0 with family range 0x30..0x3c (major+minor characters), as ObjectRegistry_FirstSystem
+00505230	ResolveCharacterByDatId	high	GetObjectByDatId with family check 0x30..0x3c (MJCHARSD+MNCHARSD); caller ResolveObjectFromId
+005054c0	ObjectRegistry_FirstFamily10To1F	high	FUN_0053efb0 with family range 0x10..0x20 (regiments, capital ships, squadrons)
+00505530	GetFacilityByDatId	medium	wrapper of 005055d0 (family 0x20..0x30 facilities); caller System_ClampEnergyAllocation
+005055d0	ResolveFacilityByDatId	high	GetObjectByDatId with family check 0x20..0x30 (DEFFAC/MANFAC/PROFAC)
+005056e0	ObjectRegistry_FirstManufacturingFacility	high	FUN_0053efb0 with family range 0x28..0x2c (MANFACSD)
+00505b20	GetProcFacilByDatId	medium	wrapper of 00505bc0 (family 0x28..0x30) returning ProcFacil*
+00505bc0	ResolveProcFacilByDatId	medium	GetObjectByDatId with family check 0x28..0x30 (MANFAC+PROFAC)
+00505d40	GetMinorCharacterByDatId	medium	wrapper of Event230_Handle (body checks family 0x38..0x3c MNCHARSD)
+00505f60	GetSystemByDatId	high	wrapper of 00506000 returning System*
+00506000	ResolveSystemByDatId	high	GetObjectByDatId with family check 0x90..0x98 (SYSTEMSD); callers Event224/225
+00506180	ObjectRegistry_FirstSystemFamily90	high	FUN_0053efb0 with family range 0x90..0x92
+005061f0	ObjectRegistry_FirstDeathStar	high	FUN_0053efb0 with family 0x18..0x1c (Death Star); caller UpdateDeathStarNearbyFlags
+00506260	GetDeathStarByDatId	high	wrapper of 00506300 (family 0x18..0x1c Death Star)
+00506300	ResolveDeathStarByDatId	high	GetObjectByDatId with family check 0x18..0x1c (Death Star)
+00506410	ObjectRegistry_FirstFleet	high	FUN_0053efb0 with family range 0x08..0x10 (FLEETSD)
+00506480	GetFleetByDatId	high	wrapper of 00506520 (family 0x08..0x10 FLEETSD); caller AssaultOrder_CheckFleetCarriesRegiment
+00506520	ResolveFleetByDatId	high	GetObjectByDatId with family check 0x08..0x10 (FLEETSD); callers Event220/221
+00506630	ObjectRegistry_FirstMine	high	FUN_0053efb0 with family 0x2c..0x2d (mines); returns ProcFacil; caller Side_RebalanceMineAllocation
+00506960	ObjectRegistry_FirstRefinery	high	FUN_0053efb0 with family 0x2d..0x2e (refineries); caller Side_RebalanceRefineryAllocation
+005069d0	ObjectRegistry_FirstSector	high	FUN_0053efb0 with family range 0x80..0x90, as ObjectRegistry_FirstSystem
+00506a40	GetSectorByDatId	medium	wrapper of 00506ae0 (family 0x80..0x90 check)
+00506ae0	ResolveSectorByDatId	high	GetObjectByDatId with family check 0x80..0x90
+00506f30	GetSideForSideId	medium	forwards to FUN_00506ea0, which returns game+0xc4 (side 1) or +0xc8 (side 2), typed Side*
+00507c30	System_CheckOrderKinds	medium	same pattern as FightSquad_CheckOrderKinds: BuildSystemOrderMenuLists, SectorIcon_GetMenuOrders, AgentMenu_FindItem
+005109a0	System_OnExistingChangedUpdatePopulated	medium	PostObjectExistingChangedEvent then System_UpdatePopulated when DAT_006b90e0 set
+00510c50	System_NotifySideCopiesBattleWithdraw	medium	System_OnBattleWithdrawSideChanged on side copies 1 and 2 with an event context
+005131b0	Container_HasAnyDirectChild	high	Container_WalkDirectChildren then returns current child (+0x1c) != 0
+00513970	GameObj_0065e938_Create	high	Heap_Alloc(0x1b0) then GameObj_0065e938_Ctor
+00513df0	WriteSideCopyTreesToStream	medium	for master and side copies 1,2: slot +0x18 with stream then WriteObjectTreeToStream
+00517510	RaiseEvent372IfNoChildren	medium	flag 8 set, 0x4000 clear, no direct children (005131b0), slot +0x40 false -> RaiseEvent(0x372)
+005175e0	RetargetManuMgrsAimedAtObject	medium	for each system's ManuMgrs whose ManuMgr_GetTargetKey == object key, ManuMgr_SetTargetKey(system key)
+005187a0	TryGetSideForSideId	medium	for side 1 or 2 stores GetSideForSideId result in out, returns nonnull
+0051b710	WorldBuild_PlaceEmperorAtCoruscant	medium	GetGalaxyObject then PlaceEmperorAtCoruscant; caller RunWorldBuildStage
+0051c360	ReadOrderFromBuffer	medium	resets stream, IStream_ReadU32 type, OrderFactory_CreateOrder, order slot +4 reads from stream
+0051c560	Class_0065ecd8_ReleaseStreams	medium	deletes stream objects at +8 and +0xc and operator_delete buffer +0x18; caller Class_0065ecd8_Dtor
+0051c5c0	Class_0065ecd8_EnsureBufferCapacity	medium	grows buffer +0x18 to size (optionally copying), recreates read/write streams over it
+0051c920	IntPair_Save	high	SaveStream_WriteU32 of +0 and +4; caller Side_Save
+0051c9c0	IntPair_AddAssign	high	adds both ints of other pair into this
+0051c9e0	IntPair_SubtractAssign	high	subtracts both ints of other pair from this
+0051ca00	IntPair_Add	medium	out = SetCapacityAllocatedPair(a.first+b.first, a.second+b.second)
+0051cc60	FindNextTrainingFacilityResearchLevel	medium	FindNextResearchLevelIfEnabled with family 0x29; caller Side_AdvanceTrainingFacilityResearch
+0051cc90	FindNextConstructionYardResearchLevel	medium	FindNextResearchLevelIfEnabled with family 0x2a; caller Side_AdvanceConstructionYardResearch
+0051d2c0	Class_0065ecf4_Save	medium	SaveStream_WriteU32 +4..+0x4c then sub-objects +0xa4..+0xc0 with stream markers
+0051e320	Class_0065ecf4_InitMembers	medium	zeroes fields, allocs sub-objects at +0xa4..+0xbc; callers Class_0065ecf4_Ctor, LoadGameState
+0051e5b0	DeleteEightOwnedObjectsA4ToC0	medium	deletes and clears 8 owned objects at +0xa4..+0xc0 via virtual dtor(1); callers Class_0065ecf4_Dtor, LoadGameState
+0051eb90	ExecuteQueuedEventsUntilDone	high	loops ExecuteQueuedEventsPass until it returns nonzero
+0051f7e0	LoadU32Fields0cTo1c	high	SaveStream_ReadU32 x5 into +0xc..+0x1c
+0051f840	SaveU32Fields0cTo1c	high	SaveStream_WriteU32 x5 from +0xc..+0x1c
+0051f9a0	LoadListNodeKeyAndField1c	medium	IStream_ReadU32 -> SetListNodeKey, IStream_ReadU32 +0x1c; callers *_ReadFromStream/_Load
+0051f9e0	SaveListNodeKeyAndField1c	medium	Stream_WriteU32Raw +0x18 (key), +0x1c; callers *_WriteToStream/_Save
+0051fc00	Class_0065ed28_CheckTeamAcceptsTarget	medium	Order_FillContext, vt28 result -> CheckTeamMembersAcceptTarget
+00520120	Class_0065d0c0_LoadFields	medium	base load, IStream_ReadU32 +0x38,+0x3c, sub-object load; caller Class_0065d0c0_Load
+00520170	Class_0065d0c0_SaveFields	medium	base save, Stream_WriteU32Raw +0x38,+0x3c, sub-object save; caller Class_0065d0c0_Save
+00520570	ClearTwoDwords	high	sets p[0]=0, p[1]=0
+00520580	CopyTwoDwords	high	p[0]=src[0], p[1]=src[1]
+00520600	AssignIfNotSelf	medium	if this!=other calls copy FUN_005f65a0; returns this (operator=)
+00520bd0	IdSet_Contains	high	returns IdSet_Find(x) != 0
+00520bf0	IdSet_ContainsB	high	returns IdSet_Find(x) != 0 (identical instance)
+00520c10	IdSet_ContainsC	high	returns IdSet_Find(x) != 0 (identical instance)
+00520dd0	CountMissionMembers	medium	Class_0065f074 iterator ctor, MissionMemberIterator_Begin, FUN_005259d0 count, dtor
+00521520	Mission_CheckOrderInMenu	medium	FUN_00525620 (Mission menu build) then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00524f00	TransferLockCount	medium	GameObj_DecrementLockCount on one object then GameObj_IncrementLockCount on the other
+00525620	Mission_EnsureAgentMenuItems	medium	one-time static init: AgentMenu_AddItem(0x250,1); caller Mission_GetOrderList
+005259a0	MissionMemberIterator_ResolveCurrent	medium	sets +0x2c to object looked up from id +0x28 (or 0); callers MissionMemberIterator_Begin/Next
+005259d0	MissionMemberIterator_Count	high	MissionMemberIterator_Begin then counts Next until +0x2c is null
+00525a20	MissionMemberIterator_CurrentInFamilyRange	medium	current (+0x2c) type id within [+8,+0xc); callers MissionMemberIterator_Begin/Next
+00526590	GameObj_0065f0b0_Create	high	Heap_Alloc(0x58) then GameObj_0065f0b0_Ctor
+00526880	GameObj_0065f280_CheckOrderInMenu	medium	Headquarters_GetOrderList then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00527150	CountSystemBatteries	medium	CountSystemObjectsInRange [0x23,0x24) (family 0x23 batteries); callers DefensesWindow_*
+005273d0	CountSystemIonCannons	medium	CountSystemObjectsInRange [0x22,0x23) (DEFFACSD 0x22 KDY-150); callers DefensesWindow_*
+005276d0	CountSystemShields	medium	CountSystemObjectsInRange [0x24,0x25) (family 0x24 shields); callers DefensesWindow_*
+00527c40	ManuMgr_CheckOrderInMenu	medium	ManuMgr_EnsureAgentMenuItems then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00529120	ManuMgr_GetBestBuildTimeForClass	medium	finds class index in child list, FUN_004f26f0 checks, FindBestCompletionDay; caller GetBestBuildTime
+0052ba00	ManuMgr_SetProductName	medium	current product (FUN_0052be30) -> GameObj::SetObjectName; else String_IsEqual check
+0052be30	ManuMgr_ResolveCurrentProductObject	medium	ShipManager_GetCurrentProduct id -> FUN_00553400 lookup; caller ManuMgr_GetCurrentProduct
+0052c270	CountSystemConstructionYards	medium	CountSystemObjectsInRange [0x2a,0x2b) (family 0x2a construction yard)
+0052c5a0	CountSystemTrainingFacilities	medium	CountSystemObjectsInRange [0x29,0x2a) (family 0x29 training center)
+0052c8c0	CountSystemShipyards	medium	CountSystemObjectsInRange [0x28,0x29) (family 0x28 shipyard)
+0052cc20	CountSystemManufacturingFacilities	medium	CountSystemObjectsInRange [0x28,0x2c) (yards 0x28..0x2a)
+0052ccf0	ProcFacil_SyncAllFieldsIfValid	medium	ValidateEntityForNotification then ProcFacil_SyncAllFields
+0052cf40	CountSystemRefineries	medium	CountSystemObjectsInRange [0x2d,0x2e) (family 0x2d refinery)
+0052d370	CountSystemMines	medium	CountSystemObjectsInRange [0x2c,0x2d) (family 0x2c mine); callers *_SeedFacilities
+0052e640	Side_IsMineCapacityConsistent	medium	sums ProcFacil_GetCapacityCopy of side's usable unsuspended family 0x2c objects, IsPairEqual
+0052e760	Side_IsRefineryCapacityConsistent	medium	sums ProcFacil_GetCapacityCopy of side's usable unsuspended family 0x2d objects, IsPairEqual
+0052e860	Side_IsMaintenanceCostSumConsistent	medium	sums GetObjectMaintenanceCost of side's existing objects, compares with +0x70
+0052e8b0	ObjectRegistry_NextObjectWrapper	high	returns ObjectRegistry_NextObject()
+0052fbb0	AppendSideWaitRequestQueue80IfSet	high	if arg nonzero AppendSideWaitRequestQueue80
+0052fbd0	QueueRefinedMaterialRequestIfSet	high	if arg nonzero QueueRefinedMaterialRequest
+00530a20	GetSideFromSideObjectId	medium	id low 24 bits 0xf -> 1, 0x10 -> 2, else 0 (FUN_00530d70 keys side 1 as 0xf)
+00531520	Side_ValidateConsistency	medium	chain: Side_AreRequestListsAllocated, mine/refinery/maintenance checks, ValidateSideObjectLists
+005335c0	DecrementSideQueueCount80	medium	if +0x88 list set and removal ok, SetSideQueueCount80(+0x80 - 1)
+00533660	DecrementSideQueueCount84	medium	if +0x8c list set and removal ok, SetSideQueueCount84(+0x84 - 1)
+005338d0	Role_CheckOrderInMenu	medium	CharacterClass_BuildObjectMenu then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00535100	Role_SyncAttribute5cFromSideCopy	medium	copies short +0x5c from side copy if changed, vt27c notify; callers Role_SyncAllFields
+00535180	Role_SyncAttribute5eFromSideCopy	medium	copies short +0x5e from side copy if changed, vt280 notify; callers Role_SyncAllFields
+00535200	Role_SyncAttribute60FromSideCopy	medium	copies short +0x60 from side copy if changed, vt284 notify; callers Role_SyncAllFields
+00535300	Role_SyncAttribute64FromSideCopy	medium	copies short +0x64 from side copy if changed, vt28c notify; callers Role_SyncAllFields
+00536f70	SaveListWithItemTypeIds	medium	SaveStream_WriteU32 count, then per item vt0c type id + vt08 save; caller Class_0065b070_Save
+00537bf0	Class_00661098_Create	high	Heap_Alloc(0x50) then Class_00661098_Ctor
+00538f50	Class_00661250_Create	high	Heap_Alloc(0x44) then Class_00661250_Ctor
+005393c0	Class_006592f8_LoadFields	medium	base load then SaveStream_ReadU32 +0x24,+0x28; caller Class_006592f8_ReadFromStream
+00539400	Class_006592f8_SaveFields	medium	base save then SaveStream_WriteU32 +0x24,+0x28; caller Class_006592f8_WriteToStream
+005398c0	LoadThreeU32AndTwoSubrecords	medium	IStream_ReadU32 +0,+4,+8 and two FUN_005f6110 loads; caller Class_00659ac8_Load
+00539910	SaveThreeU32AndTwoSubrecords	medium	Stream_WriteU32Raw +0,+4,+8 and two FUN_005f6130 saves; caller Class_00659ac8_Save
+00539a00	GameObj_006613a8_CheckOrderInMenu	medium	BaseObject_BuildScrapOrderList then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00539c70	GameObj_006613a8_NotifyHolderChange	high	forwards to GameObj_0065ce68_NotifyHolderChange
+0053a420	AddChildTreeToChecksum	medium	FUN_005f60f0 (checksum add 4 bytes) of child ids/count, recursive over children
+0053b0f0	ProcFacil_NotifyHolderChange	medium	GameObj_006613a8 holder-change slot then ProcFacil_SetStateInactive
+0053bbf0	LoadFields60ToBc	medium	base load then SaveStream_ReadU32 +0x60..+0xbc (4x3 grid, sums); callers Class_0066ab40/ab80 ReadFromStream
+0053bcc0	SaveFields60ToBc	medium	base save then SaveStream_WriteU32 +0x60..+0xbc; callers Class_0066ab40/ab80 WriteToStream
+0053bd90	AddFields60ToBcToChecksum	medium	FUN_005f60f0 checksum add of +0x60..+0xbc; callers Class_0066ab40/ab80 AddToChecksum
+0053be60	ReadGridFromCsvAndSumTotals	medium	CSV field reads into +0x60..+0xa4, row sums into +0xb0, total +0xbc; callers *_ReadFromCsv
+0053da00	Class_00661958_Create	high	Heap_Alloc(0x50) then Class_00661958_Ctor
+0053de60	Class_00661a08_Create	high	Heap_Alloc(0x44) then Class_00661a08_Ctor
+0053e020	AddNewVisitedSystemEntry	medium	Heap_Alloc(0x20) Class_0066a1d0 ctor(a,b) then AddSystemToVisitedList
+0053f9f0	CreateAndQueueEvent800To803	medium	ids 800..0x323 only: CreateEventRecordWithContext, CopyObjectId x2, queue (FUN_0053fcb0)
+0053fcb0	QueueGameEventReturnTrue	high	QueueGameEvent(e); return 1
+005425e0	ComputeCharacterMoveTransitDays	medium	ValidateCaptiveMove, GetCharacterMissionSpeed, ComputeProductTransitDays, sets list +0x1c days
+00543a30	MissionMgr_CheckOrderInMenu	medium	FUN_0054ba90 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00545950	SystemBattlePending_GatherAutoroutingChars	medium	system id (0x90..0x97) and state 0 -> GatherAutoroutingCharactersAtPlace; caller Event304
+00545c30	ValidateMissionTeamsAtSystem	medium	system id (0x90..0x97): walks missions located there (+0x78) and calls Mission_ValidateTeam; caller Event305
+00549cf0	MissionMgr_Create	high	Heap_Alloc(0x74) then MissionMgr_Ctor
+0054c720	MissionMgr_LookupLegalityEntry	medium	mission id (0x40..0x7f) searched in 12-byte table +0x70 (count +0x6c), returns pair; callers mission legality
+0054cb20	MissionMgr_FreeLegalityTable	medium	zeroes count, vector-deletes 12-byte entry array; callers BuildMissionLegalityTable, MissionMgr_Dtor
+0054f230	Event3F0_LoadFields	medium	base event load then SaveStream_ReadU32 +0x40; caller Event3F0_LoadFromStream
+0054f260	Event3F0_SaveFields	medium	base event save then SaveStream_WriteU32 +0x40; caller Event3F0_SaveToStream
+0054fa40	Class_006620e4_Ctor	medium	sets vtable PTR_Class_006620e4_ScalarDeletingDtor and default fields
+00550af0	PickBestRoomCandidateOverKinds	medium	9 kinds: Room_ComputeRoomForUnit, keeps best by IsBetterBoardingCandidate
+00550fb0	CheckAndWriteBackRoomRanges	medium	Class_006620e8 copy of +0x128, CheckNodeRoomAllRanges then WriteBackRoomRanges
+00551190	RouteContext_SetupForSide	medium	maps side 1/2 (else 0) then RouteContext_Setup
+00552860	ResolveAndWeighMoveDestination	medium	MoveOrder_ResolveDestination then PlannerWeighMoveTarget; error 1/1 on failure
+005529a0	ValidateProductResolvesAndRange	medium	ValidateProductResolves then ValidateProductRangeAndState
+00552a50	ValidateAllProductsResolveAndRange	medium	loops list items calling FUN_005529a0 (ValidateProductResolvesAndRange) until failure
+00553350	AddChildIdsToSetFilteredBySide	medium	walks direct children, optional side match (+0x24 bits 6..7), IdSet_Insert of each key
+00553770	CheckOrderMembersShareSide	medium	walks members resolving ids, error 0x14 when a member's side differs, 0x16 when empty
+00554490	ValidateObjectMoveToDestination	medium	ValidateObjectRouteToDestination (twice) then ValidateMoveOrderCandidate; error 1/1
+00556220	GameObj_00662158_CheckOrderInMenu	medium	FUN_00557190 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00556f30	GameObj_00662158_Create	high	Heap_Alloc(0x6c) then GameObj_00662158_Ctor
+00557530	CombatUnit_CheckOrderInMenu	medium	CombatUnit_EnsureAgentMenuItems then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00557ee0	Detector_CheckOrderInMenu	medium	InitEmptyObjectOrderListOnce then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00558880	ControlData_SetIfValid	medium	stores packed value only if its 2-bit fields are valid and high bits clear; caller Event31B
+00558970	LoadU32AtThis	high	IStream_ReadU32(stream, this); return 1
+00558990	SaveU32AtThis	high	Stream_WriteU32Raw(stream, this); return 1
+00559700	RollCoreSystemSideValue	medium	side 1: Sdprtb_7682/7684 + rand; side 2: 100 - that; 3: Gnprtb_7764 around midpoint
+00559a20	RollRimSystemCenteredValue	medium	RandomUpToN_Inclusive(Gnprtb_7765) + midpoint - Gnprtb_7765/2; caller RimSystem_Roll*
+0055b1c0	ProcFacil_00662778_RefreshInactiveAndSetPeriod	medium	ProcFacil_RefreshInactiveState then ProductionCycle_SetNextPeriod
+0055b3c0	ManuMgr_006629a0_CheckOrderInMenu	medium	EnsureAgentMenuItem0212Added then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+0055b4f0	ManuMgr_006629a0_Create	high	Heap_Alloc(0x8c) then ManuMgr_006629a0_Ctor
+0055b760	ManuMgr_00662c00_CheckOrderInMenu	medium	EnsureAgentMenuItem0210Added then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+0055b890	ManuMgr_00662c00_Create	high	Heap_Alloc(0x8c) then ManuMgr_00662c00_Ctor
+0055bae0	ManuMgr_00662e60_CheckOrderInMenu	medium	EnsureAgentMenuItems0215And0211Added then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+0055bc10	ManuMgr_00662e60_Create	high	Heap_Alloc(0x8c) then ManuMgr_00662e60_Ctor
+0055bd00	ManuMgr_SyncAllFieldsWrapper	high	calls ManuMgr_SyncAllFields(arg)
+0055eff0	CharacterMgr_CheckOrderInMenu	medium	FUN_005624f0 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00562120	CharacterMgr_Create	high	Heap_Alloc(0x60) then CharacterMgr_Ctor
+00562680	PlaceRecruitAtRandomObjectOfSide	medium	ResolveObjectFromId, PickRandomUsableObjectOfSide(its side), PlaceRecruitAtSystem
+00562a50	ObjectRegistry_NextObjectWrapperB	high	returns ObjectRegistry_NextObject()
+00566c70	CoreSystem_Create	high	Heap_Alloc(0x8c) then CoreSystem_Ctor
+00567790	LookupClassNodeByDatId	medium	family check FUN_0058ec90(id>>24) then IdTree_FindNodeByKey(id & 0xffffff); callers GetMissionClass
+005686f0	Class_00663988_LoadRows	medium	clears, IStream_ReadU32 rows/width/+0xc/flag, allocates and IStream_Read rows*width buffer
+005687a0	Class_00663988_FreeBuffer	medium	zeroes +4,+8,+0xc and operator_delete +0x10 buffer; caller Class_00663988_Dtor
+005687d0	Class_00663988_AllocRowBuffer	medium	Heap_Alloc rows*width at +0x10, fills each row with empty string; caller Class_00663988_Ctor
+00568bd0	Class_00663990_Load	medium	SaveStream_ReadU32 +8 and count, creates Class_0066a980 items, loads and inserts each
+00568c80	Class_00663990_Save	medium	SaveStream_WriteU32 +8 and List_CountItems, item vt14 save each
+00568ce0	Class_00663990_AddToChecksum	medium	FUN_005f60f0 checksum add of +8 and count, item vt18 each
+00568d70	MessageBatch_CreateAndInsert	medium	Heap_Alloc(0x30) Class_0066a980 ctor(key), FUN_00568d50 insert; caller MessageQueue_FindOrCreateBatchId
+00568de0	MessageBatchTree_FindByKey	medium	binary tree walk with MessageGroupKey_IsLess/Equals; caller MessageQueue_FindOrCreateBatchId
+00568fe0	ClearFiveDwords	high	sets p[0..4] = 0
+00569000	CopyFiveDwords	high	copies p[0..4] from src
+00569760	GameObj_006639b8_Create	high	Heap_Alloc(0x58) then GameObj_006639b8_Ctor
+00569940	Class_00663b78_CheckOrderInMenu	medium	FUN_00569d90 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+00569aa0	Class_00663b78_Create	high	Heap_Alloc(0xa8) then Class_00663b78_Ctor
+00569b10	MissionTarget_CheckSystemRulesWrapper	medium	inits result (1,-1), *out=0, calls MissionTarget_CheckSystemRules
+00569f40	Mission_00663e08_CheckOrderInMenu	medium	FUN_0056a3b0 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+0056a0a0	Mission_00663e08_Create	high	Heap_Alloc(0xa8) then Mission_00663e08_Ctor
+0056a4a0	RimSystem_Create	high	Heap_Alloc(0x8c) then RimSystem_Ctor
+0056a8f0	Mission_00664388_CheckOrderInMenu	medium	FUN_0056aad0 menu build then AgentMenu_FindItem(order); result 1/0x17 else 1/-1
+0056aa30	Mission_00664388_Create	high	Heap_Alloc(0xa8) then Mission_00664388_Ctor
+0056ad40	Class_00664600_Create	high	Heap_Alloc then Class_00664600_Ctor, returns the new object
+0056b300	Class_00664890_Create	high	Heap_Alloc then Class_00664890_Ctor, returns the new object
+0056bdb0	Class_00664b28_Create	high	Heap_Alloc then Class_00664b28_Ctor, returns the new object
+0056c3f0	Class_00664db8_Create	high	Heap_Alloc then Class_00664db8_Ctor, returns the new object
+0056d480	Mission_00665058_Create	high	Heap_Alloc then Mission_00665058_Ctor, returns the new object
+0056df00	Class_006652e8_Create	high	Heap_Alloc then Class_006652e8_Ctor, returns the new object
+0056ebd0	Mission_00665578_Create	high	Heap_Alloc then Mission_00665578_Ctor, returns the new object
+0056eee0	Character_006657f0_Create	high	Heap_Alloc then Character_006657f0_Ctor, returns the new object
+0056f230	Character_00665be0_Create	high	Heap_Alloc then Character_00665be0_Ctor, returns the new object
+0056f2c0	Character_LoadThunk	high	body is only Character_Load(param_1); caller MainCharacter_Load
+0056f2e0	Character_SyncAllFieldsThunk	high	body is only Character_SyncAllFields(param_1); callers Han/Leia/Luke sync
+0056f8e0	Luke_Create	high	Heap_Alloc then Luke_Ctor, returns the new object
+0056ffe0	Leia_Create	high	Heap_Alloc then Leia_Ctor, returns the new object
+00570620	Class_006667d8_Create	high	Heap_Alloc then Class_006667d8_Ctor, returns the new object
+005718e0	Class_00666a70_Create	high	Heap_Alloc then Class_00666a70_Ctor, returns the new object
+00572810	Han_Create	high	Heap_Alloc then Han_Ctor, returns the new object
+00572fa0	Class_00667390_Create	high	Heap_Alloc then Class_00667390_Ctor, returns the new object
+00573ba0	Character_00667628_Create	high	Heap_Alloc then Character_00667628_Ctor, returns the new object
+00573e70	Class_00667a18_Create	high	Heap_Alloc then Class_00667a18_Ctor, returns the new object
+00574450	Mission_00667ca8_Create	high	Heap_Alloc then Mission_00667ca8_Ctor, returns the new object
+00574aa0	DagobahMission_Create	high	Heap_Alloc then DagobahMission_Ctor, returns the new object
+005755c0	Character_006681d0_Create	high	Heap_Alloc then Character_006681d0_Ctor, returns the new object
+00575890	Class_006685c0_Create	high	Heap_Alloc then Class_006685c0_Ctor, returns the new object
+005761e0	Mission_00668850_Create	high	Heap_Alloc then Mission_00668850_Ctor, returns the new object
+005764d0	Class_00668ac8_Create	high	Heap_Alloc then Class_00668ac8_Ctor, returns the new object
+005769b0	Mission_00668d58_Create	high	Heap_Alloc then Mission_00668d58_Ctor, returns the new object
+00576d60	Class_00668fd0_Create	high	Heap_Alloc then Class_00668fd0_Ctor, returns the new object
+00580950	Class_00669bc8_Create	high	Heap_Alloc then Class_00669bc8_Ctor, returns the new object
+00581250	Class_00669e18_Create	high	Heap_Alloc then Class_00669e18_Ctor, returns the new object
+00582c30	ResolveCharacterOrSpecialForce	medium	ResolveObjectByDatId via FUN_00504dc0, keeps it only if type family 0x30-0x3f (chars+special forces)
+00582cd0	ResolvePersonnelAsCharacterOrSpecForce	medium	calls FUN_00582c30; family 0x3c-0x3f -> out special force, 0x30-0x3b -> out character
+005834d0	Class_0066a098_Ctor	high	sets vtable PTR_Class_0066a098_ScalarDeletingDtor and zeroes fields
+00583aa0	LoadQueueItemsFromStream	medium	caller Side_Load; Queue_Clear, ReadU32 field+0x10 and count, creates Class_0066a0e0 items, vt load, enqueue
+00583b90	SaveQueueItemsToStream	medium	caller Side_Save; WriteU32 field+0x10 and count, then FUN_00583d80 (write item) for each
+00583bf0	AddQueueItemsToChecksum	medium	FUN_005f60f0 on field+0x10 and count, FUN_00583dc0 per item; counterpart of SaveQueueItemsToStream
+005843d0	Node_BuildKeyFromIdAndType	medium	key = low 24 bits of field+0x18 | field+0x20<<24; callers SideTable_FindNodeById, CompareKeyLess
+00584ac0	FactoryTable_CreateByKeyPair	medium	scans table DAT_006bbb50 of (a,b,fn) triples for (param_1,param_2), calls fn; callers LoadFromCsv/Stream
+00584c10	ReadKeyedRecordFromStream	medium	Node_ReadKeyFromSave then ReadU32 x4, ReadU16 x2; shared by Class_0066aa00/40/80/c0_ReadFromStream
+00584c90	WriteKeyedRecordToStream	medium	mirror of ReadKeyedRecordFromStream: WriteU32 x4 + 2 u16; shared by Class_0066aa00/40/80/c0_WriteToStream
+00584d10	AddKeyedRecordToChecksum	medium	FUN_005f60f0 on fields 0x18..0x2c and two u16; shared by Class_0066aa00/40/80_AddToChecksum
+00584d80	ReadKeyedRecordFromCsv	medium	Csv_ReadField into key, field 0x2c, field 0x30; shared by Class_0066aa00/40/80/c0_ReadFromCsv
+00584e60	Csv_ReadField	high	reads chars to ',' or newline with '"' quote handling, Ostream_PutChar each; callers *_ReadFromCsv
+00584fd0	Csv_SkipRestOfLine	medium	calls Csv_ReadField until end-of-line flag or stream end, then clears the flag
+00585070	Csv_SkipToMarkerField	medium	reads CSV fields until one equals string DAT_0066a1ac, then Csv_SkipRestOfLine; callers LoadFromCsv
+00585240	Class_0066aa20_ReadFieldsFromStream	medium	base FUN_0053b880 then ReadU32 0x58/0x5c; only caller Class_0066aa20_ReadFromStream
+00585280	Class_0066aa20_WriteFieldsToStream	medium	base FUN_0053b8f0 then WriteU32 0x58/0x5c; only caller Class_0066aa20_WriteToStream
+005852f0	Class_0066aa20_ReadFieldsFromCsv	medium	base FUN_0053b9c0 then Csv_ReadField into 0x58/0x5c; only caller Class_0066aa20_ReadFromCsv
+00585530	Class_0066a1d0_Clone	medium	vt4 slot: Heap_Alloc then Class_0066a1d0_Ctor(this) copy constructor, returns new object
+005858c0	Class_0066a208_Create	high	Heap_Alloc then Class_0066a208_Ctor, returns the new object
+00585d60	UnlinkAndDeleteListItem	high	UnlinkListItemIfNonNull then scalar-deleting dtor (vtable[0])(1)
+00586430	Event30E_ReadFieldsFromStream	medium	base FUN_00594b80 then ReadU32 0x4c/0x50; only caller Event30E_LoadFromStream
+00586470	Event30E_WriteFieldsToStream	medium	base FUN_00594bd0 then WriteU32 0x4c/0x50; only caller Event30E_SaveToStream
+005871b0	Class_0066a7f0_Ctor	high	base ctor: sets vtable PTR_Class_0066a7f0_ScalarDeletingDtor, field1=param; called by Class_0066a858.._0066a870_Ctor
+00587200	Class_0066a7f8_Ctor	high	base ctor: sets vtable PTR_Class_0066a7f8_ScalarDeletingDtor, field1=param; called by Class_0066a808.._0066a850_Ctor
+005897b0	AlwaysReturnTrue	high	body is return 1
+0058a5b0	BothSidesHaveForceUsers	medium	Mission_CountForceUsers and CollectDefenderForceUsers both nonzero; caller MissionDetection_ForceDetection
+0058af30	Class_0066a890_Ctor	high	sets vtable PTR_Class_0066a890_ScalarDeletingDtor and zeroes fields
+0058b280	Class_0066a898_Save	medium	vt8: Class_0066a0f0_Save then FUN_00540320; caller Class_00662738_Save
+0058b960	Class_0066a8c8_Ctor	high	base ctor: sets vtable PTR_Class_0066a8c8_ScalarDeletingDtor, field1=param; called by Class_0066a8d8.._0066a8f0_Ctor
+0058c960	Class_0066a900_Ctor	high	base ctor: sets vtable PTR_Class_0066a900_ScalarDeletingDtor, field1=param; called by Class_0066a918.._0066a948_Ctor
+0058c9b0	Class_0066a908_Ctor	high	base ctor: sets vtable PTR_Class_0066a908_ScalarDeletingDtor, field1=param; called by Class_0066a920/_0066a930_Ctor
+0058e650	Class_0066a958_Dtor	high	sets vtable Class_0066a958, member Class_0066dce0_Dtor, base dtor; called by Class_0066a958_vtc scalar-deleting dtor
+0058e800	Class_0066a958_AddToChecksum	medium	FUN_005f60f0 on item count and fields 8/0xc, then each item vt+0x10 (children's AddToChecksum)
+0058ead0	IdList_AddIfNotNull	high	if param_1 != 0: IdList_AddWithNextId(param_1)
+0058eaf0	Class_0066a958_Create	high	Heap_Alloc then Class_0066a958_Ctor, returns the new object
+0058efd0	Class_0066a980_Clone	medium	vt4 slot: Heap_Alloc then Class_0066a980_Ctor(this) copy constructor, returns new object
+0058f1a0	Class_0066a9a0_Create	high	Heap_Alloc then Class_0066a9a0_Ctor, returns the new object
+0058f460	Class_0066a9b8_Create	high	Heap_Alloc then Class_0066a9b8_Ctor, returns the new object
+0058f800	DispatchByNameTable	medium	strcmp param_1 against names in table DAT_006bbe60 (11-dword rows), calls the matching row's function
+0058f970	ReadKeyAndTwoU32FromStream	medium	Node_ReadKeyFromSave then ReadU32 0x1c/0x20; shared by five Class_*_ReadFromStream
+0058f9b0	WriteKeyAndTwoU32ToStream	medium	FUN_005f5630 (key) then WriteU32 0x1c/0x20; shared by five Class_*_WriteToStream
+0058f9f0	AddKeyAndTwoU32ToChecksum	medium	FUN_005f60f0 on fields 0x18/0x1c/0x20; shared by Class_0066a9a0/b8/e8_AddToChecksum
+0058fb90	Class_0066a9e8_Create	high	Heap_Alloc then Class_0066a9e8_Ctor, returns the new object
+0058fdb0	Class_0066aa00_Create	high	Heap_Alloc then Class_0066aa00_Ctor, returns the new object
+0058ff10	Class_0066aa20_Create	high	Heap_Alloc then Class_0066aa20_Ctor, returns the new object
+00590180	Class_0066aa40_Create	high	Heap_Alloc then Class_0066aa40_Ctor, returns the new object
+005904c0	Class_0066aa60_Create	high	Heap_Alloc then Class_0066aa60_Ctor, returns the new object
+005906d0	Class_0066aa80_Create	high	Heap_Alloc then Class_0066aa80_Ctor, returns the new object
+00590980	Class_0066aaa0_Create	high	Heap_Alloc then Class_0066aaa0_Ctor, returns the new object
+00590b40	Class_0066aac0_Create	high	Heap_Alloc then Class_0066aac0_Ctor, returns the new object
+005912b0	Class_0066aae0_Create	high	Heap_Alloc then Class_0066aae0_Ctor, returns the new object
+005913f0	Class_0066ab00_Create	high	Heap_Alloc then Class_0066ab00_Ctor, returns the new object
+005915f0	Class_0066ab20_Create	high	Heap_Alloc then Class_0066ab20_Ctor, returns the new object
+005917b0	Class_0066ab40_Create	high	Heap_Alloc then Class_0066ab40_Ctor, returns the new object
+00591aa0	Class_0066ab60_Create	high	Heap_Alloc then Class_0066ab60_Ctor, returns the new object
+00591d30	Class_0066ab80_Create	high	Heap_Alloc then Class_0066ab80_Ctor, returns the new object
+00592260	Class_0066aba0_Create	high	Heap_Alloc then Class_0066aba0_Ctor, returns the new object
+00593a80	SetMissionTimerFromRecordThunk	high	body is only SetMissionTimerFromRecord(param_1,param_2)
+00593cb0	Class_0066aa60_ReadFieldsFromStream	medium	base FUN_0053b880 then ReadU32 0x58..0x94; caller Class_0066aa60_ReadFromStream
+00593db0	Class_0066aa60_WriteFieldsToStream	medium	base FUN_0053b8f0 then WriteU32 0x58..0x94; caller Class_0066aa60_WriteToStream
+00593f90	Class_0066aa60_ReadFieldsFromCsv	medium	base FUN_0053b9c0 then Csv_ReadField into 0x58..0x94; caller Class_0066aa60_ReadFromCsv
+005949d0	Class_0066b9f8_Clone	medium	vt4 slot: Heap_Alloc then Class_0066b9f8_Ctor(this) copy constructor, returns new object
+00594d10	Class_0066ba48_Dtor	medium	sets vtable Class_0066ba48, Class_0066dce0_Dtor, base dtor FUN_00595290; caller Class_0066ba58_Dtor
+00594eb0	Class_0066ba48_AddToChecksum	medium	FUN_005f60f0 on item count, name length, name bytes, then each item vt+0x10 (AddToChecksum)
+00595070	IdList_AddIfNonNull	high	if param_1 != 0: IdList_AddWithNextId(param_1) (same code as 0058ead0)
+005950e0	Class_0066ba48_Create	high	Heap_Alloc then Class_0066ba48_Ctor, returns the new object
+00595210	BuildGdataTablePathThunk	high	body is only BuildGdataTablePath(param_1,param_2,param_3); caller RegisterDataTable
+00595280	Class_0066ba70_Ctor	medium	sets vtable PTR_..._0066ba70, field1=1; called by Class_0066a958_Ctor and Class_0066ba48_Ctor
+00595290	Class_0066ba70_Dtor	medium	only resets vtable to 0066ba70; called from unwind handlers and the 0066a958/0066ba48 dtors
+00595780	Class_0066aae0_ReadFieldsFromStream	medium	Class_0066aa60 field reader then ReadU32 0x98..0xb8; caller Class_0066aae0_ReadFromStream
+00595830	Class_0066aae0_WriteFieldsToStream	medium	Class_0066aa60 field writer then WriteU32 0x98..0xb8; caller Class_0066aae0_WriteToStream
+00595980	Class_0066aae0_ReadFieldsFromCsv	medium	Class_0066aa60 CSV reader then Csv_ReadField 0x98..0xb8; callers 0066aae0/0066ab20_ReadFromCsv
+00595b50	BattleHasDeathStar	high	EnsureBattleIdCounters then GetBattleDeathStar() != 0
+00595ef0	Tactical_CreateDeathStar	medium	calls CreateTacticalDeathStar or Battle_CreateDeathStarObject depending on module flag +0x668
+00595f60	Tactical_CreateCapitalShipUnit	medium	Heap_Alloc 0x448, CapitalShip_ConstructTactical, adds to battle; caller BattleUnit_InitFromShipHits
+005964c0	Tactical_CreateFighterGroup	medium	Heap_Alloc 0x418, FighterGroup_Construct, hangar/deploy handling; caller Squadron_CreateBattleFighterGroup
+00596ad0	GetTacticalPaletteResourceId	medium	returns battle manager field 0x8d0 + 0x157c; caller TacticalWindow_LoadPaletteResource
+00597110	ReceiveMessageOfTypeIfActive	medium	if FUN_00597060 (comm session flag) then CommMgr_ReceiveMessageOfType(param_1)
+00597140	ResendUnackedPacketsIfActive	medium	if message manager session flag 0x108: CommMgr_ResendUnackedPackets()==0xe, else true
+005971e0	HostNewSessionIfCommReady	medium	returns 0x11 unless GetMessageDataManager; then CommMgr_HostNewSession(param_1)
+00597210	GetSessionListIfCommReady	medium	*out=0x11; if GetMessageDataManager then CommMgr_GetSessionList(param_1,param_2)
+00597240	JoinSessionIfMessageManager	high	GetMessageDataManager then CommMgr_JoinSession(param); returns 0x11 when no manager
+00599bc0	DestroyBattleAndTaskForceManager	medium	deletes DAT_006bc4a8 battle, DestroyTaskForceManager; callers TacticalModule_Close, StepAbstractBattle
+0059a4f0	RebuildTacticalSceneAfterLoad	medium	caller Session_ReadSave; TacticalManager_BuildBattleScene then clears 0x690
+0059ae70	RealizePaletteFromResourceBitmap	medium	Bitmap_ConstructFromResource(6,1000), Bitmap_CreateHPalette, SetPaletteEntries, RealizePaletteReservingSystemColors
+0059eb70	TaskForceManager_Ctor	medium	only caller EnsureTaskForceManager; inits fields, sets DAT_006bc468=this, TacticalSelection_Clear, SetPanelUnit(0)
+0059ee10	TaskForceManager_Dtor	medium	only caller DestroyTaskForceManager; deletes DAT_006bc464 selection, member dtors
+0059f640	GetUnitTaskForceSlotIndex	medium	returns 1-based index of unit+0x178 in 8 slots at this+0x164; caller GetUnitTaskForceGroup
+0059f680	SetFighterGroupSlotByColor	medium	GetFighterGroupColor 0..3 -> slot this+0x154[color]=group id, UpdateFighterGroupEnabledIfHudExists
+0059fc50	UpdateTaskForceButtonsFromSlots	medium	8 flags from GetTaskForceSlot passed to FUN_005c0e00; callers RemoveCapitalTaskForceFromCommandPanel
+0059fca0	UpdateFighterGroupButtonsFromFlags	medium	4 flags from Panel_GetFighterGroupButtonFlag -> UpdateFighterGroupEnabledIfHudExists
+005a33b0	CopyFourDwords	high	copies 4 dwords from param_2 to this
+005a8840	Class_0066c2d0_ScalarDeletingDtor	high	Class_0066c2d0_Dtor then operator_delete if flag&1
+005a9010	Class_0066c2d0_DestroyTaskForceManager	medium	DestroyTaskForceManager; clears this+0x8c4
+005aae40	Class_0066c2d0_RemoveTaskForce	medium	DeleteMessageById, removes members, RemoveCapitalTaskForce/FighterGroupFromCommandPanel, deletes group
+005acf80	TacticalManager_ReadState	medium	sequence of SaveStream_ReadU32/ReadU16/ReadFourU32 into this+0x818..0xea0 incl 0x9ec side
+005aee90	DockFighterGroupsInHangars	medium	loops groups, DockGroupInHangar on matching carriers or operational Death Star (DeathStar_IsOperational)
+005afdc0	RegisterBattleDeathStar	medium	AssignNextBattleIdForSide(1), stores param at EnsureBattleIdCounters()+0x44; caller CreateTacticalDeathStar
+005b00c0	PlayTacticalEffectSound1	high	EnsureTacticalSoundManager; RequestTacticalEffectSound(1,1)
+005b27e0	DispatchEmptyWeaponArcEvent	medium	caller TacticalEventQueue_DispatchDue; FindTacticalUnit(id) then EmptyWeaponArc(arg)
+005b5100	Class_0066c560_ApplyDamageEffect0	medium	shields 0xf0 then hull 0xf3 damage, sounds 0xd/0x12, Tactical_SetEffectState(..,0,..), PlayTargetDestroyedVoice
+005b5f50	Class_0066c560_ApplyDamageEffect1	medium	twin of vtd8: shields 0xf0 then hull 0xf3, sounds 0xc/0x11, Tactical_SetEffectState(..,1,..)
+005ba080	ScaleVec3SetWMinusOne	high	multiplies x,y,z by scalar and sets w=-1.0
+005bd890	Class_0066bac0_ReadState	medium	SaveStream_ReadU32/ReadU16 into 0x20..0x60; called on new Class_0066bac0 in list reader 005bdab0
+005bdab0	Class_0066bac0_ReadList	medium	ReadU32 count, Heap_Alloc(100) Class_0066bac0 objects, FUN_005bd890 read, IdList_AddWithNextId
+005bdba0	Class_0066bac0_WriteList	medium	WriteU32 count then FUN_005bd9a0 (writes same fields as 005bd890) per item; caller TacticalBattle_WriteState
+005bddb0	Class_0066bad0_ReadState	medium	SaveStream_ReadU32/ReadU16 into 0x20..0x48; called on new Class_0066bad0 in list reader 005bdf40
+005bdf40	Class_0066bad0_ReadList	medium	ReadU32 count, Heap_Alloc(0x4c) Class_0066bad0 objects, FUN_005bddb0 read, IdList_AddWithNextId
+005be720	Class_0066c7c8_ReadState	medium	FUN_005acf80 (manager field reads) + FUN_005ce6c0 list reads; sibling of Class_0066c7c8_WriteState
+005bf320	TacticalBattle_CreateAltManager	medium	if GetTacticalBattleManager global null: Heap_Alloc(0xea4) Class_0066c880_Ctor; twin of TacticalBattle_CreateManager
+005bf6a0	Class_0066c880_ReadState	medium	FUN_005acf80 manager reads + FUN_005ce6c0 list reads; sibling of Class_0066c880_WriteState
+005c10d0	PlaceNavigationMarkerIfSceneExists	high	if DAT_006bc700 != 0 calls PlaceNavigationMarker(args)
+005c1130	CreateFighterGroupObjectIfSceneExists	high	if DAT_006bc700 != 0 calls CreateFighterGroupObject(args)
+005c30b0	TacticalScene_ReadCameraState	medium	SaveStream_ReadU32, creates Class_0066d418 cameras and ChaseCamera_Create then their read slot
+005c5760	Class_0066ca98_ShowPanelById	medium	CloseWindowById current/new panel, moves old to 600,600 and hides, shows new, stores id at 0x9c
+005c5800	Class_0066ca98_CreatePanels	medium	constructs 7 panel windows (Class_0066d7b8/d750/d6e0/d670/d608/d5a0/d538) via FUN_005c5a20
+005c5a20	CreateWindowAndInsertNode	high	if non-null: Window_CreateWin32(0) then Tree_InsertNode
+005c5b70	ReadPointRefListFromStream	medium	ReadU32 count, per id FUN_005a6450 lookup then FUN_005c5ca0 add; callers TacticalOrder_Load
+005c5be0	WriteRefListIdsToStream	medium	WriteU32 count, then WriteU32 of each item's id (+0x18); callers TacticalOrder_Save
+005c5ca0	AddRefNodeIfKeyAbsent	medium	allocs Class_0066c3c8 ref node with key = obj+0x18, List_FindNodeByKey, adds via vt 0x10 if absent
+005c5de0	ReadUnitRefListFromStream	medium	ReadU32 count, per id FindTacticalUnit then FUN_005c5f20 add
+005c5e50	WriteUnitRefListToStream	medium	WriteU32 CountFighterUnits then each item id; callers *_SaveToStream, TacticalBattle_WriteState
+005c5f20	AddUnitRefIfAbsent	medium	Class_0066c390_vt14 lookup by unit+0xec; if absent Mover_AddDetourRecord node + IdList_AddWithNextId
+005c5fb0	RemoveUnitRefIfPresent	medium	Class_0066c390_vt14 lookup by unit+0xec; if found DeleteMessageById(id), returns 1
+005c6090	UnitRefList_CopyFrom	medium	if other != this, iterates other and AddUnitRefIfAbsent (FUN_005c5f20) each
+005c61a0	IdList_AddIfKeyAbsent	medium	List_FindNodeByKey(obj+0x18); if absent IdList_AddWithNextId(obj)
+005c7690	Class_0066cc48_WriteState	medium	WriteU32 fields 0x14..0x84 incl strategy types 0x28/0x30 (set by Class_0066cc48_vt10); mirror of 005c77c0
+005c77c0	Class_0066cc48_ReadState	medium	ReadU32 fields, recreates Class_0066d100/d118 strategy objects at 0x2c/0x34; read in TacticalManager_ReadState
+005ca4c0	Class_0066cdb8_CreateAndRegister	high	Heap_Alloc(0x20), Class_0066cdb8_Ctor(param), IdList_AddWithNextId, returns it
+005cabd0	DispatchRebuildCapitalForceMoverEvent	medium	caller TacticalEventQueue_DispatchDue; force lookup then RebuildCapitalForceMover(arg)
+005cac00	DispatchBuildCapitalForceMoverEvent	medium	caller TacticalEventQueue_DispatchDue; force lookup then CapitalForce_BuildMover(arg)
+005cb160	TaskForce_SetFormationAndNotify	medium	sets this+0x5c=param, manager vt 0x28 msg 0xb with formation; callers SetTaskForceFormation
+005cb3e0	Class_0066cd28_AddUnit	medium	FindTacticalUnit, AddUnitRefIfAbsent, mover vt 0x1c, unit+0x174 = force id
+005cb510	Class_0066cd28_RemoveUnit	medium	FindTacticalUnit, clears unit+0x174 if this force, picks new lead 0x6c, RemoveUnitRefIfPresent, mover vt 0x20
+005cba50	Class_0066cdb8_WriteList	medium	WriteU32 count then each item id; same slot as Class_0066cdb8 list reader 005cbab0 in state read/write
+005cbab0	Class_0066cdb8_ReadList	medium	ReadU32 count, per id FUN_005a6480 lookup, Class_0066cdb8_Ctor, IdList_AddWithNextId
+005cbd10	Class_0066cfa8_Dtor	high	sets Class_0066cfa8 vtable then Class_0066bdb8_Dtor; caller Class_0066cfa8_ScalarDeletingDtor
+005cbd90	Class_0066ccf0_Dtor	high	sets Class_0066ccf0 vtables then Class_0066dd14_Dtor; caller Class_0066ccf0_ScalarDeletingDtor
+005cd870	XSearchTree_WriteToStream	medium	WriteU32 count then each node's unit id (+0x18 ->+0xec); caller TacticalBattle_WriteState
+005cd8e0	XSearchTree_ReadFromStream	medium	ReadU32 count, FindTacticalUnit per id, new Class_0066d04c node, FUN_005ceaa0 insert
+005ce380	Class_0066c928_ReadState	medium	ReadU32 key -> SetListNodeKey, ReadU32 count, per item FUN_005f4e50; used on new Class_0066c928 in 005ce6c0
+005ce6c0	Class_0066c928_ReadList	medium	ReadU32 count, Class_0066c928_Ctor_005ce2b0, FUN_005ce380 read, add if id not in list
+005ce890	XSearchTree_FindNode	medium	binary tree walk with IsSquadronBeforeByXThenId; caller EnterSquadronInXSearchTree
+005cea30	XSearchTree_AddUnitIfAbsent	medium	new Class_0066d04c node for unit; XSearchTree_FindNode, insert if absent else delete; caller AddUnitToFight
+005ceaa0	XSearchTree_InsertNode	medium	inserts node ordered by IsSquadronBeforeByXThenId, links prev/next
+005ced00	UnitRef_Equals	medium	compares two unit pointers by +0xec id, or pointer equality when null
+005d1ed0	TacticalUnitIdList_LoadFromStream	medium	clears; SaveStream_ReadU32 count then ids; FindTacticalUnit and add each; caller LoadFromSaveStream
+005d1f40	TacticalUnitIdList_SaveToStream	medium	SaveStream_WriteU32 count then each item's id via vtable; caller Class_0066cd28_SaveToStream
+005d1ff0	TacticalUnitList_AddUnique	medium	List_FindNodeByKey(unit+0xec); if absent alloc record for unit and add node; callers TaskForce_SetTarget(s)
+005d2080	TacticalUnitList_AddUnique2	medium	identical code to 005d1ff0: add unit record if its id not already in list
+005d25b0	EffectList_AddUnitEffectIfAbsent	medium	if unit id not found, Class_0066d0e0_Ctor(unit) then EffectList_AddNode
+005d2690	Class_0066c668_AddToEffectListIfAbsent	medium	lookup by key at +0xc; if absent EffectList_AddNode(this)
+005d6170	Class_0066c9b8_LoadNamedRleBitmap	medium	FindResourceA type 0x12f by name, LoadRleBitmapResource, cache node Tree_InsertNode
+005d6f80	Class_0066dba8_CreateAndPush	high	Heap_Alloc(0x14), Class_0066dba8_Ctor(param), List_Push
+005d8b00	D3D_CheckResult	medium	stores result in global; nonzero -> error handler; callers pass Direct3D/mesh COM call results
+005da030	Class_0066d490_CopyCtor	high	sets vtable 0066d490 and copies fields 1-3 from source object
+005dd200	Class_0066d5a0_LoadBitmaps	medium	Bitmap_ConstructFromResource ids 0x835..0x839 into this+0xb0
+005df6b0	Class_0066d608_LoadSideBitmaps	medium	GetPlayerSide picks Bitmap_ConstructFromResource 0x867+ set; plus 0x86e
+005e22a0	Class_0066d670_DrawTextObjects	medium	TextObject_Draw for each non-null text object at +0xa4..+0xbc
+005e4880	Class_0066d6e0_CreateTextObjects	medium	four TextObject_Create + TextObject_SetFont(8) + Surface_SetTextColor into +0xa8..+0xb4
+005e7800	Class_0066d750_CreateTextObjects	medium	four TextObject_Create + TextObject_SetFont(8) + Surface_SetTextColor into +0xa8..+0xb4
+005e7ac0	DrawFourTextObjects	medium	TextObject_Draw for non-null +0xa8..+0xb4; shared by Class_0066d6e0/0066d750 WndProc
+005ebc90	Class_0066c648_Ctor	high	initializes vectors and sets vtable PTR_Class_0066c648_ScalarDeletingDtor
+005ee3f0	TreeNode_ClearLinks	medium	zeroes node link fields +4..+0x14; callers List_Unlink, Tree_InsertNode
+005ee480	TreeNode_GetSuccessor	medium	right child's leftmost else climb parents until from-left: in-order successor
+005eedc0	FindDisplayModeMatching	medium	walks mode list matching fields 0x18/0x1c/0x20 (0=any); caller Direct3D_EnumDisplayModes
+005ef2c0	Class_0066dbc8_ClickControlById	medium	finds window by id; flag 1 -> SendMessageA WM_LBUTTONDOWN/WM_LBUTTONUP
+005f1140	Class_0066dc30_DrawTextObjects	medium	TextObject_Draw for non-null +0x9c/+0xa0; caller Class_0066dc30_WndProc
+005f2b80	Class_0066d968List_LoadFromStream	medium	SaveStream_ReadU32 count; each: alloc Class_0066d968, its Load vtable(stream), add
+005f3010	String_AssignCStr	medium	operator_delete old buffer, duplicate param into +4, store result +8; String class callers
+005f3110	String_Concat	medium	FUN_005f36d0 concatenates this and other buffers into new Class_0066dca8 string
+005f35a0	SetDefaultLocale	high	CRT_SetLocale(0, "") from WinMain
+005f3630	StrLenSafe	high	strlen returning 0 for null pointer
+005f3650	StrDupAlloc	high	Heap_Alloc(len+extra) and copy C string into *param_2; returns success
+005f36d0	StrConcatAlloc	high	allocates and writes param_1+param_2 concatenation into *param_3
+005f3930	String_Insert	medium	builds strncat(first n chars)+other+rest via iterator, replaces buffer
+005f3c20	String_Clear	medium	String_Assign_005f35e0 with the empty global string
+005f3c30	String_EraseRange	medium	keeps first param_2 chars, skips via iterator to param_3, appends rest, replaces buffer
+005f3d80	Class_0066dcac_CtorEmpty	high	sets vtable Class_0066dcac and zeroes both pointers
+005f3e10	Class_0066dcac_Assign	high	copies pointer fields +4 and +8 from other iterator
+005f3e50	Class_0066dcac_Advance	high	moves char pointer forward unless at terminator
+005f3e70	Class_0066dcac_PostIncrement	medium	copies self to result, then advances pointer unless at terminator
+005f3ef0	Class_0066dcac_PostDecrement	medium	copies self to result, then steps pointer back toward start
+005f3f80	Class_0066dcac_GetChar	high	returns current char or 0 if null
+005f3fa0	Class_0066dcac_IsNotAtEnd	high	returns 1 if pointer non-null and char non-zero
+005f4490	StringMap_Assign	medium	if not self: List_Clear then insert each source entry's key/value via 005f4520
+005f4520	StringMap_InsertEntry	medium	alloc node, String ctor key, value at [6], SortedList_Insert; caller StringMap_SetValue
+005f4610	StringMap_ApplyKeyValueText	medium	iterates text, parses key/value pairs; StringMap_TryGetValue then StringMap_SetValue for known keys
+005f49c0	SetAppModuleHandle	medium	stores HMODULE (GetModuleHandleA(NULL) if null) in global; caller MainWindow_Ctor
+005f4bd0	DeleteFileByName	high	builds string from param and calls DeleteFileA on it
+005f5270	Class_0066dcd0_Ctor	high	sets vtable Class_0066dcd0 and zeroes two fields
+005f5350	IdList_LoadFromStream	medium	clears; SaveStream_ReadU32 count; each: Class_0066dcec_Ctor, Node_ReadKeyFromSave, IdList_AddWithNextId
+005f53f0	IdList_SaveToStream	medium	SaveStream_WriteU32 List_CountItems then per-item key write (005f5630)
+005f5630	Node_WriteKeyToSave	medium	SaveStream_WriteU32 of field +0x18; counterpart of Node_ReadKeyFromSave; Save callers
+005f5940	List_UnlinkByKey	medium	EffectList_FindNodeByKey then LinkedList_UnlinkNode; returns node
+005f59a0	Class_0066dd00_Ctor	high	sets vtable Class_0066dd00 and zeroes two fields; SortedList_Create caller
+005f5c10	Class_0066dd14_Ctor	high	sets vtable Class_0066dd14 and zeroes fields 1-5
+005f5df0	Class_0066dd24_Ctor	high	sets vtable Class_0066dd24 and zeroes fields 1-3
+005f5e40	Queue_PushBack	medium	links node after tail (+8), sets head if empty, increments count +0xc
+005f5e90	Queue_PopFront	medium	unlinks head (+4), fixes tail, decrements count; callers Queue_Clear, LoadNextQueuedClip
+005f60f0	Checksum_AddU32	medium	FUN_005f6040(&arg,4); callers *_AddToChecksum
+005f6100	Checksum_AddU16	medium	FUN_005f6040(&arg,2); callers *_AddToChecksum
+005f6250	SortedTree_RemoveNode	medium	relinks predecessor next, children/parent links, root; clears node (TreeNode_ClearLinks)
+005f6300	Class_0066dd38_DeleteAll	medium	loop: take first node, remove (005f6250), call scalar deleting dtor
+005f6340	SortedTree_CountItems	medium	counts nodes from first item following +0x10 links
+005f6360	Class_0066dd44_Ctor	high	sets vtable 0066dd44; callers GameObj_Ctor, Class_0066a190_Ctor
+005f6370	Class_0066dd44_Dtor	high	resets vtable 0066dd44; callers GameObj_Dtor, Class_0066a190_Dtor, unwinds
+005f63d0	Tree_ContainsNode	medium	returns FUN_005f63f0(x) != 0; callers Tree_InsertNodeIfAbsent, AgentMenu_FindItem
+005f6490	SortedTree_AssignClone	medium	if not self: UnlinkAndDeleteAllListItems, then Tree_InsertNode clone (vt+4) of each source item
+005f64d0	SortedTree_IntersectWith	medium	removes and deletes each item not contained (005f63d0) in other
+005f6790	ModalStack_RemoveAndDelete	medium	pops entries until target, deletes it, pushes others back; caller PopModalWindow
+005f6b60	Class_0066dda8_DestroyPlayerWindow	medium	by mode 1/2 DestroyWindow on player window and delete it
+005f6ca0	Class_0066dda8_SetSmackVolume	medium	mode 1 with player: SetSmackVolumeFromAttenuation; caller SetMovieVolumeFromRegistry
+005f7190	Class_0066ddb0_CloseSmack	high	TerminateThread, _SmackBufferClose, _SmackClose, clearing handles
+005f75a0	Class_0066ddf8_WndProc	medium	DefWindowProcA fallthrough; MciCloseThenOpenAviVideo on create, mciSendCommandA, palette msgs
+005f7850	MciCloseDeviceAndRepaint	high	mciSendCommandA(MCI_CLOSE 0x804) then InvalidateRect/UpdateWindow
+005f7d30	DestroyCommManager	medium	CommMgr_Dtor+delete global, delete second global, List_DeleteAllItemsAndReset x2
+005f8410	CommMgr_Ctor	medium	member ctors, timeGetTime, sets global DAT_006be3a8=this (deleted by CommMgr_Dtor); caller GetMessageDataManager
+005f8eb0	CommMgr_ProcessAck	medium	matches packet id, timeGetTime round-trip and average latency, DeleteMessageById when acked
+005f91c0	CommMgr_QueuePacket	medium	adds packet to buffer, CommMgr_Flush on full ("Flush - Buffer Split"), marks per-player sends
+005fa750	CommMgr_DeleteMessagesOfCategory	medium	DeleteMessageById for each list item whose category == param; caller MessageManager_ClearCategory
+005fb090	Class_0066de3c_Ctor	high	sets vtable 0066de3c, count 0, buffer pointer; callers Class_0066de28/0066de40 ctors
+005fb130	Class_0066de40_Dtor	high	resets vtable Class_0066de40 and clears buffer; callers CommMgr_Dtor, unwinds
+005fb180	Class_0066de40_PopPacket	medium	if count>0: Class_0066de70_Ctor from buffer head, decrement count, shift buffer
+005fb3b0	Packet_MarkSentToPlayer	medium	stores timeGetTime in per-player slot and sets its state to 1
+005fb4a0	CommMessage_AddFragment	medium	if fragment id new: count+1, size += len, IdList_AddWithNextId
+005fb500	CommMessage_AssembleFragments	medium	sums fragment sizes ("Long Message %u"), allocs buffer, copies each fragment
+005fb630	CommMessage_DeleteFragments	medium	DeleteMessageById for each fragment id
+005fbc80	Bitmap_ConstructFromFileOrName	medium	init fields; type 1 Bitmap_LoadFromFile, type 2 load resource by name; caller LoadEncyclopediaPicture
+005fc050	Bitmap_LoadResourceById	high	FindResourceA(id, RT_BITMAP), LoadResource, LockResource
+005fc100	Bitmap_GetBitCount	high	returns BITMAPINFOHEADER+0xe (biBitCount) or 0
+005fc500	Bitmap_InitFields	medium	sets module +0x18, zeroes data fields, flag byte; callers Bitmap ctors
+005fc6a0	Bitmap_LoadResourceByName	high	FindResourceA(name, RT_BITMAP), LoadResource, LockResource
+005fef70	Class_0066dec8_Dtor	high	resets vtable Class_0066dec8 then Class_0066dce0_Dtor
+005ff2d0	Window_SetBackgroundBitmap	medium	Surface_CreateDibSection, CopyBitmapRect/BlitBitmapKeyed from bitmap, frees source
+005ffc80	Window_RegisterWindowClass	high	fills WNDCLASSA with ControlWindowProc and RegisterClassA
+005ffea0	Window_IsEnabled	high	IsWindowEnabled on window HWND
+005fffb0	Window_SetClassName	medium	replaces +0x48 string (lpszClassName in RegisterClassA) with copy
+006001f0	Window_RealizeGlobalPalette	high	GetDC, SelectPalette global, RealizePalette, ReleaseDC
+00600230	ReleaseGlobalPalette	medium	reselects saved palette and DeleteObject global palette
+006002f0	Window_SelectFontIntoDC	medium	SelectObject(hdc, +0x80) if set; text paint callers
+00600f60	GetWindowObjectFromHwnd	medium	GetWindowLongA(hwnd,0) validated by registry lookup
+00601380	AddModalWindowEntry	medium	Class_0066e2ac_Ctor(hwnd), store window, Tree_InsertNode; pairs with RemoveModalWindowEntry
+00601400	RemoveModalWindowEntryForWindow	medium	null check then RemoveModalWindowEntry(window hwnd)
+006014b0	IdTree_ContainsKey	medium	returns IdTree_FindNodeByKey(key) != 0
+00601de0	TextObject_SetTextFromIdAndRedraw	medium	Window_SetTextFromId, Control_Invalidate, ListItem_DrawNameWordBreak
+00601e20	TextObject_SetTextAndRedraw	medium	TextObject_SetText, Control_Invalidate, ListItem_DrawNameWordBreak
+00601ea0	BeginTimerPeriod	high	timeGetDevCaps clamp then timeBeginPeriod
+00601f10	EndTimerPeriod	high	timeEndPeriod if started
+00602020	MmTimer_Stop	medium	EnterCriticalSection, timeKillEvent, LeaveCriticalSection
+00602520	TextWindow_SetTextFromString	medium	replaces +200 text with string copy, TextWindow_CenterTextRect
+006025a0	TextWindow_SetTextFromId	medium	LoadWindowString(id) into new string at +200, TextWindow_CenterTextRect
+00602650	TextWindow_SetTextCStr	medium	replaces +200 text with Class_0066dca8 from C string (or null), TextWindow_CenterTextRect
+00603350	Window_SetStateBitmap	medium	by state 0/1/2/4 releases old bitmap and stores new in +0x94..+0xa0
+006036a0	Class_0066df58_OnRepeatTimer	medium	after delay count PostMessageA WM_COMMAND with control id
+00603780	Button_ClearPressed	medium	if +0xf8 pressed: Window_ClearFlagsAndInvalidate, InvalidateRect, clear flags
+00605070	TextField_Clear	medium	String_Clear, reset caret/selection, TextField_UpdateCaretPosition, InvalidateRect
+00605fc0	TextField_SizeSurfaceToText	medium	DrawTextA calc rect; recreate Surface_CreateDibSection if wider; store length
+006069d0	Window_BeginOffscreenDraw	medium	CreateCompatibleDC, SelectObject bitmap/palette/font, SetTextColor, SetBkMode
+00606ab0	Window_EndOffscreenDraw	medium	restores selected objects, DeleteDC, clears fields
+00607370	PointFromLParam	high	sign-extends low/high 16 bits into x,y
+00607420	Window_BuildTiledBackground	medium	Surface_CreateDibSection sized to window, CopyBitmapRect tile loop
+006076e0	Window_InvalidateClientRect	high	GetClientRect then InvalidateRect
+00607d50	Window_CreateSurfaceFromResourceBitmap	medium	Bitmap_ConstructFromResource, Surface_CreateDibSection same size, CopyBitmapRect
+00609840	ListBox_AddItem	medium	Class_0066e1b0_Ctor, bitmaps, text, SortedList_Insert, ListBox_RepaintItems
+00609920	ListBox_ClearItems	medium	List_Clear, ListScrollBar_GetScrollRange, ListBox_RepaintItems
+0060a010	Class_0066e0c0_ScrollBackByUnit	medium	pos -= step, clamp 0, ListBox_UpdateItemShownRects, InvalidateRect
+0060a060	Class_0066e0c0_ScrollForwardByUnit	medium	pos += step, clamp max, ListBox_UpdateItemShownRects, InvalidateRect
+0060a0b0	Class_0066e0c0_ScrollBackByPage	medium	pos -= +0x2c amount, clamp 0, update rects, returns -amount
+0060a100	Class_0066e0c0_ScrollForwardByPage	medium	pos += +0x2c amount, clamp max, update rects, returns amount
+0060a150	Class_0066e0c0_ScrollByDelta	medium	pos += delta clamped to [0,max], ListBox_UpdateItemShownRects, InvalidateRect
+0060a1c0	Class_0066e0c0_ScrollBackByUnit2	medium	pos -= other step (-0x5c), clamp 0, update rects, InvalidateRect
+0060a210	Class_0066e0c0_ScrollForwardByUnit2	medium	pos += other step (-0x5c), clamp max, update rects, InvalidateRect
+0060a420	Class_0066e118_Ctor	high	sets vtable Class_0066e118 and zeroes two fields
+0060b6d0	Control_StartTimer	medium	stores timer id and SetTimer with 50/150 ms or id-based interval
+0060b730	Control_StopTimer	medium	KillTimer(stored id) and clears it
+0060d7b0	ButtonList_CopyStateArt1To4	medium	for each button: Button_SetStateArt(4, Button_GetStateArt(1))
+0060de50	DragImage_End	medium	restores background (0060e050), restores window style, releases both Bitmaps, clears active flag; DragList callers
+0060df90	DragImage_SaveBackground	medium	BitBlt from screen DC into bitmap at +8, stores position; called by DragImage_Start
+0060e050	DragImage_RestoreBackground	medium	BlitBitmapAtOwnSize of saved bitmap at stored position; called by DragList_MoveDragBitmap
+0060e0a0	DragImage_DrawAt	medium	CopyBitmapRect+BlitBitmapKeyed into work bitmap, blits at new point, stores position; DragList_MoveDragBitmap
+0060e120	DragImage_PointMinusHotspot	medium	out = point - (+0x10,+0x14) offset; callers DragImage_Start, DragList_MoveDragBitmap
+0060e2d0	ProgressBar_SetFirstBrushColor	medium	stores COLORREF at +0xa0, recreates brush +0xac (CreateBrushIndirect), InvalidateRect; ProgressBar_Construct
+0060e340	ProgressBar_SetSecondBrushColor	medium	stores COLORREF at +0xa4, recreates brush +0xb0 (CreateBrushIndirect), InvalidateRect; ProgressBar_Construct
+0060e440	ProgressBar_SetValueAndRedraw	medium	sets +0x98 then InvalidateRect; callers set energy/raw-material/support track values
+0060f070	ModalWindowTree_FindByKey	medium	binary tree search on key at +0x18; callers ModalWindow_MouseHookProc, RemoveModalWindowEntry
+00610c10	GetDirectSound	medium	returns DAT_006be668, the IDirectSound whose CreateSoundBuffer (vt 0xc) 00610e30 calls
+00610e30	DirectSound_CreatePrimaryBuffer	medium	CreateSoundBuffer flags 0x8011, SetFormat, QueryInterface, Play looping; InitDirectSound
+00611330	DirectSound_SetPrimaryFormat	medium	builds WAVEFORMAT, creates primary buffer (0x81) if missing, SetFormat; InitDirectSound
+00611440	Sound_LoadIfNotLoaded	medium	lookup by id (00612bd0); if absent LoadStringFromModule + 00611890 create + add; caller Sound_Play
+00611650	Sound_LoadAndStartPlayback	medium	lookup by id, load via 006114d0 if absent, Sound_StartPlayback, SoundList_PurgeFinishedSounds
+00611890	Sound_CreateFromWaveResource	medium	FindResourceA/LoadResource/LockResource then Class_0066e3b8_Ctor_00612200 on resource data
+00611960	Sound_CreateFromMemory	medium	Heap_Alloc(0x58)+Class_0066e3b8_Ctor_00612280(data,size,1,desc) when format type 1
+00611b00	SoundThread_QueueRequest	medium	Class_0066e3c0_Ctor request, add to list under critical section, SetEvent wakes worker thread
+00611bf0	SoundThread_Start	medium	InitializeCriticalSection, CreateEventA x2, CreateThread, SetThreadPriority; InitDirectSound
+00611cb0	SoundThread_Stop	medium	quit flag, SetEvent, WaitForSingleObject thread, CloseHandle events, DeleteCriticalSection
+00611d90	SmackerPlayer_Close	high	_SmackBufferClose_4 on +8 and _SmackClose_4 on +4, clearing both
+00611e90	CdAudio_Open	medium	mciSendCommandA MCI_OPEN type 0x204 (CD audio), MCI_SET time format TMSF; InitDirectSound
+00612480	WaveSound_OpenStream	medium	WaveFile_ParseHeader, WaveFile_FindDataChunk, stores sound id key and stream on object
+00612770	SoundManager_CreateStreamingSound	medium	Class_0066e3e0 (streaming sound) ctor, 2000 ms buffer, or clone ctor; SoundManager_PlayWithFlags
+00612bd0	SoundList_FindById	medium	binary tree search on id at +0x18; callers SoundList_RemoveSoundById, SoundHandle_Stop, Sound_Play
+006136b0	StreamingSound_ThreadProc	high	CreateThread target in 00613d10; WaitForMultipleObjects loop, StreamingSound_RefillBuffer, ExitThread
+00613cd0	StreamingSound_QueryNotifyInterface	medium	QueryInterface(IID DAT_0066e4a8) on buffer +0x34 into +0x38; Class_0066e3e0 ctors
+00613d10	StreamingSound_StartNotifyThread	medium	CreateEventA x3, CreateThread(StreamingSound_ThreadProc), SetNotificationPositions(2,...)
+00613e00	StreamingSound_StopNotifyThread	medium	SetEvent quit, wait thread, CloseHandle events, Release notify; Class_0066e3e0_Dtor
+00614200	DirectDraw_Init	medium	DirectDrawEnumerateA, DirectDrawCreate, QueryInterface into DAT_006be6d4, error report 00614530
+00614290	DirectDraw_ReleaseAll	medium	Release (vt 8) of DirectDraw surface/palette globals and DirectDraw objects, nulling each
+00614430	Window_ResizeClientAndClampToWorkArea	medium	SetWindowLong style, AdjustWindowRectEx, SetWindowPos, SPI_GETWORKAREA clamp
+00614530	DirectX_ShowErrorMessageBox	medium	maps DirectX HRESULT to string id 0xde.., LoadStringA title 0xddff + text, MessageBoxExA
+006158c0	Class_0066e4e4_SeekOff	medium	strstreambuf seekoff: dir 0/1/2, mode bit1 get / bit2 put, Underflow/Overflow/DoAllocate
+006159e0	Istrstream_Ctor	medium	ios ctor Class_0066e4dc, strstreambuf(buf,0,0), istream init FUN_006179e0
+00615ad0	Istrstream_CtorWithLength	medium	ios ctor Class_0066e4dc, strstreambuf(buf,len,0), istream init FUN_006179e0
+00615bb0	Ostrstream_Ctor	medium	ios ctor Class_0066e4dc, dynamic strstreambuf Ctor_006154e0, ostream init FUN_00616210
+00615db0	Strstream_Ctor	medium	ios ctor, dynamic strstreambuf Ctor_006154e0, iostream init FUN_00618130; CSV readers
+00615ea0	Strstream_Dtor	medium	resets strstream vtable 0066e534 then iostream dtor FUN_006181d0; same callers as Strstream_Ctor
+00615ec0	CriticalSection_Init	high	single call InitializeCriticalSection; callers ios/Class_0066e5e4 ctors
+00615ed0	CriticalSection_Delete	high	single call DeleteCriticalSection; callers ios/Class_0066e5e4 dtors
+00615fc0	Ostream_Prefix	medium	ostream opfx: lock, fail if state set, flush tied stream (00616140), lock streambuf
+00616040	Ostream_Suffix	medium	ostream osfx: unitbuf sync, stdio _fflush, unlock streambuf and stream
+00616140	Ostream_Flush	medium	locks, streambuf sync (vt 4), failbit on -1, unlocks
+00616210	Ostream_Ctor	medium	ios ctor when virtual base, ostream vtable 0066e54c, ios init with streambuf
+006162b0	Ostream_WritePadded	medium	writes prefix and digit strings with fill/width padding per adjustfield flags
+006164b0	Ofstream_Ctor	medium	ios ctor, filebuf Class_0066e59c_Ctor, ostream init FUN_00616210; SaveGame_WriteFile caller
+006165b0	Ofstream_Open	medium	Filebuf_OpenFile(name, mode|2 out); failbit on failure; caller SaveFile_Open
+00616620	Ifstream_Ctor	medium	ios ctor, filebuf Class_0066e59c_Ctor, istream init FUN_006179e0; SaveGame_ReadFile caller
+00616810	Ifstream_Dtor	medium	resets ifstream vtable 0066e56c then istream dtor FUN_00617a80; same callers as Ifstream_Ctor
+00616830	Ifstream_Open	medium	Filebuf_OpenFile(name, mode|1 in); failbit on failure; caller File_Open
+006168a0	Fstream_Close	medium	Filebuf_Close (00616f90); state = failbit on failure else clear
+00616900	Ostream_SeekP	medium	streambuf seekpos (vt 0x10) with mode 2 (out), failbit on -1
+006169a0	Ostream_SeekPRelative	medium	streambuf seekoff (vt 0xc)(off,dir,2 out), failbit on -1
+00616a40	Ostream_TellP	medium	streambuf seekoff(0,cur,out) returns position; caller WriteStreamPositionMarker
+00616c30	Istream_SeekG	medium	streambuf seekpos (vt 0x10) with mode 1 (in), failbit on -1
+00616cd0	Istream_SeekGRelative	medium	streambuf seekoff (vt 0xc)(off,dir,1 in); callers WaveFile_FindDataChunk, RefillBuffer
+00616d70	Istream_TellG	medium	streambuf seekoff(0,cur,in) returns position; caller CheckStreamPositionMarker
+00616e10	Ostream_WriteInt	medium	Ostream_Prefix, sign/hex/oct prefix by flags, CRT_sprintf int, Ostream_WritePadded, Suffix
+00616f90	Filebuf_Close	medium	sync (vt 4) then __close fd +0x4c, sets fd -1; callers Class_0066e59c_Dtor, Filebuf_OpenFile
+006171b0	Class_0066e59c_Sync	medium	filebuf sync: __write pending put area, __lseek back over unread get area, reset pointers
+006172b0	Class_0066e59c_SetBuf	medium	filebuf setbuf: unbuffered if null/size<1, else Streambuf_SetBuffer(buf,buf+len)
+00617430	Ostream_Write	medium	Ostream_Prefix, streambuf xsputn (vt 0x14)(buf,n), failbit if short, Ostream_Suffix
+00617610	Istream_ReadLong	medium	Istream_Prefix, digits via 00618510, _strtol into *out, failbit on ERANGE; CSV readers
+006176a0	Istream_ReadUShort	medium	_strtoul, range check to 16 bits, stores ushort or 0xffff+failbit
+00617760	Istream_ReadULong	medium	Istream_Prefix, digits via 00618510, _strtoul into *out, failbit on ERANGE
+00617900	Istream_ReadShort	medium	_strtol clamped to -0x8000..0x7fff, stores short, failbit on overflow
+006179e0	Istream_Ctor	medium	ios ctor when virtual base, istream vtable 0066e5d4, ios init with streambuf, skipws flag
+00617a90	Istream_Prefix	medium	istream ipfx: lock, fail if state, flush tied stream, skip whitespace (00617cb0) if skipws
+00617b90	Istream_ReadWord	medium	Istream_Prefix then copies non-isspace chars up to width-1 into buffer, NUL-terminates
+00617cb0	Istream_SkipWhitespace	medium	peeks chars (006184e0) and advances while _isspace; sets eofbit at end
+00617fc0	Streambuf_AllocateIfNeeded	medium	no buffer and not unbuffered -> doallocate (vt 0x28); callers filebuf Overflow/Underflow
+00618510	Istream_ScanIntegerDigits	medium	reads sign/0x/digits per dec/oct/hex flags (isxdigit/isdigit) into buffer, returns base
+00618760	CRT_UnwindNestedFrames	medium	RtlUnwind to frame, clears EXCEPTION_UNWINDING flag 2, restores ExceptionList; caller CatchIt
+006189f0	CRT_GetRangeOfTrysToCheck	medium	walks try-block map entries (0x14 each) by state level, _inconsistency checks; FindHandler
+00618cf8	VectorConstructorIterator_Unwind	medium	__ArrayUnwind when construction not completed; caller VectorConstructorIterator
+00618d99	VectorDestructorIterator_Unwind	medium	__ArrayUnwind when destruction not completed; caller VectorDestructorIterator
+00619f60	CRT_amsg_exit	high	__FF_MSGBANNER, __NMSG_WRITE(code), ExitProcess(0xff); caller entry
+0061be90	CRT_memmove	medium	overlap-aware copy: backward when dest inside source range, dword-aligned fast path
+006209b0	Fpu_Exp2	medium	f2xm1 on fractional part then fscale by rounded part: computes 2^ST0; CRT pow helper

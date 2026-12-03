@@ -37,13 +37,17 @@ The names came in four passes, each kept as a table with its evidence:
 | `generated/code-names.tsv` | 1,740 | The decompiled body once pass 1's names were in: named callees and callers, strings, constructors (vtable stored into `this`, `this` returned) |
 | `generated/code-names-pass3.tsv` | 54 | The same on the remaining functions |
 | `generated/notes-and-code-names.tsv` | 1,136 | Functions pass 1 skipped for thin notes, named where the notes and the code agree |
-| `generated/name-fixes.tsv` | 16 | Corrections: the `SaveStream_ReadWrite*` pair only reads, and thirteen names the audits found wrong or vague |
+| `generated/code-names-pass5.tsv` | 835 | A second code pass (2026-12-03) over the 1,742 unnamed functions with at least two named neighbours, after the CRT, vtable, `this`-typing and class-record work; 166 are `Class_X_Create` wrappers |
+| `generated/name-fixes.tsv` | 21 | Corrections: the `SaveStream_ReadWrite*` pair only reads, and thirteen names the audits found wrong or vague |
 
 `high` means the source states the role; `medium` means it is implied. An
 independent audit of 60 random names from passes 1-2 found 2 wrong (both pass
 1, each taken from the wrong sentence of a note), 5 vague, 53 correct; one of
 30 from pass 4 found 2 wrong, 5 vague, 23 correct. All sampled wrong and vague
-names are fixed; expect a few percent of the unsampled ones to be wrong. Many correct names are structural only (`Class_<vtable>_Ctor`). These
+names are fixed. One of 40 random non-`Create` names from pass 5 was wrong
+(`0x49c8a0` loads the galaxy model, not agent fields) and is fixed; the
+same pass found four setters named as getters (`CapShip` power allocation,
+`Character` effective combat), now in `name-fixes.tsv`. Expect a few percent of the unsampled ones to be wrong. Many correct names are structural only (`Class_<vtable>_Ctor`). These
 are working names, not verified facts: check a name against its evidence
 column and the code before relying on it. Apply a table to a fresh project
 with `ApplyEvidenceNames.java` (replaces default and slot names only) and the
