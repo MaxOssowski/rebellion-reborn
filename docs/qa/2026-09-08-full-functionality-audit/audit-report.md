@@ -1174,10 +1174,10 @@ cross-runtime proof remain open
 ### F-019: Subdue, guarded dispatch, and initial Force awakening are never called
 
 - Severity: P1
-- Status: partially remediated; phases 0-7 of the mission port have landed
-  (the decoy rule and the Subdue success check now run, and the dialog opens
-  from its original entry and passes its browser gate). A native check of
-  that entry, and targets other than systems, remain
+- Status: remediated (closing review 2026-12-04, below); phases 0-7 of the
+  mission port have landed (the decoy rule and the Subdue success check now
+  run, and the dialog opens from its original entry, passes its browser gate
+  and its native check, and targets objects as well as systems)
 - Evidence (before the 2026-09-25 fix): `UprisingSystem::try_subdue`
   (`uprising.rs`), `MissionSystem::dispatch_guarded` and `check_decoy`
   (`missions.rs`), and `JediSystem::apply_initial_awakening` (`jedi.rs`) had
@@ -1666,7 +1666,29 @@ cross-runtime proof remain open
     dialog and dispatches nothing. Evidence:
     `evidence/2026-10-14-ship-and-fleet-targets/README.md`.
   - Open: the object portrait, and a native rerun of the ship and fleet
-    cases.
+    cases. The portrait is closed below; the native rerun is not part of
+    the acceptance (see the closing review).
+- 2026-12-04 (closing review): the acceptance holds. Each path has a
+  production caller and recovered rules: guarded dispatch
+  (`MissionSystem::dispatch_guarded`, called by the player commands, the AI,
+  the integrator, save loading and the story modules), the decoy walk
+  (`mission_detection.rs` `decoy_walk`, `FUN_0058a020`, TDECOYTB/FDECOYTB),
+  the per-member MSTB roll (`missions::member_chance`, slot `+0x274`), the
+  Subdue success (`MissionEffect::UprisingSubdued`), and the seeding Force
+  roll (`seeds_tests.rs`). The two divergences listed under the F-026
+  follow-up are gone: Subdue's input is `(stormtroopers - opposing support)
+  + leadership` (`FUN_00569b90`), and the betrayal system that read UPRIS1TB
+  as a loyalty table was removed on 2026-10-19 (UPRIS1TB is read only by the
+  uprising incident, `FUN_00559ce0`). The last open item, the object
+  portrait, is ported: the dialog draws every object target's GOKRES
+  portrait, its mini less `0x4000`, as `FUN_0042c3b0(.., 1, 1)`'s last
+  branch gives it for every family a mission targets, the rule the Missions
+  window already follows; a test fails without it and the scoped
+  `cargo mutants` misses nothing. The mission-dialog browser gate passes
+  both sides with it (26 cases; `evidence/2026-12-04-f019-closing-review/`).
+  Not rerun natively: the ship and fleet targets of phase 7i; they share
+  the code path the 2026-10-14 native run covered, and F-019's acceptance
+  asks for the simulation paths, not a native pass.
 
 ### F-020: A mod with a missing dependency fails silently
 

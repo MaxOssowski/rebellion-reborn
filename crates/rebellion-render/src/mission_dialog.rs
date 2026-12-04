@@ -353,16 +353,48 @@ pub enum MissionDialogAction {
 /// An object target's portrait: `FUN_0042c3b0(.., 1, 1)` draws GOKRES
 /// `(class +0x30 & 0xfff)`, the mini's id less `0x4000`
 /// (`fleet-window.md`, "En route marks"), for a character (family
-/// `0x30..0x3b`) and for a capital ship or the Death Star (no family the
-/// function treats apart, so its last branch, `+0x30 & 0xfff` for a
-/// portrait and `+ 0x4000` for a mini). A0 2026-11-16-edited-saves/x-46
-/// (eb45cb97): the Death Star target shows GOKRES 1928 (its mini 18312 less
-/// `0x4000`) in the box. `None` for any other target.
+/// `0x30..0x3b`) and for every other target object: no family a mission
+/// targets is one the function treats apart (only `0x08..0x0f` and
+/// `0x40..0x7f` are), so its last branch gives `+0x30 & 0xfff` for a
+/// portrait and `+ 0x4000` for a mini, as the Missions window's target
+/// shows it. A0 2026-11-16-edited-saves/x-46 (eb45cb97): the Death Star
+/// target shows GOKRES 1928 (its mini 18312 less `0x4000`) in the box.
+/// `None` for a system target or a class without a mapped mini.
 fn target_portrait(world: &GameWorld, target: MissionTargetPick) -> Option<u32> {
+    use crate::system_window::{
+        defense_facility_mini, manufacturing_facility_mini, production_facility_mini, troop_mini,
+    };
     let mini = if let Some(character) = target.character {
         character_picture(world.characters.get(character)?)?
     } else {
         let class = match target.object? {
+            MissionTarget::DefenseFacility(key) => {
+                return mini_portrait(defense_facility_mini(
+                    world.defense_facilities.get(key)?.class_dat_id,
+                ));
+            }
+            MissionTarget::ManufacturingFacility(key) => {
+                return mini_portrait(manufacturing_facility_mini(
+                    world.manufacturing_facilities.get(key)?.class_dat_id,
+                ));
+            }
+            MissionTarget::ProductionFacility(key) => {
+                return mini_portrait(production_facility_mini(
+                    world.production_facilities.get(key)?.class_dat_id,
+                ));
+            }
+            MissionTarget::Troop(key) => {
+                return mini_portrait(troop_mini(world.troops.get(key)?.class_dat_id));
+            }
+            MissionTarget::SpecialForce(key) => {
+                return mini_portrait(special_force_mini(
+                    world.special_forces.get(key)?.class_dat_id,
+                ));
+            }
+            MissionTarget::Fighter { class, .. } => {
+                let class = world.fighter_classes.get(class)?;
+                return crate::minis::fighter_mini_id(class.dat_id)?.checked_sub(0x4000);
+            }
             MissionTarget::CapitalShip { class, .. } => class,
             MissionTarget::DeathStar(fleet) => world
                 .fleets
@@ -377,11 +409,16 @@ fn target_portrait(world: &GameWorld, target: MissionTargetPick) -> Option<u32> 
                         .get(*class)
                         .is_some_and(rebellion_core::world::CapitalShipClass::is_death_star)
                 })?,
-            _ => return None,
         };
         crate::minis::capital_ship_mini_id(world.capital_ship_classes.get(class)?.dat_id)?
     };
     mini.checked_sub(0x4000)
+}
+
+/// A system-window mini's portrait, the mini less `0x4000`
+/// (`FUN_0042c3b0(.., 1, 1)`, see [`target_portrait`]).
+fn mini_portrait(found: Option<(u32, &str)>) -> Option<u32> {
+    found?.0.checked_sub(0x4000)
 }
 
 /// The name of an object target, `None` for a system target.
@@ -817,12 +854,10 @@ pub fn draw_mission_dialog(
                         scale,
                         KIND_TEXT,
                     );
-                    // An object target shows its name over its picture: a
-                    // character or a capital ship its portrait
+                    // An object target shows its name over its portrait
                     // (FUN_0042c3b0(.., 1, 1); A0 2026-11-15-partial-cells/
                     // rescue-dialog-han-on-leia-fleet90-d1428, 2026-11-16-
-                    // edited-saves/x-46). port: other objects' pictures are
-                    // not drawn.
+                    // edited-saves/x-46).
                     if let Some(name) = object_target_name(world, dialog.target) {
                         if let Some(portrait) = target_portrait(world, dialog.target) {
                             // The 80-high portrait is clipped to the 79-high

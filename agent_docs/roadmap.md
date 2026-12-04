@@ -527,7 +527,7 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   save v100). Its messages follow the original classes: Units Deployed at
   departure, Unit Arrival, Facility Lost and per-area Facility Idle
   (2026-10-21).
-- [ ] Port the mission phases, decoys, and per-member success roll (F-019).
+- [x] Port the mission phases, decoys, and per-member success roll (F-019).
   The rules are in `ghidra/notes/decoy-roll.md`, `mission-lifecycle.md`,
   `ai-mission-planning.md`, and `mission-dialog.md`. Phases 0-6 have landed:
   the lifecycle, detection, the per-member roll, the recruit pool, sabotage
@@ -535,7 +535,11 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   dialog, dispatch telemetry, and the dialog's browser gate. Phase 7 ports the
   original entry (right click, Mission, targeting cursor, target), removes the
   invented entry points, and traces refusals to the advisor; the entry passes
-  its browser gate for both sides. A native check remains.
+  its browser gate for both sides and its native check (2026-10-14). Closed
+  2026-12-04: the dialog draws every object target's portrait
+  (`FUN_0042c3b0(.., 1, 1)`), and the closing review found the two listed
+  Subdue and UPRIS1TB divergences already gone
+  ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-12-04-f019-closing-review/README.md)).
 - [ ] Port the Move and Confirmed Move orders (`0x201`/`0x202`): the pop-up
   menu items, targeting with the `+0x70` hit test, and the list drag
   (`FUN_006083c0` notification `0x29a`). This restores player fleet movement

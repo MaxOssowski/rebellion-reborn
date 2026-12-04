@@ -1,0 +1,6102 @@
+{
+  "run_dir": "/home/retromax/Games/open-rebellion/.artifacts/interface-parity/mission-dialog-2026-12-04T18-16-55-874Z-2582962",
+  "schema_version": 1,
+  "family": "mission-dialog",
+  "scope": "test-only mission dialog (FUN_0046a750) on both pages, and reached through the pop-up menu and targeting cursor: static STRATEGY chrome and REBEXE cursor 1002 compared exactly; text, kind item, target art and member lists masked and kept as captures",
+  "status": "pass",
+  "browser_version": "157.0.8103.78",
+  "browser_executable": "/usr/bin/chromium",
+  "launch_arguments": [
+    "--mute-audio",
+    "--disable-background-networking",
+    "--disable-component-update",
+    "--disable-default-apps",
+    "--disable-extensions",
+    "--disable-sync",
+    "--no-first-run"
+  ],
+  "profile": "one-new-muted-process-per-faction-and-page",
+  "muted": true,
+  "viewport": {
+    "width": 640,
+    "height": 480,
+    "device_scale_factor": 1
+  },
+  "dialog": {
+    "width": 259,
+    "height": 355
+  },
+  "origins": {
+    "alliance": {
+      "x": 168,
+      "y": 38
+    },
+    "empire": {
+      "x": 230,
+      "y": 40
+    }
+  },
+  "masks": {
+    "common": [
+      {
+        "x": 4,
+        "y": 2,
+        "width": 100,
+        "height": 17
+      }
+    ],
+    "mission": [
+      {
+        "x": 35,
+        "y": 62,
+        "width": 200,
+        "height": 113
+      },
+      {
+        "x": 35,
+        "y": 193,
+        "width": 60,
+        "height": 17
+      },
+      {
+        "x": 51,
+        "y": 211,
+        "width": 165,
+        "height": 79
+      },
+      {
+        "x": 37,
+        "y": 292,
+        "width": 185,
+        "height": 18
+      }
+    ],
+    "agents": [
+      {
+        "x": 8,
+        "y": 93,
+        "width": 108,
+        "height": 213
+      },
+      {
+        "x": 136,
+        "y": 93,
+        "width": 108,
+        "height": 213
+      }
+    ]
+  },
+  "source": {
+    "dll": "STRATEGY.DLL",
+    "resource_count": 23,
+    "resource_ids": [
+      10108,
+      10592,
+      10594,
+      10596,
+      10606,
+      10801,
+      10802,
+      11100,
+      11101,
+      11103,
+      11104,
+      11105,
+      11106,
+      11107,
+      11108,
+      11109,
+      11110,
+      11117,
+      11119,
+      11121,
+      11122,
+      11123,
+      11124
+    ],
+    "aggregate_sha256": "19e85900894ba1255c3bcdf6cea7473200830b05d71ae401d0d6be80ebf9f3ce"
+  },
+  "cursor": {
+    "exe": "REBEXE.EXE",
+    "id": 1002,
+    "sha256": "d4196586faef5fa63c33e6ef33351f476d430718ab887d2ebd1dc322fad3b23c"
+  },
+  "factions": [
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "mission",
+      "fixture_code": 299,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 299,
+        "scenario": 42,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:4260946f09a6fb0c",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "kind_list": {
+        "sha256": "d1dec099b622b3853289aff8021a4c874a3aef6221eea11afacf7b91d44a5759"
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "agents-tab-clicked",
+          "page": "agents",
+          "pixels_checked": 44237,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x12140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x12140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x12140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x12140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 335.663188
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "agents",
+      "fixture_code": 300,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 300,
+        "scenario": 43,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:f28836faca03e455",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "agents",
+          "pixels_checked": 44237,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x39340014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x39340014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x39340014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x39340014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 117.64239100000032
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "targeting",
+      "fixture_code": 301,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 301,
+        "scenario": 44,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:aa2570daba580b92",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 301,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 301,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x31dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x31dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x31dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x31dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 204.49953499999992
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "sabotage",
+      "fixture_code": 315,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 315,
+        "scenario": 58,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:6f91e012952b98b3",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 315,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 102.5,
+        "target_screen_y": 142
+      },
+      "target_pointer": {
+        "x": 103,
+        "y": 142
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 315,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3090",
+        "kinds": [
+          "Sabotage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3090",
+          "kinds": [
+            "Sabotage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x311c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x311c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x311c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x311c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 117.42979399999967
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "enemy-character",
+      "fixture_code": 346,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 346,
+        "scenario": 89,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:5017f3b16b64996a",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 346,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 102,
+        "target_screen_y": 161
+      },
+      "target_pointer": {
+        "x": 102,
+        "y": 161
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 346,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3095",
+        "kinds": [
+          "Abduction"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3095",
+          "kinds": [
+            "Abduction"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x285c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x285c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x285c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x285c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 227.57493800000157
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "uprising",
+      "fixture_code": 347,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 347,
+        "scenario": 90,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:d11f53217ebc6729",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 347,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 347,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3200",
+        "kinds": [
+          "SubdueUprising",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3200",
+          "kinds": [
+            "SubdueUprising",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x338c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x338c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x338c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x338c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 109.00875799999994
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "rescue",
+      "fixture_code": 314,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 314,
+        "scenario": 57,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:146fe93defd0e752",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 314,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            true
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 102,
+        "target_screen_y": 161
+      },
+      "target_pointer": {
+        "x": 102,
+        "y": 161
+      },
+      "cancelled": null,
+      "kind_icon": {
+        "label": "kind-icon-3089",
+        "kinds": [
+          "Rescue"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "rescue_a0": {
+        "leia_kind_icon": 0,
+        "leia_buttons": 0,
+        "leia_portrait": 0,
+        "leia_target_frame": 201,
+        "target": "Leia Organa",
+        "list_icon": 0,
+        "list_edge": 0,
+        "list_bar": 0,
+        "closed_kind_icon": 0,
+        "agents_headers": 0,
+        "agents_portrait": 0,
+        "agents_lists": 329,
+        "agents_buttons": 0,
+        "launched": [
+          [
+            "Rescue",
+            "Leia Organa",
+            null
+          ]
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3089",
+          "kinds": [
+            "Rescue"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "a0-rescue-kind-icon",
+          "different_pixels": 0
+        },
+        {
+          "label": "a0-rescue-buttons",
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2140014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 134.03845900000306
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "death-star",
+      "fixture_code": 316,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 316,
+        "scenario": 59,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:2b9d1df8deae2172",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 316,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            true
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 223.5,
+        "target_screen_y": 197
+      },
+      "target_pointer": {
+        "x": 224,
+        "y": 197
+      },
+      "cancelled": null,
+      "kind_icon": {
+        "label": "kind-icon-3137",
+        "kinds": [
+          "DeathStarSabotage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "edited_a0": {
+        "kind_icon": 0,
+        "buttons": 0,
+        "target_frame": 0,
+        "target_picture": 0,
+        "kinds": [
+          "DeathStarSabotage"
+        ],
+        "list_icon": 0,
+        "list_edge": 0,
+        "list_bar": 0,
+        "agents_headers": 0,
+        "agents_minis": [
+          0
+        ],
+        "agents_lists": 0,
+        "agents_buttons": 0,
+        "launched": [
+          [
+            "DeathStarSabotage",
+            null,
+            "DeathStar"
+          ]
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3137",
+          "kinds": [
+            "DeathStarSabotage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x100c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x100c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x100c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x100c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 118.15565399999832
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "recon",
+      "fixture_code": 319,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 319,
+        "scenario": 62,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:3283dc65d48ef243",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 319,
+        "left": 342,
+        "top": 161,
+        "width": 104,
+        "height": 122,
+        "rows": 6,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 4,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": null,
+        "retire_row": 5,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 319,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3093",
+        "kinds": [
+          "Reconnaissance"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3093",
+          "kinds": [
+            "Reconnaissance"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x24bc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x24bc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x24bc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x24bc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 113.35819000000265
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "research",
+      "fixture_code": 320,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 320,
+        "scenario": 63,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:0f4a91373e0a40d9",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 320,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 320,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3104",
+        "kinds": [
+          "ShipDesignResearch",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3104",
+          "kinds": [
+            "ShipDesignResearch",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x21e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x21e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x21e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x21e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 261.7164069999999
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "troop-research",
+      "fixture_code": 359,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 359,
+        "scenario": 102,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:b70264a25fd04147",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 359,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 359,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3106",
+        "kinds": [
+          "TroopTrainingResearch",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3106",
+          "kinds": [
+            "TroopTrainingResearch",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xbdc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xbdc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xbdc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xbdc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 115.11302199999773
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "research-diplomacy",
+      "fixture_code": 372,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 372,
+        "scenario": 115,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:226215a9dcf477db",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 372,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 372,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3104",
+        "kinds": [
+          "ShipDesignResearch",
+          "Diplomacy",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3104",
+          "kinds": [
+            "ShipDesignResearch",
+            "Diplomacy",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x398c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x398c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x398c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x398c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 137.15330900000117
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "facility-research",
+      "fixture_code": 377,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 377,
+        "scenario": 120,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:3ccf1648561bdba2",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 377,
+        "left": 342,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 233.5,
+        "target_screen_y": 334.5
+      },
+      "target_pointer": {
+        "x": 234,
+        "y": 335
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 377,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-3105",
+        "kinds": [
+          "FacilityDesignResearch",
+          "Diplomacy",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3105",
+          "kinds": [
+            "FacilityDesignResearch",
+            "Diplomacy",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x8e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x8e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x8e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x8e40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 113.67422200000146
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "alliance",
+      "scenario": "jedi-training",
+      "fixture_code": 392,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 392,
+        "scenario": 135,
+        "faction": "alliance",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:abfc050dc5bec13f",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 343.5,
+        "probe_screen_y": 263.5,
+        "primary_screen_x": 257.5,
+        "primary_screen_y": 91.5,
+        "primary_gid_marks": [
+          10146
+        ]
+      },
+      "kind_icon": {
+        "label": "kind-icon-3138",
+        "kinds": [
+          "JediTraining",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "edited_a0": {
+        "kind_icon": 0,
+        "buttons": 0,
+        "target_frame": 0,
+        "target_picture": 0,
+        "kinds": [
+          "JediTraining",
+          "Espionage"
+        ],
+        "list_icon": 0,
+        "list_edge": 0,
+        "list_bar": 0,
+        "agents_headers": 0,
+        "agents_minis": [
+          0,
+          0
+        ],
+        "agents_lists": 0,
+        "agents_buttons": 0,
+        "launched": [
+          [
+            "JediTraining",
+            null,
+            null
+          ]
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-3138",
+          "kinds": [
+            "JediTraining",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x22f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x22f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x22f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x22f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=alsprite-dll primary_resources=2001..2024 primary_frames=24 secondary_resources=3331..3346 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 108.37075899999763
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "mission",
+      "fixture_code": 555,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 555,
+        "scenario": 42,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:ba2d6cbb8ca9f390",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "kind_list": {
+        "sha256": "d996ff43ec0b4806d0e3e0f1eac3ce3e290ad13055f4540d22ccebfba63817ac"
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "agents-tab-clicked",
+          "page": "agents",
+          "pixels_checked": 44237,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2f6c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2f6c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2f6c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x2f6c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 109.28407299999526
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "agents",
+      "fixture_code": 556,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 556,
+        "scenario": 43,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:1321ff3f0bc5c63f",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "agents",
+          "pixels_checked": 44237,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x315400148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x315400148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x315400148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x315400148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 120.81821199999831
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "targeting",
+      "fixture_code": 557,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 557,
+        "scenario": 44,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:5cbf2eb19a80167a",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 557,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 557,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xc240014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xc240014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xc240014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0xc240014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 110.05979800000205
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "sabotage",
+      "fixture_code": 571,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 571,
+        "scenario": 58,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:ebd33c0b118a0a1f",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 571,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 167.5,
+        "target_screen_y": 142
+      },
+      "target_pointer": {
+        "x": 168,
+        "y": 142
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 571,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7186",
+        "kinds": [
+          "Sabotage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7186",
+          "kinds": [
+            "Sabotage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x33440014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x33440014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x33440014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x33440014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 221.72699399999692
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "enemy-character",
+      "fixture_code": 602,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 602,
+        "scenario": 89,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:972213a586476d48",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 602,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 167,
+        "target_screen_y": 161
+      },
+      "target_pointer": {
+        "x": 167,
+        "y": 161
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 602,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7297",
+        "kinds": [
+          "Assassination",
+          "Abduction"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7297",
+          "kinds": [
+            "Assassination",
+            "Abduction"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x35740234ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x35740234ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x35740234ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x35740234ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 110.62327799999912
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "uprising",
+      "fixture_code": 603,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 603,
+        "scenario": 90,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:9221431e16be52f1",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 603,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 603,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7296",
+        "kinds": [
+          "SubdueUprising",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7296",
+          "kinds": [
+            "SubdueUprising",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x172c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x172c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x172c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x172c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 117.0404300000082
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "rescue",
+      "fixture_code": 570,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 570,
+        "scenario": 57,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:fea850edd1fa7fff",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 570,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 167,
+        "target_screen_y": 161
+      },
+      "target_pointer": {
+        "x": 167,
+        "y": 161
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 570,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7185",
+        "kinds": [
+          "Rescue"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7185",
+          "kinds": [
+            "Rescue"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20ec00148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20ec00148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20ec00148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20ec00148e00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 118.248265000002
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "recon",
+      "fixture_code": 575,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 575,
+        "scenario": 62,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:52801af9fdaebf73",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 575,
+        "left": 402,
+        "top": 161,
+        "width": 104,
+        "height": 122,
+        "rows": 6,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 4,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": null,
+        "retire_row": 5,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": null,
+      "kind_icon": {
+        "label": "kind-icon-7189",
+        "kinds": [
+          "Reconnaissance"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "recon_a0": {
+        "kind_icon": 0,
+        "buttons": 0,
+        "target_frame": 133,
+        "list_icon": 0,
+        "list_edge": 0,
+        "list_bar": 0,
+        "agents_tabs": 11,
+        "agents_headers": 0,
+        "agents_mini": 0,
+        "agents_lists": 0,
+        "agents_buttons": 0,
+        "name_lines": {
+          "port": [
+            [
+              138,
+              147
+            ],
+            [
+              154,
+              163
+            ]
+          ],
+          "a0": [
+            [
+              138,
+              147
+            ],
+            [
+              154,
+              163
+            ]
+          ]
+        },
+        "flow": {
+          "status": "mission-flow",
+          "code": 575,
+          "dialog_open": true,
+          "kinds": [
+            "Reconnaissance"
+          ],
+          "target_character": null,
+          "target_object": null,
+          "missions": []
+        },
+        "launched": [
+          [
+            "Reconnaissance",
+            null,
+            null
+          ]
+        ]
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7189",
+          "kinds": [
+            "Reconnaissance"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20d40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20d40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20d40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x20d40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 115.05868499999633
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "research",
+      "fixture_code": 576,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 576,
+        "scenario": 63,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:8db24640a85fa590",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 576,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 576,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7200",
+        "kinds": [
+          "ShipDesignResearch",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7200",
+          "kinds": [
+            "ShipDesignResearch",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x6940014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x6940014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x6940014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x6940014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 110.75646599999163
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "troop-research",
+      "fixture_code": 615,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 615,
+        "scenario": 102,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:7c456582741e448e",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 615,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 615,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7202",
+        "kinds": [
+          "TroopTrainingResearch",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7202",
+          "kinds": [
+            "TroopTrainingResearch",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x26f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x26f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x26f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x26f40014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 109.63383700000122
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "research-diplomacy",
+      "fixture_code": 628,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 628,
+        "scenario": 115,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:454663a5f836353d",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 628,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 628,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7200",
+        "kinds": [
+          "ShipDesignResearch",
+          "Diplomacy",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7200",
+          "kinds": [
+            "ShipDesignResearch",
+            "Diplomacy",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x244c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x244c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x244c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x244c0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 115.84174599999096
+        }
+      ],
+      "cleanup": "closed"
+    },
+    {
+      "status": "pass",
+      "faction": "empire",
+      "scenario": "facility-research",
+      "fixture_code": 633,
+      "ready": {
+        "schema_version": 1,
+        "status": "ready",
+        "code": 633,
+        "scenario": 120,
+        "faction": "empire",
+        "mode": "Popular Support",
+        "state_fingerprint": "fnv1a64:9e9a953f3903593d",
+        "stable_frames": 2,
+        "primary_system_x": 385,
+        "primary_system_y": 138,
+        "probe_system_dat_id": 278,
+        "probe_system_name": "Sullust",
+        "probe_screen_x": 406.5,
+        "probe_screen_y": 265.5,
+        "primary_screen_x": 320.5,
+        "primary_screen_y": 93.5,
+        "primary_gid_marks": [
+          10150
+        ]
+      },
+      "object_menu": {
+        "status": "object-menu",
+        "code": 633,
+        "left": 402,
+        "top": 161,
+        "width": 124,
+        "height": 142,
+        "rows": 7,
+        "row_states": [
+          [
+            "Move",
+            true
+          ],
+          [
+            "Confirmed Move",
+            true
+          ],
+          [
+            "Mission",
+            true
+          ],
+          [
+            "Command",
+            false
+          ],
+          [
+            "Encyclopedia",
+            true
+          ],
+          [
+            "Status",
+            true
+          ],
+          [
+            "Retire",
+            true
+          ]
+        ],
+        "reserved_row": null,
+        "reserved_checked": false,
+        "mission_row": 2,
+        "move_row": 0,
+        "confirmed_move_row": 1,
+        "confirmed_move_enabled": true,
+        "create_fleet_row": null,
+        "rename_row": null,
+        "rename_enabled": false,
+        "destination_row": null,
+        "status_window_row": 5,
+        "build_row": null,
+        "stop_row": null,
+        "bombardment_row": null,
+        "assault_row": null,
+        "command_row": 3,
+        "retire_row": 6,
+        "retire_enabled": true,
+        "abort_row": null,
+        "abort_enabled": false,
+        "scrap_row": null,
+        "scrap_enabled": false,
+        "submenu": null,
+        "target_dat_id": 121,
+        "target_name": "F'tral",
+        "target_screen_x": 293.5,
+        "target_screen_y": 339.5
+      },
+      "target_pointer": {
+        "x": 294,
+        "y": 340
+      },
+      "cancelled": {
+        "status": "mission-flow",
+        "code": 633,
+        "dialog_open": false,
+        "kinds": [],
+        "target_character": null,
+        "target_object": null,
+        "missions": []
+      },
+      "kind_icon": {
+        "label": "kind-icon-7201",
+        "kinds": [
+          "FacilityDesignResearch",
+          "Diplomacy",
+          "Espionage"
+        ],
+        "at": {
+          "x": 70,
+          "y": 86
+        },
+        "different_pixels": 0
+      },
+      "comparisons": [
+        {
+          "label": "opened",
+          "page": "mission",
+          "pixels_checked": 50260,
+          "different_pixels": 0
+        },
+        {
+          "label": "kind-icon-7201",
+          "kinds": [
+            "FacilityDesignResearch",
+            "Diplomacy",
+            "Espionage"
+          ],
+          "at": {
+            "x": 70,
+            "y": 86
+          },
+          "different_pixels": 0
+        },
+        {
+          "label": "targeting-cursor",
+          "opaque_pixels": 89,
+          "different_pixels": 0
+        }
+      ],
+      "requests": [
+        {
+          "url": "/",
+          "status": 200
+        },
+        {
+          "url": "/gl.js",
+          "status": 200
+        },
+        {
+          "url": "/open-rebellion-test.wasm",
+          "status": 200
+        },
+        {
+          "url": "/data/runtime.orpk",
+          "status": 200
+        }
+      ],
+      "errors": [],
+      "console": [
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_session_check is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_replay is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_video is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_own_data is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "log",
+          "text": "Plugin open_rebellion_interface_fixture is present in JS bundle, but is not used in the rust code."
+        },
+        {
+          "type": "info",
+          "text": "Open Rebellion build unknown"
+        },
+        {
+          "type": "info",
+          "text": "[assets] render_profile=original-parity"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x34dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x34dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x34dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+        },
+        {
+          "type": "warning",
+          "text": "[.WebGL-0x34dc0014ce00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+        },
+        {
+          "type": "info",
+          "text": "runtime_asset_pack loaded game_files=62 encyclopedia_assets=187 ui_bitmaps=2366 advisor_frames=11752 audio_files=886 tactical_meshes=87 tactical_textures=397 bytes=148170398"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] source_catalog loaded entries=347 categories=all:357,systems:200,ships:38,facilities:14,missions:25,troops:10,personnel:69"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Alliance entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[encyclopedia] topics loaded audience=Empire entries=357 complete=347"
+        },
+        {
+          "type": "info",
+          "text": "[victory] word=0x1 day=0"
+        },
+        {
+          "type": "info",
+          "text": "[advisor] loaded authentic source=emsprite-dll primary_resources=2001..2016 primary_frames=16 secondary_resources=3001..3016 secondary_frames=16"
+        },
+        {
+          "type": "info",
+          "text": "[audio] music_volume=0.00 muted=true music_muted=true"
+        },
+        {
+          "type": "info",
+          "text": "[audio] score started mode=Galaxy track=Some(MainTheme)"
+        }
+      ],
+      "launch_attempts": [
+        {
+          "attempt": 1,
+          "status": "pass",
+          "duration_ms": 114.21053400001256
+        }
+      ],
+      "cleanup": "closed"
+    }
+  ],
+  "wasm_sha256": "ffda308d7b27fbe51968f8c740198d79265848c2bef3d7371486483a4ca4efec",
+  "runtime_pack_sha256": "79eecd731d103884543cc5b92792aba4fb93efef5aca0b8687e8aaef3130fbfb"
+}

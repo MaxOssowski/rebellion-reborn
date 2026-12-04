@@ -278,6 +278,86 @@ fn a_death_star_or_capital_ship_target_shows_its_mini_less_0x4000() {
 }
 
 #[test]
+fn every_other_object_target_shows_its_mini_less_0x4000() {
+    // FUN_0042c3b0(.., 1, 1) treats apart only families 0x08..0x0f and
+    // 0x40..0x7f, so a regiment, special force, facility or squadron
+    // shows GOKRES (+0x30 & 0xfff), its mini less 0x4000, as the
+    // Missions window's target does (GOKRES 1600 = KDY-150 portrait).
+    use rebellion_core::ids::DatId;
+    use rebellion_core::world::{
+        DefenseFacilityInstance, FighterClass, ManufacturingFacilityInstance,
+        ProductionFacilityInstance, SpecialForceUnit, TroopUnit,
+    };
+    let empire = rebellion_core::dat::Faction::Empire;
+    let mut world = GameWorld::default();
+    let battery = world.defense_facilities.insert(DefenseFacilityInstance {
+        class_dat_id: DatId::new(0x2200_0001),
+        side: empire,
+    });
+    let yard = world
+        .manufacturing_facilities
+        .insert(ManufacturingFacilityInstance {
+            class_dat_id: DatId::new(0x2800_0001),
+            side: empire,
+            is_shipyard: true,
+        });
+    let mine = world
+        .production_facilities
+        .insert(ProductionFacilityInstance {
+            class_dat_id: DatId::new(0x2c00_0001),
+            side: empire,
+            is_mine: true,
+        });
+    let regiment = world.troops.insert(TroopUnit {
+        class_dat_id: DatId::new(0x1000_0006),
+        is_alliance: false,
+        regiment_strength: 1,
+    });
+    let commandos = world.special_forces.insert(SpecialForceUnit {
+        class_dat_id: DatId::new(0x3c00_0007),
+        is_alliance: false,
+        skills: [0; 8],
+        on_mission: false,
+        on_hidden_mission: false,
+    });
+    let x_wing = world.fighter_classes.insert(FighterClass {
+        dat_id: DatId::new(0x1c00_0003),
+        ..Default::default()
+    });
+    let fleet = world.insert_fleet(rebellion_core::world::Fleet::default());
+    let object = |object| MissionTargetPick {
+        system: SystemKey::default(),
+        character: None,
+        object: Some(object),
+    };
+    for (target, portrait) in [
+        (MissionTarget::DefenseFacility(battery), 16_896 - 0x4000),
+        (MissionTarget::ManufacturingFacility(yard), 16_640 - 0x4000),
+        (MissionTarget::ProductionFacility(mine), 16_385 - 0x4000),
+        (MissionTarget::Troop(regiment), 17_536 - 0x4000),
+        (MissionTarget::SpecialForce(commandos), 17_794 - 0x4000),
+        (
+            MissionTarget::Fighter {
+                fleet,
+                class: x_wing,
+            },
+            crate::bmp_cache::resources::gokres::MINI_FIGHTER_X_WING - 0x4000,
+        ),
+    ] {
+        assert_eq!(
+            target_portrait(&world, object(target)),
+            Some(portrait),
+            "{target:?}"
+        );
+    }
+    world.troops.remove(regiment);
+    assert_eq!(
+        target_portrait(&world, object(MissionTarget::Troop(regiment))),
+        None
+    );
+}
+
+#[test]
 fn a_facility_or_death_star_target_is_named_by_its_class() {
     // FUN_00437880 names a product by its class; the Death Star hull by
     // its capital ship class.
