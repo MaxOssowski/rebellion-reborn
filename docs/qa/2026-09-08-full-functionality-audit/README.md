@@ -140,7 +140,8 @@ and split there (a ship's or fleet's Move onto a fleet, Create Fleet); the
 arrival merge F-007B added is retired as unsourced. The Fleet Finder opens a
 chosen fleet's or ship's Sector and Fleet windows. Its stacking fix and
 covered-window input contract pass focused native and deterministic browser
-checks; the transport-limited native journeys remain open. Faction liveness,
+checks; the transport-limited native journeys passed on both sides on
+2026-11-28 (`evidence/2026-11-28-native-player-orders/`), closing F-007C. Faction liveness,
 the wider campaign loop, five-seed cross-runtime replay, interactive/tactical
 convergence, browser memory/media work, cross-browser performance, formatting,
 lint, and release-level visual acceptance remain incomplete.

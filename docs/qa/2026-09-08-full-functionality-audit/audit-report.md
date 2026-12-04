@@ -403,7 +403,9 @@ cross-runtime proof remain open
   fleet's or ship's Sector and Fleet windows (FUN_00429440), with an 18-case
   two-sided gate. The Finder stays above a modeless Fleet window, and an
   empty-list double-click over a covered sector planet leaves the selected
-  system unchanged. Remaining transport-limited native journeys stay open)
+  system unchanged. The transport-limited native journeys passed on both
+  sides on 2026-11-28 under Xvfb and xdotool:
+  `evidence/2026-11-28-native-player-orders/`; F-007C closed 2026-12-04)
   wired
   ordinary player dispatch through the same validated departure helper, fixes
   map/context-menu click ordering and stale targets, and reports authoritative

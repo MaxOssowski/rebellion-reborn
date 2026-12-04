@@ -436,7 +436,7 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   production from attaching to in-transit fleets ([F-007B evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-fleet-position-consolidation.md)).
   The arrival merge was retired on 2026-10-05 with joining fleets: it had no
   original source (`ghidra/notes/fleet-join-split.md`).
-- [ ] Wire ordinary player fleet dispatch through the validated authoritative
+- [x] Wire ordinary player fleet dispatch through the validated authoritative
   departure path and pass independent bitmap acceptance for both factions
   ([F-007C evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-player-fleet-dispatch.md)).
   Reopened 2026-10-01: the egui context menu that set the destination lost
@@ -447,6 +447,10 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   blockade bit follows the original. Regiments load through the Fleet window
   (2026-10-04, below). Native Linux, both sides (2026-11-28): Move and
   Confirmed Move pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)).
+  Closed 2026-12-04: the dispatch validates and departs through
+  `player_command::dispatch_fleet` (`validate_fleet_dispatch`,
+  `begin_faction_fleet_transit`), and both sides pass in the browser and
+  natively.
 - [x] Resolve every hostile task force at a system as one bounded engagement,
   persist fighter attrition, correct fighter launch and shield handling, and
   suppress unchanged five-tick stalemates. Seed 42 now reports two decisive
@@ -466,7 +470,7 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   occupation-based Imperial HQ victory are current behaviors, not accepted
   parity, and have been reopened
   ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-10-troop-transport-occupation.md)).
-- [ ] Add player troop selection to the bitmap fleet workflow with live
+- [x] Add player troop selection to the bitmap fleet workflow with live
   capacity, authoritative embarkation, transit, and automatic landing
   ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-10-player-troop-dispatch.md)).
   Reopened 2026-10-02: the fleet panel's troop picker lost its caller in
@@ -477,6 +481,9 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   (load, hold, move, land, full-fleet refusal). Native Linux, both sides
   (2026-11-28, Xvfb and xdotool): the load, the unload by drag and a
   no-room refusal pass ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md)).
+  Closed 2026-12-04. The automatic landing this item first named was
+  retired on 2026-10-17 by the owner's choice (no original path lands cargo
+  without an order); carried regiments land by an order.
 - [x] Establish a cited historical campaign baseline from the original manual,
   contemporary guides, and player testimony. It separates binding mechanics,
   observed original-AI behavior, reverse-engineered behavior, desired
@@ -540,12 +547,15 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   (`FUN_0042c3b0(.., 1, 1)`), and the closing review found the two listed
   Subdue and UPRIS1TB divergences already gone
   ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-12-04-f019-closing-review/README.md)).
-- [ ] Port the Move and Confirmed Move orders (`0x201`/`0x202`): the pop-up
+- [x] Port the Move and Confirmed Move orders (`0x201`/`0x202`): the pop-up
   menu items, targeting with the `+0x70` hit test, and the list drag
   (`FUN_006083c0` notification `0x29a`). This restores player fleet movement
   (F-007C). Retire, the Command submenu, and Status share the menu. Phases
   0-8 have landed and pass the `fleet-move.mjs` and `fleet-window.mjs` gates
-  for both sides; a native check remains.
+  for both sides; the native check passed on both sides on 2026-11-28, Move
+  and Confirmed Move with its transit-days window
+  ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-28-native-player-orders/README.md));
+  closed 2026-12-04.
 - [x] Trace what sets the system blockade bit (`+0x88` bit `0x20`) and replace
   the uncited `BlockadeSystem::system_is_blockaded` rule (F-007C). It follows
   `FUN_0050b8e0` (`ghidra/notes/blockade-bit.md`); the Move confirmation's
