@@ -48,13 +48,15 @@
             font: 15px/1.5 sans-serif;
         }
         #own-data[hidden] { display: none; }
-        #own-data .panel { max-width: 34em; padding: 1.5em 2em; border: 1px solid #39405a; background: #0c0e1c; }
+        #own-data .panel { max-width: 34em; max-height: 100vh; box-sizing: border-box; overflow-y: auto; padding: 1.5em 2em; border: 1px solid #39405a; background: #0c0e1c; }
         #own-data h1 { font-size: 1.2em; margin: 0 0 0.8em; color: #f0f2f8; }
         #own-data button { font: inherit; padding: 0.4em 1.2em; cursor: pointer; }
         #own-data-status:empty { display: none; }
         #own-data ul { padding-left: 1.2em; }
         #own-data code { color: #f0f2f8; }
         #own-data-needs { font-size: 0.9em; color: #a8aec0; }
+        #own-data a { color: #9fb4ff; }
+        #own-data-legal { font-size: 0.8em; color: #868ca0; margin: 1.2em 0 0; }
         /* Not part of the original: the crash screen (registerCrashScreen
            below). */
         #crash {
@@ -450,14 +452,25 @@
             <ul id="own-data-where">
                 <li>GOG Galaxy: the game's page, Manage installation, Show folder; by default
                     <code>C:\GOG Games\Star Wars - Rebellion</code>.</li>
+                <li>GOG on Linux or a Mac: the installer is for Windows. Install it with Heroic or
+                    Lutris, or unpack it with innoextract.</li>
                 <li>Steam: Library, the game's Properties, Installed Files, Browse.</li>
+                <li>The CD: install the game, then choose the installed folder. If it has no MDATA
+                    folder, copy the CD's MDATA into it first.</li>
                 <li>Another computer: copy that whole folder here first.</li>
             </ul>
             <p id="own-data-needs">Needs a desktop browser that opens folders (Chrome, Edge or Firefox)
-                and about 500 MB of browser storage (the game data and its movies). The game is not included: you need your own copy.</p>
+                and about 500 MB of browser storage (the game data and its movies). The game is not included: you need your own copy.
+                Only the GOG release has been tested;
+                <a id="own-data-help" href="https://github.com/MaxOssowski/open-rebellion/blob/main/docs/players/game-folder.md"
+                    target="_blank" rel="noopener">help with your game folder</a>.</p>
             <p id="own-data-status" role="status"></p>
             <button type="button" id="own-data-choose">Choose game folder</button>
             <input type="file" id="own-data-input" webkitdirectory directory multiple hidden>
+            <p id="own-data-legal">Open Rebellion is a fan project, not affiliated with or endorsed by
+                Lucasfilm, Disney or LucasArts. Star Wars is a trademark of Lucasfilm Ltd.
+                <a href="LICENSE.txt" target="_blank" rel="noopener">License</a> ·
+                <a href="THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener">Third-party licenses</a></p>
         </div>
     </div>
     <script>

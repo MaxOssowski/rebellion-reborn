@@ -79,14 +79,24 @@ impl fmt::Display for BuildError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Missing(name) => write!(f, "{name} is missing from the game folder"),
-            Self::Pe { file, error } => write!(f, "{file}: {error}"),
-            Self::Count { file, what, found, expected } => {
-                write!(f, "{file}: found {found} {what}, expected {expected}")
+            Self::Pe { file, error } => {
+                write!(f, "{file} is not the file the game shipped; it may be damaged ({error})")
             }
-            Self::Duplicate(key) => write!(f, "duplicate pack key {key}"),
-            Self::BadBitmap(key) => write!(f, "{key} is not a bitmap the pack can hold"),
-            Self::UnknownNamedBitmap { file, name } => write!(f, "{file}: unknown named bitmap {name}"),
-            Self::BadTable(why) => write!(f, "a text table does not decode: {why}"),
+            Self::Count { file, what, found, expected } => write!(
+                f,
+                "{file} holds {found} {what} where the release Open Rebellion knows (GOG) holds \
+                 {expected}: your copy may be another edition, or the file was changed"
+            ),
+            Self::Duplicate(key) => {
+                write!(f, "the game data would hold {key} twice; this is a bug in Open Rebellion")
+            }
+            Self::BadBitmap(key) => write!(f, "{key} is not a picture Open Rebellion can read; the file may be damaged"),
+            Self::UnknownNamedBitmap { file, name } => write!(
+                f,
+                "{file} holds a picture named {name} that the release Open Rebellion knows (GOG) \
+                 does not: your copy may be another edition"
+            ),
+            Self::BadTable(why) => write!(f, "a table of the game's text or data does not read: {why}"),
         }
     }
 }
@@ -497,7 +507,8 @@ mod tests {
         assert_eq!(BuildError::Missing("COMMON.DLL".into()).to_string(), "COMMON.DLL is missing from the game folder");
         assert_eq!(
             BuildError::Count { file: "X.DLL".into(), what: "bitmaps", found: 1, expected: 2 }.to_string(),
-            "X.DLL: found 1 bitmaps, expected 2"
+            "X.DLL holds 1 bitmaps where the release Open Rebellion knows (GOG) holds 2: your copy may be \
+             another edition, or the file was changed"
         );
     }
 

@@ -47,8 +47,9 @@ request; Chrome decides on its own.
   or the one above it. Choose the folder that holds `REBEXE.EXE` itself.
 - **"The game data could not be built from that folder: …":** something
   the game needs is missing or different. A message such as
-  `STRATEGY.DLL: found 1040 bitmaps, expected 1042` means your copy is a
-  different release from the one the builder knows (the GOG release).
+  `STRATEGY.DLL holds 1040 bitmaps where the release Open Rebellion knows
+  (GOG) holds 1042` means your copy is a different release from the one
+  the builder knows.
   Please report it with the message and the edition you have (GOG, Steam,
   CD, language). **Choose another folder** forgets the data kept so far and
   asks again.

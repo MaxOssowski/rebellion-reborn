@@ -132,6 +132,21 @@ try {
   await page.waitForTimeout(500);
   await screenshot('01-asks-for-folder');
   check('without a server pack the page asks for the game folder');
+  // The panel links the player help and the licenses, and says what the
+  // project is not (release review W4, W11).
+  const links = await page.evaluate(() => Array.from(document.querySelectorAll('#own-data a'), a => a.getAttribute('href')));
+  for (const want of ['docs/players/game-folder.md', 'LICENSE.txt', 'THIRD_PARTY_LICENSES.txt']) {
+    if (!links.some(href => href.endsWith(want))) throw new Error(`the panel has no link to ${want}: ${links}`);
+  }
+  if (!/not affiliated with or endorsed by/.test(await page.textContent('#own-data-legal'))) {
+    throw new Error('the panel has no fan-project notice');
+  }
+  const fits = await page.evaluate(() => {
+    const panel = document.querySelector('#own-data .panel').getBoundingClientRect();
+    return panel.top >= 0 && panel.bottom <= window.innerHeight;
+  });
+  if (!fits) throw new Error('the panel runs off the window');
+  check('the panel links the folder help and the licenses and carries the fan-project notice');
 
   // 2. A folder without REBEXE.EXE is refused and the page keeps asking.
   await chooseFolder(path.join(gameDir, 'EData'));
