@@ -8,10 +8,6 @@ These are the eras and expansions we're designing toward.
 
 ## New Jedi Order (25–30 ABY)
 
-<div style="text-align:center; margin: 1em 0;">
-  <img src="/open-rebellion/assets/new-jedi-order.png" alt="Jedi Order" width="60">
-</div>
-
 The Yuuzhan Vong invasion—the defining crisis of the post-Endor Expanded Universe. 19 novels, from *Vector Prime* (1999) to *The Unifying Force* (2003).
 
 **Concept**: A three-faction war. The New Republic and the Imperial Remnant face an extragalactic invasion by the Yuuzhan Vong—sometimes allied, sometimes at each other's throats, always outgunned. This is the first total conversion that requires third-faction support in the engine.
@@ -30,10 +26,6 @@ The Yuuzhan Vong invasion—the defining crisis of the post-Endor Expanded Unive
 
 ## Knights of the Old Republic (3,956 BBY)
 
-<div style="text-align:center; margin: 1em 0;">
-  <img src="/open-rebellion/assets/kotor-era.png" alt="Old Republic" width="60">
-</div>
-
 Four thousand years before the Battle of Yavin. The Jedi Civil War between the Sith Empire under Darth Malak and the Galactic Republic. Based on BioWare's KOTOR (2003) and Obsidian's KOTOR II (2004).
 
 **Concept**: Replace both factions with Old Republic era equivalents. The galaxy map shifts to focus on Sith-controlled space (Korriban, Lehon, Malachor V) vs. Republic strongholds (Coruscant, Dantooine, Telos).
@@ -49,10 +41,6 @@ Four thousand years before the Battle of Yavin. The Jedi Civil War between the S
 ---
 
 ## Expanded Universe Elements
-
-<div style="text-align:center; margin: 1em 0;">
-  <img src="/open-rebellion/assets/expanded-universe.png" alt="Heir to the Empire" width="50">
-</div>
 
 Not full conversions—these are expansions that enrich the base Galactic Civil War era with content from the broader Expanded Universe.
 

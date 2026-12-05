@@ -7,6 +7,10 @@ updated: 2026-09-10
 tags: [reference, archive, manual, provenance]
 ---
 
+> **Local only (2026-12-05).** The original manual (`star-wars-rebellion-manual.pdf`)
+> and its full transcription are not ours to distribute. Git no longer tracks
+> them (`.gitignore`); use your own copy of the manual.
+
 # Campaign history source archive
 
 | File | Provenance | Integrity |

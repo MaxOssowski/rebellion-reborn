@@ -18,12 +18,6 @@
 
 ---
 
-<p align="center">
-  <img src="assets/rebellion-menu.jpg" alt="Star Wars Rebellion main menu" width="720"/>
-  <br/>
-  <sub>Screenshot from <a href="https://x.com/oldyzach/status/2023783273046933925">@oldyzach</a></sub>
-</p>
-
 If you stayed up past midnight watching fleets crawl across the galaxy map, gambled three Mon Cal cruisers against the Super Star Destroyer over Coruscant, or sent one last Bothan spy on a mission they had no business surviving—this project is for you.
 
 If you spent hours on TheForce.net debating whether Vergere was secretly a Sith, rolled d20s and envisioned new storylines for Star Wars D&D, or composed elaborate threads on InvisionFree RPG message boards set in the Outer Rim—this project is for you.

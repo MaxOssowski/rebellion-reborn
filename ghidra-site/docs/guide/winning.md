@@ -8,11 +8,6 @@ tags: [guide, victory, defeat, death-star, headquarters, endgame]
 
 # Victory & Defeat
 
-<div style="display:flex; gap:1.5em; align-items:center; margin-bottom:1.5em;">
-  <img src="/open-rebellion/assets/rebellion-starbird.png" alt="Rebel Alliance" width="48">
-  <img src="/open-rebellion/assets/imperial-cog.png" alt="Galactic Empire" width="48">
-</div>
-
 The game never ends by attrition. No matter how many ships one side builds or how many systems it controls, the galaxy will stay at war until one of three terminal events occurs. Know what they are. Play toward them deliberately.
 
 ## The Three Victory Conditions
@@ -23,8 +18,8 @@ The most direct path to victory for either faction is to send a fleet to the ene
 
 | Faction | HQ | Win |
 |---------|-----|-----|
-| <img src="/open-rebellion/assets/imperial-cog.png" width="16"> Empire | Coruscant | Empire captures the Rebel base |
-| <img src="/open-rebellion/assets/rebellion-starbird.png" width="16"> Alliance | Hidden Rebel base | Alliance captures Coruscant |
+| Empire | Coruscant | Empire captures the Rebel base |
+| Alliance | Hidden Rebel base | Alliance captures Coruscant |
 
 The catch is that **capture requires the system to be undefended**. If both your attacking fleet and the enemy's defending fleet are present, the game recognizes a contested situation and holds off. You must destroy or drive off the defenders first, then—while the system is momentarily clear—the capture completes.
 
@@ -32,13 +27,13 @@ HQ capture is the Alliance's primary win condition for most campaigns. Coruscant
 
 ### 2. Destroy the Death Star
 
-<img src="/open-rebellion/assets/rebellion-starbird.png" width="20" style="vertical-align:middle;"> If the Empire completes and deploys the Death Star, the Alliance can win by **destroying it in combat**. The Death Star is tracked as a fleet with special status—if the battle at its location leaves no Death Star fleet surviving, the Alliance wins immediately.
+If the Empire completes and deploys the Death Star, the Alliance can win by **destroying it in combat**. The Death Star is tracked as a fleet with special status—if the battle at its location leaves no Death Star fleet surviving, the Alliance wins immediately.
 
 This mirrors the trench run. The Death Star is terrifying but not invulnerable. It has no fighter cover unless the Empire provides an escort. A well-timed concentrated assault—before the Empire can fire—can end the game in the Alliance's favor in a single engagement.
 
 ### 3. The Death Star Fires on the Rebel Base
 
-<img src="/open-rebellion/assets/imperial-cog.png" width="20" style="vertical-align:middle;"> The Empire's superweapon path: **locate the Rebel base, move the Death Star there, fire, and destroy the planet**. If the Death Star fires and the target is destroyed, the Empire wins—regardless of what else is happening on the map.
+The Empire's superweapon path: **locate the Rebel base, move the Death Star there, fire, and destroy the planet**. If the Death Star fires and the target is destroyed, the Empire wins—regardless of what else is happening on the map.
 
 This check takes absolute priority. Even if an Alliance fleet is simultaneously at Coruscant seizing the HQ, if the Death Star fires first in the same moment, the Empire wins.
 

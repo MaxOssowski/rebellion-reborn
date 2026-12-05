@@ -12,6 +12,12 @@ updated: 2026-10-15
 
 Provenance: until 2026-09-26, 2,752 `FUN_<address>.c` files were empty placeholders from commit aa2b333. They were filled, and 188 functions cited elsewhere in the repo were added, with Ghidra 12.1.3 headless `CreateAndDecompileTargets.java` against the read-only project. 29 of those files explain instead of decompiling: 27 addresses lie inside another function and name it, 1 (`0x005587d0`) is a jump stub outside any function, and 1 records the only decompiler failure (`FUN_006197d2`, "Overlapping input varnodes"). No note is empty.
 
+> **Local only (2026-12-05).** The `FUN_*.c` files are decompiler output of
+> REBEXE.EXE, which the project does not own, so Git no longer tracks them
+> (`.gitignore`). Code and notes still cite functions by address. To
+> reproduce the corpus, run Ghidra on your own copy of the game
+> (`ghidra/README.md`). The links below resolve only on a machine that has it.
+
 ## Scholar Documents
 
 | File | Lines | Content |

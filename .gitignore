@@ -103,3 +103,26 @@ __pycache__/
 
 # Rendered mesh direction sheets (derived from original game data)
 data/models/
+
+# Not ours to distribute (release review B1, 2026-12-05). These stay on the
+# owner's disk as local references and must never be tracked again: original
+# game resources and captures, the decompiled REBEXE.EXE corpus, the original
+# manual, third-party screenshots, book scans, card art and franchise logos.
+assets/references/**/*.bin
+assets/references/**/*.bmp
+assets/references/**/*.jpg
+assets/references/**/*.jpeg
+assets/references/**/*.gif
+assets/references/**/*.pdf
+assets/references/**/*.webp
+ghidra/notes/*.c
+ghidra-site/docs/downloads/
+ghidra-site/docs/assets/*.png
+!ghidra-site/docs/assets/tanit-*.png
+docs/reference/campaign-history/archive/star-wars-rebellion-manual.*
+docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.png
+docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.jpg
+docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.jpeg
+docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.webp
+scripts/upscale-test/
+assets/rebellion-menu.jpg

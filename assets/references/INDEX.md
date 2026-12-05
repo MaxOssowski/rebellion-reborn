@@ -2,6 +2,11 @@
 
 1,320 usable reference images across 21 collections for HD upscaling. All collections audited 2026-03-27: non-OT portraits removed, text-only book pages quarantined, fan art purged.
 
+> **Local only (2026-12-05).** The images and extracted resources these
+> collections list (original game bitmaps and resources, book scans, card
+> art, film stills) are not ours to distribute. Git no longer tracks them
+> (`.gitignore`); this index, prompt templates and manifests stay.
+
 ## Upscale References
 
 For Gemini multi-image upscaling pipeline. Feed alongside source BMP to guide detail reconstruction.

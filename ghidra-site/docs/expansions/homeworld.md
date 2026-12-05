@@ -1,10 +1,5 @@
 # Homeworld Expansion
 
-<div style="text-align:center; margin: 1em 0;">
-  <img src="/open-rebellion/assets/rebellion-starbird.png" alt="Rebel Alliance" width="50" style="margin: 0 10px;">
-  <img src="/open-rebellion/assets/imperial-cog.png" alt="Galactic Empire" width="50" style="margin: 0 10px;">
-</div>
-
 The Homeworld Expansion is the first major addon for Open Rebellion. It does three things: gives every character a homeworld that matters mechanically, lets players create custom officers, and introduces a second mode where characters emerge organically from the galaxy itself.
 
 **Design inspirations**: The homeworld bonuses draw from **Star Wars Galaxies** (where your declared city of residence affected crafting and combat buffs), **Rome: Total War** (where generals gained traits tied to their province of origin), and **Crusader Kings** (where landed titles created emergent loyalty dynamics). The goal is the same: make geography *personal*.
