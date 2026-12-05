@@ -40,10 +40,16 @@ mkdir -p "${DIST}"
 cp web/index.html "${DIST}/"
 cp web/gl.js "${DIST}/"
 cp web/open-rebellion.wasm "${DIST}/"
+# The licenses travel with the binary: the project's own, and the notices
+# of every crate and font the WASM embeds (release review W11).
+cp LICENSE "${DIST}/LICENSE.txt"
+python3 "$ROOT/scripts/third-party-licenses.py" "${DIST}/THIRD_PARTY_LICENSES.txt"
 
 if [ "$OWN_DATA" = 1 ]; then
-    # Refuse anything beyond the engine: the page, its loader and the WASM.
-    extra="$(cd "${DIST}" && find . -type f ! -name index.html ! -name gl.js ! -name open-rebellion.wasm)"
+    # Refuse anything beyond the engine (the page, its loader and the WASM)
+    # and its license notices.
+    extra="$(cd "${DIST}" && find . -type f ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
+        ! -name LICENSE.txt ! -name THIRD_PARTY_LICENSES.txt)"
     if [ -n "$extra" ]; then
         echo "ERROR: the own-data build holds more than the engine: ${extra}"
         exit 1
