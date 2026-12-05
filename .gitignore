@@ -126,3 +126,7 @@ docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.jpeg
 docs/qa/2026-09-10-interface-parity-audit/reference-captures/**/*.webp
 scripts/upscale-test/
 assets/rebellion-menu.jpg
+
+# Gate copies the batch makes to read the Linux browser manifest
+# (tools/interface-parity/batch/batch.sh).
+tools/interface-parity/.gate-*-linux.mjs

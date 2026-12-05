@@ -286,6 +286,29 @@ Tests and browser gates that assert original behavior cover both sides. The
 sides often run separate classes with different numbering (the advisors'
 reaction slots) and different cockpit geometry.
 
+### Browser Gate Batch
+
+The full browser batch is the only end-to-end proof that the browser build
+works, and it needs the original game, so it runs by hand on the owner's
+machine; CI runs only the checks that need no game files. The script and its
+Linux browser manifest live in `tools/interface-parity/batch/`:
+
+```bash
+bash tools/interface-parity/batch/batch.sh b327 > target/claude-tmp/b327-all.out 2>&1
+```
+
+It runs the workspace and fixture tests, the provenance scan, in-place
+mutants on `crates/rebellion-render`'s diff, every browser gate (Chromium,
+and Firefox for the `-ff` ones), then the 180 battle cells, and prunes old
+uncited gate runs. Read the `gate <name> <exit>` lines; `ALLDONE`,
+`BATTLEDONE` and `PRUNEDONE` mark its parts. Run it alone, since other
+heavy work makes the timing gates fail. Before starting another, check that
+none is running (`ps aux | grep "[b]atch.sh"`): a wait that timed out is not
+a finished run. After a Chromium update, set `version` in
+`batch/browser-linux.json`; the batch stops at once when they differ. It
+needs the original install (`REBELLION_GAME_DIR`), `data/base`, the local A0
+captures in `.artifacts/a0-vm`, and `npm ci` in `tools/interface-parity`.
+
 ### Provenance Gate
 
 `tools/provenance-scan` parses the simulation code (`rebellion-core` minus
