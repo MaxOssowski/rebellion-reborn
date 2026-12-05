@@ -66,7 +66,12 @@ for key, value in [
 ]:
     set_value(REVERSE, "coverage_summary", key, value)
 set_value(REPORT, "scope", "surface_families", len(surfaces))
-set_value(REPORT, "summary", "required_baseline_cells", f"{len(counted)}_pending_or_open")
+set_value(
+    REPORT,
+    "summary",
+    "required_baseline_cells",
+    f"{len(counted)}_of_which_{sum(c['status'] not in ('pass', 'passed') for c in counted)}_open",
+)
 set_value(
     REPORT,
     "summary",

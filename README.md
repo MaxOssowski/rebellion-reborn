@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Rust-macroquad-orange.svg" alt="Rust">
-  <img src="https://img.shields.io/badge/Platform-macOS%20%7C%20Browser-blue.svg" alt="Platform">
+  <img src="https://img.shields.io/badge/Platform-Browser%20%7C%20Linux-blue.svg" alt="Platform">
   <img src="https://img.shields.io/badge/Tests-workspace%20passing-green.svg" alt="Tests">
   <img src="https://img.shields.io/badge/License-MIT-lightgrey.svg" alt="License">
   <a href="https://tdimino.github.io/open-rebellion/"><img src="https://img.shields.io/badge/Docs-Ghidra%20RE-blueviolet.svg" alt="Ghidra RE Docs"></a>
@@ -30,17 +30,24 @@ If you modded *Star Wars Galaxies* client-side until its servers shut down, role
 
 Rebellion is grand strategy set in the Star Wars universe. Its focus is not lightsaber duels or trench runs, but the decisions that make them possible: controlling Fondor’s shipyards, winning over Sullust before the Empire can fortify it, and deciding when Luke is ready for Dagobah. Across 200 star systems, you direct officers, research, espionage, fleets, and planetary economies.
 
-Open Rebellion reads the original game data files, converts them to clean JSON, and reimplements the simulation from the ground up in Rust. It runs natively on macOS and in the browser via WebAssembly.
+Open Rebellion reads the original game data files, converts them to clean JSON, and reimplements the simulation from the ground up in Rust. It runs in the browser via WebAssembly and natively on Linux (macOS and Windows builds are untested).
 
 ### Current development state
 
-> **Verification (2026-10-06):** The bounded tactical launcher has 106/106 deterministic A1 mappings, while strict A0 acceptance remains 0/106. Recent strategic gates cover native keyboard shortcuts, the two-sector-window cap, Message Index interaction, Personnel and Troop Finders, per-area production destinations, fleet/ship Rename, and en-route marks. Authentic Manufacturing, Build Selection, and complete Status-window coverage, the wider interface matrix, multiplayer, and release acceptance remain open in the [interface audit](docs/qa/2026-09-10-interface-parity-audit/).
+The [September 2026 audit](docs/qa/2026-09-08-full-functionality-audit/) is
+the source of truth; the game is not yet complete.
 
-| Layer | Implementation status | Release acceptance |
-|-------|-----------------------|--------------------|
-| **Core** | 15 simulation systems and config-driven AI implemented | Audit open |
-| **UI** | Original shuttle menu, bounded strategic windows, and practical tactical launcher | Original-interface audit failing |
-| **Combat** | Space and ground pipelines implemented | Audit open |
+- **Interface:** all 43 required window families pass the
+  [interface audit](docs/qa/2026-09-10-interface-parity-audit/): 616 state
+  cells, each compared with the original game running in a Windows VM and
+  checked in the browser build on Linux (Chromium, and Firefox where a gate
+  covers it). 48 cells are excluded, by the owner's decision, as states the
+  original does not have or cannot show.
+- **Simulation and AI:** the audit still lists open findings, among them AI
+  fleet behaviour in long campaigns, the Empire's Death Star production, and
+  replay determinism.
+- **Release:** no one has yet played a campaign from start to victory on the
+  release build, and there is no public address yet.
 
 Major implemented areas (each remains subject to the linked acceptance audit):
 
@@ -56,7 +63,7 @@ Major implemented areas (each remains subject to the linked acceptance audit):
 - **UI Reconstruction** — Original shuttle menu verified; campaign and tactical replacements are cataloged for bitmap-driven reconstruction
 - **Story and Runtime Integration** — Cutscene state machine, Emperor combat modifier, original type-302 advisor idle frames, mission telemetry
 - **Side Resources** — Maintenance capacity (50 per mine and refinery pair) and upkeep, raw and refined material stockpiles, and the mine and refinery cycle recovered from REBEXE.EXE; each yard cycle takes one refined material and adds one build point to its production manager, a unit costs its class refined cost in points, and a manager runs no more yards than it has points left to make; the cockpit's three resource monitors read these values. The refund on destruction and the over-limit penalty are not ported
-- **Ghidra RE corpus** — [5,127 functions decompiled](https://tdimino.github.io/open-rebellion/) from REBEXE.EXE, 111 GNPRTB parameters mapped, C++ class hierarchy reconstructed
+- **Ghidra RE notes** — findings from REBEXE.EXE in `ghidra/notes/` and function names in `ghidra/generated/`; the decompiled code itself stays on the developer's machine, as it is not ours to distribute
 
 ### Known issues
 
@@ -70,15 +77,15 @@ original. Known gaps as of November 2026:
   `openRebellion.exportSaves()` does the same download and
   `openRebellion.importSaves(text)` writes such a file back.
 - The game shows no version on screen; the console's line
-  `Open Rebellion build <commit>` names it.
+  `Open Rebellion build <commit>` names it, and so does the crash screen.
+- In AI-against-AI test campaigns the Empire never built the Death Star, and
+  it scrapped one it was given.
 - Tested on Linux in Chromium and Firefox. Windows, macOS and Safari are
   untested.
 - Multiplayer and chat stay visible but disabled; single-player is the goal.
 - Mods load only in the native build. Optional HD graphics exist only as a
   native profile; the browser always uses the original art.
 - The colours of one new-game movie may differ from the original game.
-- Player orders and tactical battles are not recorded in replays, so a replay
-  check covers only the simulation.
 
 Report problems through the
 [issue forms](https://github.com/MaxOssowski/open-rebellion/issues/new/choose);
@@ -119,13 +126,13 @@ the build image instead.
 
 ```bash
 # Clone
-git clone https://github.com/tdimino/open-rebellion.git
+git clone https://github.com/MaxOssowski/open-rebellion.git
 cd open-rebellion
 
 # Copy your GData files
 cp -r /path/to/star-wars-rebellion/GData/* data/base/
 
-# Run native (macOS)
+# Run native
 cargo run -p rebellion-app -- data/base
 
 # Or build for browser
@@ -199,7 +206,7 @@ Five runtime crates and one CLI tool in a Cargo workspace:
 | `rebellion-playtest` | Headless play-test binary—runs simulation without rendering, outputs JSONL for analysis. |
 | `dat-dumper` | CLI tool that exports all `.DAT` files to human-readable JSON. |
 
-All 51 original DAT files have parsers with round-trip byte validation. The reverse-engineering corpus also contains 5,127 decompiled functions from the 22,741-function `REBEXE.EXE`, plus documented combat formulas, AI decision trees, and game-balance parameters. See [Metasharp's editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET), [Ghidra](https://ghidra-sre.org/), and `ghidra/notes/`.
+All 51 original DAT files have parsers with round-trip byte validation. The reverse-engineering notes document combat formulas, AI decision trees, and game-balance parameters from the 22,741-function `REBEXE.EXE`; the decompiled code is not distributed. See [Metasharp's editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET), [Ghidra](https://ghidra-sre.org/), and `ghidra/notes/`.
 
 ## Implemented Milestones
 
@@ -219,7 +226,7 @@ These rows record delivered implementation work, not final parity or release acc
 | **Story and Runtime Integration** | Implemented | Cutscene state machine, Emperor modifier, type-302 advisor idle frames, mission telemetry |
 | **HD Visual Polish** | In Progress | Explicit original/HD profiles, reviewed manifests, and family-specific scaling |
 
-**Ghidra RE corpus.** 5,127 functions decompiled from `REBEXE.EXE`, combat formulas decoded, 111 GNPRTB parameters mapped, and the C++ class hierarchy reconstructed. See `ghidra/notes/` for the implementation-focused corpus (7 scholar documents, 4,179 lines).
+**Ghidra RE notes.** Combat formulas decoded, 111 GNPRTB parameters mapped, and the C++ class hierarchy reconstructed from `REBEXE.EXE`. See `ghidra/notes/`.
 
 ## The Data Pipeline
 

@@ -44,6 +44,23 @@ function generatedStatus(surfaceLedger, reverseLedger, auditReport, catalog) {
       required.filter((surface) => surface.status === status).length,
     ]),
   );
+  // The status rule: a required surface passes (is complete) only when
+  // every cell that counts toward parity passes.
+  for (const surface of required) {
+    const counted = surface.acceptance_cells.filter((cell) => cell.counts_toward_parity);
+    const allPass = counted.length > 0 &&
+      counted.every((cell) => ["pass", "passed"].includes(cell.status));
+    assert(
+      allPass === (surface.status === "complete"),
+      `${surface.id} is ${surface.status} but ${allPass ? "every" : "not every"} counted cell passes`,
+    );
+  }
+  for (const cell of required.flatMap((surface) => surface.acceptance_cells)) {
+    assert(
+      !(cell.status === "excluded" && cell.counts_toward_parity),
+      `${cell.id} is excluded but still counts toward parity`,
+    );
+  }
   const gid = surfaceLedger.surfaces.find((surface) => surface.id === catalog.family);
   assert(gid, `missing scenario family ${catalog.family}`);
   const matches = gid.required_states.every(
@@ -69,7 +86,7 @@ function generatedStatus(surfaceLedger, reverseLedger, auditReport, catalog) {
       `Strictly accepted cells: ${accepted}/${total}.`,
     `The current CMD-02 GID catalog has ${catalog.scenarios.length} scenarios (29 baseline cells and nine additional native filter variants) ` +
       `and ${executions} faction/viewport executions. Its strict original-evidence ` +
-      `and cross-browser gate remains ${gid.status === "complete" ? "complete" : "open"}.`,
+      (gid.status === "complete" ? "and cross-browser gate is complete." : "and cross-browser gate remains open."),
     generatedEnd,
   ].join("\n");
 }

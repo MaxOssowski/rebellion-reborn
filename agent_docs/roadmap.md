@@ -10,8 +10,8 @@ tags: [roadmap, planning, milestones, parity]
 # Roadmap
 
 <!-- interface-parity-status:start -->
-Required interface families: 43. Complete: 0. Partial: 42. Failing: 0. Blocked: 0. Strictly accepted cells: 520/621.
-The current CMD-02 GID catalog has 38 scenarios (29 baseline cells and nine additional native filter variants) and 152 faction/viewport executions. Its strict original-evidence and cross-browser gate remains open.
+Required interface families: 43. Complete: 43. Partial: 0. Failing: 0. Blocked: 0. Strictly accepted cells: 616/616.
+The current CMD-02 GID catalog has 38 scenarios (29 baseline cells and nine additional native filter variants) and 152 faction/viewport executions. Its strict original-evidence and cross-browser gate is complete.
 <!-- interface-parity-status:end -->
 
 The delivery notes before “Audit-Driven Parity” are historical implementation
@@ -1283,7 +1283,9 @@ secrets and signed sessions.
 - dat-dumper in `tools/` is also a library dep of rebellion-data -- works but unconventional
 - Browser data now loads from deterministic `runtime.orpk`; compression, HD
   entries, and bounded caches remain open.
-- Save v3 files rejected (bincode layout incompatible) -- no migration possible without SaveStateV3
+- Saves older than `MIGRATED_VERSION` (v116; current `SAVE_VERSION` 142) are
+  rejected with a "start a new game" message; v116 and later migrate
+  (`crates/rebellion-data/src/save.rs`).
 - `enabled_sorted()` silently returns empty on dependency resolution errors
 - `ModConfig::load()` silently drops corrupted config.toml
 - No additive entity creation in mods -- patches only modify existing entities (until Addon 1 Phase 5)

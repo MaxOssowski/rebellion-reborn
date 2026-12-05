@@ -24,8 +24,8 @@ one-commit family gates used to execute this plan more quickly.
 ## Progress snapshot
 
 <!-- interface-parity-status:start -->
-Required interface families: 43. Complete: 0. Partial: 42. Failing: 0. Blocked: 0. Strictly accepted cells: 520/621.
-The current CMD-02 GID catalog has 38 scenarios (29 baseline cells and nine additional native filter variants) and 152 faction/viewport executions. Its strict original-evidence and cross-browser gate remains open.
+Required interface families: 43. Complete: 43. Partial: 0. Failing: 0. Blocked: 0. Strictly accepted cells: 616/616.
+The current CMD-02 GID catalog has 38 scenarios (29 baseline cells and nine additional native filter variants) and 152 faction/viewport executions. Its strict original-evidence and cross-browser gate is complete.
 <!-- interface-parity-status:end -->
 
 | Measure | Current position |

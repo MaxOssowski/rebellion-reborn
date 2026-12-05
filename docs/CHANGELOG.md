@@ -3,13 +3,21 @@ title: "Changelog"
 description: "All notable changes to Open Rebellion by version"
 category: "reference"
 created: 2026-03-11
-updated: 2026-03-22
+updated: 2026-12-05
 tags: [changelog, versions, releases]
 ---
 
 # Changelog
 
 All notable changes to Open Rebellion are documented here.
+
+> **Status (2026-12-05).** No version has been released since v0.14.0, and
+> none is tagged; the work since March lives in the git history, the
+> [audit](qa/2026-09-08-full-functionality-audit/) and the
+> [roadmap](../agent_docs/roadmap.md). The "Completion" percentages in the
+> entries below were estimates written at the time. The September 2026 audit
+> found them unverified, so they are not a measure of the game's state. The
+> release process and the first public version are still to be decided.
 
 ## Format
 

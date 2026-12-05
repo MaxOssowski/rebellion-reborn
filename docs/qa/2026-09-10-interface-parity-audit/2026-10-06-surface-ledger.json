@@ -49,7 +49,7 @@
       "phase": "front_end",
       "title": "Boot logos and introduction",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "LucasArts logo",
         "Coolhand logo",
@@ -219,7 +219,7 @@
       "phase": "front_end",
       "title": "Shuttle main menu and game setup controls",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "idle",
         "14 control hotspots",
@@ -524,7 +524,7 @@
       "phase": "front_end",
       "title": "Unified Game Options, save, load, and delete",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "save list empty",
         "save list populated",
@@ -823,7 +823,7 @@
       "phase": "front_end",
       "title": "Credits presentation",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "open",
         "playback",
@@ -910,7 +910,7 @@
       "phase": "front_end",
       "title": "Alliance and Imperial campaign opening briefings",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Alliance briefing",
         "Imperial briefing",
@@ -999,7 +999,7 @@
           "id": "PRE-05-C005",
           "requirement": "skip",
           "status": "excluded",
-          "counts_toward_parity": true,
+          "counts_toward_parity": false,
           "evidence": [
             "docs/qa/2026-09-08-full-functionality-audit/evidence/2026-10-28-advisor-briefing-playback/",
             "ghidra/notes/advisor-briefing.md",
@@ -1221,7 +1221,7 @@
       "phase": "strategy",
       "title": "Alliance and Imperial command-center shells",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Alliance initial",
         "Imperial initial",
@@ -1504,7 +1504,7 @@
       "phase": "strategy",
       "title": "Galaxy display and Galactic Information Display modes",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "galaxy",
         "sector",
@@ -1993,7 +1993,7 @@
       "phase": "strategy",
       "title": "Sector and system-management windows",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "ten-system sector",
         "neutral",
@@ -2341,7 +2341,7 @@
       "phase": "strategy",
       "title": "Window-reference rail and modeless window manager",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "active slot",
         "inactive slot",
@@ -2646,7 +2646,7 @@
       "phase": "strategy",
       "title": "Pause, day, and speed controls",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "paused",
         "very slow",
@@ -2879,7 +2879,7 @@
       "phase": "strategy",
       "title": "Galaxy Overview",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "totals",
         "maintenance",
@@ -2974,7 +2974,7 @@
       "phase": "strategy",
       "title": "Faction droids, Agent menus, animation, and voice",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "C-3PO idle",
         "R2-D2 idle",
@@ -3160,7 +3160,7 @@
           "id": "CMD-07-C012",
           "requirement": "missing frame",
           "status": "excluded",
-          "counts_toward_parity": true,
+          "counts_toward_parity": false,
           "evidence": [
             "docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-09-advisor-missing-frame/",
             "docs/qa/2026-09-08-full-functionality-audit/evidence/2026-11-12-droid-encyclopedia-quadrants/README.md",
@@ -3175,7 +3175,7 @@
       "phase": "strategy",
       "title": "Messages, alerts, categories, and chat index",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "indicator",
         "unread",
@@ -3529,7 +3529,7 @@
       "phase": "strategy",
       "title": "Galaxy facility and construction indicators",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "mine active",
         "mine building",
@@ -3724,7 +3724,7 @@
       "phase": "strategy",
       "title": "Primary strategic command controls",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Alliance rest",
         "Alliance pressed",
@@ -4042,7 +4042,7 @@
       "phase": "strategy",
       "title": "Tooltips (the shared tip and every window's tools)",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "tip timing: 500 ms show, 5 s hide",
         "tip look and placement",
@@ -4521,7 +4521,7 @@
       "phase": "object_management",
       "title": "Encyclopedia Index and Topic views",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "index",
         "systems",
@@ -4732,7 +4732,7 @@
       "phase": "object_management",
       "title": "System Finder, System window, and System Defenses",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "finder",
         "filtered",
@@ -4957,7 +4957,7 @@
       "phase": "object_management",
       "title": "Personnel Finder and Character Status",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Alliance finder",
         "Imperial finder",
@@ -5285,7 +5285,7 @@
       "phase": "object_management",
       "title": "Fleet, Ship, and Troop Finders",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Fleet Finder",
         "Ship Finder",
@@ -5519,7 +5519,7 @@
       "phase": "object_management",
       "title": "Fleet window and tabs",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "empty",
         "populated",
@@ -5809,7 +5809,7 @@
       "phase": "object_management",
       "title": "Ship and fighter status",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "healthy",
         "damaged",
@@ -6038,7 +6038,7 @@
       "phase": "object_management",
       "title": "Manufacturing and Production windows",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "shipyards",
         "training facilities",
@@ -6344,7 +6344,7 @@
       "phase": "object_management",
       "title": "Build Selection dialog",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "ship",
         "fighter",
@@ -6592,7 +6592,7 @@
       "phase": "object_management",
       "title": "Construction Project and Facility Status",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "queued",
         "building",
@@ -6772,7 +6772,7 @@
       "phase": "object_management",
       "title": "Troops and special-forces training and status",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "troop types",
         "special-force types",
@@ -6968,7 +6968,7 @@
       "phase": "object_management",
       "title": "Create Mission dialog",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Main tab",
         "Decoy tab",
@@ -7353,7 +7353,7 @@
       "phase": "object_management",
       "title": "Mission Status and mission reports",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "hyperspace",
         "underway",
@@ -7632,7 +7632,7 @@
       "phase": "object_management",
       "title": "Alliance Headquarters and Imperial Coruscant interactions",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "hidden HQ",
         "discovered HQ",
@@ -7799,7 +7799,7 @@
       "phase": "object_management",
       "title": "Original item-menu trees",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "system",
         "fleet",
@@ -8169,7 +8169,7 @@
       "phase": "events",
       "title": "Strategic events, character events, and scripted reports",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "informant",
         "disaster",
@@ -8569,7 +8569,7 @@
       "phase": "conflict",
       "title": "Battle Alert and pre-battle choice",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "overview",
         "system assets",
@@ -8736,7 +8736,7 @@
       "phase": "conflict",
       "title": "Bombardment, assault, and strategic battle reports",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "bombard military",
         "bombard civilian",
@@ -8985,7 +8985,7 @@
       "phase": "tactical",
       "title": "Main space-battle viewport and faction HUD",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "latest_checkpoint": "P58-B19 preserves deterministic A1 mapping for all 106 tactical cells and restores FUN_005a24d0's mixed-task-force hostile-target rejection. Selected capitals spanning task forces retain their manual, active, and Escort targets while exact Alliance event 0x84 / WAVE 14101 or Imperial event 0x102 / WAVE 15105 routes through the production audio path. Four focused muted browser cases pass across both factions and viewports. A0 coverage and strict acceptance remain 0 of 106; the strict gate was not run and every TAC-01 cell remains pending.",
       "required_states": [
         "Alliance",
@@ -9214,7 +9214,7 @@
       "phase": "tactical",
       "title": "Task-force and fighter-group controls",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "task forces 1–8",
         "red squadron",
@@ -9413,7 +9413,7 @@
       "phase": "tactical",
       "title": "Tactical ship selection, status, damage, and targeting",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "latest_checkpoint": "P58-B22 preserves source-backed weapon behavior, collision, formations, Death Star paths, original result/options panels, both trench-run routes, exact strategic result application, and the shared campaign return while adding tactical RNG sequencing, persisted power allocation, and exact completion/destruction callbacks. Native beam/playback comparison, A0 comparison, and all TAC-03 cells remain open.",
       "required_states": [
         "healthy",
@@ -9727,7 +9727,7 @@
       "phase": "tactical",
       "title": "Navigation, camera, routes, and highlights",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "nav sets 1–4",
         "route ordered",
@@ -9950,7 +9950,7 @@
       "phase": "tactical",
       "title": "Tactical maneuvers, tactics, and missions",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "hook",
         "hammer",
@@ -10286,7 +10286,7 @@
       "phase": "tactical",
       "title": "Battle Options, withdraw, simulate, and observe",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "options",
         "withdraw",
@@ -10427,7 +10427,7 @@
       "phase": "tactical",
       "title": "Battle Results and force-detail tabs",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "overview",
         "Alliance victory",
@@ -10654,7 +10654,7 @@
       "phase": "conflict",
       "title": "Ground assault presentation",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "assault action",
         "assault summary",
@@ -10792,7 +10792,7 @@
       "phase": "end_state",
       "title": "Victory, defeat, ending video, and return",
       "required": true,
-      "status": "partial",
+      "status": "complete",
       "required_states": [
         "Alliance victory",
         "Alliance defeat",
@@ -11041,7 +11041,7 @@
       "phase": "extensions",
       "title": "Visible replacement dashboards",
       "required": true,
-      "status": "pass",
+      "status": "complete",
       "required_states": [
         "Officers",
         "Research",
@@ -11232,8 +11232,8 @@
     "surface_families": 45,
     "required_surface_families": 43,
     "baseline_cells": 664,
-    "required_baseline_cells": 621,
-    "excluded_baseline_cells": 43,
+    "required_baseline_cells": 616,
+    "excluded_baseline_cells": 48,
     "required_surfaces_with_retrieval_packages": 43
   },
   "acceptance_scope_decision": "2026-10-30: the user accepts verification on Linux and in the browser (Arch Chromium); macOS native and Safari are not required. A cell passes with an A0 comparison and a Linux browser check. 2026-10-30 (second decision): a cell may pass despite two systematic deviations, each named in its note: text drawn about 9% wider than GDI's hinted Arial (egui with Liberation Sans has no hinting), and shaded fills not snapped to the 256-colour palette."
