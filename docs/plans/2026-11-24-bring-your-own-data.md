@@ -79,6 +79,10 @@ with `data/runtime.orpk` stays local, for testing, and is never deployed.
 - `scripts/package-web.sh <version> --own-data` writes
   `dist/open-rebellion-web-own-data-<version>/` (index.html, gl.js, the
   WASM and SHA256SUMS, about 4 MB zipped) and refuses any other file.
+  Since 2026-12-06 it also ships LICENSE.txt and THIRD_PARTY_LICENSES.txt,
+  builds with `build-wasm.sh --engine-only --release` (no original data
+  read; wasm-opt from binaryen version_133 required, given by `WASM_OPT`
+  or PATH) and gives the same bytes on every build.
 - The page's panel says where the GOG and Steam installs are, that a
   desktop Chrome, Edge or Firefox and about 500 MB of browser storage
   (pack and movies) are needed, and that the game is not included; on a

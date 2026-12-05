@@ -24,8 +24,13 @@ if [[ ! "${VERSION}" =~ ^[A-Za-z0-9._-]+$ ]]; then
 fi
 echo "Packaging Open Rebellion web build (v${VERSION})..."
 
-# Build WASM
-bash "$ROOT/scripts/build-wasm.sh"
+# Build WASM. The own-data build is the public one: the engine alone, built
+# without the original data and optimized by the pinned wasm-opt.
+if [ "$OWN_DATA" = 1 ]; then
+    bash "$ROOT/scripts/build-wasm.sh" --engine-only --release
+else
+    bash "$ROOT/scripts/build-wasm.sh"
+fi
 
 # Create distribution directory
 NAME="open-rebellion-web-${VERSION}"

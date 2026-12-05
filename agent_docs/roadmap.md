@@ -1205,6 +1205,12 @@ the password-protected plan below.
 
 - [x] Package the engine alone: `scripts/package-web.sh <version> --own-data`
   (`d0a70808`, batch b298 green).
+- [x] Build that package without the original data and optimize it with
+  the pinned wasm-opt (binaryen version_133, `WASM_OPT`); it refuses to
+  build without it. Two builds gave identical files; the optimized WASM
+  is 10.2 MB (3.95 MB gzip -9) and passes `own-data.mjs` and
+  `startup-failures.mjs` in Chromium 158 and Firefox 161 (2026-12-06,
+  release review W6). Building it in CI waits for the owner.
 - [ ] Choose the host and deploy the own-data package.
 - [ ] Run the `own-data.mjs` gate against the deployed URL in Chromium and
   Firefox.

@@ -1,6 +1,28 @@
 #!/usr/bin/env bash
 # Build Open Rebellion for wasm32-unknown-unknown and stage artifacts in web/.
+#
+#   --engine-only  build the engine (web/open-rebellion.wasm) and stop: no
+#                  original game data is read or staged. The own-data
+#                  package needs nothing else (release review W6).
+#   --release      require wasm-opt from binaryen $BINARYEN_VERSION (below),
+#                  so every release build is optimized the same way; fail
+#                  when it is missing, another version, or fails. Without
+#                  it a missing wasm-opt only warns.
+#
+# WASM_OPT names the wasm-opt to use (default: the one on PATH), such as
+# ~/tools/binaryen-version_133/bin/wasm-opt from the binaryen releases.
 set -euo pipefail
+
+BINARYEN_VERSION=133
+ENGINE_ONLY=0
+RELEASE=0
+for arg in "$@"; do
+    case "$arg" in
+        --engine-only) ENGINE_ONLY=1 ;;
+        --release) RELEASE=1 ;;
+        *) echo "ERROR: unknown option $arg (--engine-only, --release)"; exit 1 ;;
+    esac
+done
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TARGET_DIR="$ROOT/target/wasm32-unknown-unknown/release"
@@ -34,7 +56,21 @@ music_source() {
 }
 
 # Refuse stale UI staging before compilation; the runtime pack builder repeats this gate.
-python3 "$ROOT/scripts/build-runtime-pack.py" --ui "$GDATA/ui" --validate-ui-only
+if [ "$ENGINE_ONLY" = 0 ]; then
+    python3 "$ROOT/scripts/build-runtime-pack.py" --ui "$GDATA/ui" --validate-ui-only
+fi
+
+WASM_OPT="${WASM_OPT:-$(command -v wasm-opt || true)}"
+if [ "$RELEASE" = 1 ]; then
+    if [ -z "$WASM_OPT" ] || [ ! -x "$WASM_OPT" ]; then
+        echo "ERROR: --release needs wasm-opt from binaryen version_$BINARYEN_VERSION (set WASM_OPT or put it on PATH)."
+        exit 1
+    fi
+    if ! "$WASM_OPT" --version | grep -qE "version[ _]$BINARYEN_VERSION\b"; then
+        echo "ERROR: --release needs binaryen version_$BINARYEN_VERSION; $WASM_OPT is $("$WASM_OPT" --version)."
+        exit 1
+    fi
+fi
 
 echo "Building rebellion-app for wasm32…"
 # The commit the build starts from, logged at startup for bug reports.
@@ -55,7 +91,7 @@ echo "Copied open-rebellion.wasm → web/"
 # ── wasm-opt: shrink and optimize final artifact ──────────────────────────
 # Recovers the size overhead from web-sys/wasm-bindgen etc.
 # Install via `brew install binaryen` or the binaryen release binaries.
-if command -v wasm-opt >/dev/null 2>&1; then
+if [ -n "$WASM_OPT" ]; then
     BYTES_BEFORE=$(wc -c < "$ROOT/web/open-rebellion.wasm" | tr -d ' ')
     # Feature flags for modern Rust-generated WASM. Rust's LLVM backend
     # emits these by default since ~1.60. Not every packaged wasm-opt build
@@ -63,7 +99,7 @@ if command -v wasm-opt >/dev/null 2>&1; then
     # --enable-bulk-memory-opt) — write to a staging path and only replace
     # the working .wasm on success, so an unsupported-flag failure degrades
     # to "ship unoptimized" instead of aborting the whole build.
-    if wasm-opt -O3 --strip-debug \
+    if "$WASM_OPT" -O3 --strip-debug \
         --enable-nontrapping-float-to-int \
         --enable-bulk-memory \
         --enable-bulk-memory-opt \
@@ -80,6 +116,10 @@ if command -v wasm-opt >/dev/null 2>&1; then
         echo "wasm-opt -O3: ${BYTES_BEFORE} → ${BYTES_AFTER} bytes (saved ${SAVED}, ${PCT}%)"
     else
         rm -f "$ROOT/web/open-rebellion.wasm.opt"
+        if [ "$RELEASE" = 1 ]; then
+            echo "ERROR: wasm-opt failed on a --release build."
+            exit 1
+        fi
         echo "WARNING: wasm-opt failed (this binaryen build may not support all requested flags) — keeping unoptimized .wasm (${BYTES_BEFORE} bytes)."
     fi
 else
@@ -92,6 +132,11 @@ if [ ! -f "$ROOT/web/gl.js" ]; then
     exit 1
 fi
 echo "gl.js present (vendored)."
+
+if [ "$ENGINE_ONLY" = 1 ]; then
+    echo "Done (engine only). WASM size: $(du -h "$ROOT/web/open-rebellion.wasm" | cut -f1)"
+    exit 0
+fi
 
 # ── Copy DAT files for WASM HTTP fetch ──────────────────────────────────
 echo "Copying DAT files to web/data/base/…"
