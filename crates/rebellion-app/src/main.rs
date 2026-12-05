@@ -1,4 +1,6 @@
 mod audio;
+#[cfg(any(target_arch = "wasm32", test))]
+mod crash;
 #[cfg(any(debug_assertions, not(target_arch = "wasm32")))]
 mod dev_commands;
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
@@ -1164,7 +1166,12 @@ async fn load_wasm_assets() -> std::collections::HashMap<String, Vec<u8>> {
     draw_loading_progress("Loading optimized runtime assets…", 0, 0);
     next_frame().await;
 
-    match macroquad::file::load_file("data/runtime.orpk").await {
+    let server = runtime_pack::server_answer(
+        macroquad::file::load_file("data/runtime.orpk")
+            .await
+            .map_err(|error| format!("{error:?}")),
+    );
+    match server {
         Ok(bytes) => install_runtime_pack(bytes)
             .unwrap_or_else(|error| panic!("Invalid data/runtime.orpk: {error}")),
         // No pack on the server: the one built from the player's own copy,
@@ -1175,7 +1182,7 @@ async fn load_wasm_assets() -> std::collections::HashMap<String, Vec<u8>> {
                 Ok(audio) => audio,
                 Err(failure) => {
                     own_data::report_failure(&failure);
-                    macroquad::logging::error!("own_data: {} (server pack: {:?})", failure, error);
+                    macroquad::logging::error!("own_data: {} (server pack: {})", failure, error);
                     loop {
                         next_frame().await;
                     }
@@ -1185,7 +1192,7 @@ async fn load_wasm_assets() -> std::collections::HashMap<String, Vec<u8>> {
         },
         Err(error) => {
             eprintln!(
-                "WARNING: data/runtime.orpk unavailable ({error:?}); using legacy per-file loading"
+                "WARNING: data/runtime.orpk unavailable ({error}); using legacy per-file loading"
             );
             load_legacy_wasm_assets().await;
             std::collections::HashMap::new()
@@ -1260,6 +1267,9 @@ async fn main() {
         clippy::too_many_lines,
         reason = "Keep the existing main loop together; extracting phases is a separate refactor."
     )]
+    // The page's crash screen shows the panic's message (crash.rs).
+    #[cfg(target_arch = "wasm32")]
+    crash::install();
     // The build's commit, for bug reports: scripts/build-wasm.sh sets it.
     macroquad::logging::info!(
         "Open Rebellion build {}",

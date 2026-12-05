@@ -55,6 +55,28 @@
         #own-data ul { padding-left: 1.2em; }
         #own-data code { color: #f0f2f8; }
         #own-data-needs { font-size: 0.9em; color: #a8aec0; }
+        /* Not part of the original: the crash screen (registerCrashScreen
+           below). */
+        #crash {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(5, 5, 16, 0.94);
+            color: #d8dce8;
+            font: 15px/1.5 sans-serif;
+        }
+        #crash[hidden] { display: none; }
+        #crash .panel { max-width: 40em; padding: 1.5em 2em; border: 1px solid #5a3940; background: #0c0e1c; }
+        #crash h1 { font-size: 1.2em; margin: 0 0 0.8em; color: #f0f2f8; }
+        #crash pre { max-height: 12em; overflow: auto; padding: 0.6em; background: #05060e; color: #e8c8c8;
+                     font: 12px/1.4 monospace; white-space: pre-wrap; word-break: break-word; }
+        #crash-build { font-size: 0.9em; color: #a8aec0; }
+        #crash button, #crash a.button { font: inherit; padding: 0.4em 1.2em; margin-right: 0.6em; cursor: pointer; }
+        #crash a.button { display: inline-block; color: #d8dce8; border: 1px solid #5a6080; text-decoration: none; }
+        #crash a.button:hover, #crash a.button:focus-visible { color: #f0f2f8; border-color: #a8aec0; }
     </style>
 </head>
 <body>
@@ -628,8 +650,11 @@
                             store.clear();
                             pickedMovies.forEach((file, stem) => store.put(file, stem));
                         }, MOVIES))
-                        .then(() => console.info("Open Rebellion kept the game data built from your files ("
-                            + pickedMovies.size + " movies)"),
+                        .then(() => {
+                            console.info("Open Rebellion kept the game data built from your files ("
+                                + pickedMovies.size + " movies)");
+                            askPersistentStorage();
+                        },
                             error => console.warn("Open Rebellion could not keep the game data; the folder is asked for again next time", error));
                 };
                 // A movie from the player's files (video_player.rs, own
@@ -669,7 +694,15 @@
                     show("The game data could not be built from that folder: " + reason);
                     choose.hidden = false;
                     choose.textContent = "Choose another folder";
-                    choose.onclick = () => window.location.reload();
+                    // The pack kept from an earlier visit may be the one
+                    // that failed (built by an older engine): drop it, or
+                    // the reload would serve it again.
+                    choose.onclick = () => {
+                        choose.disabled = true;
+                        window.openRebellionOwnData.forget().catch(error => {
+                            console.warn("Open Rebellion could not drop its kept game data", error);
+                        }).then(() => window.location.reload());
+                    };
                 };
             }
 
@@ -684,6 +717,80 @@
                 register_plugin: register,
                 version: 1,
                 name: "open_rebellion_own_data",
+            });
+        }());
+    </script>
+    <div id="crash" hidden>
+        <div class="panel" role="alertdialog" aria-labelledby="crash-title" aria-describedby="crash-text">
+            <h1 id="crash-title">Open Rebellion stopped</h1>
+            <p id="crash-text">The game hit an error and cannot go on. Your saved games are kept in this
+                browser; what happened since the last save is lost. Please report it: the message
+                below says where it stopped.</p>
+            <pre id="crash-message"></pre>
+            <p id="crash-build"></p>
+            <button type="button" id="crash-saves">Download saved games</button>
+            <a class="button" id="crash-report" target="_blank" rel="noopener">Report the crash</a>
+            <button type="button" id="crash-reload">Reload</button>
+        </div>
+    </div>
+    <script>
+        // The crash screen. Not part of the original (release review W2).
+        // A panic aborts the WASM module, which shows as an uncaught
+        // WebAssembly.RuntimeError (from a frame, or from a file callback's
+        // promise): the picture would freeze without a word. The panic's
+        // message and the build's commit come from the module's exports
+        // (crates/rebellion-app/src/crash.rs). "Report the crash" opens the
+        // Crash issue form with them filled in.
+        (function registerCrashScreen() {
+            "use strict";
+            const ISSUE = "https://github.com/MaxOssowski/open-rebellion/issues/new";
+            const overlay = document.getElementById("crash");
+            let shown = false;
+
+            function exported(name) {
+                try {
+                    const len = wasm_exports[name]();
+                    return len ? UTF8ToString(wasm_exports.open_rebellion_text_ptr(), len) : "";
+                } catch (error) {
+                    return "";
+                }
+            }
+
+            function show(error) {
+                if (shown) {
+                    return;
+                }
+                shown = true;
+                const message = exported("open_rebellion_crash_message")
+                    || String((error && error.stack) || error);
+                const build = exported("open_rebellion_build") || "unknown";
+                document.getElementById("crash-message").textContent = message;
+                document.getElementById("crash-build").textContent = "Build " + build + " · " + navigator.userAgent;
+                const saves = document.getElementById("crash-saves");
+                let hasSaves = false;
+                try {
+                    hasSaves = Object.keys(rebellionSaveStore.entries()).length > 0;
+                } catch (ignored) { /* no saves to offer */ }
+                saves.hidden = !hasSaves;
+                saves.onclick = () => openRebellion.exportSaves();
+                const report = message.length > 1500 ? message.slice(0, 1500) + "\n…" : message;
+                document.getElementById("crash-report").href = ISSUE + "?template=crash.yml&error="
+                    + encodeURIComponent(report + "\n\nBuild " + build + "\n" + navigator.userAgent);
+                document.getElementById("crash-reload").onclick = () => window.location.reload();
+                document.getElementById("report-problem").style.visibility = "hidden";
+                overlay.hidden = false;
+                document.getElementById("crash-reload").focus();
+            }
+
+            window.addEventListener("error", event => {
+                if (event.error instanceof WebAssembly.RuntimeError) {
+                    show(event.error);
+                }
+            });
+            window.addEventListener("unhandledrejection", event => {
+                if (event.reason instanceof WebAssembly.RuntimeError) {
+                    show(event.reason);
+                }
             });
         }());
     </script>

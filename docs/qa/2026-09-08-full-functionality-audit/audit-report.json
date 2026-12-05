@@ -1403,11 +1403,14 @@
     {
       "id": "F-015",
       "severity": "P1",
-      "status": "confirmed_design_gap",
+      "status": "remediated",
       "title": "Browser persistence is not production-safe",
       "evidence": [
         "synchronous base64 bincode localStorage path",
-        "save v13 preserves the currently known continuation envelope, original campaign setup, active repair episodes, and troop cargo, but quota failures and asynchronous migration are not exercised end to end"
+        "save v13 preserves the currently known continuation envelope, original campaign setup, active repair episodes, and troop cargo, but quota failures and asynchronous migration are not exercised end to end",
+        "2026-11-20/21: saves live compressed in IndexedDB behind a synchronous page copy (2690c708, 3c410a52); Game Options waits for the commit (4cea3712); save-storage.mjs checks a save, a reload, a load with its fingerprint, the move of an older localStorage save, and a full quota that shows the original's failed-save message and changes nothing (b0853bd9, e637e7a8), in Chromium and Firefox (70f6c951); game-options-smoke.mjs checks that a load verifies the saved fingerprint",
+        "2026-11-12: corrupt slots show as the original shows them (evidence/2026-11-12-corrupt-save-and-droid-clip)",
+        "2026-12-05: after the first saved game, or once the game data built from the player's files is kept, the page asks once to keep its storage (navigator.storage.persist), so a browser short of disk space does not clear it unasked; startup-failures.mjs checks it (release review W3)"
       ],
       "acceptance": "Versioned compressed IndexedDB saves round-trip complete state asynchronously, surface quota/corruption errors, and preserve fingerprints."
     },

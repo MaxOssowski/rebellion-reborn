@@ -149,6 +149,24 @@ struct IndexedEntry {
     len: usize,
 }
 
+/// The server's answer for `data/runtime.orpk`: the pack, or why there is
+/// none. A static host that serves its page for every missing path (an app
+/// shell, such as Cloudflare Pages without a `404.html`) answers with HTML
+/// and status 200, which is no pack, so the game goes on to the player's
+/// own files instead of failing on it.
+///
+/// port: not part of the original (release review W1, 2026-12-05).
+pub fn server_answer(answer: Result<Vec<u8>, String>) -> Result<Vec<u8>, String> {
+    match answer {
+        Ok(bytes) if bytes.starts_with(MAGIC) => Ok(bytes),
+        Ok(bytes) => Err(format!(
+            "the server answered {} bytes that are not a runtime pack",
+            bytes.len()
+        )),
+        Err(error) => Err(error),
+    }
+}
+
 /// Validate the whole pack and list its entries in file order.
 fn index_runtime_pack(bytes: &[u8]) -> Result<Vec<IndexedEntry>, PackError> {
     if bytes.len() < HEADER_LEN {
@@ -367,6 +385,17 @@ mod tests {
             parse_runtime_pack(&within),
             Err(PackError::DuplicateKey("T.BMP/1033".to_string()))
         );
+    }
+
+    #[test]
+    fn a_page_served_in_place_of_the_pack_counts_as_no_pack() {
+        let page = b"<!DOCTYPE html><html>...</html>".to_vec();
+        assert!(server_answer(Ok(page)).is_err());
+        assert!(server_answer(Err("404".to_string())).is_err());
+        assert!(server_answer(Ok(Vec::new())).is_err());
+        // A real pack, even a broken one, is still the server's pack: its
+        // fault is reported, not skipped.
+        assert_eq!(server_answer(Ok(b"ORPK".to_vec())), Ok(b"ORPK".to_vec()));
     }
 
     #[test]

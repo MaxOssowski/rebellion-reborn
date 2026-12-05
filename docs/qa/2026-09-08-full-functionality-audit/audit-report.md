@@ -923,8 +923,13 @@ cross-runtime proof remain open
 ### F-015: Browser persistence is not production-safe
 
 - Severity: P1
-- Status: confirmed design gap
-- Evidence: synchronous base64-encoded bincode in `localStorage` is vulnerable
+- Status: remediated (2026-12-05). Saves live compressed in IndexedDB
+  (`2690c708`, `3c410a52`); `save-storage.mjs` covers save, reload, load with
+  its fingerprint, the move of older `localStorage` saves, and a full quota
+  that shows the original's failed-save message (`b0853bd9`, `e637e7a8`), in
+  Chromium and Firefox. The page asks once to keep its storage after the first
+  save or once the player's game data is kept (`startup-failures.mjs`).
+- Original evidence: synchronous base64-encoded bincode in `localStorage` is vulnerable
   to quota limits and main-thread stalls. Save v12 captures the currently known
   deterministic continuation envelope, campaign setup, and active repair
   episodes, but browser

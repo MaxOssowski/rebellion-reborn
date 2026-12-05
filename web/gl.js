@@ -637,6 +637,31 @@ var emscripten_shaders_hack = false;
 // localStorage holds only strings, so there a Uint8Array is kept as
 // "bytes:" and its base64 (outside the base64 alphabet and JSON, so no
 // older entry reads as one).
+//
+// askPersistentStorage: a browser may clear a site's "best-effort" storage
+// without asking when the disk runs low, and the saves and the game data
+// built from the player's files would go with it. After the first saved
+// game, or once that data is kept (index.html), the page asks once to keep
+// the storage. Chromium decides without a prompt; Firefox asks the player.
+// Not part of the original (release review W3, 2026-12-05).
+var askPersistentStorage = (function () {
+    "use strict";
+    var asked = false;
+    return function () {
+        if (asked) return;
+        asked = true;
+        try {
+            if (!navigator.storage || !navigator.storage.persist) return;
+            navigator.storage.persisted()
+                .then(function (already) { return already || navigator.storage.persist(); })
+                .then(function (kept) { console.info("Open Rebellion storage kept when the disk runs low: " + kept); },
+                    function (error) { console.warn("Open Rebellion could not ask to keep its storage:", error); });
+        } catch (error) {
+            console.warn("Open Rebellion could not ask to keep its storage:", error);
+        }
+    };
+}());
+
 var rebellionSaveStore = (function () {
     "use strict";
 
@@ -866,7 +891,12 @@ var rebellionSaveStore = (function () {
                 if (op.value === undefined) store.delete(op.key);
                 else store.put(op.value, op.key);
             });
-            tx.oncomplete = function () { tickets[ticket - 1] = COMMITTED; };
+            tx.oncomplete = function () {
+                tickets[ticket - 1] = COMMITTED;
+                if (ops.some(function (op) { return op.value !== undefined && SAVE_KEY.test(op.key); })) {
+                    askPersistentStorage();
+                }
+            };
             tx.onabort = function () { rollBack(ticket, changes, tx.error); };
         } catch (error) {
             rollBack(ticket, changes, error);
