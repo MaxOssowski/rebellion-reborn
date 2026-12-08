@@ -96,6 +96,10 @@ green until their dedicated findings close.
 ## Git and Dependencies
 
 - Use conventional, atomic commits and stage explicit files.
+- The repository stands alone: it is no longer a fork and has no upstream
+  remote. Its history was rewritten on 2026-12-08; commits cited by older
+  documents are mapped to their new hashes in
+  `docs/history/commit-map-2026-12-08.txt`.
 - Never run `gh auth setup-git` or switch the active `gh` account to fix a push.
   Git pushes use the macOS keychain and the repository-scoped credential user.
 - Ask before adding production dependencies, changing architecture, or breaking

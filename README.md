@@ -314,9 +314,18 @@ and submit evidence. Current contribution areas include:
 - **Distribution**: Homebrew formula, itch.io packaging, WASM optimization
 - **AI-assisted development**: See the [agent tooling guide](agent_docs/agent-tooling.md) for the project-specific Codex, Fable, Ghidra, QA, asset, and Cloudflare workflows
 
+## Origins and Authors
+
+Tom di Mino (Minoan Mystery LLC) started Open Rebellion in March 2026 at
+[tdimino/open-rebellion](https://github.com/tdimino/open-rebellion). Since
+then Maximilian Ossowski has developed it in this repository, which began as
+a fork of that project and now stands on its own. The Git history keeps
+every author's commits.
+
 ## License
 
-The engine is free and MIT-licensed. Bring your own copy of the game data.
+The engine is free and MIT-licensed; see [LICENSE](LICENSE), which keeps the
+original copyright notice. Bring your own copy of the game data.
 
 ---
 
@@ -326,5 +335,5 @@ The engine is free and MIT-licensed. Bring your own copy of the game data.
 </p>
 
 <p align="center">
-  <sub>Built by <a href="https://github.com/tdimino">Tom di Mino</a> and <a href="https://claude.com/claude-code">Claudius, Artifex Maximus</a> · Minoan Mystery LLC</sub>
+  <sub>Started by <a href="https://github.com/tdimino">Tom di Mino</a> (Minoan Mystery LLC) · developed by Maximilian Ossowski · built with <a href="https://claude.com/claude-code">Claude Code</a></sub>
 </p>
