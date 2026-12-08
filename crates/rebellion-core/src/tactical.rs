@@ -11076,7 +11076,7 @@ pub fn first_original_attack_target(
 ///
 /// `FUN_005a8fc0` links the first eligible typed target into the owner's group.
 /// The manager then exposes separate add, remove, replace, and change-target
-/// messages plus stable next/previous target selection. Open Rebellion models
+/// messages plus stable next/previous target selection. Rebellion Reborn models
 /// that lifecycle directly: an invalid entry is replaced by the first eligible
 /// hostile object of the same requested class, and an exhausted class clears
 /// the target instead of falling through to another class.

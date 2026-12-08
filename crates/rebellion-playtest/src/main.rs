@@ -1,4 +1,4 @@
-//! Headless playtest runner for Open Rebellion.
+//! Headless playtest runner for Rebellion Reborn.
 //!
 //! Runs the full simulation without rendering. The AI controls one
 //! faction; the other faction is idle (or both can be AI-controlled
@@ -31,7 +31,7 @@ use logger::EventLogger;
 #[derive(Parser)]
 #[command(
     name = "rebellion-playtest",
-    about = "Headless playtest runner for Open Rebellion"
+    about = "Headless playtest runner for Rebellion Reborn"
 )]
 #[expect(
     clippy::struct_excessive_bools,

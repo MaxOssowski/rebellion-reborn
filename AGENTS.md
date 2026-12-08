@@ -1,6 +1,6 @@
-# Open Rebellion
+# Rebellion Reborn
 
-Open Rebellion is a Rust reimplementation of Star Wars Rebellion (1998), with
+Rebellion Reborn is a Rust reimplementation of Star Wars Rebellion (1998), with
 native macroquad/egui and browser WebAssembly/WebGL targets.
 
 The September 2026 audit is authoritative. The project is not yet 100%
@@ -30,7 +30,7 @@ functional; historical parity percentages are estimates, not acceptance proof.
   when risk warrants independent code, reverse-engineering, architecture,
   persistence/network, security, or documentation review. Routine, well-tested
   feature slices do not require a Sol review.
-- Launch every Open Rebellion browser-test session with Chromium
+- Launch every Rebellion Reborn browser-test session with Chromium
   `--mute-audio`, and keep the in-game music control muted unless the test
   explicitly verifies audio. Close the test browser and local server when the
   run finishes.

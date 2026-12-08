@@ -2,7 +2,7 @@
   <img src="assets/tanit.svg" alt="Symbol of Tanit" width="80"/>
 </p>
 
-<h1 align="center">Open Rebellion</h1>
+<h1 align="center">Rebellion Reborn</h1>
 
 <p align="center">
   <em>An open-source reimplementation of Star Wars Rebellion (1998)</em>
@@ -24,13 +24,13 @@ If you spent hours on TheForce.net debating whether Vergere was secretly a Sith,
 
 If you modded *Star Wars Galaxies* client-side until its servers shut down, roleplayed with sabers holstered on *Jedi Academy* multiplayer servers, ran *Rebellion* tournaments on mIRC, or replayed *KOTOR I* for the sixth time through a janky port on Steam—this project is *especially* for you.
 
-**Open Rebellion** is a from-scratch Rust reimplementation of [Star Wars Rebellion](https://www.gog.com/en/game/star_wars_rebellion) (Coolhand/LucasArts, 1998), the 4X galactic strategy game that never got a sequel, never got a Mac port, and never got the love it deserved. We're fixing all three.
+**Rebellion Reborn** is a from-scratch Rust reimplementation of [Star Wars Rebellion](https://www.gog.com/en/game/star_wars_rebellion) (Coolhand/LucasArts, 1998), the 4X galactic strategy game that never got a sequel, never got a Mac port, and never got the love it deserved. We're fixing all three.
 
 ## What It Does
 
 Rebellion is grand strategy set in the Star Wars universe. Its focus is not lightsaber duels or trench runs, but the decisions that make them possible: controlling Fondor’s shipyards, winning over Sullust before the Empire can fortify it, and deciding when Luke is ready for Dagobah. Across 200 star systems, you direct officers, research, espionage, fleets, and planetary economies.
 
-Open Rebellion reads the original game data files, converts them to clean JSON, and reimplements the simulation from the ground up in Rust. It runs in the browser via WebAssembly and natively on Linux (macOS and Windows builds are untested).
+Rebellion Reborn reads the original game data files, converts them to clean JSON, and reimplements the simulation from the ground up in Rust. It runs in the browser via WebAssembly and natively on Linux (macOS and Windows builds are untested).
 
 ### Current development state
 
@@ -77,7 +77,7 @@ original. Known gaps as of November 2026:
   `openRebellion.exportSaves()` does the same download and
   `openRebellion.importSaves(text)` writes such a file back.
 - The game shows no version on screen; the console's line
-  `Open Rebellion build <commit>` names it, and so does the crash screen.
+  `Rebellion Reborn build <commit>` names it, and so does the crash screen.
 - In AI-against-AI test campaigns the Empire never built the Death Star, and
   it scrapped one it was given.
 - Tested on Linux in Chromium and Firefox. Windows, macOS and Safari are
@@ -231,7 +231,7 @@ These rows record delivered implementation work, not final parity or release acc
 ## The Data Pipeline
 
 ```
-Your GOG copy          dat-dumper           Open Rebellion
+Your GOG copy          dat-dumper           Rebellion Reborn
 ─────────────          ──────────           ─────────────
 GData/SYSTEMSD.DAT  →  JSON  →  200 star systems
 GData/CAPSHPSD.DAT  →  JSON  →  30 capital ship classes
@@ -294,8 +294,8 @@ This project exists because a small, stubborn community kept Rebellion alive for
 
 - **[swrebellion.net](https://swrebellion.net)**—The hub. Forums, mods, the [Mechanics Inside Rebellion](https://swrebellion.net/forums/topic/9639-mechanics-inside-rebellion-part-ii/) thread that documented game internals.
 - **[RebED](https://swrebellion.net/files/)**—240+ mod cards created by the community over two decades.
-- **[Metasharp's Editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET)**—686 commits of .NET code reverse-engineering every binary format. Without this, Open Rebellion wouldn't exist.
-- **[Faction Wars](https://github.com/TeeJS/faction-wars)** by TeeJS. Its manual-driven audit informed Open Rebellion's [manual window cross-check](docs/qa/2026-09-10-interface-parity-audit/2026-10-06-manual-window-checklists.md). Findings were independently paraphrased and checked against the manual and executable traces; no code or documentation was copied.
+- **[Metasharp's Editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET)**—686 commits of .NET code reverse-engineering every binary format. Without this, Rebellion Reborn wouldn't exist.
+- **[Faction Wars](https://github.com/TeeJS/faction-wars)** by TeeJS. Its manual-driven audit informed Rebellion Reborn's [manual window cross-check](docs/qa/2026-09-10-interface-parity-audit/2026-10-06-manual-window-checklists.md). Findings were independently paraphrased and checked against the manual and executable traces; no code or documentation was copied.
 - **[Prima Strategy Guide](https://archive.org/details/star-wars-rebellion-guide/mode/2up)**—276 pages, free on archive.org.
 
 We stand on their shoulders.
@@ -316,7 +316,7 @@ and submit evidence. Current contribution areas include:
 
 ## Origins and Authors
 
-Tom di Mino (Minoan Mystery LLC) started Open Rebellion in March 2026 at
+Tom di Mino (Minoan Mystery LLC) started the project as Open Rebellion in March 2026 at
 [tdimino/open-rebellion](https://github.com/tdimino/open-rebellion). Since
 then Maximilian Ossowski has developed it in this repository, which began as
 a fork of that project and now stands on its own. The Git history keeps

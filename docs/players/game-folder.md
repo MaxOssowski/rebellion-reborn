@@ -9,7 +9,7 @@ tags: [players, own-data, install, help]
 
 # Your game folder
 
-Open Rebellion is only the engine. To play, you need your own copy of
+Rebellion Reborn is only the engine. To play, you need your own copy of
 *Star Wars: Rebellion* (1998). The first time you open the game, the page
 asks for the copy's folder. It reads the files in your browser and keeps
 what it needs for your next visit. Nothing is uploaded.
@@ -47,7 +47,7 @@ request; Chrome decides on its own.
   or the one above it. Choose the folder that holds `REBEXE.EXE` itself.
 - **"The game data could not be built from that folder: …":** something
   the game needs is missing or different. A message such as
-  `STRATEGY.DLL holds 1040 bitmaps where the release Open Rebellion knows
+  `STRATEGY.DLL holds 1040 bitmaps where the release Rebellion Reborn knows
   (GOG) holds 1042` means your copy is a different release from the one
   the builder knows.
   Please report it with the message and the edition you have (GOG, Steam,

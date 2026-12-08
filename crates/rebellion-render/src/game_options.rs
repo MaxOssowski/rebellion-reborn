@@ -31,7 +31,7 @@ const LOGICAL_WIDTH: f32 = 640.0;
 const LOGICAL_HEIGHT: f32 = 480.0;
 /// The port's build, shown where the original showed "1.01.00" and its
 /// language.
-const PORT_VERSION: &str = "1.0.0 Open Rebellion";
+const PORT_VERSION: &str = "1.0.0 Rebellion Reborn";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GameOptionsOrigin {

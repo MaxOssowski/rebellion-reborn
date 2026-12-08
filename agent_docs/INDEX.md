@@ -1,6 +1,6 @@
 ---
 title: "Agent Docs Index"
-description: "Master index of AI agent reference documentation for Open Rebellion"
+description: "Master index of AI agent reference documentation for Rebellion Reborn"
 category: agent-docs
 created: 2026-03-22
 updated: 2026-03-22
@@ -9,7 +9,7 @@ tags: [index, agent-docs]
 
 # Agent Docs Index
 
-Reference documentation for AI agents working on the Open Rebellion codebase. Read `CLAUDE.md` at project root for which doc to load when.
+Reference documentation for AI agents working on the Rebellion Reborn codebase. Read `CLAUDE.md` at project root for which doc to load when.
 
 ## Architecture & Design
 

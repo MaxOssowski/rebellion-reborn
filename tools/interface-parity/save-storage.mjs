@@ -175,7 +175,7 @@ try {
   await page.waitForTimeout(1500);
   await screenshot('03-loaded');
   check('after a reload the save loads with its fingerprint');
-  assert.ok(consoleLog.some(line => /^Open Rebellion build \S+/.test(line)), 'the page logs its build');
+  assert.ok(consoleLog.some(line => /^Rebellion Reborn build \S+/.test(line)), 'the page logs its build');
   check('the page logs its build');
 
   // 2b. The console export downloads every save as one file; importing that
@@ -198,7 +198,7 @@ try {
     Object.keys(exported.entries).length);
   assert.deepEqual(await indexedDb(), exported.entries, 'the import puts the entries back');
   assert.equal(await page.evaluate(() => openRebellion.importSaves('{"format":"other"}').then(() => 'ok', e => e.message)),
-    'not an Open Rebellion saves file');
+    'not a Rebellion Reborn saves file');
   check('the console export downloads every save and its import restores them');
 
   // 2c. The page's "Report a problem" link: in the letterbox bar of a wide

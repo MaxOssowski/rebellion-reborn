@@ -17,7 +17,7 @@ const CREDIT_LINES: &[&str] = &[
     "A from-scratch, open-source reimplementation",
     "",
     "Reverse engineering, simulation, rendering, and preservation",
-    "by the Open Rebellion contributors",
+    "by the Rebellion Reborn contributors",
     "",
     "Original game data remains the property of its rights holders.",
     "A legal copy of Star Wars Rebellion is required.",
@@ -221,7 +221,7 @@ pub fn draw_multiplayer_setup(
                 });
                 ui.add_space(18.0);
                 ui.label(
-                    RichText::new("The original DirectPlay service is retired. Open Rebellion's secure authoritative multiplayer is planned for M4.")
+                    RichText::new("The original DirectPlay service is retired. Rebellion Reborn's secure authoritative multiplayer is planned for M4.")
                         .color(Color32::from_rgb(170, 185, 205)),
                 );
                 if let Some(message) = &state.status_message {

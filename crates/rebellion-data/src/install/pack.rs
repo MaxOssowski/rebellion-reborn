@@ -84,16 +84,16 @@ impl fmt::Display for BuildError {
             }
             Self::Count { file, what, found, expected } => write!(
                 f,
-                "{file} holds {found} {what} where the release Open Rebellion knows (GOG) holds \
+                "{file} holds {found} {what} where the release Rebellion Reborn knows (GOG) holds \
                  {expected}: your copy may be another edition, or the file was changed"
             ),
             Self::Duplicate(key) => {
-                write!(f, "the game data would hold {key} twice; this is a bug in Open Rebellion")
+                write!(f, "the game data would hold {key} twice; this is a bug in Rebellion Reborn")
             }
-            Self::BadBitmap(key) => write!(f, "{key} is not a picture Open Rebellion can read; the file may be damaged"),
+            Self::BadBitmap(key) => write!(f, "{key} is not a picture Rebellion Reborn can read; the file may be damaged"),
             Self::UnknownNamedBitmap { file, name } => write!(
                 f,
-                "{file} holds a picture named {name} that the release Open Rebellion knows (GOG) \
+                "{file} holds a picture named {name} that the release Rebellion Reborn knows (GOG) \
                  does not: your copy may be another edition"
             ),
             Self::BadTable(why) => write!(f, "a table of the game's text or data does not read: {why}"),
@@ -507,7 +507,7 @@ mod tests {
         assert_eq!(BuildError::Missing("COMMON.DLL".into()).to_string(), "COMMON.DLL is missing from the game folder");
         assert_eq!(
             BuildError::Count { file: "X.DLL".into(), what: "bitmaps", found: 1, expected: 2 }.to_string(),
-            "X.DLL holds 1 bitmaps where the release Open Rebellion knows (GOG) holds 2: your copy may be \
+            "X.DLL holds 1 bitmaps where the release Rebellion Reborn knows (GOG) holds 2: your copy may be \
              another edition, or the file was changed"
         );
     }

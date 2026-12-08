@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Optimize GLBs from models-staging/ for Open Rebellion tactical combat
+# Optimize GLBs from models-staging/ for Rebellion Reborn tactical combat
 #
 # Pipeline: strip textures → weld → simplify → prune → DRACO compress
 # Adapted from World War Watcher's prepare-models.sh.
 #
-# Unlike WWW (which renders 3D in Three.js), Open Rebellion pre-renders
+# Unlike WWW (which renders 3D in Three.js), Rebellion Reborn pre-renders
 # models to sprite sheets via Blender (macroquad has no glTF loader).
 # The optimized GLBs here are intermediate — fed to render-sprite-sheets.py.
 #

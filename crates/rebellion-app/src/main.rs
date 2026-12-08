@@ -322,7 +322,7 @@ fn story_cutscene_path(number: u32) -> String {
 
 fn window_conf() -> Conf {
     Conf {
-        window_title: "Open Rebellion — Star Wars Rebellion".to_string(),
+        window_title: "Rebellion Reborn — Star Wars Rebellion".to_string(),
         window_width: 1280,
         window_height: 800,
         window_resizable: true,
@@ -1272,7 +1272,7 @@ async fn main() {
     crash::install();
     // The build's commit, for bug reports: scripts/build-wasm.sh sets it.
     macroquad::logging::info!(
-        "Open Rebellion build {}",
+        "Rebellion Reborn build {}",
         option_env!("OPEN_REBELLION_COMMIT").unwrap_or("unknown")
     );
     // Accept an optional GData path as the first CLI argument.

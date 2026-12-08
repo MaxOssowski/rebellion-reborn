@@ -1,4 +1,4 @@
-//! Mod loading system for Open Rebellion.
+//! Mod loading system for Rebellion Reborn.
 //!
 //! # Overview
 //!

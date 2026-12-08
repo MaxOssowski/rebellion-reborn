@@ -41,9 +41,9 @@ pub enum MainMenuControl {
     Credits,
     Multiplayer,
     Quit,
-    /// Open Rebellion convenience extension; not present in the 1998 cockpit.
+    /// Rebellion Reborn convenience extension; not present in the 1998 cockpit.
     MusicToggle,
-    /// Open Rebellion extension: opens the Fleet Registry
+    /// Rebellion Reborn extension: opens the Fleet Registry
     /// (`crate::fleet_registry`); not present in the 1998 cockpit.
     FleetRegistry,
 }
@@ -509,7 +509,7 @@ fn texture_for(control: MainMenuControl, state: &MainMenuState, pressed: bool, n
         }
         MainMenuControl::Quit => animated(11181, 30, 10011),
         MainMenuControl::MusicToggle | MainMenuControl::FleetRegistry => {
-            unreachable!("the Open Rebellion extension chips use vector cockpit chrome")
+            unreachable!("the Rebellion Reborn extension chips use vector cockpit chrome")
         }
     }
 }

@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VERSION="${1:-dev}"
-echo "Packaging Open Rebellion macOS build (v${VERSION})..."
+echo "Packaging Rebellion Reborn macOS build (v${VERSION})..."
 
 # Build release binary
 PATH="/usr/bin:$PATH" cargo build --manifest-path "$ROOT/Cargo.toml" -p rebellion-app --release
@@ -20,7 +20,7 @@ cp target/release/open-rebellion "${DIST}/" 2>/dev/null || cp target/release/reb
 
 # Create README for distribution
 cat > "${DIST}/README.txt" << 'INNER_EOF'
-Open Rebellion — Star Wars Rebellion Reimplementation
+Rebellion Reborn — Star Wars Rebellion Reimplementation
 
 SETUP:
 1. Purchase Star Wars Rebellion from GOG.com or Steam

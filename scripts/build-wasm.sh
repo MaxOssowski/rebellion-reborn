@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build Open Rebellion for wasm32-unknown-unknown and stage artifacts in web/.
+# Build Rebellion Reborn for wasm32-unknown-unknown and stage artifacts in web/.
 #
 #   --engine-only  build the engine (web/open-rebellion.wasm) and stop: no
 #                  original game data is read or staged. The own-data

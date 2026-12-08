@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="data:,">
-    <title>Open Rebellion — Star Wars Rebellion</title>
+    <title>Rebellion Reborn — Star Wars Rebellion</title>
     <style>
         html, body { margin: 0; padding: 0; overflow: hidden; background: #050510; }
         canvas { display: block; width: 100vw; height: 100vh; }
@@ -86,7 +86,7 @@
     <a id="report-problem" href="https://github.com/MaxOssowski/open-rebellion/issues/new/choose"
        target="_blank" rel="noopener"
        title="Downloads your saved games as one file and opens the issue form; attach the file there">Report a problem</a>
-    <nav id="main-menu-semantics" aria-label="Open Rebellion main menu" hidden>
+    <nav id="main-menu-semantics" aria-label="Rebellion Reborn main menu" hidden>
         <button type="button" data-menu-index="0">Easy difficulty, X-wing</button>
         <button type="button" data-menu-index="1">Intermediate difficulty, Star Destroyer</button>
         <button type="button" data-menu-index="2">Expert difficulty, Death Star</button>
@@ -434,7 +434,7 @@
                 try {
                     if (Object.keys(rebellionSaveStore.entries()).length > 0) openRebellion.exportSaves();
                 } catch (error) {
-                    console.error("Open Rebellion could not export the saves:", error);
+                    console.error("Rebellion Reborn could not export the saves:", error);
                 }
                 // The game keeps the keyboard.
                 setTimeout(function () { document.getElementById("glcanvas").focus(); }, 0);
@@ -445,7 +445,7 @@
     </script>
     <div id="own-data" hidden>
         <div class="panel" role="dialog" aria-labelledby="own-data-title" aria-describedby="own-data-text">
-            <h1 id="own-data-title">Open Rebellion needs your copy of Star Wars: Rebellion</h1>
+            <h1 id="own-data-title">Rebellion Reborn needs your copy of Star Wars: Rebellion</h1>
             <p id="own-data-text">Choose the game's folder: the one that holds REBEXE.EXE and the
                 GData folder, such as the GOG installation. The game reads the files here, in this
                 browser, and keeps what it needs for your next visit. Nothing is uploaded.</p>
@@ -467,7 +467,7 @@
             <p id="own-data-status" role="status"></p>
             <button type="button" id="own-data-choose">Choose game folder</button>
             <input type="file" id="own-data-input" webkitdirectory directory multiple hidden>
-            <p id="own-data-legal">Open Rebellion is a fan project, not affiliated with or endorsed by
+            <p id="own-data-legal">Rebellion Reborn is a fan project, not affiliated with or endorsed by
                 Lucasfilm, Disney or LucasArts. Star Wars is a trademark of Lucasfilm Ltd.
                 <a href="LICENSE.txt" target="_blank" rel="noopener">License</a> ·
                 <a href="THIRD_PARTY_LICENSES.txt" target="_blank" rel="noopener">Third-party licenses</a></p>
@@ -602,11 +602,11 @@
                 try {
                     const kept = await withStore("readonly", store => store.get(KEY));
                     if (kept && kept.builder === builder && kept.pack instanceof Blob) {
-                        console.info("Open Rebellion loads the game data kept from your files");
+                        console.info("Rebellion Reborn loads the game data kept from your files");
                         return new Uint8Array(await kept.pack.arrayBuffer());
                     }
                 } catch (error) {
-                    console.warn("Open Rebellion could not read its kept game data", error);
+                    console.warn("Rebellion Reborn could not read its kept game data", error);
                 }
                 picked = await pickFolder();
                 pickedMovies = picked.movies;
@@ -641,7 +641,7 @@
                     const fileId = FS.unique_id;
                     FS.unique_id += 1;
                     answer(url).then(bytes => bytes, error => {
-                        console.error("Open Rebellion could not read " + url, error);
+                        console.error("Rebellion Reborn could not read " + url, error);
                         return null;
                     }).then(bytes => {
                         FS.loaded_files[fileId] = bytes;
@@ -664,11 +664,11 @@
                             pickedMovies.forEach((file, stem) => store.put(file, stem));
                         }, MOVIES))
                         .then(() => {
-                            console.info("Open Rebellion kept the game data built from your files ("
+                            console.info("Rebellion Reborn kept the game data built from your files ("
                                 + pickedMovies.size + " movies)");
                             askPersistentStorage();
                         },
-                            error => console.warn("Open Rebellion could not keep the game data; the folder is asked for again next time", error));
+                            error => console.warn("Rebellion Reborn could not keep the game data; the folder is asked for again next time", error));
                 };
                 // A movie from the player's files (video_player.rs, own
                 // movies): 1 when the game should play it from them.
@@ -686,7 +686,7 @@
                             movie.bytes = buffer ? new Uint8Array(buffer) : null;
                             movie.state = buffer ? buffer.byteLength : -2;
                         }, error => {
-                            console.warn("Open Rebellion could not read movie " + stem, error);
+                            console.warn("Rebellion Reborn could not read movie " + stem, error);
                             movie.state = -2;
                         });
                     return 1;
@@ -713,7 +713,7 @@
                     choose.onclick = () => {
                         choose.disabled = true;
                         window.openRebellionOwnData.forget().catch(error => {
-                            console.warn("Open Rebellion could not drop its kept game data", error);
+                            console.warn("Rebellion Reborn could not drop its kept game data", error);
                         }).then(() => window.location.reload());
                     };
                 };
@@ -735,7 +735,7 @@
     </script>
     <div id="crash" hidden>
         <div class="panel" role="alertdialog" aria-labelledby="crash-title" aria-describedby="crash-text">
-            <h1 id="crash-title">Open Rebellion stopped</h1>
+            <h1 id="crash-title">Rebellion Reborn stopped</h1>
             <p id="crash-text">The game hit an error and cannot go on. Your saved games are kept in this
                 browser; what happened since the last save is lost. Please report it: the message
                 below says where it stopped.</p>

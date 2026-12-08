@@ -1,12 +1,12 @@
 ---
-title: "Open Rebellion"
-description: "Claude Code instructions for the Open Rebellion Rust reimplementation"
+title: "Rebellion Reborn"
+description: "Claude Code instructions for the Rebellion Reborn Rust reimplementation"
 updated: 2026-09-08
 ---
 
-# Open Rebellion
+# Rebellion Reborn
 
-Open Rebellion is a Rust, macroquad, and egui reimplementation of Star Wars
+Rebellion Reborn is a Rust, macroquad, and egui reimplementation of Star Wars
 Rebellion (1998). It runs natively and as WebAssembly/WebGL in the browser.
 
 The September 2026 audit is the source of truth: the project is not yet 100%

@@ -1,6 +1,6 @@
-# Modding Open Rebellion
+# Modding Rebellion Reborn
 
-Open Rebellion loads its simulation data from the original game's `.DAT`
+Rebellion Reborn loads its simulation data from the original game's `.DAT`
 files, then lets you patch the resulting in-memory world with JSON overlay
 files — no Rust required. This document covers how to write, install, and
 test a mod. For the runtime implementation details, see

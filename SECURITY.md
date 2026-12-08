@@ -1,6 +1,6 @@
 # Security
 
-Open Rebellion is a single-player game. It runs in the browser as a static
+Rebellion Reborn is a single-player game. It runs in the browser as a static
 page with WebAssembly, or as a native program, and it has no accounts and no
 game server. It does read files a player may get from someone else: save
 games, settings, and mods for the native build.
@@ -21,7 +21,7 @@ someone else, is an ordinary bug: open a public
 Use **Report a vulnerability** on the repository's
 [Security tab](https://github.com/MaxOssowski/open-rebellion/security). Please
 include the steps, the version (the browser console's line
-`Open Rebellion build <commit>`, or the commit of your build) and, if you
+`Rebellion Reborn build <commit>`, or the commit of your build) and, if you
 can, the file that triggers it.
 
 Expect a first answer within a week. A confirmed problem is fixed on `main`

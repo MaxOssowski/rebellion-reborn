@@ -1,6 +1,6 @@
-# Contributing to Open Rebellion
+# Contributing to Rebellion Reborn
 
-Open Rebellion is restoring both the behavior and the original bitmap-driven
+Rebellion Reborn is restoring both the behavior and the original bitmap-driven
 interface of *Star Wars: Rebellion* (1998). Contributions should close one
 bounded, auditable unit at a time.
 
@@ -12,7 +12,7 @@ Play-testing reports are welcome. Open an issue with one of the
 the problem and the version make a fix much faster; in the browser the
 **Report a problem** link at the bottom right of the page (in a wide window)
 downloads every save as one file and opens the forms; the developer console
-(F12) shows the line `Open Rebellion build <commit>`. A report that the original behaves
+(F12) shows the line `Rebellion Reborn build <commit>`. A report that the original behaves
 differently is checked against the original game; when the original does the
 same, the issue closes as same-as-original. Security problems go through
 [SECURITY.md](SECURITY.md), not a public issue.

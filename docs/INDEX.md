@@ -1,13 +1,13 @@
 ---
-title: "Open Rebellion Documentation"
-description: "Universal index linking all documentation across the Open Rebellion project"
+title: "Rebellion Reborn Documentation"
+description: "Universal index linking all documentation across the Rebellion Reborn project"
 category: reference
 created: 2026-03-22
 updated: 2026-09-10
 tags: [index, documentation]
 ---
 
-# Open Rebellion Documentation
+# Rebellion Reborn Documentation
 
 ## Project Root
 

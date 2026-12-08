@@ -66,9 +66,9 @@ def main():
         sys.exit(f"not in cargo metadata: {sorted(missing)}")
 
     out = [
-        "Open Rebellion: third-party notices for the browser build",
+        "Rebellion Reborn: third-party notices for the browser build",
         "",
-        "Open Rebellion itself is under the MIT license (LICENSE). The game's",
+        "Rebellion Reborn itself is under the MIT license (LICENSE). The game's",
         "data is not part of this build: each player supplies their own copy.",
         "Star Wars and Star Wars: Rebellion are trademarks of Lucasfilm Ltd.;",
         "this is a fan project, not affiliated with or endorsed by Lucasfilm,",

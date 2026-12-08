@@ -1,6 +1,6 @@
 //! Frame-independent game clock and tick system.
 //!
-//! The tick is the fundamental unit of simulation time in Open Rebellion.
+//! The tick is the fundamental unit of simulation time in Rebellion Reborn.
 //! One tick equals one game-day at every speed. All simulation systems
 //! (manufacturing, missions, AI, events) advance in whole ticks — never
 //! fractional ones — so game state is fully deterministic given the same

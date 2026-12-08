@@ -24,7 +24,7 @@ var high_dpi = false;
 // if false, requestAnimationFrame will be called at the end of each frame
 var blocking_event_loop = false;
 
-// Open Rebellion: no multisampling. The original drew its battle into an
+// Rebellion Reborn: no multisampling. The original drew its battle into an
 // 8-bit surface through d3dim's RGB emulation (FUN_7403e4f0), which never
 // blends edges; native macroquad renders without multisampling as well.
 function init_webgl(version) {
@@ -622,7 +622,7 @@ function mouse_relative_position(clientX, clientY) {
 
 var emscripten_shaders_hack = false;
 
-// Open Rebellion's save slots (rebellion-data `browser_saves`). They live
+// Rebellion Reborn's save slots (rebellion-data `browser_saves`). They live
 // in IndexedDB, which answers asynchronously while the game reads its slots
 // synchronously, so `load` waits for `open`, which copies every entry into
 // memory; reads come from that copy. A commit changes the copy at once and
@@ -654,10 +654,10 @@ var askPersistentStorage = (function () {
             if (!navigator.storage || !navigator.storage.persist) return;
             navigator.storage.persisted()
                 .then(function (already) { return already || navigator.storage.persist(); })
-                .then(function (kept) { console.info("Open Rebellion storage kept when the disk runs low: " + kept); },
-                    function (error) { console.warn("Open Rebellion could not ask to keep its storage:", error); });
+                .then(function (kept) { console.info("Rebellion Reborn storage kept when the disk runs low: " + kept); },
+                    function (error) { console.warn("Rebellion Reborn could not ask to keep its storage:", error); });
         } catch (error) {
-            console.warn("Open Rebellion could not ask to keep its storage:", error);
+            console.warn("Rebellion Reborn could not ask to keep its storage:", error);
         }
     };
 }());
@@ -708,7 +708,7 @@ var rebellionSaveStore = (function () {
         try {
             return fromLocal(window.localStorage.getItem(key));
         } catch (error) {
-            console.error("Open Rebellion could not read a localStorage save:", error);
+            console.error("Rebellion Reborn could not read a localStorage save:", error);
             return null;
         }
     }
@@ -725,13 +725,13 @@ var rebellionSaveStore = (function () {
                 if (SAVE_KEY.test(key)) keys.push(key);
             }
         } catch (error) {
-            console.error("Open Rebellion could not read localStorage saves:", error);
+            console.error("Rebellion Reborn could not read localStorage saves:", error);
         }
         return keys;
     }
 
     function useLocalStorage(error) {
-        console.warn("Open Rebellion saves use localStorage; IndexedDB is unavailable:", error);
+        console.warn("Rebellion Reborn saves use localStorage; IndexedDB is unavailable:", error);
         db = null;
         legacyKeys().forEach(function (key) {
             var value = localValue(key);
@@ -745,7 +745,7 @@ var rebellionSaveStore = (function () {
             try {
                 window.localStorage.removeItem(key);
             } catch (error) {
-                console.error("Open Rebellion could not remove a migrated save:", error);
+                console.error("Rebellion Reborn could not remove a migrated save:", error);
             }
         });
     }
@@ -772,16 +772,16 @@ var rebellionSaveStore = (function () {
             var store = tx.objectStore(STORE_NAME);
             copy.forEach(function (key, i) { store.put(values[i], key); });
             tx.oncomplete = function () {
-                console.info("Open Rebellion moved " + copy.length + " localStorage save entries to IndexedDB");
+                console.info("Rebellion Reborn moved " + copy.length + " localStorage save entries to IndexedDB");
                 removeLegacy(keys);
                 resolve();
             };
             tx.onabort = function () {
-                console.error("Open Rebellion could not move localStorage saves to IndexedDB:", tx.error);
+                console.error("Rebellion Reborn could not move localStorage saves to IndexedDB:", tx.error);
                 resolve();
             };
         } catch (error) {
-            console.error("Open Rebellion could not move localStorage saves to IndexedDB:", error);
+            console.error("Rebellion Reborn could not move localStorage saves to IndexedDB:", error);
             resolve();
         }
     }
@@ -820,7 +820,7 @@ var rebellionSaveStore = (function () {
                         migrate(resolve);
                     };
                     tx.onabort = function () {
-                        console.error("Open Rebellion could not read its saves:", tx.error);
+                        console.error("Rebellion Reborn could not read its saves:", tx.error);
                         useLocalStorage(tx.error);
                         resolve();
                     };
@@ -837,7 +837,7 @@ var rebellionSaveStore = (function () {
     // commit made since.
     function rollBack(ticket, changes, error) {
         tickets[ticket - 1] = failure(error);
-        console.error("Open Rebellion save failed:", error);
+        console.error("Rebellion Reborn save failed:", error);
         for (var i = changes.length - 1; i >= 0; i--) {
             var change = changes[i];
             if (entries.get(change.key) !== change.value) continue;
@@ -968,7 +968,7 @@ var openRebellion = (function () {
         link.click();
         link.remove();
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
-        console.info("Open Rebellion exported " + Object.keys(file.entries).length + " save entries to " + link.download);
+        console.info("Rebellion Reborn exported " + Object.keys(file.entries).length + " save entries to " + link.download);
         return file;
     }
 
@@ -977,7 +977,7 @@ var openRebellion = (function () {
     function importSaves(text) {
         var file = typeof text === "string" ? JSON.parse(text) : text;
         if (!file || file.format !== FORMAT || file.version !== 1 || typeof file.entries !== "object") {
-            return Promise.reject(new Error("not an Open Rebellion saves file"));
+            return Promise.reject(new Error("not a Rebellion Reborn saves file"));
         }
         var values = {};
         Object.keys(file.entries).forEach(function (key) {
@@ -987,7 +987,7 @@ var openRebellion = (function () {
         if (count === 0) return Promise.reject(new Error("the file holds no saves"));
         return rebellionSaveStore.write(values).then(function (status) {
             if (status !== 1) throw new Error("the saves could not be written (status " + status + ")");
-            console.info("Open Rebellion imported " + count + " save entries; reload the page to load them");
+            console.info("Rebellion Reborn imported " + count + " save entries; reload the page to load them");
             return count;
         });
     }
@@ -1032,7 +1032,7 @@ var importObject = {
                 window.localStorage.setItem(key, value);
                 return 0;
             } catch (error) {
-                console.error("Open Rebellion save failed:", error);
+                console.error("Rebellion Reborn save failed:", error);
                 return -1;
             }
         },
@@ -1056,7 +1056,7 @@ var importObject = {
                 output.set(encoded);
                 return encoded.length;
             } catch (error) {
-                console.error("Open Rebellion load failed:", error);
+                console.error("Rebellion Reborn load failed:", error);
                 return -2;
             }
         },
@@ -1065,7 +1065,7 @@ var importObject = {
                 window.localStorage.removeItem(UTF8ToString(key_ptr, key_len));
                 return 0;
             } catch (error) {
-                console.error("Open Rebellion save deletion failed:", error);
+                console.error("Rebellion Reborn save deletion failed:", error);
                 return -1;
             }
         },
@@ -1091,7 +1091,7 @@ var importObject = {
                 new Uint8Array(wasm_memory.buffer, output_ptr, output_capacity).set(encoded);
                 return encoded.length;
             } catch (error) {
-                console.error("Open Rebellion load failed:", error);
+                console.error("Rebellion Reborn load failed:", error);
                 return -2;
             }
         },
@@ -1116,7 +1116,7 @@ var importObject = {
                 new Uint8Array(wasm_memory.buffer, output_ptr, output_capacity).set(value);
                 return value.length;
             } catch (error) {
-                console.error("Open Rebellion load failed:", error);
+                console.error("Rebellion Reborn load failed:", error);
                 return -2;
             }
         },
@@ -1128,7 +1128,7 @@ var importObject = {
                 );
                 return 0;
             } catch (error) {
-                console.error("Open Rebellion save failed:", error);
+                console.error("Rebellion Reborn save failed:", error);
                 return -1;
             }
         },
@@ -1137,7 +1137,7 @@ var importObject = {
                 rebellionSaveStore.put(UTF8ToString(key_ptr, key_len), UTF8ToString(value_ptr, value_len));
                 return 0;
             } catch (error) {
-                console.error("Open Rebellion save failed:", error);
+                console.error("Rebellion Reborn save failed:", error);
                 return -1;
             }
         },
@@ -1146,7 +1146,7 @@ var importObject = {
                 rebellionSaveStore.remove(UTF8ToString(key_ptr, key_len));
                 return 0;
             } catch (error) {
-                console.error("Open Rebellion save deletion failed:", error);
+                console.error("Rebellion Reborn save deletion failed:", error);
                 return -1;
             }
         },
@@ -1154,7 +1154,7 @@ var importObject = {
             try {
                 return rebellionSaveStore.commit();
             } catch (error) {
-                console.error("Open Rebellion save failed:", error);
+                console.error("Rebellion Reborn save failed:", error);
                 return -1;
             }
         },
@@ -1365,7 +1365,7 @@ var importObject = {
         glFlush: function () {
             gl.flush();
         },
-        // Open Rebellion: macroquad calls glFlush and glFinish after every
+        // Rebellion Reborn: macroquad calls glFlush and glFinish after every
         // frame on wasm32. WebGL presents the canvas when the frame's task
         // ends and orders every later read (readPixels, copyTexImage2D)
         // after the draws, so the finish only made the page wait for the

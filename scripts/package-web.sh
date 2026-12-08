@@ -22,7 +22,7 @@ if [[ ! "${VERSION}" =~ ^[A-Za-z0-9._-]+$ ]]; then
     echo "ERROR: version may contain only letters, numbers, dots, underscores, and hyphens."
     exit 1
 fi
-echo "Packaging Open Rebellion web build (v${VERSION})..."
+echo "Packaging Rebellion Reborn web build (v${VERSION})..."
 
 # Build WASM. The own-data build is the public one: the engine alone, built
 # without the original data and optimized by the pinned wasm-opt.
