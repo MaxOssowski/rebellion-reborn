@@ -1,339 +1,136 @@
-<p align="center">
-  <img src="assets/tanit.svg" alt="Symbol of Tanit" width="80"/>
-</p>
+# Rebellion Reborn
 
-<h1 align="center">Rebellion Reborn</h1>
+Rebellion Reborn is a reimplementation of Star Wars Rebellion (Coolhand /
+LucasArts, 1998) in Rust, using macroquad and egui. It aims to play exactly
+like the original. It runs in the browser (WebAssembly and WebGL) and
+natively on Linux.
 
-<p align="center">
-  <em>An open-source reimplementation of Star Wars Rebellion (1998)</em>
-</p>
+The engine contains no game files. You need your own copy of the original
+game, for example the [GOG release](https://www.gog.com/en/game/star_wars_rebellion);
+the engine reads its data, pictures, sounds and movies from your installation.
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Rust-macroquad-orange.svg" alt="Rust">
-  <img src="https://img.shields.io/badge/Platform-Browser%20%7C%20Linux-blue.svg" alt="Platform">
-  <img src="https://img.shields.io/badge/Tests-workspace%20passing-green.svg" alt="Tests">
-  <img src="https://img.shields.io/badge/License-MIT-lightgrey.svg" alt="License">
-  <a href="https://tdimino.github.io/open-rebellion/"><img src="https://img.shields.io/badge/Docs-Ghidra%20RE-blueviolet.svg" alt="Ghidra RE Docs"></a>
-</p>
+This is a fan project. It is not affiliated with or endorsed by Lucasfilm,
+Disney or LucasArts. Star Wars and related names are trademarks of their
+owners.
 
----
+## Current state
 
-If you stayed up past midnight watching fleets crawl across the galaxy map, gambled three Mon Cal cruisers against the Super Star Destroyer over Coruscant, or sent one last Bothan spy on a mission they had no business surviving—this project is for you.
+The game is playable but not finished. The
+[September 2026 audit](docs/qa/2026-09-08-full-functionality-audit/) is the
+source of truth for what works; nothing below claims more than it does.
 
-If you spent hours on TheForce.net debating whether Vergere was secretly a Sith, rolled d20s and envisioned new storylines for Star Wars D&D, or composed elaborate threads on InvisionFree RPG message boards set in the Outer Rim—this project is for you.
-
-If you modded *Star Wars Galaxies* client-side until its servers shut down, roleplayed with sabers holstered on *Jedi Academy* multiplayer servers, ran *Rebellion* tournaments on mIRC, or replayed *KOTOR I* for the sixth time through a janky port on Steam—this project is *especially* for you.
-
-**Rebellion Reborn** is a from-scratch Rust reimplementation of [Star Wars Rebellion](https://www.gog.com/en/game/star_wars_rebellion) (Coolhand/LucasArts, 1998), the 4X galactic strategy game that never got a sequel, never got a Mac port, and never got the love it deserved. We're fixing all three.
-
-## What It Does
-
-Rebellion is grand strategy set in the Star Wars universe. Its focus is not lightsaber duels or trench runs, but the decisions that make them possible: controlling Fondor’s shipyards, winning over Sullust before the Empire can fortify it, and deciding when Luke is ready for Dagobah. Across 200 star systems, you direct officers, research, espionage, fleets, and planetary economies.
-
-Rebellion Reborn reads the original game data files, converts them to clean JSON, and reimplements the simulation from the ground up in Rust. It runs in the browser via WebAssembly and natively on Linux (macOS and Windows builds are untested).
-
-### Current development state
-
-The [September 2026 audit](docs/qa/2026-09-08-full-functionality-audit/) is
-the source of truth; the game is not yet complete.
-
-- **Interface:** all 43 required window families pass the
+- **Interface.** All 43 window families of the original pass the
   [interface audit](docs/qa/2026-09-10-interface-parity-audit/): 616 state
   cells, each compared with the original game running in a Windows VM and
-  checked in the browser build on Linux (Chromium, and Firefox where a gate
-  covers it). 48 cells are excluded, by the owner's decision, as states the
+  checked in the browser build on Linux. 48 cells are excluded as states the
   original does not have or cannot show.
-- **Simulation and AI:** the audit still lists open findings, among them AI
-  fleet behaviour in long campaigns, the Empire's Death Star production, and
-  replay determinism.
-- **Release:** no one has yet played a campaign from start to victory on the
-  release build, and there is no public address yet.
-
-Major implemented areas (each remains subject to the linked acceptance audit):
-
-- **Galaxy Viewer** — 200 star systems, pan/zoom/click, 51/51 DAT parsers with byte-level round-trip validation
-- **Living Galaxy** — Game clock, manufacturing, 9 mission types, AI manager, event system, mod loader
-- **War Room** — Player faction selection, 5 UI panels, fleet movement, fog of war, encyclopedia, audio
-- **War Machine** — Space combat (7-phase pipeline), ground combat, orbital bombardment, blockade, uprising, Death Star, research, Jedi training, victory conditions, save/load
-- **Legacy Behavior Coverage** — 4 scripted story chains, Han Solo speed bonus, betrayal, decoy, escape, mission state flags
-- **Mod Workshop** — Sensor-radius fog, captivity, save migration, ModRuntime, Mod Manager panel
-- **Release Groundwork** — Story events, local release packaging, example mod
-- **AI Overhaul** — Distance-based transit, per-fleet targeting with deconfliction, ControlKind state machine, faction-asymmetric doctrine, role-based character AI
-- **AI Behavior Coverage** — Config-driven AI (16 tunable params), 18/18 dispatch validators, troop deployment, Death Star multi-target, reconnaissance
-- **UI Reconstruction** — Original shuttle menu verified; campaign and tactical replacements are cataloged for bitmap-driven reconstruction
-- **Story and Runtime Integration** — Cutscene state machine, Emperor combat modifier, original type-302 advisor idle frames, mission telemetry
-- **Side Resources** — Maintenance capacity (50 per mine and refinery pair) and upkeep, raw and refined material stockpiles, and the mine and refinery cycle recovered from REBEXE.EXE; each yard cycle takes one refined material and adds one build point to its production manager, a unit costs its class refined cost in points, and a manager runs no more yards than it has points left to make; the cockpit's three resource monitors read these values. The refund on destruction and the over-limit penalty are not ported
-- **Ghidra RE notes** — findings from REBEXE.EXE in `ghidra/notes/` and function names in `ghidra/generated/`; the decompiled code itself stays on the developer's machine, as it is not ours to distribute
+- **Simulation and AI.** Rules are ported from the original executable, and
+  each cites its source: a function in `REBEXE.EXE`, a game parameter or a
+  data file. The audit still has open findings, among them AI fleet
+  behaviour in long campaigns and the Empire's Death Star production.
+- **Release.** Nobody has yet played a full campaign from start to victory
+  on the release build, and there is no public address yet.
 
 ### Known issues
 
-The audit of every system is not finished, so expect differences from the
-original. Known gaps as of November 2026:
-
-- Browser saves live in the browser's storage (IndexedDB); clearing site data
-  deletes them. The page's **Report a problem** link (bottom right, beside
-  the picture in a wide window) downloads them all as one file and opens
-  the issue form; in the developer console (F12),
-  `openRebellion.exportSaves()` does the same download and
-  `openRebellion.importSaves(text)` writes such a file back.
-- The game shows no version on screen; the console's line
+- In AI-against-AI test campaigns the Empire never builds the Death Star, and
+  it scraps one it is given. The Alliance AI rarely wins.
+- Tested on Linux in Chromium and Firefox only. Windows, macOS and Safari are
+  untested. Only the GOG release of the game is tested as a data source.
+- The game shows no version on screen. The browser console's line
   `Rebellion Reborn build <commit>` names it, and so does the crash screen.
-- In AI-against-AI test campaigns the Empire never built the Death Star, and
-  it scrapped one it was given.
-- Tested on Linux in Chromium and Firefox. Windows, macOS and Safari are
-  untested.
-- Multiplayer and chat stay visible but disabled; single-player is the goal.
-- Mods load only in the native build. Optional HD graphics exist only as a
-  native profile; the browser always uses the original art.
-- The colours of one new-game movie may differ from the original game.
+- Browser saves live in the browser's storage (IndexedDB); clearing site data
+  deletes them. The **Report a problem** link downloads them all as one file.
+- Multiplayer and chat stay visible but disabled; the goal is single-player.
+- Mods and optional HD graphics work only in the native build.
 
 Report problems through the
-[issue forms](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose);
-a save from just before the problem helps most.
+[issue forms](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose).
+A save from just before the problem helps most.
 
-## You Will Need
+## Running it
 
-- **Rust** (stable toolchain)
-- **A legal copy of Star Wars Rebellion**—[GOG](https://www.gog.com/en/game/star_wars_rebellion) ($5.99), Steam, or original CD. Extract the `GData/` directory.
-
-We don't distribute any game data. Same model as [DevilutionX](https://github.com/diasurgical/devilutionX), [OpenMW](https://openmw.org), and [The Force Engine](https://theforceengine.github.io)—you bring the data, we bring the engine.
-
-### Linux system dependencies
-
-macOS needs nothing beyond Rust—CoreAudio and windowing are built in. On
-Linux, macroquad's native backend links against ALSA/X11/GL, and the asset
-pipeline below needs ffmpeg and Go. On Debian/Ubuntu:
+You need the [Rust](https://rustup.rs) stable toolchain and your copy of the
+game. On Linux the native build also needs the ALSA, X11 and GL development
+headers (Debian/Ubuntu: `libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev`).
 
 ```bash
-sudo apt install libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev ffmpeg golang-go
-```
-
-- `libasound2-dev`, `libx11-dev`, `libxi-dev`, `libgl1-mesa-dev`—required to
-  `cargo build`/`cargo run` the native app at all (missing ALSA dev headers
-  in particular fails at the *link* step, not compile, so `cargo check`
-  alone won't catch it).
-- `ffmpeg`—required by `scripts/decode-cutscenes.sh` to convert/decode the
-  Smacker cutscenes.
-- `golang-go` (1.22+; check your distro's version)—required by
-  `tools/stage-ui-assets` to extract UI bitmaps. If your distro's package is
-  older than 1.22, install a newer toolchain from
-  [go.dev/dl](https://go.dev/dl/) instead.
-
-None of this is needed for the Docker path below, which bundles all of it in
-the build image instead.
-
-## Quick Start
-
-```bash
-# Clone
 git clone https://github.com/MaxOssowski/rebellion-reborn.git
 cd rebellion-reborn
 
-# Copy your GData files
+# Native: copy the original GData files, then run
 cp -r /path/to/star-wars-rebellion/GData/* data/base/
-
-# Run native
 cargo run -p rebellion-app -- data/base
-
-# Or build for browser
-bash scripts/build-wasm.sh
-# Then serve web/ with any HTTP server
-python3 -m http.server 8080 -d web/
 ```
 
-**Controls**: scroll to zoom, right-drag to pan, left-click to select a system, `R` to reset view, `Esc` to quit.
-
-### Browser build without the game data (bring your own data)
-
-The browser build can also be served with no game data at all: just
-`web/index.html`, `web/gl.js` and `web/open-rebellion.wasm`. When the server
-has no `data/runtime.orpk` (or the address ends in `?data=own`), the page asks
-the player for the folder of their own copy—the one holding `REBEXE.EXE`,
-such as the GOG installation. The game reads the files in the browser, builds
-the same runtime pack the offline pipeline builds (byte for byte), plays the
-movies from the original `MDATA` Smacker files, and keeps all of it in the
-browser's IndexedDB for the next visit. Nothing is uploaded. From the browser
-console, `openRebellionOwnData.forget()` drops what was kept. Details:
-[docs/plans/2026-11-24-bring-your-own-data.md](docs/plans/2026-11-24-bring-your-own-data.md).
-
-## Docker (Browser Build)
-
-On Linux, building the native app requires ALSA/X11/GL dev headers, and the
-cutscene pipeline requires ffmpeg and Go—easy to get wrong on a fresh machine.
-The Docker Compose stack packages all of that and reproduces the browser
-(WASM) path from Quick Start without installing anything but Docker.
-
-It does **not** build or run the native macroquad app—only the WASM + `python3
--m http.server` path.
+### In the browser, with your own game folder
 
 ```bash
-cp .env.example .env
-# Edit .env: set STAR_WARS_REBELLION_DIR to your original game install
-# (the directory containing GData/, MDATA/, and the game DLLs)
-
-docker compose up
+./scripts/package-web.sh --own-data
 ```
 
-This runs two services:
+This builds a package with the engine only (the page, its loader, the
+WebAssembly file and the license notices) in `dist/`. It needs `wasm-opt`
+from binaryen version 133. Serve the package with any static web server. On
+first start the page asks for the folder of your game, the one that holds
+`REBEXE.EXE`. The browser reads the files locally, builds the game data from
+them and keeps it in its storage for the next visit; nothing is uploaded.
+[docs/players/game-folder.md](docs/players/game-folder.md) says which folder
+to choose for each edition.
 
-- **`builder`**—a one-shot container that stages `*.DAT`/`*.DLL` files into
-  `data/base/`, extracts UI bitmaps (`tools/stage-ui-assets`), converts the
-  Smacker `MDATA.*` cutscenes to WebM and decodes them to frame sequences
-  (`scripts/decode-cutscenes.sh`), then runs `scripts/build-wasm.sh`. Each
-  step skips work that's already done, so re-running `docker compose up` is
-  fast; set `FORCE_REBUILD=1` in `.env` to force a full rebuild.
-- **`web`**—serves `web/` on [http://localhost:8095](http://localhost:8095)
-  with `python3 -m http.server`, starting only after `builder` finishes
-  successfully.
+A Docker Compose stack (`docker compose up`, configured through `.env`)
+builds and serves the browser version without installing the toolchain.
 
-Set `PREPARE_MODDING=1` in `.env` to also have `builder` dump every original
-`.DAT` table and TEXTSTRA.DLL's name strings to `data/base/json/`—the
-reference you need to write a mod. See [README_MOD.md](README_MOD.md).
-
-Your original game files are mounted read-only and never copied into a Docker
-image layer or committed to git—same rule as everywhere else in this project.
-
-## Architecture
-
-Five runtime crates and one CLI tool in a Cargo workspace:
+## How it is built
 
 | Crate | Purpose |
 |-------|---------|
-| `rebellion-core` | Pure game types—no rendering, no IO. Entity IDs, world model, simulation structs. |
-| `rebellion-data` | Loads original `.DAT` binary files into the game world. |
-| `rebellion-render` | macroquad 0.4 galaxy map + egui-macroquad UI panels. |
-| `rebellion-app` | Entry point—runs the main loop on desktop and WASM. |
-| `rebellion-playtest` | Headless play-test binary—runs simulation without rendering, outputs JSONL for analysis. |
-| `dat-dumper` | CLI tool that exports all `.DAT` files to human-readable JSON. |
+| `rebellion-core` | Game types and simulation; no rendering, no I/O. |
+| `rebellion-data` | Reads the original `.DAT` files and resources; saves and loads games. |
+| `rebellion-render` | macroquad and egui drawing and the game's windows. |
+| `rebellion-app` | Entry point for the native and browser builds. |
+| `rebellion-playtest` | Headless campaign runner with JSONL telemetry. |
+| `dat-dumper` | Exports the original `.DAT` tables to JSON. |
 
-All 51 original DAT files have parsers with round-trip byte validation. The reverse-engineering notes document combat formulas, AI decision trees, and game-balance parameters from the 22,741-function `REBEXE.EXE`; the decompiled code is not distributed. See [Metasharp's editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET), [Ghidra](https://ghidra-sre.org/), and `ghidra/notes/`.
+All 51 original data files have parsers that reproduce the original bytes.
+Behaviour is recovered from `REBEXE.EXE` with Ghidra; the notes are in
+`ghidra/notes/`, but the decompiled code itself is not distributed.
 
-## Implemented Milestones
+More detail:
 
-These rows record delivered implementation work, not final parity or release acceptance. The [September 2026 audit](docs/qa/2026-09-08-full-functionality-audit/) owns the remaining acceptance gates.
-
-| Milestone | Implementation status | What You Get |
-|-----------|-----------------------|-------------|
-| **Galaxy Viewer** | Implemented | Interactive star map, 51/51 DAT parsers, WASM build |
-| **Living Galaxy** | Implemented | Game clock, 9 missions, manufacturing, AI, events, mod loader |
-| **War Room** | Implemented | Player UI, fleet movement, fog of war, encyclopedia, audio |
-| **War Machine** | Implemented | Combat (space/ground/bombardment), blockade, uprising, Death Star, victory, save/load |
-| **Legacy Behavior Coverage** | Implemented | Story events, betrayal, decoys, escape, Han speed bonus, mission flags |
-| **Mod Workshop** | Implemented | Sensor fog, captivity, save migration, mod manager panel, ModRuntime |
-| **Release Groundwork** | Implemented | Local release packaging, example mod, vendored WASM dependencies |
-| **AI Behavior Coverage** | Implemented | 18/18 dispatch validators, troop deployment, Death Star multi-target, reconnaissance |
-| **UI Reconstruction** | In Progress | Shuttle menu verified; 43 original surface families and 370 references cataloged for exact reconstruction |
-| **Story and Runtime Integration** | Implemented | Cutscene state machine, Emperor modifier, type-302 advisor idle frames, mission telemetry |
-| **HD Visual Polish** | In Progress | Explicit original/HD profiles, reviewed manifests, and family-specific scaling |
-
-**Ghidra RE notes.** Combat formulas decoded, 111 GNPRTB parameters mapped, and the C++ class hierarchy reconstructed from `REBEXE.EXE`. See `ghidra/notes/`.
-
-## The Data Pipeline
-
-```
-Your GOG copy          dat-dumper           Rebellion Reborn
-─────────────          ──────────           ─────────────
-GData/SYSTEMSD.DAT  →  JSON  →  200 star systems
-GData/CAPSHPSD.DAT  →  JSON  →  30 capital ship classes
-GData/MJCHARSD.DAT  →  JSON  →  6 major characters (Luke, Vader, ...)
-GData/GNPRTB.DAT    →  JSON  →  213 game balance parameters
-TEXTSTRA.DLL        →  pelite → Real entity names ("Coruscant", "Luke Skywalker")
-```
-
-Run `cargo run -p dat-dumper -- --gdata data/base --output data/base/json` to export everything.
-
-## Asset Pipeline
-
-The local extraction inventory converts the original game's resource DLLs and media into workable formats. These assets require a legal copy and are not distributed with the engine:
-
-| Resource | Count | Format | Source |
-|----------|-------|--------|--------|
-| Game data | 51 files | DAT → JSON | dat-dumper (round-trip validated) |
-| UI images | 2,441 extracted; 2,326 runtime-staged | BMP | 9 resource DLLs |
-| Advisor animation | 3,988 runtime-staged | Type-302 indexed deltas | ALSPRITE/EMSPRITE.DLL |
-| DLL data resources | 3,223 files | BIN/data | 9 resource DLLs; includes the text subsets below |
-| Voice lines | 285 WAVs | WAV | VOICEFXA/VOICEFXE.DLL |
-| Cutscene videos | 15 files | SMK → WebM | MDATA/ via ffmpeg |
-| Soundtrack | 16 WAVs | WAV | MDATA/300-315 (John Williams excerpts) |
-| Entity names | 511 string bundles | UTF-16 → text | TEXTSTRA.DLL via pelite |
-| Encyclopedia text | 348 entries | RT_RCDATA | ENCYTEXT.DLL |
-
-The [graphic reference library](docs/reference/asset-library/README.md) indexes every decoded entity and staged bitmap, and identifies which original entity-to-art mappings still need proof.
-
-The [faithful-HD plan](docs/plans/2026-09-10-faithful-hd-pipeline/) keeps original pixels as the default parity profile. Optional HD assets require deterministic provenance, explicit review, and family-specific routing; generative restoration remains a separate experimental mode.
-
-Additional pipelines:
-
-1. **3D Models**—Hunyuan3D Pro, WaveSpeedAI ($0.02/model), Meshy, Trellis 2 → Blender sprite sheets
-2. **Audio**—Voicebox/Qwen3-TTS (voice cloning), LavaSR v2 (upscaling), ACE-Step 1.5 (music), ElevenLabs (SFX)
-3. **Encyclopedia Content**—strict local ENCYTEXT/ENCYBMAP extraction plus original EData artwork
-
-See [CREDITS.md](CREDITS.md) for full tool attribution.
-
-## Modding
-
-The entire point of rebuilding from scratch is to make Rebellion *moddable*. The original game hardcoded everything. We won't.
-
-The mod system supports:
-- **Add anything**—new systems, characters, ships, fighters, missions, events
-- **Patch anything**—field-level JSON overlays using RFC 7396 Merge Patch
-- **In-game mod manager**—discover, enable/disable, reload from the Mod Manager panel (Tab key)
-- **Hot reload**—edit a mod, see changes instantly (native only)
-- **Dependency management**—`mod.toml` manifests with semver constraints, topological load order
-- **Save compatibility**—save files track which mods were active (FNV-1a hash, warns on mismatch)
-
-If you've ever wanted to add the *Executor*-class as a buildable ship, give Mara Jade a recruitment mission, or create a Clone Wars total conversion—that's what this is for.
-
-See [README_MOD.md](README_MOD.md) for step-by-step instructions, including
-how to generate the JSON reference data you need to find entity IDs and
-field names.
-
-## Community Roots
-
-This project exists because a small, stubborn community kept Rebellion alive for 25+ years:
-
-- **[swrebellion.net](https://swrebellion.net)**—The hub. Forums, mods, the [Mechanics Inside Rebellion](https://swrebellion.net/forums/topic/9639-mechanics-inside-rebellion-part-ii/) thread that documented game internals.
-- **[RebED](https://swrebellion.net/files/)**—240+ mod cards created by the community over two decades.
-- **[Metasharp's Editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET)**—686 commits of .NET code reverse-engineering every binary format. Without this, Rebellion Reborn wouldn't exist.
-- **[Faction Wars](https://github.com/TeeJS/faction-wars)** by TeeJS. Its manual-driven audit informed Rebellion Reborn's [manual window cross-check](docs/qa/2026-09-10-interface-parity-audit/2026-10-06-manual-window-checklists.md). Findings were independently paraphrased and checked against the manual and executable traces; no code or documentation was copied.
-- **[Prima Strategy Guide](https://archive.org/details/star-wars-rebellion-guide/mode/2up)**—276 pages, free on archive.org.
-
-We stand on their shoulders.
+- [agent_docs/architecture.md](agent_docs/architecture.md): crates and data flow
+- [agent_docs/simulation.md](agent_docs/simulation.md): tick order and game systems
+- [agent_docs/roadmap.md](agent_docs/roadmap.md): milestones and the v1.0 plan
+- [README_MOD.md](README_MOD.md): writing mods (native build)
 
 ## Contributing
 
-We're one developer and multiple agentic harnesses building in public. Read
-[CONTRIBUTING.md](CONTRIBUTING.md) to choose a scoped audit item, run its gates,
-and submit evidence. Current contribution areas include:
+Read [CONTRIBUTING.md](CONTRIBUTING.md). The most useful help now is to play
+with your own copy and report where the game differs from the original,
+with a save and, if you can, a screenshot of the original.
 
-- **Play-testing**: Run it with your GOG copy, report what looks wrong—tick speed, AI behavior, combat balance, mission success rates
-- **Game data expertise**: If you know what GNPRTB parameter #147 does, or how the original handled sensor range, open an issue
-- **Modding**: Create mods, test the mod manager, report issues with the JSON overlay system
-- **Story events**: 15+ scripted story beats are documented in `ghidra/notes/` but only 4 major chains are implemented—help add the rest
-- **Art and audio**: All 2,441 original BMPs + 285 voice WAVs + 15 videos are extracted. Help upscale, generate HD replacements, or create total conversion assets (see `agent_docs/assets.md`)
-- **Distribution**: Homebrew formula, itch.io packaging, WASM optimization
-- **AI-assisted development**: See the [agent tooling guide](agent_docs/agent-tooling.md) for the project-specific Codex, Fable, Ghidra, QA, asset, and Cloudflare workflows
+## Thanks
 
-## Origins and Authors
+- [Metasharp's Star Wars Rebellion Editor](https://github.com/MetasharpNet/StarWarsRebellionEditor.NET),
+  whose reverse-engineered file formats this project builds on.
+- [swrebellion.net](https://swrebellion.net) and its community, which has
+  kept the game and its mechanics documented for over 25 years.
+- [Faction Wars](https://github.com/TeeJS/faction-wars) by TeeJS, whose
+  manual-driven audit informed the
+  [manual cross-check](docs/qa/2026-09-10-interface-parity-audit/2026-10-06-manual-window-checklists.md).
 
-Tom di Mino (Minoan Mystery LLC) started the project as Open Rebellion in March 2026 at
-[tdimino/open-rebellion](https://github.com/tdimino/open-rebellion). Since
-then Maximilian Ossowski has developed it in this repository, which began as
-a fork of that project and now stands on its own. The Git history keeps
-every author's commits.
+[CREDITS.md](CREDITS.md) lists every contributor, library and tool.
+
+## Origins and authors
+
+Tom di Mino (Minoan Mystery LLC) started the project as Open Rebellion in
+March 2026 at [tdimino/open-rebellion](https://github.com/tdimino/open-rebellion).
+Since then Maximilian Ossowski has developed it in this repository, which
+began as a fork of that project and now stands on its own. The Git history
+keeps every author's commits.
 
 ## License
 
-The engine is free and MIT-licensed; see [LICENSE](LICENSE), which keeps the
-original copyright notice. Bring your own copy of the game data.
-
----
-
-<p align="center">
-  <em>"Many the wand-bearers, but few the Bacchoi."</em><br/>
-  <sub>— Plato, <i>Phaedo</i> 69c</sub>
-</p>
-
-<p align="center">
-  <sub>Started by <a href="https://github.com/tdimino">Tom di Mino</a> (Minoan Mystery LLC) · developed by Maximilian Ossowski · built with <a href="https://claude.com/claude-code">Claude Code</a></sub>
-</p>
+The engine is MIT-licensed; see [LICENSE](LICENSE), which keeps the original
+copyright notice. The original game's data, art, sound and movies are not
+part of this project and are not distributed with it.
