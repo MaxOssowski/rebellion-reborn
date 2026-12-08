@@ -24,7 +24,7 @@ files. Your saves and anything else in the folder stay untouched.
 ## Where to find it
 
 Only the first row has been tested. If one of the others works or fails
-for you, please [report it](https://github.com/MaxOssowski/open-rebellion/issues/new/choose).
+for you, please [report it](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose).
 
 | Where you got the game | The folder | Tested |
 |---|---|---|

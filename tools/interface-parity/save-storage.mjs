@@ -226,7 +226,7 @@ try {
   const linked = JSON.parse(await fs.readFile(await linkDownload.path(), 'utf8'));
   assert.deepEqual(linked.entries, await indexedDb(), 'the link downloads every stored entry');
   await popup.waitForLoadState();
-  assert.equal(popup.url(), 'https://github.com/MaxOssowski/open-rebellion/issues/new/choose');
+  assert.equal(popup.url(), 'https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose');
   await popup.close();
   await page.waitForTimeout(200);
   assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.id), 'glcanvas',

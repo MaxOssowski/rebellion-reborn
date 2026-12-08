@@ -88,7 +88,7 @@ original. Known gaps as of November 2026:
 - The colours of one new-game movie may differ from the original game.
 
 Report problems through the
-[issue forms](https://github.com/MaxOssowski/open-rebellion/issues/new/choose);
+[issue forms](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose);
 a save from just before the problem helps most.
 
 ## You Will Need
@@ -126,8 +126,8 @@ the build image instead.
 
 ```bash
 # Clone
-git clone https://github.com/MaxOssowski/open-rebellion.git
-cd open-rebellion
+git clone https://github.com/MaxOssowski/rebellion-reborn.git
+cd rebellion-reborn
 
 # Copy your GData files
 cp -r /path/to/star-wars-rebellion/GData/* data/base/

@@ -7,7 +7,7 @@ bounded, auditable unit at a time.
 ## Reporting problems
 
 Play-testing reports are welcome. Open an issue with one of the
-[forms](https://github.com/MaxOssowski/open-rebellion/issues/new/choose):
+[forms](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose):
 **Bug**, **Differs from the original**, or **Crash**. A save from just before
 the problem and the version make a fix much faster; in the browser the
 **Report a problem** link at the bottom right of the page (in a wide window)

@@ -113,7 +113,7 @@ try {
   if (!/^Build [0-9a-f]{7,}/.test(build)) throw new Error(`crash build line: ${build}`);
   const report = await page.getAttribute('#crash-report', 'href');
   const reportUrl = new URL(report);
-  if (reportUrl.pathname !== '/MaxOssowski/open-rebellion/issues/new'
+  if (reportUrl.pathname !== '/MaxOssowski/rebellion-reborn/issues/new'
     || reportUrl.searchParams.get('template') !== 'crash.yml'
     || !reportUrl.searchParams.get('error').includes('Invalid data/runtime.orpk')
     || !reportUrl.searchParams.get('error').includes(build.split(' ')[1])) {

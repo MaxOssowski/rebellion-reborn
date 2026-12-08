@@ -14,12 +14,12 @@ games, settings, and mods for the native build.
 
 A save or mod that only crashes the game, or a crash without a file from
 someone else, is an ordinary bug: open a public
-[Crash issue](https://github.com/MaxOssowski/open-rebellion/issues/new/choose).
+[Crash issue](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose).
 
 ## How to report
 
 Use **Report a vulnerability** on the repository's
-[Security tab](https://github.com/MaxOssowski/open-rebellion/security). Please
+[Security tab](https://github.com/MaxOssowski/rebellion-reborn/security). Please
 include the steps, the version (the browser console's line
 `Rebellion Reborn build <commit>`, or the commit of your build) and, if you
 can, the file that triggers it.
