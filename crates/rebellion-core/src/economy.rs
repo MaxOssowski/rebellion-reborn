@@ -712,14 +712,35 @@ fn smuggling_percent(
 /// The original sums facility outputs (virtual method at +0x1c8) and mine outputs,
 /// then caps at system limits. If overcapped, the original randomly prunes facilities/mines.
 /// We report overcap via events and let the caller decide on pruning.
+///
+/// Energy (`FUN_0050ad80`): the system's objects of the families `0x20` to
+/// `0x2f` (`FUN_00539df0`, range `0x20..0x30`) each take one unit
+/// (`FUN_0040f340` returns 1): the headquarters, the defenses, the
+/// manufacturing facilities, the mines and the refineries. The free energy
+/// the AI's system records read (`FUN_00433e40`, `v[15]` = `+0x5c` -
+/// `+0x60`) and the galaxy display's Available Energy come from it.
+/// hyp: every side's facilities count, as in the Build room check
+/// ([`crate::build_selection::lacks_facility_room`]).
 #[expect(
     clippy::cast_possible_truncation,
     reason = "Retain the existing simulation rounding, saturation and fixed-width arithmetic semantics."
 )]
 fn calculate_resource_allocation(world: &GameWorld, sys: &crate::world::System) -> (u32, u32) {
-    // Sum production facility outputs (energy generators).
-    // Each production facility contributes 1 unit of energy output.
-    let energy_output = sys.production_facilities.len() as u32;
+    let energy_output = (sys
+        .defense_facilities
+        .iter()
+        .filter(|k| world.defense_facilities.contains_key(**k))
+        .count()
+        + sys
+            .manufacturing_facilities
+            .iter()
+            .filter(|k| world.manufacturing_facilities.contains_key(**k))
+            .count()
+        + sys
+            .production_facilities
+            .iter()
+            .filter(|k| world.production_facilities.contains_key(**k))
+            .count()) as u32;
 
     // Sum mine outputs (raw material generators).
     // Mines are production facilities with is_mine = true.
@@ -1944,6 +1965,78 @@ mod tests {
                 .iter()
                 .any(|e| matches!(e, EconomyEvent::EnergyOvercapped { .. })),
             "Should not overcap with 2 facilities and capacity 10"
+        );
+    }
+
+    #[test]
+    fn every_facility_takes_a_unit_of_the_system_energy() {
+        // FUN_0050ad80: the objects of families 0x20..0x2f (FUN_00539df0)
+        // each take one unit (FUN_0040f340): a shipyard and a shield take
+        // energy as a mine and a refinery do.
+        let mut world = GameWorld {
+            gnprtb: stock_gnprtb(),
+            ..Default::default()
+        };
+        let sector_key = world.sectors.insert(crate::world::Sector {
+            dat_id: DatId(0),
+            name: "S".into(),
+            group: crate::dat::SectorGroup::Core,
+            x: 0,
+            y: 0,
+            systems: vec![],
+        });
+        let side = crate::dat::Faction::Empire;
+        let shipyard = world.manufacturing_facilities.insert(
+            crate::world::ManufacturingFacilityInstance {
+                class_dat_id: DatId(0x2800_0001),
+                side,
+                is_shipyard: true,
+            },
+        );
+        let shield =
+            world
+                .defense_facilities
+                .insert(crate::world::DefenseFacilityInstance {
+                    class_dat_id: DatId(0x2400_0001),
+                    side,
+                });
+        let mine = world
+            .production_facilities
+            .insert(crate::world::ProductionFacilityInstance {
+                class_dat_id: DatId(0x2c00_0001),
+                side,
+                is_mine: true,
+            });
+        let refinery =
+            world
+                .production_facilities
+                .insert(crate::world::ProductionFacilityInstance {
+                    class_dat_id: DatId(0x2d00_0002),
+                    side,
+                    is_mine: false,
+                });
+        let sys_key = world.systems.insert(crate::world::System {
+            dat_id: DatId(0),
+            name: "Full".into(),
+            sector: sector_key,
+            exploration_status: crate::dat::ExplorationStatus::Explored,
+            is_populated: true,
+            total_energy: 10,
+            raw_materials: 10,
+            manufacturing_facilities: vec![shipyard],
+            defense_facilities: vec![shield],
+            production_facilities: vec![mine, refinery],
+            control: ControlKind::Controlled(side),
+            ..Default::default()
+        });
+
+        let mut state = EconomyState::default();
+        EconomySystem::advance(&mut state, &world, &[TickEvent { tick: 1 }], 2);
+
+        let eco = state.per_system.get(&sys_key).unwrap();
+        assert_eq!(
+            (eco.energy_allocated, eco.raw_material_allocated),
+            (4, 1)
         );
     }
 

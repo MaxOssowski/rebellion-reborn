@@ -1643,3 +1643,41 @@ first ground battle moved from day 323 to day 457.
   `0x4752d2`, `0x475434`). Worth porting next, as a stage of its own
   (not traced further here). Read in full and ported 2026-11-21:
   `ai-module-9.md`.
+
+### W8: the yard token stalled on module 3 (2026-12-09)
+
+Release item W8: the Empire never built the Death Star and seldom won.
+Seeds 1-3 (Empire AI, idle Alliance, Standard galaxy, Fast, 6000 days)
+ordered 3, 5 and 3 shipyards in all; module `0xb` kept one shipyard site,
+so the Death Star role (sites above 1) never opened, and only seed 3
+ended in a victory (day 5530).
+
+The yard token (controller `+0xc`, `FUN_004199b0`) passes only after a
+borrow succeeds. From day 765 (seed 1; 555 seed 2, 479 seed 3) it stayed
+with module 3 for good: module 3's defense cycle (`FUN_004d6e70`) chose a
+system whose record showed free energy (`v[15]`, `FUN_00433e40` = system
+`+0x5c` - `+0x60`) and ordered a shield there; the Build failed the room
+check (`FUN_005385f0`), the refusal (`FUN_004dd810`) reset the module to
+its surplus cycle, and the yard cycle (`0x3ec`) was never reached again.
+Seed 1, days 1-1000: 468 such refusals at Svivren (energy 14; 1 defense,
+3 manufacturing facilities, 10 mines and refineries).
+
+The cause was the port's energy in use (`+0x60`): it counted mines and
+refineries only. `FUN_0050ad80` sums one unit (`FUN_0040f340`) for every
+object of the families `0x20` to `0x2f` (`FUN_00539df0`), so shipyards,
+training facilities, construction yards and defenses take energy too.
+With them counted, the same seeds order 20, 13 and 16 shipyards in their
+first 1000 days, module `0xb` holds up to 5 sites, and the Empire wins
+seeds 2 (day 2344) and 3 (day 1260).
+
+The original, same setup (VM, idle Alliance, Intermediate, 2026-12-09):
+from day 21 to day 260 the Empire went from 3 to 15 shipyards (6 systems)
+and from 7 to 19 construction yards, about 10 and 9 of them built, few
+mines; it destroyed the Alliance headquarters about day 430. One game
+only; the port's seeds 1 and 2 at day 260 had 3 and 9 shipyards.
+
+Still open: the Death Star. Module `0xb` now takes the Death Star role
+(key `0x200`) about 2000 times in seed 1, but its ship budget
+(`FUN_004cc220`: 27% of the capacity less the ships' upkeep) stays at
+16 to 330 while the Death Star's upkeep is 600, as the cheaper roles fill
+it first. Not traced further.
