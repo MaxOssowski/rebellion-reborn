@@ -68,8 +68,12 @@ jobs:
             target
           key: wasm-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: wasm-${{ env.RUST_TOOLCHAIN }}-
-      - name: Build rebellion-app for wasm32
-        run: cargo build --release --target wasm32-unknown-unknown -p rebellion-app
+      - name: Build the engine for the browser
+        # Builds rebellion-app for wasm32 and copies it to
+        # web/open-rebellion.wasm; --engine-only reads no game data.
+        run: bash scripts/build-wasm.sh --engine-only
+      - name: No test fixture in the production build
+        run: node tools/interface-parity/verify-production-exclusion.mjs
 
   tools:
     name: Harness and asset tool tests
@@ -95,7 +99,6 @@ jobs:
         run: |
           node validate-catalog.mjs
           node validate-tactical-matrix.mjs
-          node verify-production-exclusion.mjs
           node verify-tactical-a0-exclusion.mjs
       - name: Asset tool tests
         run: go test ./tools/stage-ui-assets
