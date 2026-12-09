@@ -789,8 +789,11 @@ mod tests {
                     // order (FUN_00450540 -> FUN_00487830): the Alliance's
                     // attacking fleets leave unharmed and the Empire holds.
                     // Simulate Results fights it out: the battle its day
-                    // drew (state 8 builds it after the answer) costs the
-                    // Alliance its ships there (seed 42, day 82).
+                    // drew (state 8 builds it after the answer). In seed 42
+                    // the first is at Talus on day 3, where the Alliance's
+                    // fleet beats the Empire's lone ship and is damaged.
+                    // The replay checks below cover every battle; the
+                    // answers' effects are checked on that first one.
                     let staying = world.systems[battle.system]
                         .fleets
                         .iter()
@@ -801,12 +804,20 @@ mod tests {
                         .iter()
                         .filter(|ship| ship.hull_after <= 0)
                         .count();
-                    assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Defender);
-                    assert_eq!(staying, 0, "the Alliance's fleets left the system");
-                    if retreat {
-                        assert_eq!(lost, 0, "the retreating fleets escaped");
-                    } else {
-                        assert!(lost > 0, "the fight cost the Alliance ships");
+                    let damaged = fought
+                        .ship_damage
+                        .iter()
+                        .filter(|ship| ship.hull_after < ship.hull_before)
+                        .count();
+                    if answered == 0 && retreat {
+                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Defender);
+                        assert_eq!(staying, 0, "the Alliance's fleets left the system");
+                        assert_eq!(damaged, 0, "the retreating fleets escaped unharmed");
+                    } else if answered == 0 {
+                        assert_eq!(fought.winner, rebellion_core::combat::CombatSide::Attacker);
+                        assert_eq!(staying, 1, "the Alliance's fleet holds the system");
+                        assert_eq!(lost, 0);
+                        assert_eq!(damaged, 1, "the fight damaged the Alliance's ship");
                     }
                     answered += 1;
                     if answered == 2 {

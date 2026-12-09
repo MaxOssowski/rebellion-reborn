@@ -88,15 +88,15 @@ fn original_campaign_replay_matches_after_save_reload() {
     assert_eq!(
         observed_fingerprints,
         vec![
-            (1, 0, "v1:04e7668c17109c6c".into()),
-            (2, 0, "v1:61b954dab9e25f5a".into()),
-            (3, 5, "v1:5bf9940d831071df".into()),
-            (4, 10, "v1:83255f88ea7eb330".into()),
-            (5, 15, "v1:6d58a1599214efa0".into()),
-            (6, 20, "v1:1b5c0b67cb8aaca2".into()),
-            (7, 25, "v1:1257b75412ef39f3".into()),
-            (8, 25, "v1:a65625b8b7b44e47".into()),
-            (9, 25, "v1:a65625b8b7b44e47".into()),
+            (1, 0, "v1:42b143815e16c42b".into()),
+            (2, 0, "v1:87bd1bba2cc2430b".into()),
+            (3, 5, "v1:7d8cd8c394ac8001".into()),
+            (4, 10, "v1:eb01b20644856d4b".into()),
+            (5, 15, "v1:29e5b36017085c0b".into()),
+            (6, 20, "v1:e95e346c8f41f12c".into()),
+            (7, 25, "v1:5228739a112569c2".into()),
+            (8, 25, "v1:256d6e0b24b2417f".into()),
+            (9, 25, "v1:256d6e0b24b2417f".into()),
         ]
     );
     assert_eq!(executed_fingerprint.to_string(), SEED42_FINAL_FINGERPRINT);

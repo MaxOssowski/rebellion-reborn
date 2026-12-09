@@ -1732,3 +1732,50 @@ planners had no members for months (5 wanted, 3 missions in 260 days in
 seed 1). With the fix (25 seeds, 6000 days, idle Alliance) the Empire
 holds a median 13 systems on day 250 (was 11; the original's two games: 16
 on day 260, 14 on day 412).
+
+### W8: the army seeds' budget (2026-12-10)
+
+The Empire AI scrapped about five capital ships in its first fifteen days
+in every port game: module `0xb`'s ship cycle (`AIModuleB_ShipCycle`,
+`FUN_004c8c20`) scraps the cheapest free ship while `AIModuleB_OverBudget`
+(`FUN_004caad0`: 90% of 30% of the capacity `+0x184`, less the capital
+ships' upkeep `+0x24c`) is below zero, and the port's Empire opened 65 to
+146 short (12 seeds). The original's opening fleets sit near that budget.
+VM saves (Standard, Intermediate, Alliance player; class from each ship's
+class index after the base payload, `GameObj_LoadWithClassRecord`) give:
+
+| Save | Side | Capacity | Requirement | Ships' upkeep | Margin |
+|---|---|---|---|---|---|
+| `w8b-d002` (day 2) | Empire | 1650 | 952 | 461 | -16 |
+| `w8-d021` (day 21) | Empire | 1700 | 945 | 435 | +24 |
+| `w8b-d002` | Alliance | 1000 | 454 | 181 | +89 |
+| `w8-d021` | Alliance | 950 | 404 | 187 | +69 |
+
+Small-galaxy saves from earlier sessions open between -31 and +33. In game
+2 eleven of the twelve starting Empire ships were still there on day 412.
+
+Two faults in the port's army seeds (`FUN_0051b1f0`):
+
+- **Regiments and special forces were free.** `GetSeedGroupCost`
+  (`FUN_0051be20`) sums every item's class maintenance. The port loaded the
+  regiment, special-force and facility classes (`buildable_classes`) after
+  the seeds, so a group's regiments cost nothing and the budget bought more
+  groups; a Victory Destroyer group cost 47 instead of 52.
+- **The budget read the totals too late.** `RunWorldBuildStage`
+  (`FUN_005136d0`) runs `ComputeMaintenanceTotalsBothSides` at stage
+  `0x11`, then `RunFixedAndArmySeeds` (`FUN_0051b710`) at `0x12`: the
+  garrisons, the fixed fleets, then the armies. Creating objects only
+  queues the recount events (`PostSimulationEvent` ->
+  `QueueGameEventReturnTrue`), and stage `0x13` recounts, so the armies'
+  budget is the capacity less the facilities' upkeep. The port took the
+  totals after the fixed fleets and garrisons.
+
+With both fixed, the same 12 seeds open the Empire at -37 to +6 (median
+-17) and the Alliance at +29 to +122 (median +80), and requirement over
+capacity is 0.56 (the original's 0.57). Over 25 seeds of 6,000 days (Empire
+AI, idle Alliance) the trajectory barely moves: median 32 Empire systems
+and 22 ships on day 1000 (was 33.5 and 22), 18 Empire wins (median day
+2182; was 17, median 1528), Death Stars ordered in 2 games (was 6). The
+original's second VM game had 28 systems and 28 ships on day 827 and 38
+and 30 on day 1306, the Alliance still holding 3 systems, so the port's
+pace is close to it; its first game, over by day 430, was the fast one.

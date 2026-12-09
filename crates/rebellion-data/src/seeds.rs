@@ -350,59 +350,6 @@ pub fn apply_seeds_with_rng<R: Rng + ?Sized>(
     // Mark special systems as populated, charted, and controlled.
     initialize_special_systems(world, &special);
 
-    // ── Empire fleet (CMUNEFTB) → Coruscant only ─────────────────────────────
-    apply_fleet_seed(
-        load_seed(gdata_path, "CMUNEFTB.DAT")?.as_ref(),
-        system_key_map,
-        &capship_index,
-        &fighter_index,
-        &[CORUSCANT_SEQ_ID],
-        false,
-        world,
-    );
-
-    // ── Alliance fleet (CMUNAFTB) → group 1 at Yavin, group 2 at Rebel HQ ──
-    apply_fleet_seed(
-        load_seed(gdata_path, "CMUNAFTB.DAT")?.as_ref(),
-        system_key_map,
-        &capship_index,
-        &fighter_index,
-        &[YAVIN_SEQ_ID, special.rebel_hq_seq_id],
-        true,
-        world,
-    );
-
-    // The army tables (CMUNEMTB, CMUNALTB) are not placed here:
-    // FUN_0051aa50 runs them last, by the maintenance budget
-    // (seed_maintenance_budget_units).
-
-    // ── Empire Coruscant garrison (CMUNCRTB) → Coruscant ────────────────────
-    apply_garrison_seed(
-        load_seed(gdata_path, "CMUNCRTB.DAT")?.as_ref(),
-        system_key_map,
-        CORUSCANT_SEQ_ID,
-        false,
-        world,
-    );
-
-    // ── Alliance HQ garrison (CMUNHQTB) → Rebel HQ (NOT Yavin) ─────────────
-    apply_garrison_seed(
-        load_seed(gdata_path, "CMUNHQTB.DAT")?.as_ref(),
-        system_key_map,
-        special.rebel_hq_seq_id,
-        true,
-        world,
-    );
-
-    // ── Alliance Yavin garrison (CMUNYVTB) → Yavin ──────────────────────────
-    apply_garrison_seed(
-        load_seed(gdata_path, "CMUNYVTB.DAT")?.as_ref(),
-        system_key_map,
-        YAVIN_SEQ_ID,
-        true,
-        world,
-    );
-
     // ── Empire Coruscant facilities (FACLCRTB) → Coruscant ──────────────────
     apply_facility_seed(
         load_seed(gdata_path, "FACLCRTB.DAT")?.as_ref(),
@@ -436,10 +383,74 @@ pub fn apply_seeds_with_rng<R: Rng + ?Sized>(
     let syfcrm = load_syfc_table(gdata_path, "SYFCRMTB.DAT")?;
     generate_procedural_facilities(world, seed_options, syfccr.as_ref(), syfcrm.as_ref(), rng);
 
+    // ── Stage 0x11: the side totals the army seeds read ─────────────────
+    // ComputeMaintenanceTotalsBothSides runs before stage 0x12 creates the
+    // garrisons, the fixed fleets and the armies; their creation only
+    // queues the recount events (PostSimulationEvent), so the armies'
+    // budget sees the facilities alone.
+    let totals = opening_totals(world);
+
+    // ── Stage 0x12 (FUN_0051b710): garrisons, fixed fleets, then armies ──
+    // ── Empire fleet (CMUNEFTB) → Coruscant only ─────────────────────────────
+    apply_fleet_seed(
+        load_seed(gdata_path, "CMUNEFTB.DAT")?.as_ref(),
+        system_key_map,
+        &capship_index,
+        &fighter_index,
+        &[CORUSCANT_SEQ_ID],
+        false,
+        world,
+    );
+
+    // ── Alliance fleet (CMUNAFTB) → group 1 at Yavin, group 2 at Rebel HQ ──
+    apply_fleet_seed(
+        load_seed(gdata_path, "CMUNAFTB.DAT")?.as_ref(),
+        system_key_map,
+        &capship_index,
+        &fighter_index,
+        &[YAVIN_SEQ_ID, special.rebel_hq_seq_id],
+        true,
+        world,
+    );
+
+    // ── Empire Coruscant garrison (CMUNCRTB) → Coruscant ────────────────────
+    apply_garrison_seed(
+        load_seed(gdata_path, "CMUNCRTB.DAT")?.as_ref(),
+        system_key_map,
+        CORUSCANT_SEQ_ID,
+        false,
+        world,
+    );
+
+    // ── Alliance HQ garrison (CMUNHQTB) → Rebel HQ (NOT Yavin) ─────────────
+    apply_garrison_seed(
+        load_seed(gdata_path, "CMUNHQTB.DAT")?.as_ref(),
+        system_key_map,
+        special.rebel_hq_seq_id,
+        true,
+        world,
+    );
+
+    // ── Alliance Yavin garrison (CMUNYVTB) → Yavin ──────────────────────────
+    apply_garrison_seed(
+        load_seed(gdata_path, "CMUNYVTB.DAT")?.as_ref(),
+        system_key_map,
+        YAVIN_SEQ_ID,
+        true,
+        world,
+    );
+
     // ── M7: Maintenance-budget common unit seeding ───────────────────────
     let cmunem = load_seed(gdata_path, "CMUNEMTB.DAT")?;
     let cmunal = load_seed(gdata_path, "CMUNALTB.DAT")?;
-    seed_maintenance_budget_units(world, seed_options, cmunem.as_ref(), cmunal.as_ref(), rng);
+    seed_maintenance_budget_units(
+        world,
+        seed_options,
+        totals,
+        cmunem.as_ref(),
+        cmunal.as_ref(),
+        rng,
+    );
     seed_low_support_garrisons(world, seed_options, rng);
 
     // Every seeded special force now exists; roll their skills.
@@ -662,48 +673,6 @@ pub fn apply_seeds_from_files_with_rng<R: Rng + ?Sized>(
 
     initialize_special_systems(world, &special);
 
-    apply_fleet_seed(
-        load_seed_from_files(files, "CMUNEFTB.DAT")?.as_ref(),
-        system_key_map,
-        &capship_index,
-        &fighter_index,
-        &[CORUSCANT_SEQ_ID],
-        false,
-        world,
-    );
-    apply_fleet_seed(
-        load_seed_from_files(files, "CMUNAFTB.DAT")?.as_ref(),
-        system_key_map,
-        &capship_index,
-        &fighter_index,
-        &[YAVIN_SEQ_ID, special.rebel_hq_seq_id],
-        true,
-        world,
-    );
-    // The army tables (CMUNEMTB, CMUNALTB) are not placed here:
-    // FUN_0051aa50 runs them last, by the maintenance budget
-    // (seed_maintenance_budget_units).
-    apply_garrison_seed(
-        load_seed_from_files(files, "CMUNCRTB.DAT")?.as_ref(),
-        system_key_map,
-        CORUSCANT_SEQ_ID,
-        false,
-        world,
-    );
-    apply_garrison_seed(
-        load_seed_from_files(files, "CMUNHQTB.DAT")?.as_ref(),
-        system_key_map,
-        special.rebel_hq_seq_id,
-        true,
-        world,
-    );
-    apply_garrison_seed(
-        load_seed_from_files(files, "CMUNYVTB.DAT")?.as_ref(),
-        system_key_map,
-        YAVIN_SEQ_ID,
-        true,
-        world,
-    );
     apply_facility_seed(
         load_seed_from_files(files, "FACLCRTB.DAT")?.as_ref(),
         system_key_map,
@@ -733,10 +702,58 @@ pub fn apply_seeds_from_files_with_rng<R: Rng + ?Sized>(
     let syfcrm = load_syfc_table_from_files(files, "SYFCRMTB.DAT")?;
     generate_procedural_facilities(world, seed_options, syfccr.as_ref(), syfcrm.as_ref(), rng);
 
+    // Stage 0x11, then stage 0x12, as apply_seeds_with_rng.
+    let totals = opening_totals(world);
+    apply_fleet_seed(
+        load_seed_from_files(files, "CMUNEFTB.DAT")?.as_ref(),
+        system_key_map,
+        &capship_index,
+        &fighter_index,
+        &[CORUSCANT_SEQ_ID],
+        false,
+        world,
+    );
+    apply_fleet_seed(
+        load_seed_from_files(files, "CMUNAFTB.DAT")?.as_ref(),
+        system_key_map,
+        &capship_index,
+        &fighter_index,
+        &[YAVIN_SEQ_ID, special.rebel_hq_seq_id],
+        true,
+        world,
+    );
+    apply_garrison_seed(
+        load_seed_from_files(files, "CMUNCRTB.DAT")?.as_ref(),
+        system_key_map,
+        CORUSCANT_SEQ_ID,
+        false,
+        world,
+    );
+    apply_garrison_seed(
+        load_seed_from_files(files, "CMUNHQTB.DAT")?.as_ref(),
+        system_key_map,
+        special.rebel_hq_seq_id,
+        true,
+        world,
+    );
+    apply_garrison_seed(
+        load_seed_from_files(files, "CMUNYVTB.DAT")?.as_ref(),
+        system_key_map,
+        YAVIN_SEQ_ID,
+        true,
+        world,
+    );
     // M7: Maintenance-budget common unit seeding
     let cmunem = load_seed_from_files(files, "CMUNEMTB.DAT")?;
     let cmunal = load_seed_from_files(files, "CMUNALTB.DAT")?;
-    seed_maintenance_budget_units(world, seed_options, cmunem.as_ref(), cmunal.as_ref(), rng);
+    seed_maintenance_budget_units(
+        world,
+        seed_options,
+        totals,
+        cmunem.as_ref(),
+        cmunal.as_ref(),
+        rng,
+    );
     seed_low_support_garrisons(world, seed_options, rng);
 
     // Every seeded special force now exists; roll their skills.
@@ -1940,6 +1957,36 @@ fn rolled_group(table: &SeedTableFile, roll: i64) -> Option<&dat_dumper::types::
         .or_else(|| table.groups.first())
 }
 
+/// Both sides' maintenance totals as stage `0x11`
+/// (`ComputeMaintenanceTotalsBothSides`, `FUN_0052fff0` per side) leaves
+/// them for the army seeds of stage `0x12`.
+#[derive(Clone, Copy)]
+struct OpeningTotals {
+    alliance: rebellion_core::side_resources::MaintenanceTotals,
+    empire: rebellion_core::side_resources::MaintenanceTotals,
+}
+
+/// The stage `0x11` totals. The original creates each facility with its
+/// system's side bits (facility-ownership.md); the port gives the sides
+/// afterwards, so the capacity needs them now. The load assigns them again
+/// once control is final.
+fn opening_totals(world: &mut GameWorld) -> OpeningTotals {
+    assign_facility_sides(world);
+    let totals = |side| {
+        rebellion_core::side_resources::maintenance_totals(
+            world,
+            &rebellion_core::manufacturing::ManufacturingState::default(),
+            &[],
+            side,
+            |_| false,
+        )
+    };
+    OpeningTotals {
+        alliance: totals(Faction::Alliance),
+        empire: totals(Faction::Empire),
+    }
+}
+
 /// The army seeds, `FUN_0051b1b0` (Alliance, CMUNALTB) then `FUN_0051b1d0`
 /// (Empire, CMUNEMTB), both `FUN_0051b1f0`:
 ///
@@ -1957,17 +2004,13 @@ fn rolled_group(table: &SeedTableFile, roll: i64) -> Option<&dat_dumper::types::
 fn seed_maintenance_budget_units<R: Rng + ?Sized>(
     world: &mut GameWorld,
     seed_options: &SeedOptions,
+    totals: OpeningTotals,
     cmunem: Option<&SeedTableFile>,
     cmunal: Option<&SeedTableFile>,
     rng: &mut R,
 ) {
     let diff = seed_options.gnprtb_index();
     let budget_param = maintenance_budget_param(seed_options.galaxy_size);
-    // The original creates each facility with its system's side bits
-    // (facility-ownership.md); the port gives the sides afterwards, so the
-    // capacity the budget reads needs them now. The load assigns them
-    // again once control is final.
-    assign_facility_sides(world);
 
     for (faction, seed_table) in [(Faction::Alliance, cmunal), (Faction::Empire, cmunem)] {
         let Some(table) = seed_table.filter(|table| !table.groups.is_empty()) else {
@@ -1975,13 +2018,11 @@ fn seed_maintenance_budget_units<R: Rng + ?Sized>(
         };
         let is_alliance = faction == Faction::Alliance;
         let pct = i64::from(world.sdprtb.value(budget_param, diff, faction));
-        let totals = rebellion_core::side_resources::maintenance_totals(
-            world,
-            &rebellion_core::manufacturing::ManufacturingState::default(),
-            &[],
-            faction,
-            |_| false,
-        );
+        let totals = if is_alliance {
+            totals.alliance
+        } else {
+            totals.empire
+        };
         let mut budget = army_budget(totals.unallocated(), pct);
         let mut systems: Vec<(u32, SystemKey)> = world
             .systems

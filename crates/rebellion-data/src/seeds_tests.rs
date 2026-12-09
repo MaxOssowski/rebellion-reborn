@@ -1815,3 +1815,199 @@ fn the_army_seeds_spend_each_sides_budget_on_ships_across_its_own_systems() {
         assert!(aboard >= 2, "{aboard} Alliance regiments aboard");
     }
 }
+
+/// Each side's margin under module `0xb`'s ship budget in a new game:
+/// `FUN_004caad0`, 90% of 30% (`+0x24 = 0x1e`) of the maintenance capacity,
+/// less the capital ships' upkeep.
+fn opening_ship_margins(seeds: std::ops::RangeInclusive<u64>) -> Vec<(u64, Faction, i32)> {
+    let mut margins = Vec::new();
+    for seed in seeds {
+        let options = SeedOptions {
+            rng_seed: Some(seed),
+            ..SeedOptions::default()
+        };
+        let world = crate::load_game_data_with_options(&gdata_path(), &options).expect("load");
+        for side in [Faction::Empire, Faction::Alliance] {
+            let totals = rebellion_core::side_resources::maintenance_totals(
+                &world,
+                &rebellion_core::manufacturing::ManufacturingState::default(),
+                &[],
+                side,
+                |_| false,
+            );
+            let ships: u32 = world
+                .fleets
+                .values()
+                .filter(|fleet| fleet.is_alliance == (side == Faction::Alliance))
+                .flat_map(|fleet| &fleet.capital_ships)
+                .map(|ship| world.capital_ship_classes[ship.class].maintenance_cost)
+                .sum();
+            let budget = 30 * totals.capacity() / 100 * 90 / 100;
+            margins.push((seed, side, budget - i32::try_from(ships).unwrap()));
+        }
+    }
+    margins
+}
+
+#[test]
+#[ignore = "requires original data/base DAT files"]
+fn a_standard_game_opens_each_side_near_its_ai_ship_budget() {
+    // The army seeds (FUN_0051b1f0) price every item of a group, regiments
+    // and special forces too (FUN_0051be20), against the totals of stage
+    // 0x11, which counts the facilities alone (ComputeMaintenanceTotalsBothSides
+    // runs before RunFixedAndArmySeeds). The original's opening fleets then
+    // sit near the AI's ship budget: VM saves (Standard galaxy,
+    // Intermediate, Alliance player; ~/VMs/rebellion-win10/saves-w8) give
+    // the Empire -16 (w8b-d002.sav) and +24 (w8-d021.sav), the Alliance
+    // +89 and +69. Priced free and against totals taken after the fixed
+    // fleets, the Empire opened 65 to 146 short in every seed and its AI
+    // scrapped about five ships in the first fifteen days.
+    let margins = opening_ship_margins(1..=12);
+    let median = |side: Faction| {
+        let mut values: Vec<i32> = margins
+            .iter()
+            .filter(|m| m.1 == side)
+            .map(|m| m.2)
+            .collect();
+        values.sort_unstable();
+        (values[5] + values[6]) / 2
+    };
+    let empire = median(Faction::Empire);
+    let alliance = median(Faction::Alliance);
+    assert!(
+        (-40..=30).contains(&empire),
+        "Empire median {empire}: {margins:?}"
+    );
+    assert!(
+        (50..=130).contains(&alliance),
+        "Alliance median {alliance}: {margins:?}"
+    );
+    assert!(
+        margins.iter().all(|m| m.1 != Faction::Empire || m.2 > -60),
+        "an Empire far over its budget: {margins:?}"
+    );
+}
+
+#[test]
+fn the_army_seeds_spend_the_stage_0x11_totals_not_the_world_after_the_garrisons() {
+    // RunFixedAndArmySeeds creates the garrisons and fixed fleets before
+    // the armies, but their recount events only queue (PostSimulationEvent),
+    // so FUN_0051b1f0 still reads the totals ComputeMaintenanceTotalsBothSides
+    // left at stage 0x11.
+    use dat_dumper::types::seed_table::{SeedGroup, SeedItem};
+    let (mut world, _, _) = group_world(&[]);
+    let system = bare_system(&mut world, ControlKind::Controlled(Faction::Empire));
+    let pct = |value| rebellion_core::world::SdprtbEntry {
+        parameter_id: 5168,
+        dev_alliance: value,
+        dev_empire: value,
+        alliance_sp_easy_alliance: value,
+        alliance_sp_easy_empire: value,
+        alliance_sp_medium_alliance: value,
+        alliance_sp_medium_empire: value,
+        alliance_sp_hard_alliance: value,
+        alliance_sp_hard_empire: value,
+        empire_sp_easy_alliance: value,
+        empire_sp_easy_empire: value,
+        empire_sp_medium_alliance: value,
+        empire_sp_medium_empire: value,
+        empire_sp_hard_alliance: value,
+        empire_sp_hard_empire: value,
+        multiplayer_alliance: value,
+        multiplayer_empire: value,
+    };
+    world.sdprtb = rebellion_core::world::SdprtbParams::new(vec![pct(50)]);
+    // A garrison regiment costing more than the whole budget stands there
+    // already; the world has no mine or refinery of its own.
+    let regiment = DatId::new(0x1000_0002);
+    world.buildable_classes.insert(
+        regiment,
+        rebellion_core::world::BuildableClass {
+            maintenance_cost: 500,
+            ..Default::default()
+        },
+    );
+    let garrison = SeedGroup {
+        entry: 1,
+        field2: 1,
+        entry_bis: 1,
+        field4: 1,
+        field5: 1,
+        items: vec![SeedItem {
+            field1: 1,
+            field2: 0,
+            item_id: regiment.raw(),
+        }],
+    };
+    create_group(&garrison, SeedContainer::System(system), false, &mut world);
+    assert_eq!(world.troops.len(), 1);
+    let table = SeedTableFile {
+        field1: 1,
+        info: "SeedFamilyTableEntry".into(),
+        groups: vec![SeedGroup {
+            entry: 1,
+            field2: 1,
+            entry_bis: 1,
+            field4: 1,
+            field5: 1,
+            items: vec![SeedItem {
+                field1: 1,
+                field2: 0,
+                item_id: 0x1400_0044,
+            }],
+        }],
+    };
+    let stage_0x11 = rebellion_core::side_resources::MaintenanceTotals {
+        mine_capacity: 300,
+        refinery_capacity: 200,
+        upkeep: 60,
+    };
+    let totals = OpeningTotals {
+        alliance: Default::default(),
+        empire: stage_0x11,
+    };
+    let mut rng = Xoshiro256PlusPlus::seed_from_u64(7);
+    seed_maintenance_budget_units(
+        &mut world,
+        &SeedOptions::default(),
+        totals,
+        Some(&table),
+        None,
+        &mut rng,
+    );
+    // (200 - 60) x 50% = 70 buys ten ships of upkeep 7.
+    let ships: usize = world
+        .fleets
+        .values()
+        .filter(|fleet| !fleet.is_alliance)
+        .map(|fleet| fleet.capital_ships.len())
+        .sum();
+    assert_eq!(ships, 10);
+}
+
+#[test]
+fn the_stage_0x11_totals_count_each_sides_facilities_by_their_systems() {
+    // ComputeMaintenanceTotalsBothSides: each side's capacity is 50 a
+    // mine/refinery pair and its upkeep their classes' maintenance; the
+    // facilities carry their system's side (facility-ownership.md).
+    let mut world = GameWorld::default();
+    let alliance = bare_system(&mut world, ControlKind::Controlled(Faction::Alliance));
+    let empire = bare_system(&mut world, ControlKind::Controlled(Faction::Empire));
+    world.buildable_classes.insert(
+        DatId::new(0x2C00_0001),
+        rebellion_core::world::BuildableClass {
+            maintenance_cost: 3,
+            ..Default::default()
+        },
+    );
+    for _ in 0..2 {
+        dispatch_facility_item(0x2C00_0001, alliance, false, &mut world);
+        dispatch_facility_item(0x2D00_0001, alliance, false, &mut world);
+    }
+    dispatch_facility_item(0x2C00_0001, empire, false, &mut world);
+    let totals = opening_totals(&mut world);
+    assert_eq!(totals.alliance.capacity(), 100);
+    assert_eq!(totals.alliance.upkeep, 6);
+    assert_eq!(totals.empire.capacity(), 0, "a mine without a refinery");
+    assert_eq!(totals.empire.upkeep, 3);
+}

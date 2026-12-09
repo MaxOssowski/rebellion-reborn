@@ -147,7 +147,6 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
     let mut game_mode = GameMode::MainMenu;
     let mut tactical_state = TacticalState::new();
     let mut battle_sorties = Vec::new();
-    let mut other_fog = FogState::new(Faction::Empire);
     let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
     // A fleet move: the first fleet and system the move takes.
     let order = |world: &mut GameWorld,
@@ -170,12 +169,16 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
         after_order(world, &sim.manufacturing, &sim.troop_transport);
         log.record_order(sim.clock.tick, moment, true, command);
     };
-    let app = rebellion_data::replay::drive_days(
-        initial,
-        GameSpeed::Medium,
-        false,
-        days,
-        &mut |world, sim, ticks, rolls| {
+    // drive_days, with the fog the app keeps: its day presentation advances
+    // the fog of the side the player does not play (main.rs passes
+    // fog_empire_state), which the runner holds between days.
+    let mut runner = rebellion_data::replay::CampaignDayRunner::new(initial);
+    runner
+        .apply(&rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium })
+        .unwrap();
+    for _ in 0..days {
+        let mut other_fog = runner.other_fog_mut().clone();
+        runner.run_day_with(&mut |world, sim, ticks, rolls| {
             day += 1;
             let mut presentation = AppDayPresentation {
                 log: &mut messages,
@@ -221,9 +224,10 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
                 sim.clock.set_speed(GameSpeed::Fast);
                 log.record_speed(sim.clock.tick, OrderMoment::BetweenDays, true, GameSpeed::Fast);
             }
-        },
-    )
-    .unwrap();
+        });
+        *runner.other_fog_mut() = other_fog;
+    }
+    let app = runner.fingerprint().unwrap();
     assert_eq!(log.entries().len(), 4);
     assert_eq!(log.unrecorded(), 0);
     let replayed = log.replay(days, OrderMoment::BetweenDays).unwrap();
@@ -511,7 +515,7 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
 #[test]
 #[ignore = "requires original data/base DAT files"]
 fn a_battle_left_to_simulate_remainder_keeps_its_losses_and_replays() {
-    play_commanded_battles(Some(1_500));
+    play_commanded_battles(Some(300));
 }
 
 /// Take Command on the seed-42 game's first battles, each played until its

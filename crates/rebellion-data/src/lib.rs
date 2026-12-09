@@ -479,97 +479,10 @@ pub fn load_game_data_with_options(
         }
     }
 
-    // ── 8. Seed tables ──────────────────────────────────────────────────────
-    // Populate starting fleets, ground units, and facilities from the DAT
-    // tables after seeding parameters are available.
-    seeds::apply_seeds(gdata_path, &mut world, &system_key_map, seed_options)?;
-
-    // ── 8b. Derive control (ControlKind) from seeded assets (fallback only) ──
-    // For systems that still have no explicit control after the M5 procedural
-    // bucket assignment, infer control from asset ownership. Systems already
-    // assigned control by the seed pipeline (special systems, bucket assignment)
-    // are left untouched.
-    {
-        let fleet_factions: Vec<(SystemKey, bool)> = world
-            .fleets
-            .values()
-            .map(|f| (f.location, f.is_alliance))
-            .collect();
-
-        // A facility takes its system's side, never gives it
-        // (ghidra/notes/facility-ownership.md), so only units count here.
-        let mut asset_factions: Vec<(SystemKey, bool)> = Vec::new();
-        for (sys_key, sys) in &world.systems {
-            for &k in &sys.ground_units {
-                if let Some(t) = world.troops.get(k) {
-                    asset_factions.push((sys_key, t.is_alliance));
-                }
-            }
-            for &k in &sys.special_forces {
-                if let Some(sf) = world.special_forces.get(k) {
-                    asset_factions.push((sys_key, sf.is_alliance));
-                }
-            }
-        }
-
-        for (sys_key, sys) in &mut world.systems {
-            // Skip systems that already have explicit control from seeding.
-            if sys.control != ControlKind::Uncontrolled {
-                continue;
-            }
-            let mut has_alliance = false;
-            let mut has_empire = false;
-            for &(fk, is_a) in &fleet_factions {
-                if fk == sys_key {
-                    if is_a {
-                        has_alliance = true;
-                    } else {
-                        has_empire = true;
-                    }
-                }
-            }
-            for &(fk, is_a) in &asset_factions {
-                if fk == sys_key {
-                    if is_a {
-                        has_alliance = true;
-                    } else {
-                        has_empire = true;
-                    }
-                }
-            }
-            if has_alliance && !has_empire {
-                sys.control = ControlKind::Controlled(rebellion_core::dat::Faction::Alliance);
-            } else if has_empire && !has_alliance {
-                sys.control = ControlKind::Controlled(rebellion_core::dat::Faction::Empire);
-            }
-        }
-    }
-
-    // ── 8b'. Facilities take their system's side ───────────────────────────
-    seeds::assign_facility_sides(&mut world);
-
-    // ── 8c. Populate character location tracking ────────────────────────────
-    // Scan all fleets to back-fill each character's current_system and current_fleet.
-    let fleet_keys: Vec<_> = world.fleets.keys().collect();
-    for fleet_key in fleet_keys {
-        let fleet = &world.fleets[fleet_key];
-        let location = fleet.location;
-        let char_keys: Vec<_> = fleet.characters.clone();
-        for char_key in char_keys {
-            if let Some(c) = world.characters.get_mut(char_key) {
-                c.current_fleet = Some(fleet_key);
-                c.current_system = Some(location);
-            }
-        }
-    }
-
-    // port: a character placed at game start begins recruited (`+0x50` bit
-    // 1); the rest form the recruit pool, which Recruitment places at its
-    // target (`FUN_0055fe70`).
-    for (_, c) in &mut world.characters {
-        c.recruited = c.current_system.is_some() || c.current_fleet.is_some();
-    }
-
+    // The class tables come before the seeds: the army seeds price each
+    // group by its classes' maintenance (FUN_0051be20) and read the side's
+    // unallocated maintenance (FUN_0051b1f0), which counts regiments,
+    // special forces and facilities.
     // ── 9. Troop classes ──────────────────────────────────────────────────
     let troops_path = gdata_path.join("TROOPSD.DAT");
     if file_available(&troops_path) {
@@ -739,6 +652,97 @@ pub fn load_game_data_with_options(
                 );
             }
         }
+    }
+
+    // ── 8. Seed tables ──────────────────────────────────────────────────────
+    // Populate starting fleets, ground units, and facilities from the DAT
+    // tables after seeding parameters are available.
+    seeds::apply_seeds(gdata_path, &mut world, &system_key_map, seed_options)?;
+
+    // ── 8b. Derive control (ControlKind) from seeded assets (fallback only) ──
+    // For systems that still have no explicit control after the M5 procedural
+    // bucket assignment, infer control from asset ownership. Systems already
+    // assigned control by the seed pipeline (special systems, bucket assignment)
+    // are left untouched.
+    {
+        let fleet_factions: Vec<(SystemKey, bool)> = world
+            .fleets
+            .values()
+            .map(|f| (f.location, f.is_alliance))
+            .collect();
+
+        // A facility takes its system's side, never gives it
+        // (ghidra/notes/facility-ownership.md), so only units count here.
+        let mut asset_factions: Vec<(SystemKey, bool)> = Vec::new();
+        for (sys_key, sys) in &world.systems {
+            for &k in &sys.ground_units {
+                if let Some(t) = world.troops.get(k) {
+                    asset_factions.push((sys_key, t.is_alliance));
+                }
+            }
+            for &k in &sys.special_forces {
+                if let Some(sf) = world.special_forces.get(k) {
+                    asset_factions.push((sys_key, sf.is_alliance));
+                }
+            }
+        }
+
+        for (sys_key, sys) in &mut world.systems {
+            // Skip systems that already have explicit control from seeding.
+            if sys.control != ControlKind::Uncontrolled {
+                continue;
+            }
+            let mut has_alliance = false;
+            let mut has_empire = false;
+            for &(fk, is_a) in &fleet_factions {
+                if fk == sys_key {
+                    if is_a {
+                        has_alliance = true;
+                    } else {
+                        has_empire = true;
+                    }
+                }
+            }
+            for &(fk, is_a) in &asset_factions {
+                if fk == sys_key {
+                    if is_a {
+                        has_alliance = true;
+                    } else {
+                        has_empire = true;
+                    }
+                }
+            }
+            if has_alliance && !has_empire {
+                sys.control = ControlKind::Controlled(rebellion_core::dat::Faction::Alliance);
+            } else if has_empire && !has_alliance {
+                sys.control = ControlKind::Controlled(rebellion_core::dat::Faction::Empire);
+            }
+        }
+    }
+
+    // ── 8b'. Facilities take their system's side ───────────────────────────
+    seeds::assign_facility_sides(&mut world);
+
+    // ── 8c. Populate character location tracking ────────────────────────────
+    // Scan all fleets to back-fill each character's current_system and current_fleet.
+    let fleet_keys: Vec<_> = world.fleets.keys().collect();
+    for fleet_key in fleet_keys {
+        let fleet = &world.fleets[fleet_key];
+        let location = fleet.location;
+        let char_keys: Vec<_> = fleet.characters.clone();
+        for char_key in char_keys {
+            if let Some(c) = world.characters.get_mut(char_key) {
+                c.current_fleet = Some(fleet_key);
+                c.current_system = Some(location);
+            }
+        }
+    }
+
+    // port: a character placed at game start begins recruited (`+0x50` bit
+    // 1); the rest form the recruit pool, which Recruitment places at its
+    // target (`FUN_0055fe70`).
+    for (_, c) in &mut world.characters {
+        c.recruited = c.current_system.is_some() || c.current_fleet.is_some();
     }
 
     // ── 10. Mission probability tables (*MSTB.DAT and *TB.DAT) ──────────────

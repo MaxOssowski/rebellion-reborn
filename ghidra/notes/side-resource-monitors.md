@@ -571,7 +571,11 @@ setters used above. What that changes here:
 
 1. **The remaining negative openings** (1 seed in 12): whether the
    original can also open below zero, or the port's upkeep or seeded forces
-   still differ.
+   still differ. Partly answered 2026-12-10: the army seeds priced
+   regiments and special forces at nothing and read the totals after the
+   fixed fleets (`ai-production-modules.md`, "W8: the army seeds'
+   budget"). The original's VM saves open the Empire's available
+   maintenance at 698 and 755 (Standard, Intermediate).
 2. Answered 2026-10-17 ("Autoscrap" below).
 
 ## Autoscrap (2026-10-17)
