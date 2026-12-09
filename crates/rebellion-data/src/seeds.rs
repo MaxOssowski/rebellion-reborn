@@ -31,7 +31,7 @@
 //! The original game routes fixed seed tables to exactly 3 special systems:
 //!
 //! - **Coruscant** (Empire HQ): CMUNEFTB (Empire fleet), CMUNCRTB (garrison),
-//!   FACLCRTB (facilities). Palpatine + Vader placed here.
+//!   FACLCRTB (facilities). Palpatine placed here; Vader at random.
 //! - **Yavin** (Alliance base): CMUNAFTB group 1 (fleet), CMUNYVTB (garrison).
 //!   Luke, Leia, Han, Wedge, Chewbacca, Jan Dodonna placed here.
 //! - **Rebel HQ** (random rim system, NOT Yavin): CMUNAFTB group 2 (fleet),
@@ -445,6 +445,9 @@ pub fn apply_seeds_with_rng<R: Rng + ?Sized>(
     // Every seeded special force now exists; roll their skills.
     roll_special_force_skills(world, rng);
 
+    // Stage 0x15 runs after the army seeds (stage 0x12).
+    place_starting_characters(world, seed_options, rng);
+
     Ok(())
 }
 
@@ -738,6 +741,9 @@ pub fn apply_seeds_from_files_with_rng<R: Rng + ?Sized>(
 
     // Every seeded special force now exists; roll their skills.
     roll_special_force_skills(world, rng);
+
+    // Stage 0x15 runs after the army seeds (stage 0x12).
+    place_starting_characters(world, seed_options, rng);
 
     Ok(())
 }
@@ -2177,7 +2183,9 @@ fn roll_skill_pair<R: Rng + ?Sized>(pair: &mut SkillPair, rng: &mut R) {
 /// - Luke Skywalker, Leia Organa, Han Solo, Wedge Antilles, Chewbacca,
 ///   and Jan Dodonna are placed at Yavin.
 /// - Mon Mothma is placed at the Rebel HQ (random rim system).
-/// - Emperor Palpatine and Darth Vader are placed at Coruscant.
+/// - Emperor Palpatine is placed at Coruscant; Darth Vader and the
+///   Empire's other starting characters are placed later, at random
+///   ([`place_starting_characters`]).
 fn place_named_characters(world: &mut GameWorld, special: &SpecialSystems) {
     // Alliance characters at Yavin
     const YAVIN_CHARACTERS: &[&str] = &[
@@ -2193,19 +2201,172 @@ fn place_named_characters(world: &mut GameWorld, special: &SpecialSystems) {
     const REBEL_HQ_CHARACTERS: &[&str] = &["Mon Mothma"];
 
     // Empire characters at Coruscant
-    const CORUSCANT_CHARACTERS: &[&str] = &["Emperor Palpatine", "Darth Vader"];
+    const CORUSCANT_CHARACTERS: &[&str] = &["Emperor Palpatine"];
 
     for (_, character) in &mut world.characters {
         let name = character.name.as_str();
 
-        if YAVIN_CHARACTERS.contains(&name) {
-            character.current_system = Some(special.yavin);
+        let place = if YAVIN_CHARACTERS.contains(&name) {
+            special.yavin
         } else if REBEL_HQ_CHARACTERS.contains(&name) {
-            character.current_system = Some(special.rebel_hq);
+            special.rebel_hq
         } else if CORUSCANT_CHARACTERS.contains(&name) {
-            character.current_system = Some(special.coruscant);
+            special.coruscant
+        } else {
+            continue;
+        };
+        // FUN_0055fe70 recruits each placed character (+0x50 bit 1), which
+        // keeps it out of the pool the later draws take from.
+        character.current_system = Some(place);
+        character.recruited = true;
+    }
+}
+
+/// Vader (`0x35000281`) and the Empire's starting minor characters
+/// that `FUN_0055f7b0` places at a random object of the Empire: Jerjerrod,
+/// Ozzel, Piett, Veers and Needa.
+const EMPIRE_RANDOMLY_PLACED: [u32; 6] = [
+    0x3500_0281,
+    0x3800_0380,
+    0x3800_0381,
+    0x3800_0382,
+    0x3800_0383,
+    0x3800_038c,
+];
+
+/// `FUN_0055d7d0(side, size)`: how many random pool characters each side
+/// starts with, SDPRTB 5120, 5121 and 5122 by galaxy size (1, 2 and 4 in
+/// the shipped table).
+const fn starting_recruits_param(size: rebellion_core::dat::GalaxySize) -> u16 {
+    match size {
+        rebellion_core::dat::GalaxySize::Standard => 5120,
+        rebellion_core::dat::GalaxySize::Large => 5121,
+        rebellion_core::dat::GalaxySize::Huge => 5122,
+    }
+}
+
+/// Stage `0x15` of the world build (`FUN_0055f7b0`), the part that draws:
+/// Vader and five Empire minors each at a random object of the
+/// Empire (`FUN_00562680`), then SDPRTB 5120..5122 random pool characters
+/// of the Empire and then of the Alliance, each at a random object of its
+/// side (`FUN_00562610`, `FUN_0055fc80`). The Emperor, Mon Mothma and the Yavin
+/// characters have fixed places ([`place_named_characters`]).
+fn place_starting_characters<R: Rng + ?Sized>(
+    world: &mut GameWorld,
+    seed_options: &SeedOptions,
+    rng: &mut R,
+) {
+    let diff = seed_options.gnprtb_index();
+    let param = starting_recruits_param(seed_options.galaxy_size);
+    for &raw in &EMPIRE_RANDOMLY_PLACED {
+        let character = world
+            .characters
+            .iter()
+            .find(|(_, c)| c.dat_id.index() == raw & 0xff_ffff && !c.is_killed)
+            .map(|(key, _)| key);
+        if let Some(character) = character {
+            place_at_random_object(world, character, Faction::Empire, rng);
         }
     }
+    for faction in [Faction::Empire, Faction::Alliance] {
+        let count = world.sdprtb.value(param, diff, faction);
+        for _ in 0..count {
+            let pool = rebellion_core::missions::recruit_pool(world, faction);
+            if pool.is_empty() {
+                break;
+            }
+            // FUN_0055fc80: the object first (FUN_00562610), then a draw
+            // over the pool; the last pool character sets the side's +0xb8.
+            let Some(place) = random_object_of_side(world, faction, rng) else {
+                break;
+            };
+            let last = i32::try_from(pool.len()).unwrap_or(i32::MAX) - 1;
+            let pick = usize::try_from(original_draw(last, rng)).unwrap_or(0);
+            put_character(world, pool[pick], place);
+            if last == 0 {
+                world.set_recruit_pool_empty(faction);
+            }
+        }
+    }
+}
+
+/// An object a starting character is placed in: a system, or a fleet (in
+/// the original, one of its ships).
+#[derive(Clone, Copy)]
+enum StartingPlace {
+    System(SystemKey),
+    Fleet(FleetKey),
+}
+
+/// `FUN_00562710`: one draw over the side's usable systems, then its
+/// usable fleets; a fleet takes a second draw over its usable capital
+/// ships, the one the character boards. port: systems in `DatId` order,
+/// fleets in creation order; the port keeps a fleet's characters on the
+/// fleet, so the ship draw only advances the stream.
+fn random_object_of_side<R: Rng + ?Sized>(
+    world: &GameWorld,
+    faction: Faction,
+    rng: &mut R,
+) -> Option<StartingPlace> {
+    let mut systems: Vec<(u32, SystemKey)> = world
+        .systems
+        .iter()
+        .filter(|(_, system)| system.control.is_controlled_by(faction))
+        .map(|(key, system)| (system.dat_id.raw(), key))
+        .collect();
+    systems.sort_unstable();
+    let is_alliance = faction == Faction::Alliance;
+    let fleets: Vec<FleetKey> = world
+        .fleets
+        .iter()
+        .filter(|(_, fleet)| fleet.is_alliance == is_alliance)
+        .map(|(key, _)| key)
+        .collect();
+    let total = systems.len() + fleets.len();
+    if total == 0 {
+        return None;
+    }
+    let last = i32::try_from(total).unwrap_or(i32::MAX) - 1;
+    let roll = usize::try_from(original_draw(last, rng)).unwrap_or(0);
+    if let Some(&(_, system)) = systems.get(roll) {
+        return Some(StartingPlace::System(system));
+    }
+    let fleet = fleets[roll - systems.len()];
+    let ships = i32::try_from(world.fleets[fleet].capital_ships.len()).unwrap_or(0);
+    original_draw(ships - 1, rng);
+    Some(StartingPlace::Fleet(fleet))
+}
+
+/// `FUN_00562680`: `character` at a random object of `faction`.
+fn place_at_random_object<R: Rng + ?Sized>(
+    world: &mut GameWorld,
+    character: rebellion_core::ids::CharacterKey,
+    faction: Faction,
+    rng: &mut R,
+) {
+    if let Some(place) = random_object_of_side(world, faction, rng) {
+        put_character(world, character, place);
+    }
+}
+
+/// `FUN_0055fe70`: the character created at `place` and recruited
+/// (`+0x50` bit 1).
+fn put_character(
+    world: &mut GameWorld,
+    character: rebellion_core::ids::CharacterKey,
+    place: StartingPlace,
+) {
+    let (system, fleet) = match place {
+        StartingPlace::System(system) => (system, None),
+        StartingPlace::Fleet(fleet) => {
+            world.fleets[fleet].characters.push(character);
+            (world.fleets[fleet].location, Some(fleet))
+        }
+    };
+    let c = &mut world.characters[character];
+    c.current_system = Some(system);
+    c.current_fleet = fleet;
+    c.recruited = true;
 }
 
 #[cfg(test)]

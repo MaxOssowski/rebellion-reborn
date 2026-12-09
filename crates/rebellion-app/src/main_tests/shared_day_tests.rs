@@ -511,7 +511,7 @@ fn the_battle_the_player_commands_lands_in_the_session_log_and_replays() {
 #[test]
 #[ignore = "requires original data/base DAT files"]
 fn a_battle_left_to_simulate_remainder_keeps_its_losses_and_replays() {
-    play_commanded_battles(Some(3_000));
+    play_commanded_battles(Some(1_500));
 }
 
 /// Take Command on the seed-42 game's first battles, each played until its

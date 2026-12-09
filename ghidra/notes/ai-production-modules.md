@@ -1704,3 +1704,31 @@ The Death Star after the fix (2026-12-09, after `292ee59c4`, 25 seeds of
 - Not checked: how often the original orders a Death Star. Its games with
   an idle Alliance end before the port's first order (day 554), so a check
   needs a longer original game.
+
+### W8: the starting characters (2026-12-09)
+
+World-build stage `0x15` (`FUN_005136d0` -> `FUN_0051b710` ->
+`FUN_0055f7b0`, after the army seeds of stage `0x12`) places the starting
+characters with `FUN_0055fe70`, which recruits each (`+0x50` bit 1):
+
+- the Emperor (`0x34000280`) at Coruscant;
+- Vader (`0x35000281`), Jerjerrod, Ozzel, Piett, Veers and Needa
+  (`0x38000380..383`, `0x3800038c`) each at a random object of the Empire
+  (`FUN_00562680` -> `FUN_00562710`: one draw over the side's usable
+  systems, then its usable fleets; a fleet takes a second draw over its
+  usable capital ships);
+- SDPRTB 5120/5121/5122 (by galaxy size; 1, 2 and 4) random pool
+  characters of the Empire (`FUN_0055d7d0(2, ..)`, `FUN_00562610`,
+  `FUN_0055fc80`: the object first, then a draw over the pool);
+- Mon Mothma at the headquarters, Luke, Leia, Han, Chewbacca, Dodonna and
+  Wedge at Yavin;
+- the same number of random Alliance pool characters.
+
+The VM's day-2 save (Intermediate, Standard) agrees: Vader at Drall, the
+five at Empire systems, Noval Garaint for the Empire and Sarin Virgilio
+for the Alliance. The port placed only the named characters, Vader at
+Coruscant, so the Empire began with no minor character and its Diplomacy
+planners had no members for months (5 wanted, 3 missions in 260 days in
+seed 1). With the fix (25 seeds, 6000 days, idle Alliance) the Empire
+holds a median 13 systems on day 250 (was 11; the original's two games: 16
+on day 260, 14 on day 412).

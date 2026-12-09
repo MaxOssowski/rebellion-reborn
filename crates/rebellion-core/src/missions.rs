@@ -1964,7 +1964,7 @@ pub fn raise_skill(world: &mut GameWorld, character: CharacterKey, skill: Skill,
 /// `0x38..0x3c`, MNCHARSD, `FUN_0056f450`) it has not recruited (`+0x50` bit
 /// 1 clear). port: the original walks its character container
 /// (`FUN_00506e20`); the port walks them in `DatId` order.
-pub(crate) fn recruit_pool(world: &GameWorld, side: crate::dat::Faction) -> Vec<CharacterKey> {
+pub fn recruit_pool(world: &GameWorld, side: crate::dat::Faction) -> Vec<CharacterKey> {
     let mut pool: Vec<(crate::ids::DatId, CharacterKey)> = world
         .characters
         .iter()

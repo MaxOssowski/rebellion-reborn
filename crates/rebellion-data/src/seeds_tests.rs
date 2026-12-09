@@ -609,19 +609,253 @@ fn fixed_named_characters_spawn_at_expected_systems() {
         "Mon Mothma should be at Rebel HQ"
     );
 
-    // Check Empire characters at Coruscant
-    for name in &["Emperor Palpatine", "Darth Vader"] {
-        let (_, ch) = world
+    // FUN_0055f7b0 places the Emperor (0x34000280) at Coruscant
+    // (FUN_0055fe70) and Vader (0x35000281) at a random object of the
+    // Empire (FUN_00562680); the VM's day-2 save had Vader at Drall.
+    let (_, emperor) = world
+        .characters
+        .iter()
+        .find(|(_, c)| c.name == "Emperor Palpatine")
+        .expect("Emperor Palpatine missing from TEXTSTRA.DLL names");
+    assert_eq!(
+        emperor.current_system, coruscant_key,
+        "the Emperor starts at Coruscant"
+    );
+    let (_, vader) = world
+        .characters
+        .iter()
+        .find(|(_, c)| c.name == "Darth Vader")
+        .expect("Darth Vader missing from TEXTSTRA.DLL names");
+    let at = vader.current_system.expect("Vader is placed");
+    assert!(
+        world.systems[at].control.is_controlled_by(Faction::Empire)
+            || vader
+                .current_fleet
+                .is_some_and(|f| !world.fleets[f].is_alliance),
+        "Vader starts at an Empire system or fleet"
+    );
+}
+
+#[test]
+#[ignore = "requires original data/base DAT files"]
+fn a_standard_game_starts_the_empire_with_five_named_minors_and_each_side_with_one_drawn_recruit() {
+    // FUN_0055f7b0: Jerjerrod, Ozzel, Piett, Veers and Needa (0x380..0x383,
+    // 0x38c), then SDPRTB 5120 (1 in every column) pool characters for each
+    // side (FUN_0055d7d0). The VM's day-2 save (Intermediate, Standard) had
+    // those five, Noval Garaint, and Sarin Virgilio beside the Yavin three.
+    let path = gdata_path();
+    for seed in [1, 2, 3] {
+        let seed_options = SeedOptions {
+            rng_seed: Some(seed),
+            ..SeedOptions::default()
+        };
+        let world = crate::load_game_data_with_options(&path, &seed_options)
+            .expect("load_game_data_with_options failed");
+        let placed = |is_alliance: bool| -> Vec<u32> {
+            let mut ids: Vec<u32> = world
+                .characters
+                .values()
+                .filter(|c| {
+                    !c.is_major
+                        && c.is_alliance == is_alliance
+                        && (c.current_system.is_some() || c.current_fleet.is_some())
+                })
+                .map(|c| c.dat_id.index())
+                .collect();
+            ids.sort_unstable();
+            ids
+        };
+        let empire = placed(false);
+        assert_eq!(empire.len(), 6, "seed {seed}: {empire:x?}");
+        for id in [0x380, 0x381, 0x382, 0x383, 0x38c] {
+            assert!(
+                empire.contains(&id),
+                "seed {seed}: {id:#x} missing from {empire:x?}"
+            );
+        }
+        let alliance = placed(true);
+        assert_eq!(alliance.len(), 4, "seed {seed}: {alliance:x?}");
+        assert!(world
             .characters
-            .iter()
-            .find(|(_, c)| c.name == *name)
-            .unwrap_or_else(|| panic!("{name} missing from TEXTSTRA.DLL names"));
+            .values()
+            .all(|c| c.recruited == (c.current_system.is_some() || c.current_fleet.is_some())));
+    }
+}
+
+/// One SDPRTB row with `value` in every column.
+fn sdprtb_row(parameter_id: u32, value: i32) -> rebellion_core::world::SdprtbEntry {
+    rebellion_core::world::SdprtbEntry {
+        parameter_id,
+        dev_alliance: value,
+        dev_empire: value,
+        alliance_sp_easy_alliance: value,
+        alliance_sp_easy_empire: value,
+        alliance_sp_medium_alliance: value,
+        alliance_sp_medium_empire: value,
+        alliance_sp_hard_alliance: value,
+        alliance_sp_hard_empire: value,
+        empire_sp_easy_alliance: value,
+        empire_sp_easy_empire: value,
+        empire_sp_medium_alliance: value,
+        empire_sp_medium_empire: value,
+        empire_sp_hard_alliance: value,
+        empire_sp_hard_empire: value,
+        multiplayer_alliance: value,
+        multiplayer_empire: value,
+    }
+}
+
+fn starter(
+    world: &mut GameWorld,
+    raw: u32,
+    is_alliance: bool,
+) -> rebellion_core::ids::CharacterKey {
+    world.characters.insert(rebellion_core::world::Character {
+        dat_id: DatId::new(raw),
+        is_alliance,
+        is_empire: !is_alliance,
+        is_major: raw >> 24 < 0x38,
+        ..Default::default()
+    })
+}
+
+#[test]
+fn vader_and_the_five_empire_starters_take_empire_places_and_each_side_draws_one_pool_recruit() {
+    // FUN_0055f7b0: Vader and Jerjerrod, Ozzel, Piett, Veers, Needa at a
+    // random Empire object (FUN_00562680), then SDPRTB 5120 pool characters
+    // per side (FUN_00562610, FUN_0055fc80); taking a pool's last sets the
+    // side's +0xb8 (FUN_0052f590).
+    let mut world = GameWorld::default();
+    let empire = bare_system(&mut world, ControlKind::Controlled(Faction::Empire));
+    let alliance = bare_system(&mut world, ControlKind::Controlled(Faction::Alliance));
+    let fixed: Vec<_> = [
+        0x3500_0281,
+        0x3800_0380,
+        0x3800_0381,
+        0x3800_0382,
+        0x3800_0383,
+        0x3800_038c,
+    ]
+    .into_iter()
+    .map(|raw| starter(&mut world, raw, false))
+    .collect();
+    let empire_pool = [
+        starter(&mut world, 0x3800_0390, false),
+        starter(&mut world, 0x3800_0391, false),
+    ];
+    let alliance_pool = starter(&mut world, 0x3800_0350, true);
+    world.sdprtb = rebellion_core::world::SdprtbParams::new(vec![sdprtb_row(5120, 1)]);
+
+    place_starting_characters(
+        &mut world,
+        &SeedOptions::default(),
+        &mut Xoshiro256PlusPlus::seed_from_u64(7),
+    );
+
+    for key in fixed {
+        let c = &world.characters[key];
         assert_eq!(
-            ch.current_system, coruscant_key,
-            "{} should be at Coruscant, but is at {:?}",
-            name, ch.current_system
+            (c.current_system, c.current_fleet, c.recruited),
+            (Some(empire), None, true)
         );
     }
+    let drawn: Vec<_> = empire_pool
+        .iter()
+        .filter(|&&k| world.characters[k].recruited)
+        .collect();
+    assert_eq!(drawn.len(), 1);
+    assert_eq!(world.characters[*drawn[0]].current_system, Some(empire));
+    let a = &world.characters[alliance_pool];
+    assert_eq!((a.current_system, a.recruited), (Some(alliance), true));
+    assert!(world.recruit_pool_empty(Faction::Alliance));
+    assert!(!world.recruit_pool_empty(Faction::Empire));
+}
+
+#[test]
+fn a_starter_drawn_onto_a_fleet_boards_it_at_the_fleet_s_system() {
+    // FUN_00562710: the draw runs over the side's systems, then its fleets;
+    // a fleet's character goes aboard (one of its ships in the original).
+    let mut world = GameWorld::default();
+    let here = bare_system(&mut world, ControlKind::Contested);
+    let fleet = world.fleets.insert(rebellion_core::world::Fleet {
+        location: here,
+        is_alliance: false,
+        ..Default::default()
+    });
+    world.fleets.insert(rebellion_core::world::Fleet {
+        location: here,
+        is_alliance: true,
+        ..Default::default()
+    });
+    world.fleets[fleet]
+        .capital_ships
+        .push(rebellion_core::world::ShipInstance::new(
+            rebellion_core::ids::CapitalShipKey::default(),
+            1,
+            false,
+        ));
+    let vader = starter(&mut world, 0x3500_0281, false);
+
+    let mut rng = Xoshiro256PlusPlus::seed_from_u64(7);
+    place_starting_characters(&mut world, &SeedOptions::default(), &mut rng);
+
+    let c = &world.characters[vader];
+    assert_eq!(
+        (c.current_system, c.current_fleet),
+        (Some(here), Some(fleet))
+    );
+    assert_eq!(world.fleets[fleet].characters, vec![vader]);
+    // One object and one ship: FUN_0053e290(0) twice, neither a draw.
+    use rand::RngCore;
+    assert_eq!(
+        rng.next_u64(),
+        Xoshiro256PlusPlus::seed_from_u64(7).next_u64()
+    );
+}
+
+#[test]
+fn the_draw_runs_over_the_side_s_systems_first_and_then_its_fleets() {
+    // FUN_00562710: one draw over systems + fleets; a roll past the systems
+    // takes the fleet at roll - systems.
+    let mut landed = [false; 2];
+    for seed in 0..32 {
+        let mut world = GameWorld::default();
+        let home = bare_system(&mut world, ControlKind::Controlled(Faction::Empire));
+        let away = bare_system(&mut world, ControlKind::Contested);
+        let fleet = world.fleets.insert(rebellion_core::world::Fleet {
+            location: away,
+            is_alliance: false,
+            ..Default::default()
+        });
+        let vader = starter(&mut world, 0x3500_0281, false);
+        place_starting_characters(
+            &mut world,
+            &SeedOptions::default(),
+            &mut Xoshiro256PlusPlus::seed_from_u64(seed),
+        );
+        let c = &world.characters[vader];
+        match c.current_fleet {
+            Some(f) => {
+                assert_eq!((f, c.current_system), (fleet, Some(away)));
+                landed[1] = true;
+            }
+            None => {
+                assert_eq!(c.current_system, Some(home));
+                landed[0] = true;
+            }
+        }
+    }
+    assert_eq!(landed, [true, true]);
+}
+
+#[test]
+fn starting_recruits_follow_the_galaxy_size() {
+    // FUN_0055d7d0: SDPRTB 5120, 5121, 5122 by the galaxy size.
+    use rebellion_core::dat::GalaxySize;
+    assert_eq!(
+        [GalaxySize::Standard, GalaxySize::Large, GalaxySize::Huge].map(starting_recruits_param),
+        [5120, 5121, 5122]
+    );
 }
 
 #[test]
