@@ -1344,6 +1344,27 @@ pub fn apply(
 
     let mut transit_fleet = None;
     if let Some((fleet_key, fleet)) = world.fleets.iter_mut().next() {
+        // port: the other side's starting characters a new game drew onto
+        // this fleet (FUN_00562710) stay behind where it stood, so the
+        // player's fleet carries none of them.
+        let left = fleet.location;
+        let mut aboard = std::mem::take(&mut fleet.characters);
+        aboard.retain(|&key| {
+            let Some(character) = world.characters.get_mut(key) else {
+                return false;
+            };
+            if character.is_alliance == player_is_alliance
+                || character.is_captive
+                || character.current_fleet != Some(fleet_key)
+            {
+                return true;
+            }
+            character.current_fleet = None;
+            character.current_system = Some(left);
+            false
+        });
+        let fleet = &mut world.fleets[fleet_key];
+        fleet.characters = aboard;
         fleet.location = primary;
         fleet.is_alliance = player_is_alliance;
         fleet.has_death_star = request.scenario == Scenario::DeathStarIntel;
@@ -7156,6 +7177,20 @@ fn place_quadrant_contents(
         world.systems[system].ground_units.push(troop);
     }
 
+    // port: Jerjerrod may start aboard an Empire fleet (FUN_00562710); he
+    // leaves it to travel as the A0 capture below shows.
+    if let Some(jerjerrod) = world
+        .characters
+        .iter()
+        .find(|(_, value)| value.name == "Jerjerrod")
+        .map(|(key, _)| key)
+        .filter(|_| !player_is_alliance)
+    {
+        for fleet in world.fleets.values_mut() {
+            fleet.characters.retain(|&key| key != jerjerrod);
+        }
+        world.characters[jerjerrod].current_fleet = None;
+    }
     let aboard: std::collections::HashSet<_> = world
         .fleets
         .values()

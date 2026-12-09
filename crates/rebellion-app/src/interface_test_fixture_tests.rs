@@ -7724,3 +7724,93 @@ fn fixture_fingerprint_is_stable() {
         0x432f_ad5e_fe03_453d
     );
 }
+
+// port: a new game may draw the other side's starting character onto the
+// fleet the fixtures give the player (FUN_00562710); it stays behind.
+#[test]
+fn the_fixtures_player_fleet_leaves_the_other_sides_characters_where_it_stood() {
+    let mut stood = None;
+    let mut ours = None;
+    let applied = apply_to_loading_world_with(
+        request(Scenario::PersonnelStates, CockpitFaction::Alliance),
+        |world| {
+            let (fleet, value) = world.fleets.iter_mut().next().expect("a fleet");
+            value.is_alliance = false;
+            stood = Some(value.location);
+            let veers = world.characters.insert(rebellion_core::world::Character {
+                name: "Veers".into(),
+                is_empire: true,
+                recruited: true,
+                current_system: Some(value.location),
+                current_fleet: Some(fleet),
+                ..Default::default()
+            });
+            let wedge = world.characters.insert(rebellion_core::world::Character {
+                name: "Wedge".into(),
+                is_alliance: true,
+                recruited: true,
+                current_system: Some(value.location),
+                current_fleet: Some(fleet),
+                ..Default::default()
+            });
+            world.fleets[fleet].characters = vec![veers, wedge];
+            ours = Some(wedge);
+        },
+    );
+    let world = &applied.world;
+    let (fleet, value) = world.fleets.iter().next().unwrap();
+    assert!(value.is_alliance);
+    let veers = world
+        .characters
+        .values()
+        .find(|c| c.name == "Veers")
+        .unwrap();
+    assert_eq!((veers.current_fleet, veers.current_system), (None, stood));
+    assert_eq!(value.characters, vec![ours.unwrap()]);
+    assert_eq!(world.characters[ours.unwrap()].current_fleet, Some(fleet));
+}
+
+// A0 mission-reports/missions-window-enroute-day276: the Empire's
+// traveller is Jerjerrod, though a new game may draw him onto a fleet
+// (FUN_00562710).
+#[test]
+fn the_empires_quadrant_traveller_is_jerjerrod_even_when_he_starts_aboard_a_fleet() {
+    let mut jerjerrod = None;
+    let applied = apply_to_loading_world_with(
+        request(Scenario::Quadrants, CockpitFaction::Empire),
+        |world| {
+            use rebellion_core::world::Character;
+            let at = world.systems.keys().next().unwrap();
+            for name in ["Piett", "Jerjerrod", "Needa"] {
+                let key = world.characters.insert(Character {
+                    name: name.into(),
+                    is_empire: true,
+                    recruited: true,
+                    current_system: Some(at),
+                    ..Default::default()
+                });
+                if name == "Jerjerrod" {
+                    jerjerrod = Some(key);
+                }
+            }
+            let fleet = world.fleets.insert(rebellion_core::world::Fleet {
+                location: at,
+                characters: vec![jerjerrod.unwrap()],
+                ..Default::default()
+            });
+            world.characters[jerjerrod.unwrap()].current_fleet = Some(fleet);
+        },
+    );
+    let world = &applied.world;
+    let key = jerjerrod.unwrap();
+    let jerjerrod = &world.characters[key];
+    assert_eq!(
+        (jerjerrod.current_fleet, jerjerrod.current_system),
+        (None, None)
+    );
+    assert!(jerjerrod.on_mission);
+    assert!(world
+        .fleets
+        .values()
+        .all(|fleet| !fleet.characters.contains(&key)));
+}
