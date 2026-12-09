@@ -1680,4 +1680,27 @@ Still open: the Death Star. Module `0xb` now takes the Death Star role
 (key `0x200`) about 2000 times in seed 1, but its ship budget
 (`FUN_004cc220`: 27% of the capacity less the ships' upkeep) stays at
 16 to 330 while the Death Star's upkeep is 600, as the cheaper roles fill
-it first. Not traced further.
+it first.
+
+The Death Star after the fix (2026-12-09, after `292ee59c4`, 25 seeds of
+6,000 days, idle Alliance):
+
+- The budget is the original's: `FUN_004cc220` and `FUN_004caad0` take
+  `+0x24` percent, which `FUN_004c8820` sets to `0x1e` once and nothing
+  changes. Capacity is 50 per mine/refinery pair, the Death Star's upkeep
+  600 (CAPSHPSD 136), so an order needs the role while
+  `0.27 x capacity` exceeds the ships' upkeep by 600. The AI buys a ship
+  whenever the budget allows, so that gap opens only early, while capacity
+  grows faster than the fleet.
+- Seeds 2, 5 and 10 order one (days 554, 821 and 628; seed 10 orders two
+  and finishes one). Each finishes about 850 days later and is not
+  scrapped: scrapping takes the cheapest free ship. The other 22 seeds
+  order none. In the 3 games no Death Star fires; the Alliance has no
+  systems left by then. The earlier "0 in 25" (`2026-11-28` evidence) was
+  the stalled yard token; the scrapped Death Star there was a fixture
+  given on day 0, whose upkeep the budget never allowed.
+- 18 of the 25 seeds end in an Empire win (days 965 to 4174, median about
+  1,770); the original's one game ended about day 430.
+- Not checked: how often the original orders a Death Star. Its games with
+  an idle Alliance end before the port's first order (day 554), so a check
+  needs a longer original game.
