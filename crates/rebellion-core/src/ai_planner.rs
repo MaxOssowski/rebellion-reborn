@@ -1464,6 +1464,7 @@ pub(crate) mod tests {
         let people = &fx.people;
         let person = |c| people.get(&c).copied();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &fx.world,
             classes: &classes,
             fleets: &fleets,

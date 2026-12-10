@@ -1504,6 +1504,7 @@ pub(crate) mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &f.world,
             classes: &classes,
             fleets: &fleets,

@@ -310,6 +310,7 @@ mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &fx.world,
             classes: &classes,
             fleets: &fleets,

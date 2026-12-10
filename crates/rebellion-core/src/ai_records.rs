@@ -1068,6 +1068,11 @@ pub struct SystemInputs<'a> {
     /// (`object-state-flags.md`), so its mode-3 walks of that system see
     /// them; the port holds them here until they arrive.
     pub transport: Option<&'a crate::troop_transport::TroopTransportState>,
+    /// The deliveries on their way. The original puts an ordered product in
+    /// its destination at once, so its mode-3 walks of that system see the
+    /// facilities queued for it and travelling to it
+    /// ([`crate::build_selection::facilities_on_the_way`]).
+    pub en_route: &'a [crate::delivery::Delivery],
 }
 
 /// A system record (`FUN_00433b10`, refreshed by `FUN_00433e40`).
@@ -1235,9 +1240,37 @@ impl SystemRecord {
         f2c |= 0x800_0000;
         let economy = inputs.economy.per_system.get(&system);
         let energy = i32::from(sys.total_energy);
+        // The facilities ordered for the system or on their way to it
+        // exist there from the order (`FUN_0052a140`), so the original's
+        // mode-3 walks below count them, and its energy and raw materials
+        // in use (`FUN_0050ad80`, `FUN_0050ad60`, mode 3) do too; only their
+        // usable bit (`+0x50` bit 0) is clear. port: the economy's totals
+        // hold the finished facilities, so the record takes the others off.
+        let unfinished: Vec<crate::manufacturing::FacilityBuild> =
+            crate::build_selection::facilities_on_the_way(
+                world,
+                inputs.manufacturing,
+                inputs.en_route,
+                system,
+                None,
+            )
+            .filter_map(|kind| match kind {
+                crate::manufacturing::BuildableKind::ProductionFacility(build)
+                | crate::manufacturing::BuildableKind::ManufacturingFacility(build)
+                | crate::manufacturing::BuildableKind::DefenseFacility(build) => Some(build),
+                _ => None,
+            })
+            .collect();
+        let unfinished_mines = unfinished
+            .iter()
+            .filter(|b| b.class.family() == 0x2c)
+            .count();
         v[1] = energy;
-        v[15] = energy - economy.map_or(0, |e| int(e.energy_allocated));
-        v[14] = i32::from(sys.raw_materials) - economy.map_or(0, |e| int(e.raw_material_allocated));
+        let count = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
+        v[15] = energy - economy.map_or(0, |e| int(e.energy_allocated)) - count(unfinished.len());
+        v[14] = i32::from(sys.raw_materials)
+            - economy.map_or(0, |e| int(e.raw_material_allocated))
+            - count(unfinished_mines);
         if crate::blockade::BlockadeSystem::system_is_blockaded(world, sys) {
             f28 |= 2;
         }
@@ -1437,6 +1470,20 @@ impl SystemRecord {
                 }
             }
         }
+        let side_of = |build: &crate::manufacturing::FacilityBuild| {
+            side_number(Some(if build.is_alliance {
+                crate::dat::Faction::Alliance
+            } else {
+                crate::dat::Faction::Empire
+            }))
+        };
+        for build in unfinished.iter().filter(|b| side_of(b) == holder) {
+            match build.class.family() {
+                0x2c => v[2] += 1,
+                0x2d => v[3] += 1,
+                _ => {}
+            }
+        }
         // FUN_0052cab0, FUN_0052c740, FUN_0052c420: the yards.
         let idle = |area: ProductionArea| {
             inputs
@@ -1461,6 +1508,20 @@ impl SystemRecord {
                 _ => continue,
             };
             yards[slot] = true;
+            v[4 + slot] += 1;
+            v[33] += maintenance;
+            v[sum] += maintenance;
+        }
+        // An unfinished yard counts, but is not active: it makes no
+        // `0x1000` and no idle bit.
+        for build in &unfinished {
+            let (slot, sum) = match build.class.family() {
+                0x28 => (0, 34),
+                0x29 => (1, 35),
+                0x2a => (2, 36),
+                _ => continue,
+            };
+            let maintenance = inputs.classes.get(build.class).map_or(0, |c| c.maintenance);
             v[4 + slot] += 1;
             v[33] += maintenance;
             v[sum] += maintenance;
@@ -1505,6 +1566,17 @@ impl SystemRecord {
                 _ => continue,
             }
             v[31] += class.maintenance;
+        }
+        // An unfinished defense counts with its upkeep; its strength
+        // (`v[8]`, `v[12]`) and `+0x30` bit `0x80` need it active.
+        for build in &unfinished {
+            match build.class.family() {
+                0x24 => v[7] += 1,
+                0x25 => v[10] += 1,
+                0x22 | 0x23 => v[11] += 1,
+                _ => continue,
+            }
+            v[31] += inputs.classes.get(build.class).map_or(0, |c| c.maintenance);
         }
         if v[7] > 1 {
             f30 |= 0x100;
@@ -3115,6 +3187,7 @@ mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &fixture.world,
             classes: &classes,
             fleets: &fleets,
@@ -3302,6 +3375,7 @@ mod tests {
         let record_as = |transport, is_alliance, marks, world: &GameWorld| {
             let classes = ClassRecords::build(world);
             let inputs = SystemInputs {
+                en_route: &[],
                 world,
                 classes: &classes,
                 fleets: &fleets,
@@ -3513,6 +3587,7 @@ mod tests {
         let research = crate::research::ResearchState::new();
         let r = SystemRecord::build(
             &SystemInputs {
+                en_route: &[],
                 world: &fixture.world,
                 classes: &classes,
                 fleets: &fleets,
@@ -3764,6 +3839,7 @@ mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &world,
             classes: &classes,
             fleets: &fleets,
@@ -3851,6 +3927,7 @@ mod tests {
         let research = crate::research::ResearchState::new();
         SystemRecord::build(
             &SystemInputs {
+                en_route: &[],
                 world: &fixture.world,
                 classes: &classes,
                 fleets,
@@ -4198,6 +4275,7 @@ mod tests {
         let research = crate::research::ResearchState::new();
         let r = SystemRecord::build(
             &SystemInputs {
+                en_route: &[],
                 world: &fixture.world,
                 classes: &classes,
                 fleets: &fleets,
@@ -4261,6 +4339,110 @@ mod tests {
         fixture.world.systems[sys].total_energy = 1;
         let r = system_record(&fixture, true, 0);
         assert_eq!((r.values[9], r.values[13]), (1, 0));
+    }
+
+    #[test]
+    fn a_system_record_counts_the_facilities_ordered_for_it_and_on_their_way() {
+        // FUN_00433e40 walks the mines (FUN_0052d370), refineries
+        // (FUN_0052cf40), yards and defenses in mode 3 (Existing), and an
+        // ordered product sits in its destination from the order
+        // (FUN_0052a140, ghidra/notes/unfinished-products.md): they count,
+        // and take energy (FUN_0050ad80, mode 3), but make no active bit.
+        let mut fixture = system_fixture();
+        let site = fixture.system;
+        let before = system_record(&fixture, true, 0);
+        let yard = system(&mut fixture.world);
+        let facility = |class: u32| crate::manufacturing::FacilityBuild {
+            class: DatId::new(class),
+            is_alliance: true,
+        };
+        for (raw, maintenance) in [(0x2900_0001, 5), (0x2a00_0001, 6), (0x2500_0001, 2)] {
+            fixture.world.buildable_classes.insert(
+                DatId::new(raw),
+                BuildableClass {
+                    is_alliance: true,
+                    is_empire: true,
+                    maintenance_cost: maintenance,
+                    ..BuildableClass::default()
+                },
+            );
+        }
+        use crate::manufacturing::BuildableKind::{
+            DefenseFacility, ManufacturingFacility, ProductionFacility,
+        };
+        let mut manufacturing = crate::manufacturing::ManufacturingState::new();
+        for kind in [
+            ProductionFacility(facility(0x2c00_0001)),
+            // The fixture's classes: shipyard upkeep 4, 0x24 and 0x22
+            // defenses upkeep 1; training 5, construction 6, 0x25 2.
+            ManufacturingFacility(facility(0x2800_0001)),
+            ManufacturingFacility(facility(0x2900_0001)),
+            ManufacturingFacility(facility(0x2a00_0001)),
+            DefenseFacility(facility(0x2400_0001)),
+            DefenseFacility(facility(0x2500_0001)),
+            DefenseFacility(facility(0x2200_0001)),
+        ] {
+            manufacturing.enqueue(
+                yard,
+                crate::manufacturing::QueueItem::new(kind, 20).delivered_to(site),
+            );
+        }
+        let en_route = [crate::delivery::Delivery {
+            origin: yard,
+            destination: site,
+            arrival_tick: 9,
+            kind: crate::manufacturing::BuildableKind::ProductionFacility(facility(0x2d00_0002)),
+            side: crate::dat::Faction::Alliance,
+            name: None,
+        }];
+        let classes = ClassRecords::build(&fixture.world);
+        let fleets = HashMap::new();
+        let uprisings = crate::uprising::UprisingState::default();
+        let research = crate::research::ResearchState::new();
+        let inputs = SystemInputs {
+            en_route: &en_route,
+            world: &fixture.world,
+            classes: &classes,
+            fleets: &fleets,
+            person: &|_| None,
+            economy: &fixture.economy,
+            uprisings: &uprisings,
+            manufacturing: &manufacturing,
+            research: &research,
+            is_alliance: true,
+            minor_classes: 1,
+            shield_goal: SHIELD_GOAL,
+            squadron_goals: SQUADRON_GOALS,
+            garrison_goals: GARRISON_GOALS,
+            transport: None,
+        };
+
+        let r = SystemRecord::build(&inputs, site, 0).unwrap();
+
+        for (k, more) in [
+            (2, 1),
+            (3, 1),
+            (4, 1),
+            (5, 1),
+            (6, 1),
+            (7, 1),
+            (10, 1),
+            (11, 1),
+            (15, -8),
+            (14, -1),
+            (33, 4 + 5 + 6),
+            (34, 4),
+            (35, 5),
+            (36, 6),
+            (31, 1 + 2 + 1),
+        ] {
+            assert_eq!(r.values[k], before.values[k] + more, "v[{k}]");
+        }
+        // Not active: the strengths and the active bits stay.
+        assert_eq!(r.values[8], before.values[8]);
+        assert_eq!(r.values[12], before.values[12]);
+        assert_eq!(r.state & 0x1e00, before.state & 0x1e00);
+        assert_eq!(r.kind & 0x80, before.kind & 0x80);
     }
 
     #[test]
@@ -4463,6 +4645,7 @@ mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &fixture.world,
             classes: &classes,
             fleets: &fleets,
@@ -4619,6 +4802,7 @@ mod tests {
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
         let inputs = SystemInputs {
+            en_route: &[],
             world: &fixture.world,
             classes: &classes,
             fleets: &fleets,

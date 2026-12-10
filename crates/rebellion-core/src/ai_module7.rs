@@ -1201,6 +1201,7 @@ mod tests {
         let research = ResearchState::new();
         state.controller.squadron_goals = [5, 9, 12];
         let inputs = crate::ai_records::SystemInputs {
+            en_route: &[],
             world: &f.world,
             classes: &classes,
             fleets: &fleets,

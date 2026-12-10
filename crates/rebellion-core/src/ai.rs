@@ -1595,6 +1595,7 @@ struct RecordInputs<'a> {
     research: &'a ResearchState,
     movement: &'a crate::movement::MovementState,
     transport: &'a crate::troop_transport::TroopTransportState,
+    en_route: &'a [crate::delivery::Delivery],
 }
 
 /// A row of the strategy's missions (`FUN_004e8290`): the research
@@ -1734,6 +1735,7 @@ impl AISystem {
                 research: research_state,
                 movement,
                 transport: troop_transport,
+                en_route: deliveries.en_route(),
             },
         );
         // A record goes with its ship: holds of ships no longer among the
@@ -1930,6 +1932,7 @@ impl AISystem {
             squadron_goals: state.controller.squadron_goals,
             garrison_goals: state.controller.garrison_goals,
             transport: Some(inputs.transport),
+            en_route: inputs.en_route,
         };
         let mut galaxy = crate::ai_records::Galaxy::build(
             &system_inputs,
@@ -5482,6 +5485,7 @@ mod tests {
             }
         }
         let inputs = RecordInputs {
+            en_route: &[],
             world,
             economy: &economy,
             uprisings,
@@ -5781,6 +5785,7 @@ mod tests {
             let transport = crate::troop_transport::TroopTransportState::new();
             let planner = Planner::new(&world, &missions, &busy, false, 7);
             let inputs = RecordInputs {
+                en_route: &[],
                 world: &world,
                 economy: &economy,
                 uprisings: &uprisings,
@@ -5827,6 +5832,7 @@ mod tests {
         let transport = crate::troop_transport::TroopTransportState::new();
         let mut planner = Planner::new(&world, &missions, &busy, false, 7);
         let inputs = RecordInputs {
+            en_route: &[],
             world: &world,
             economy: &economy,
             uprisings: &uprisings,
@@ -6232,6 +6238,7 @@ mod tests {
                     let busy = HashSet::new();
                     let planner = Planner::new(world, &missions_state, &busy, false, 7);
                     let inputs = RecordInputs {
+                        en_route: &[],
                         world,
                         economy: &economy,
                         uprisings,
@@ -7597,6 +7604,7 @@ mod tests {
         let transport = crate::troop_transport::TroopTransportState::new();
         let mut planner = Planner::new(&world, &missions, &busy, false, 7);
         let inputs = RecordInputs {
+            en_route: &[],
             world: &world,
             economy: &economy,
             uprisings: &uprisings,
@@ -9922,6 +9930,7 @@ mod tests {
         let is_alliance = matches!(state.faction, Some(AiFaction::Alliance));
         let planner = Planner::new(world, &missions, &busy, is_alliance, 7);
         let inputs = RecordInputs {
+            en_route: &[],
             world,
             economy: &economy,
             uprisings: &uprisings,
@@ -12289,6 +12298,7 @@ mod tests {
         let movement = crate::movement::MovementState::new();
         let transport = crate::troop_transport::TroopTransportState::new();
         let inputs = RecordInputs {
+            en_route: &[],
             world: &world,
             economy: &economy,
             uprisings: &uprisings,
@@ -12953,6 +12963,7 @@ mod tests {
         let movement = crate::movement::MovementState::new();
         let transport = crate::troop_transport::TroopTransportState::new();
         let inputs = RecordInputs {
+            en_route: &[],
             world: &world,
             economy: &economy,
             uprisings: &uprisings,
@@ -12994,6 +13005,7 @@ mod tests {
         let movement = crate::movement::MovementState::new();
         let transport = crate::troop_transport::TroopTransportState::new();
         let inputs = RecordInputs {
+            en_route: &[],
             world: &world,
             economy: &economy,
             uprisings: &uprisings,

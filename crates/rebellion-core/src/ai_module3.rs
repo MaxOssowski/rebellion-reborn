@@ -1085,6 +1085,7 @@ mod tests {
         let research = ResearchState::new();
         let goal = |shield_goal| {
             let inputs = crate::ai_records::SystemInputs {
+                en_route: &[],
                 world: &f.world,
                 classes: &classes,
                 fleets: &fleets,

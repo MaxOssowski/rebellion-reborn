@@ -267,6 +267,43 @@ pub fn facility_slot(kind: BuildableKind) -> Option<bool> {
     }
 }
 
+/// The facilities that exist at `site` but are not usable yet: the units
+/// queued at any manager for `site` (an ordered product sits in its
+/// destination from the order, `FUN_0052a140`), the deliveries on their way
+/// there, and the facilities finished elsewhere travelling inside it
+/// (`FUN_0052bee0`, [`crate::products`]). The original's mode-3 (Existing)
+/// walks of a system see them all (`FUN_004f6b90`;
+/// `ghidra/notes/unfinished-products.md`). `except` leaves out one
+/// manager's queue: the one a Build replaces.
+pub fn facilities_on_the_way<'a>(
+    world: &'a GameWorld,
+    manufacturing: &'a ManufacturingState,
+    en_route: &'a [Delivery],
+    site: SystemKey,
+    except: Option<(SystemKey, ProductionArea)>,
+) -> impl Iterator<Item = BuildableKind> + 'a {
+    let queued = manufacturing
+        .queues()
+        .iter()
+        .filter(move |(manager, _)| Some(**manager) != except)
+        .flat_map(|((at, _), queue)| queue.items().iter().map(move |item| (*at, item)))
+        .filter(move |(at, item)| item.destination.unwrap_or(*at) == site)
+        .map(|(_, item)| item.kind);
+    let delivered = en_route
+        .iter()
+        .filter(move |delivery| delivery.destination == site)
+        .map(|delivery| delivery.kind);
+    let travelling = world
+        .products
+        .travelling()
+        .filter(move |(product, _)| product.container == crate::products::Container::System(site))
+        .map(|(product, _)| product.kind);
+    queued
+        .chain(delivered)
+        .chain(travelling)
+        .filter(|kind| facility_slot(*kind).is_some())
+}
+
 /// Whether `count` units of the facility `kind` find no room at `site`,
 /// which makes the order not valid (`FUN_005385f0`: per unit
 /// `FUN_00551a20` -> `FUN_005504d0`, `FUN_00552300`, `FUN_00552dd0`).
@@ -359,31 +396,10 @@ pub fn lacks_facility_room_besides(
                 .filter_map(|key| world.production_facilities.get(*key))
                 .map(|facility| facility.is_mine),
         );
-    let queued = manufacturing
-        .queues()
-        .iter()
-        .filter(|(manager, _)| **manager != ordering)
-        .flat_map(|((at, _), queue)| queue.items().iter().map(move |item| (*at, item)))
-        .filter(|(at, item)| item.destination.unwrap_or(*at) == site)
-        .filter_map(|(_, item)| facility_slot(item.kind));
-    // Those on their way: a delivery, or a facility finished elsewhere
-    // travelling inside its destination (FUN_0052bee0; crate::products).
-    let travelling = en_route
-        .iter()
-        .filter(|delivery| delivery.destination == site)
-        .map(|delivery| delivery.kind)
-        .chain(
-            world
-                .products
-                .travelling()
-                .filter(|(product, _)| {
-                    product.container == crate::products::Container::System(site)
-                })
-                .map(|(product, _)| product.kind),
-        )
+    let unfinished = facilities_on_the_way(world, manufacturing, en_route, site, Some(ordering))
         .filter_map(facility_slot);
     let (mut facilities, mut mines) = pending;
-    for is_mine in built.chain(queued).chain(travelling) {
+    for is_mine in built.chain(unfinished) {
         facilities += 1;
         mines += u32::from(is_mine);
     }
