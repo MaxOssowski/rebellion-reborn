@@ -1193,7 +1193,14 @@ End: `+0x3c = 0`, `+0x38 = 0x3f8`, complete.
   (`movement::capital_ship_speed`).
 - `AIAction::MoveShips` is the Move of ships or a fleet, carried out by
   `fleet_join::move_ships_to_system`; its validation is the whole fleet's
-  dispatch check, so a move to the fleet's own system is refused.
+  dispatch check. 2026-12-10: a move to the fleet's own system is accepted
+  (`FUN_00578d00` accepts a move within one system, and the effect puts
+  the ships in the spare there). The port refused it until then: the
+  go-home (`FUN_004c94c0`) of a fleet at a headquarters that no plan made
+  a base sends it to that headquarters, the refusal (`FUN_004dd810`)
+  restarted module `0xb` at its fleet cycle, and the module gave the same
+  order again without reaching its ship and yard cycles, holding the yard
+  token (seed 1, Alliance AI: from day 122 to 600, 1263 refusals).
 - `ScrapTarget::Ship` scraps a capital ship (`FUN_005575f0`): half its
   refined cost back; a fleet left with nothing disbands, and the regiments
   beyond the room left are lost.

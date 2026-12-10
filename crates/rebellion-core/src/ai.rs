@@ -396,8 +396,10 @@ fn accepts(
         }
         // The move command's validation (FUN_00578d00): the side's own
         // fleet, out of hyperspace, with living ships, to a system it can
-        // reach. port: a part of a fleet is checked as the whole fleet, so
-        // a move to the fleet's own system is refused.
+        // reach. port: a part of a fleet is checked as the whole fleet.
+        // FUN_00578d00 accepts a move within one system, which puts the
+        // ships in the spare there (move_ships_to_system); the dispatch
+        // check's own same-system refusal is the player's.
         AIAction::MoveShips { fleet, ships, to }
         | AIAction::MoveShipsIntoSpare { fleet, ships, to } => {
             !ships.is_empty()
@@ -406,14 +408,17 @@ fn accepts(
                         .iter()
                         .all(|&i| f.capital_ships.get(i).is_some_and(|s| s.alive))
                 })
-                && crate::movement::validate_fleet_dispatch(
+                && match crate::movement::validate_fleet_dispatch(
                     movement,
                     world,
                     *fleet,
                     *to,
                     is_alliance,
-                )
-                .is_ok()
+                ) {
+                    Ok(()) => true,
+                    Err(crate::movement::FleetDispatchError::AlreadyAtDestination) => true,
+                    Err(_) => false,
+                }
         }
         // The bombardment orders' enabled check (bombardment::order_enabled).
         AIAction::Bombard {
@@ -12082,6 +12087,59 @@ mod tests {
     }
 
     #[test]
+    fn a_ships_move_within_their_own_system_is_accepted() {
+        // FUN_00578d00 accepts a Move within one system (the same-system
+        // refusal of validate_fleet_dispatch is the port's, for the
+        // player's dispatch); the ships join the spare there
+        // (move_ships_to_system). Module 0xb's go-home (FUN_004c94c0)
+        // sends a fleet at its headquarters there; refused, the module
+        // restarted at its fleet cycle and never built.
+        let mut world = empty_world();
+        let sector = add_sector(&mut world);
+        let here = add_system(&mut world, sector, 0.5, 0.5);
+        let class = world
+            .capital_ship_classes
+            .insert(CapitalShipClass::default());
+        let fleet = world.fleets.insert(Fleet {
+            location: here,
+            capital_ships: ShipInstance::make(class, 100, true, 2),
+            is_alliance: true,
+            ..Default::default()
+        });
+        world.systems[here].fleets.push(fleet);
+        let transport = crate::troop_transport::TroopTransportState::new();
+        let mut movement = crate::movement::MovementState::new();
+        let ok = |order: AIAction, side, movement: &crate::movement::MovementState| {
+            accepts(
+                &order,
+                &world,
+                &ResearchState::new(),
+                side,
+                &transport,
+                movement,
+            )
+        };
+        let home = |ships: Vec<usize>| AIAction::MoveShips {
+            fleet,
+            ships,
+            to: here,
+        };
+        let spare = AIAction::MoveShipsIntoSpare {
+            fleet,
+            ships: vec![0],
+            to: here,
+        };
+        assert!(ok(home(vec![0, 1]), AiFaction::Alliance, &movement));
+        assert!(ok(spare.clone(), AiFaction::Alliance, &movement));
+        assert!(!ok(home(vec![0, 1]), AiFaction::Empire, &movement));
+        assert!(!ok(home(vec![]), AiFaction::Alliance, &movement));
+        assert!(!ok(home(vec![2]), AiFaction::Alliance, &movement));
+        movement.order(fleet, here, here, 3);
+        assert!(!ok(home(vec![0, 1]), AiFaction::Alliance, &movement));
+        assert!(!ok(spare, AiFaction::Alliance, &movement));
+    }
+
+    #[test]
     fn create_fleet_is_accepted_for_living_ships_of_an_own_fleet_at_rest() {
         // Create Fleet's validation (fleet_join::check_create_fleet): the
         // side's fleet, out of hyperspace, each named ship living.
@@ -12743,8 +12801,8 @@ mod tests {
     fn the_ai_s_ship_move_needs_its_own_fleet_s_living_ships_and_another_system() {
         // FUN_00578d00 for module 0xb's Move (FUN_004c8e90, FUN_004c94c0):
         // the side's own fleet out of hyperspace, ships of it that live,
-        // and a destination it can enter; port: checked as the whole
-        // fleet, so the fleet's own system is refused.
+        // and a destination it can enter, the fleet's own system too
+        // (port: checked as the whole fleet).
         let (mut world, system, ours, empire, _) = squadron_world(2);
         let sector = world.systems[system].sector;
         let there = add_system(&mut world, sector, 0.9, 0.1);
@@ -12768,7 +12826,7 @@ mod tests {
         assert!(ok(&world, &movement, ours, vec![0], there));
         assert!(!ok(&world, &movement, ours, vec![], there));
         assert!(!ok(&world, &movement, ours, vec![1], there));
-        assert!(!ok(&world, &movement, ours, vec![0], system));
+        assert!(ok(&world, &movement, ours, vec![0], system));
         assert!(!ok(&world, &movement, empire, vec![0], there));
         world.fleets[ours].capital_ships[0].alive = false;
         assert!(!ok(&world, &movement, ours, vec![0], there));
