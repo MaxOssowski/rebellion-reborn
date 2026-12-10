@@ -1922,6 +1922,11 @@ pub struct GameWorld {
     /// holds them takes these; never saved.
     #[serde(skip)]
     pub side_changes: Vec<(SystemKey, Faction)>,
+    /// The names the AI gives its capital ships, from the player's
+    /// TEXTSTRA ([`crate::ai_module_e::ShipNames`]). The save keeps them
+    /// with module `0xe` (`SaveState::ai_ship_names`, v143).
+    #[serde(skip)]
+    pub ship_names: crate::ai_module_e::ShipNames,
 }
 
 /// An abode (ABODESD, family `0x98`, class vtable `0x00669260` built by

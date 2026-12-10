@@ -1625,7 +1625,8 @@ first ground battle moved from day 323 to day 457.
 - Module `0xe` (`FUN_004d2810`, step `FUN_004d29b0`) gives only Rename
   `0x203` to up to 10 capital ships with `+0x24` bit `0x4000`, readied
   only while controller `+0x264` > 0 (`FUN_004d2970`). A Rename is not
-  counted against the day's orders. Cosmetic; it can wait.
+  counted against the day's orders. Ported 2026-12-10 (below, "Module
+  `0xe`: the AI's ship names").
 - Module 9 (`FUN_004cf0a0`, step `FUN_004cf290` -> `FUN_004cf2c0`) walks
   its planners (`FUN_00474070`, vtable `0x65a3a0`; `+0x40`/`+0x44` as in
   module `0xa`'s walk, `FUN_004cf350`) and steps one (`FUN_00474390`,
@@ -1779,3 +1780,70 @@ and 22 ships on day 1000 (was 33.5 and 22), 18 Empire wins (median day
 original's second VM game had 28 systems and 28 ships on day 827 and 38
 and 30 on day 1306, the Alliance still holding 3 systems, so the port's
 pace is close to it; its first game, over by day 430, was the fast one.
+
+### Module `0xe`: the AI's ship names (2026-12-10)
+
+The original's AI names its capital ships from TEXTSTRA. VM saves show it
+(ship names from the save tree, `savetree/st.py`):
+
+- `w8b-d002.sav` (Standard, day 2): the Empire's twelve ships are Master,
+  Tyrant, Dictator, Inquisitor, Despot, Ruler, Hydra, Medusa, Judicator,
+  Punisher, Galleon 2 and Victory Destroyer 4 (travelling). The player's
+  Alliance ships keep their numbers ("Corellian Corvette 1").
+- `w8-21.sav` (day 827): 32 Empire ships, named but for a travelling Star
+  Galleon 6 and two inactive ships (object `+0x50` 0x142).
+- `slot3-DS_E-backup.sav`: ten named and two standing ships with their
+  numbers (Victory Destroyer 2, Galleon 3).
+- A0 `personnel-states/27-ship-finder-all.png` (Empire player): the
+  Alliance AI's ships are Swift, Quick, Arrow and Haste, the first four of
+  its small list (`0x5200`); the player's Death Star, Galleons and Victory
+  Destroyer 2 keep theirs.
+
+The step (`AiModule0xE_Step`, `FUN_004d29b0`):
+
+- Below ten names this cycle (`+0x38`): with no record at hand (`+0x3c`)
+  it takes the record of `+0x40` when that is a capital ship, else the
+  first of the list, and returns. Else, when the record has `+0x24`
+  `0x4000` (the side's) and none of `0x8002800`, it names it
+  (`AssignNextShipNameFromTextstra`, `FUN_004d2b30`) and counts it; then it
+  moves to the next record (`+0x10`). Past the last the cycle completes
+  (`+0x38` 0, `+0x20` 1). `+0x40` is not changed there.
+- At ten: `+0x38` 0, complete, and `+0x40` keeps the record the walk is at,
+  where the next cycle resumes. Since the list's end leaves `+0x40` as
+  it is, every later cycle starts there again: records before it wait
+  until that record leaves the list (`IdSet_Find` fails and the walk
+  takes the first), which is why ships can stay numbered.
+
+The bits: `0x4000` the side's ship, `0x800` travelling, `0x2000` inactive
+(`FUN_00484630`), and `0x8000000` named. The AI player's slot `+0x15c`
+(`FUN_00419580`) sets `0x8000000` on the record of a capital ship whose
+name notification `0x500` arrives (`GameObjNameNotif`, `FUN_004fbb80`;
+message factory `Class_00659838`, `RegisterUiMessageFactory(0x500, ..)` in
+`FUN_0041e580`). The refresh keeps it (mask `0x1b0204ff`) but clears it on
+an inactive ship. The readiness, controller `+0x264`, is the own fleet
+records' `values[17]` (`FUN_0041ba80` adds `+0x94`): the ships without
+`0x8000000` (`FUN_00433780`).
+
+The name (`FUN_004d2b30`, side `+0x30`, counters `+0x44`, `+0x46`,
+`+0x48`): the ship record's class bits `0x10` (hull < 1100), `0x20` (< 2000)
+and `0x40` (`FillAIShipClassRecord`, `FUN_004739b0`) pick the list.
+
+| Size | Empire | Alliance | Falls back to |
+|---|---|---|---|
+| small `0x10` | `0x5100`, 39 | `0x5200`, 20 | the ship's own name |
+| medium `0x20` | `0x5160`, 34 | `0x5260`, 35 | small |
+| large `0x40` | `0x51c0`, 32 | `0x52c0`, 16 | medium, then small |
+
+With every list used up the order renames the ship to its own name or its
+class's (`GetObjectNameOrClassName`). The Death Star (family `0x18`) is in
+the walk and its class record takes a size bit too (`LAB_00473ee2` falls
+into the size test), so the code names it as well; no save or capture holds an AI
+Death Star to confirm it (the A0 capture's is the player's).
+
+Ported as `ai_module_e`. port: the walk takes the side's records by ship
+id, the order the port numbers its ships (hyp: the original's list is in
+the order its records were made). The record is marked named when the
+order is issued; the setter's notification follows the order at once in
+the original. The port keeps no inactive ship in a fleet. The names come
+from the player's TEXTSTRA at load (`GameWorld::ship_names`) and the save
+keeps them with the module (v143, `SaveState::ai_ship_names`).

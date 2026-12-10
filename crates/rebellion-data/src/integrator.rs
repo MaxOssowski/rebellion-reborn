@@ -314,6 +314,14 @@ pub fn ai_action_json(action: &AIAction, world: &GameWorld) -> serde_json::Value
                     .map_or_else(|| "unknown".into(), |f| sys_name(world, f.location)),
             })
         }
+        AIAction::RenameShip { fleet, name, .. } => serde_json::json!({
+            "type": "RenameShip",
+            "system": world
+                .fleets
+                .get(*fleet)
+                .map_or_else(|| "unknown".into(), |f| sys_name(world, f.location)),
+            "name": name,
+        }),
         AIAction::Build {
             system,
             kind,
@@ -2883,6 +2891,11 @@ fn apply_ai_actions_inner(
                     mfg_state.set_fleet_destination(*system, *area, *fleet, at)
                 })
             }
+            AIAction::RenameShip { fleet, ship, name } => world
+                .fleets
+                .get(*fleet)
+                .and_then(|f| f.capital_ships.iter().position(|s| s.id == *ship))
+                .is_some_and(|index| world.rename_ship(*fleet, index, name)),
             // The order's units replace what the manager was building
             // (manager slot +0x1f0, FUN_00529ab0), as Build Selection's
             // Confirm does.
@@ -4905,6 +4918,35 @@ mod tests {
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].details["type"], "SetFleetDestination");
         assert_eq!(events[0].details["fleet"], "Fondor");
+    }
+
+    #[test]
+    fn module_e_s_rename_reaches_the_ship_it_names() {
+        // FUN_004d2b30 sends Rename 0x203 for one ship of a fleet by its
+        // id; the name setter takes it (FUN_0053a000).
+        let mut world = GameWorld::default();
+        let there = add_system(&mut world, "Fondor");
+        let class = world
+            .capital_ship_classes
+            .insert(rebellion_core::world::CapitalShipClass::default());
+        let fleet = world.fleets.insert(rebellion_core::world::Fleet {
+            location: there,
+            capital_ships: rebellion_core::world::ShipInstance::make(class, 100, false, 2),
+            ..Default::default()
+        });
+        world.number_ships();
+        let second = world.fleets[fleet].capital_ships[1].id;
+        let events = empire_ai_events(
+            &mut world,
+            &[AIAction::RenameShip {
+                fleet,
+                ship: second,
+                name: "Tyrant".into(),
+            }],
+        );
+        assert_eq!(world.ship_name(fleet, 1), Some("Tyrant"));
+        assert_ne!(world.ship_name(fleet, 0), Some("Tyrant"));
+        assert_eq!(events.len(), 1);
     }
 
     /// Apply `actions` for the Empire AI and return the telemetry.

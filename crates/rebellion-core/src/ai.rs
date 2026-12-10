@@ -537,6 +537,15 @@ fn accepts(
                     .get(*fleet)
                     .is_some_and(|f| f.is_alliance == is_alliance)
         }
+        // The name setter refuses a destroyed object (FUN_0053a000) and
+        // FUN_004ac950 an empty name.
+        AIAction::RenameShip { fleet, ship, name } => {
+            !name.is_empty()
+                && world.fleets.get(*fleet).is_some_and(|f| {
+                    f.is_alliance == is_alliance
+                        && f.capital_ships.iter().any(|s| s.id == *ship && s.alive)
+                })
+        }
         _ => true,
     }
 }
@@ -730,6 +739,10 @@ pub struct AIState {
     /// so this encoding skips it.
     #[serde(skip)]
     pub module_c: crate::ai_module_c::ModuleC,
+    /// Module `0xe`'s fields (`FUN_004d2810`). The save keeps it apart
+    /// (`SaveState::ai_ship_names`, v143), so this encoding skips it.
+    #[serde(skip)]
+    pub module_e: crate::ai_module_e::ModuleE,
     /// What the AI keeps on its ship records (`+0x24` bits, `+0x30`,
     /// `+0x34`), by [`crate::world::ShipInstance::id`]; a ship without an
     /// entry has the constructor's ([`crate::ai_records::ShipHold`]).
@@ -1155,6 +1168,7 @@ impl AIState {
             strategy: crate::ai_strategy::Strategy::default(),
             module8: crate::ai_module8::Module8::default(),
             module_c: crate::ai_module_c::ModuleC::default(),
+            module_e: crate::ai_module_e::ModuleE::default(),
             ship_holds: HashMap::new(),
             fleet_holds: HashMap::new(),
             seen: HashMap::new(),
@@ -1530,6 +1544,16 @@ pub enum AIAction {
         area: crate::manufacturing::ProductionArea,
         fleet: FleetKey,
     },
+
+    /// Rename (`0x203`) the capital ship `ship` ([`crate::world::ShipInstance::id`])
+    /// of `fleet` to `name` (module `0xe`, `FUN_004d2b30`), carried out as
+    /// the player's rename ([`GameWorld::rename_ship`]). The day's order
+    /// count leaves it out (`FUN_00485b40`).
+    RenameShip {
+        fleet: FleetKey,
+        ship: u64,
+        name: String,
+    },
 }
 
 /// Why the AI is moving a fleet.
@@ -1762,6 +1786,11 @@ impl AISystem {
             state.controller.pass_yards();
         }
         let mut ready = [true; MODULES];
+        // FUN_004d2970: module 0xe waits for a ship to name (controller
+        // +0x264); one queued in the port's tests still runs.
+        ready[MODULES - 1] = crate::ai_module_e::ready(&galaxy)
+            || !state.module_pending[MODULES - 1].is_empty()
+            || state.module_e.at.is_some();
         let mut current = None;
         let mut orders = Vec::new();
         // port: a guard against a module that never completes; module 1
@@ -1803,7 +1832,10 @@ impl AISystem {
                         &orders,
                     )
                 {
-                    state.orders_today += 1;
+                    // FUN_00485b40 counts every order but a Rename 0x203.
+                    if !matches!(order, AIAction::RenameShip { .. }) {
+                        state.orders_today += 1;
+                    }
                     orders.push(order);
                 } else {
                     // The module's slot +0x18 (FUN_004dd810).
@@ -2030,6 +2062,15 @@ impl AISystem {
             return Self::with_planner_io(state, planner, ctx, galaxy, tallies, |module9, io| {
                 module9.step(io, need)
             });
+        }
+        if id == 0xe && state.module_pending[module].is_empty() {
+            let mut io = crate::ai_module_e::InputsE {
+                world: ctx.world,
+                galaxy,
+                ship_holds: &mut state.ship_holds,
+                is_alliance: matches!(ctx.faction, AiFaction::Alliance),
+            };
+            return state.module_e.step(&mut io);
         }
         if id == 0xc {
             let mut io = crate::ai_module_c::InputsC {
@@ -12102,6 +12143,50 @@ mod tests {
     }
 
     #[test]
+    fn a_rename_needs_a_name_and_a_living_ship_of_the_side_s_fleet() {
+        // The name setter refuses a destroyed object (FUN_0053a000) and
+        // FUN_004ac950 an empty name; module 0xe names only its own ships
+        // (FUN_004d29b0, record bit 0x4000).
+        let mut world = empty_world();
+        let sector = add_sector(&mut world);
+        let here = add_system(&mut world, sector, 0.5, 0.5);
+        let class = world
+            .capital_ship_classes
+            .insert(CapitalShipClass::default());
+        let fleet = world.fleets.insert(Fleet {
+            location: here,
+            capital_ships: ShipInstance::make(class, 100, true, 2),
+            is_alliance: true,
+            ..Default::default()
+        });
+        world.number_ships();
+        let (first, second) = {
+            let ships = &mut world.fleets[fleet].capital_ships;
+            ships[1].alive = false;
+            (ships[0].id, ships[1].id)
+        };
+        let ok = |ship, name: &str, side| {
+            accepts(
+                &AIAction::RenameShip {
+                    fleet,
+                    ship,
+                    name: name.into(),
+                },
+                &world,
+                &ResearchState::new(),
+                side,
+                &crate::troop_transport::TroopTransportState::new(),
+                &crate::movement::MovementState::new(),
+            )
+        };
+        assert!(ok(first, "Swift", AiFaction::Alliance));
+        assert!(!ok(first, "", AiFaction::Alliance));
+        assert!(!ok(first, "Swift", AiFaction::Empire));
+        assert!(!ok(second, "Swift", AiFaction::Alliance));
+        assert!(!ok(first + 50, "Swift", AiFaction::Alliance));
+    }
+
+    #[test]
     fn the_ship_holds_follow_the_side_s_ships_and_reach_their_records() {
         // FUN_00484630 keeps a ship record's AI bits and +0x30/+0x34 (by
         // ship id); a hold whose ship is gone is dropped at the refresh.
@@ -12130,7 +12215,13 @@ mod tests {
         state.ship_holds.insert(id, hold);
         state.ship_holds.insert(id + 50, hold);
         cadence_pass(&mut state, &world);
-        assert_eq!(state.ship_holds, HashMap::from([(id, hold)]));
+        // The same pass runs module 0xe, which names the side's ship and
+        // sets its 0x8000000 bit in the hold (FUN_004d29b0, FUN_00419580).
+        let named = crate::ai_records::ShipHold {
+            flags: crate::ai_module_e::SHIP_NAMED,
+            ..hold
+        };
+        assert_eq!(state.ship_holds, HashMap::from([(id, named)]));
         let missions = MissionState::new();
         let busy = HashSet::new();
         let economy = crate::economy::EconomyState::default();

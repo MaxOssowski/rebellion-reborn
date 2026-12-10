@@ -84,7 +84,8 @@ so game time stands still until the tick ends.
   list and calls each module's slot `+0x10`. For 13 modules that is
   `FUN_004cc990`: a module not in state 1 or 2 becomes ready
   (`+0x1c` = 1, `+0x20` = 0). Module `0xe` uses `FUN_004d2970`, which
-  also needs controller `+0x264` > 0, a ship to rename. The walk is
+  also needs controller `+0x264` > 0: an own ship record without the
+  named bit `0x8000000` (`ai-production-modules.md`, "Module `0xe`"). The walk is
   skipped while `+0x418` is set; that field is only loaded and saved
   (`FUN_004858c0`, `FUN_00485990`), so hyp: 0. Then the tick moves to
   state 3.

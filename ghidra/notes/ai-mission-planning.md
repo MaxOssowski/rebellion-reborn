@@ -412,7 +412,7 @@ reads.
 | `0xa` | `004cc6b0`, `0x65c6f8` | `004cc9c0` | `0x200`, `0x211`, `0x210`, `0x214` | sector bit `0x20`; marks `0x200000`; managers `0xa0..0xaf`; module 8's planners | the fleets' squadrons, built at shipyard sites for a sector planner's base or a fleet with hangar room; shipyards under token `0x10` (read and ported 2026-11-21, `ai-production-modules.md`) |
 | `0xb` | `004c8820`, `0x65c6d8` | `004c8b30` | `0x200`, `0x201`, `0x270`, `0x211`, `0x210`, `0x214` | marks `0x200000` (`FUN_004c8d20`, `FUN_004cacc0`) | capital ships: repair, the Death Star's return, production (read 2026-10-15, `ai-production-modules.md`) |
 | `0xc` | `004c8260`, `0x65c6b8` | `004c84a0` -> `FUN_004c84d0` | through its planners (`0x201`) | requests `+0x354`/`+0x358`; planner types 1, 3, 4, 5, 6 (`FUN_0042efe0`: `0047a430`, `0047a3c0`, `0047a000`, `00479f70`, `00479a60`) | movement planners: they post the side's officers and give them their commands (`0x201`, `0x260..0x263`; read and ported 2026-11-20, `ai-command-planners.md`) |
-| `0xe` | `004d2810`, `0x65c798` | `004d29b0` | Rename `0x203` | capital ships `0x14..0x1b` with `+0x24` bit `0x4000`, up to 10 | ship names |
+| `0xe` | `004d2810`, `0x65c798` | `004d29b0` | Rename `0x203` | capital ships `0x14..0x1b` with `+0x24` bit `0x4000`, up to 10 | ship names from TEXTSTRA `0x5100..0x52cf` (ported 2026-12-10, `ai-production-modules.md`) |
 
 Runtime type codes: fleets `0x08..0x0f`, capital ships `0x14..0x1b`,
 sectors `0x80..0x8f`, systems `0x90..0x97`, production managers

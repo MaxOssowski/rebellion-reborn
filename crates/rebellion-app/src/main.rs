@@ -785,6 +785,11 @@ impl LiveCampaign<'_> {
                 &self.world.products,
             ),
             escape_requests: self.missions.escape_requests().to_vec(),
+            ai_ship_names: rebellion_data::save::ship_names(
+                self.world,
+                self.ai,
+                self.ai2.as_ref(),
+            ),
         }
     }
 

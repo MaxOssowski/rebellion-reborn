@@ -75,7 +75,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 142;
+pub const SAVE_VERSION: u32 = 143;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -177,7 +177,11 @@ pub const V138: u32 = 138;
 /// (`SaveState::escape_requests`), its last field.
 pub const V139: u32 = 139;
 
-/// Whether a save of `version` loads (the current one, or v116 to v139
+/// v142: the save without module `0xe` and the AI's ship names
+/// (`SaveState::ai_ship_names`), its last field.
+pub const V142: u32 = 142;
+
+/// Whether a save of `version` loads (the current one, or v116 to v142
 /// through their migrations).
 #[must_use]
 pub fn version_loads(version: u32) -> bool {
@@ -358,6 +362,11 @@ fn migrate_body(
         body.extend(bincode::serialize(
             &Vec::<rebellion_core::ids::CharacterKey>::new(),
         )?);
+    }
+    if version <= V142 {
+        // An older save ran no module 0xe and kept no name lists: its ships
+        // keep the names they have.
+        body.extend(bincode::serialize(&AiShipNames::default())?);
     }
     Ok((body, tuning))
 }
@@ -694,6 +703,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V142 {
+            fields.remove("ai_ship_names");
+        }
         if version <= V139 {
             fields.remove("escape_requests");
         }
@@ -966,6 +978,47 @@ pub struct SaveState {
     /// stays the last field; the loader puts it back into `missions`, whose
     /// own encoding skips it. An older save has none.
     pub escape_requests: Vec<rebellion_core::ids::CharacterKey>,
+    // ── v143: module `0xe` and the ship names ───────────────────────────
+    /// Module `0xe` (`FUN_004d2810`) of `ai`, then `ai2`, and the names
+    /// it gives (`GameWorld::ship_names`, from the player's TEXTSTRA). It
+    /// stays the last field; the loaders put it back into the AI states and
+    /// the world, whose own encodings skip it ([`restore_ship_names`]). An
+    /// older save has a fresh module and no names.
+    pub ai_ship_names: AiShipNames,
+}
+
+/// [`SaveState::ai_ship_names`]: module `0xe` of `ai` and of `ai2`, and the
+/// world's ship names.
+pub type AiShipNames = (
+    rebellion_core::ai_module_e::ModuleE,
+    Option<rebellion_core::ai_module_e::ModuleE>,
+    rebellion_core::ai_module_e::ShipNames,
+);
+
+/// Module `0xe` of `ai` and `ai2` and `world`'s ship names for
+/// [`SaveState::ai_ship_names`].
+#[must_use]
+pub fn ship_names(world: &GameWorld, ai: &AIState, ai2: Option<&AIState>) -> AiShipNames {
+    (
+        ai.module_e.clone(),
+        ai2.map(|a| a.module_e.clone()),
+        world.ship_names.clone(),
+    )
+}
+
+/// Put `saved` back into `world`, `ai` and `ai2`; a second side without
+/// one starts afresh.
+pub fn restore_ship_names(
+    world: &mut GameWorld,
+    ai: &mut AIState,
+    ai2: Option<&mut AIState>,
+    saved: &AiShipNames,
+) {
+    ai.module_e = saved.0.clone();
+    if let Some(ai2) = ai2 {
+        ai2.module_e = saved.1.clone().unwrap_or_default();
+    }
+    world.ship_names = saved.2.clone();
 }
 
 /// [`SaveState::production_fleets`]: the areas' fleet Destinations and the
@@ -1118,6 +1171,12 @@ impl SaveState {
         restore_research_bits(&mut self.ai, self.ai2.as_mut(), &self.research_planner_bits);
         restore_module_a(&mut self.ai, self.ai2.as_mut(), &self.ai_module_a);
         restore_module9(&mut self.ai, self.ai2.as_mut(), &self.ai_module9);
+        restore_ship_names(
+            &mut self.world,
+            &mut self.ai,
+            self.ai2.as_mut(),
+            &self.ai_ship_names,
+        );
     }
 }
 
@@ -1807,6 +1866,7 @@ pub(crate) mod tests {
             ai_module9: AiModule9::default(),
             production_fleets: ProductionFleets::default(),
             escape_requests: Vec::new(),
+            ai_ship_names: AiShipNames::default(),
         }
     }
 
@@ -2299,11 +2359,18 @@ pub(crate) mod tests {
             + escape_requests_tail()
     }
 
-    /// The length of the empty escape requests v140 added.
+    /// The length of the empty escape requests v140 added, and what came
+    /// after.
     fn escape_requests_tail() -> usize {
         bincode::serialize(&Vec::<rebellion_core::ids::CharacterKey>::new())
             .unwrap()
             .len()
+            + ship_names_tail()
+    }
+
+    /// The length of the fresh module `0xe` and empty names v143 added.
+    fn ship_names_tail() -> usize {
+        bincode::serialize(&AiShipNames::default()).unwrap().len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -2959,6 +3026,83 @@ pub(crate) mod tests {
         assert_eq!(
             fingerprint_as(&state, V139).unwrap(),
             fingerprint_as(&loaded, V139).unwrap()
+        );
+    }
+
+    /// `state` written as a v142 file: no module `0xe` and no ship names.
+    /// `state` holds a fresh one and none.
+    fn write_v142(saves_dir: &std::path::Path, state: &SaveState) -> usize {
+        assert_eq!(state.ai_ship_names, AiShipNames::default());
+        write_old(saves_dir, state, V142, ship_names_tail())
+    }
+
+    #[test]
+    fn a_v142_save_loads_with_a_fresh_module_e_and_no_ship_names() {
+        // v143 keeps module 0xe (FUN_004d2810) and the TEXTSTRA names it
+        // gives (SaveState::ai_ship_names); a v142 save ran none.
+        use rebellion_core::ai::{AIState, AiFaction};
+        let saves_dir = tmp_dir("v142_ship_names");
+        let mut state = minimal_save_state();
+        state.ai2 = Some(AIState::new(AiFaction::Alliance));
+        write_v142(&saves_dir, &state);
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v142 save migrates");
+        assert_eq!(loaded.ai_ship_names, AiShipNames::default());
+        assert_eq!(loaded.ai.module_e, Default::default());
+        assert_eq!(loaded.world.ship_names, Default::default());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        assert_eq!(
+            fingerprint_as(&state, V142).unwrap(),
+            fingerprint_as(&loaded, V142).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_module_e_of_both_sides_and_the_ship_names() {
+        // AIState::module_e and GameWorld::ship_names are skipped by their
+        // own encodings; the save carries them last and the loader puts
+        // them back.
+        use rebellion_core::ai::{AIState, AiFaction};
+        use rebellion_core::ai_module_e::{ModuleE, ShipNames};
+        let saves_dir = tmp_dir("ship_names");
+        let mut state = minimal_save_state();
+        state.ai.module_e = ModuleE {
+            named: 3,
+            at: Some(7),
+            resume: 5,
+            next: [1, 2, 3],
+        };
+        let mut ai2 = AIState::new(AiFaction::Alliance);
+        ai2.module_e.next = [4, 0, 0];
+        state.ai2 = Some(ai2);
+        state.world.ship_names = ShipNames::from_lookup(|id| Some(format!("{id:#x}")));
+        state.ai_ship_names = ship_names(&state.world, &state.ai, state.ai2.as_ref());
+        save_slot(&saves_dir, 0, "Names", &state, &[]).unwrap();
+
+        let (meta, loaded) = load_slot(&saves_dir, 0).unwrap();
+        assert_eq!(loaded.ai.module_e, state.ai.module_e);
+        assert_eq!(
+            loaded.ai2.as_ref().unwrap().module_e,
+            state.ai2.as_ref().unwrap().module_e
+        );
+        assert_eq!(loaded.world.ship_names, state.world.ship_names);
+        assert_eq!(loaded.world.ship_names.lists[2][0], "0x51c0");
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        // A v142 save's fingerprint had no such field; a current one does.
+        let mut fresh = state.clone();
+        fresh.ai_ship_names = AiShipNames::default();
+        assert_eq!(
+            fingerprint_as(&state, V142).unwrap(),
+            fingerprint_as(&fresh, V142).unwrap()
+        );
+        assert_ne!(
+            fingerprint_as(&state, SAVE_VERSION).unwrap(),
+            fingerprint_as(&fresh, SAVE_VERSION).unwrap()
         );
     }
 

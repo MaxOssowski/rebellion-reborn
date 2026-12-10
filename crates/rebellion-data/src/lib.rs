@@ -173,6 +173,10 @@ pub fn load_game_data_with_options(
         products: rebellion_core::products::Products::default(),
         seeded_cargo: Vec::new(),
         side_changes: Vec::new(),
+        // FUN_004d2b30's name lists (module 0xe).
+        ship_names: rebellion_core::ai_module_e::ShipNames::from_lookup(|id| {
+            string_table.get(&id).cloned()
+        }),
     };
 
     // ── 1. Sectors ───────────────────────────────────────────────────────────
