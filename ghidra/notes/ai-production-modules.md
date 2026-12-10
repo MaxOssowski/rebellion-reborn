@@ -1854,3 +1854,48 @@ order is issued; the setter's notification follows the order at once in
 the original. The port keeps no inactive ship in a fleet. The names come
 from the player's TEXTSTRA at load (`GameWorld::ship_names`) and the save
 keeps them with the module (v143, `SaveState::ai_ship_names`).
+
+### W8: the Alliance AI's growth against the original (2026-12-10)
+
+The original's Alliance AI, from the HQE saves (Empire player, nearly idle;
+100 systems; counts of master objects, `survey.py`), against the port's
+Alliance AI with an idle Empire (25 seeds, median):
+
+| | Original d393 | Original d553 | Port d500 | Port d750 |
+|---|---|---|---|---|
+| Systems | 15 | 27 | 21 | 28 |
+| Capital ships | 12 | 18 | 10 | 12 |
+| Shipyards (`0x28`) | 16 | 23 | | |
+| Training (`0x29`) | 6 | 15 | | |
+| Construction yards (`0x2a`) | 15 | 22 | | |
+| Ship budget (`FUN_004caad0`) | +166 | +598 | +289..+896 (seed 2) | |
+
+The original's Alliance started with 8 capital ships, one shipyard, one
+training facility and two construction yards (ALHQ-d2, another game). By
+day 553 the port's Alliance orders a median 4 capital ships, 7 shipyards,
+5 training facilities and 7 construction yards, but as many regiments,
+squadrons and special forces as the original gained (about 70, 70 and
+100). Systems keep pace; ships and yards do not. The ship budget is not
+the limit: module `0xb` reaches its plan (`FUN_004ca910`) a few times in
+600 days and orders a ship each time.
+
+Found and fixed (50f310a52): a move to the fleet's own system was refused,
+which kept module `0xb` in its fleet cycle (see "Module `0xb` ported").
+After it, in seed 1 module `0xb` reaches its ship cycle 976 times in 600
+days, and the yard token moves between modules 1, 2, 3, 5, 6, 7, `0xa`
+and `0xb`; it still plans a ship 5 times, as its only site is a planned
+shipyard site with no yard yet (`FUN_004ca300` keeps a site with an idle
+shipyard).
+
+The site fallbacks: `FUN_004ca300` and `FUN_004cccc0` fall back on
+controller `+0x1c` (and `+0x24`), module 5's `FUN_004d01a0` on `+0x14`,
+`FUN_004df160` on `+0x18`, module 7's `FUN_004d3ff0` on `+0x20` and
+`+0x24`. The controller's constructor (`AIController_Construct`,
+`FUN_004178f0`) makes them empty ids, and no write was found: every use
+reads them through the module's `+0x2c`, and no method between
+`0x417000` and `0x41d000` stores into them. So the fallbacks are likely
+dead, and their absence does not explain the gap. Open: why the
+original's Alliance builds about three times the yards; next, trace
+module 2's and module 7's site choice and the yard token on a probe run
+(the probe patch is in `target/claude-tmp/w8/probe-full.patch`, not
+committed).
