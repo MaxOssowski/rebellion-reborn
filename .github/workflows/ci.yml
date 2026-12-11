@@ -114,6 +114,10 @@ jobs:
       - name: Harness dependencies
         working-directory: tools/interface-parity
         run: npm ci --ignore-scripts
+      - name: Every crate's source
+        # scripts/third-party-licenses.py reads `cargo metadata --offline`,
+        # which needs the crates of every platform, not only wasm32's.
+        run: cargo fetch --locked
       - name: Package the public build
         run: bash scripts/package-web.sh --own-data ci
       - name: Unpack it into an empty folder
