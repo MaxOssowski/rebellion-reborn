@@ -739,7 +739,7 @@ cross-runtime proof remain open
 ### F-011: Deterministic replay is not established
 
 - Severity: P0 for multiplayer; P1 for reproducible single-player acceptance
-- Status: partially remediated; F-011A and F-011B1 through F-011B4 pass
+- Status: remediated (2026-12-11); F-011A and F-011B1 through F-011B4 pass
 - Evidence: replay format v1 now records and executes command streams with
   per-command state checkpoints. Exact-artifact native/WASM execution now
   matches for the seed-42 fixture, but headless and interactive paths still
@@ -866,6 +866,18 @@ cross-runtime proof remain open
   run to seeds 1-5 and 5,000 days (both AI schedules and the seed-42
   battle), matches native field by field in Firefox 161 and Chromium 158
   with no browser errors.
+- 2026-12-11: remediated. `eee35ef20` resumes the sweep's spread run from a
+  save at every sample, natively and in WASM; b339 passed with it in
+  Firefox (6 runs, 0 browser errors). The last three items are closed:
+  the headless and interactive tick paths converged under F-012
+  (remediated 2026-12-01); the sweep's seed-42 battle case compares the
+  automatic results and the tactical digest between native and WASM in
+  every gate batch since 2026-12-01; and no mid-combat state needs saving,
+  because the original refuses Save in the tactical states 20-23
+  (`FUN_00407180`; A0 TAC-06-C007; manual pp.75-77), as the port does
+  (`tactical_options_reject_save_but_ask_load_and_restart`), and automatic
+  combat resolves inside the day. Multiplayer, the P0 part of the
+  severity, is out of scope (owner, 2026-10-30).
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.

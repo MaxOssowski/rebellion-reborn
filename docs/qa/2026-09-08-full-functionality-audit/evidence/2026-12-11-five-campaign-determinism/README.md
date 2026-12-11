@@ -74,3 +74,12 @@ The remaining F-011 items: headless and interactive paths, and mid-combat
 state.
 
 `logs/SHA256SUMS` holds the logs' hashes.
+
+## Resumed sweep in the gate batch (b339)
+
+`eee35ef20` resumes the sweep's spread run from a save at every sample, in
+native and in WASM, so every gate batch now checks a resumed game against the
+burst run and native against WASM. Batch b339 (Linux, Firefox): workspace
+4581 passed, fixtures 276 passed, all 41 gates 0, the 180-case battle run 0;
+`replay-sweep-ff`: PASSED, 6 runs, 0 browser errors. F-011 is remediated
+on this evidence (see the audit report).

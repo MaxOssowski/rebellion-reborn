@@ -32,6 +32,7 @@ it does not yet make the app and playtest simulation loops equivalent.
 | Automatic battle native/WASM equality | Complete 2026-11-20 | Sweep's staged seed-42 battle |
 | Tactical battle native/WASM equality | Complete 2026-11-20 | Same battle headless with Observe Battle; `portable_math` |
 | Automatic = tactical outcome | Not comparable | Different engines (see below) |
+| Save/load resume equality | Complete 2026-12-11 | Save v144 keeps the slot maps' free-slot order (`rebellion_core::slot_order`); five seeds over 5,000 days repeat and resume to the same fingerprints (`save_resume`, ignored); the sweep's spread run is resumed from a save at every sample in native and WASM |
 | Player orders as replay commands | Stages 1-3e, 2026-11-24 | `ReplayCommand::Player` for every app order, Planetary Bombardment and Assault included (`player_command`), each through the function the app calls, with the order's aftermath (`after_order`); `docs/plans/2026-11-24-player-orders-in-replay.md` |
 | App session as a replay | Stage 2, 2026-11-24 | `session::SessionLog`: the app logs each order with its day and moment (between days, or after so many AI passes) and speed changes; `SessionLog::replay`; palette "Check Session Replay" |
 | The player's answered battle in a session | Stage 5, 2026-11-29 | A battle the app takes and the player answers with Simulate Results or Retreat: `player_battle::resolve_player_battle` for the app (`tactical_flow::answer_battle_alert`) and the replay (`ReplayCommand::PlayerBattle`); `SessionLog::record_battle`; tests in `session.rs` and `shared_day_tests.rs` |
@@ -233,3 +234,10 @@ long frame begins together are logged and replayed together
 battle has no recorded command stream; and the sweep has run on Linux
 x86_64 and Chromium 157 only (macOS, other browsers and other CPUs are
 untested). This is not a claim of full interactive game parity.
+
+Since 2026-12-11 F-011 is remediated. A commanded tactical battle replays
+through its recorded outcome (2026-11-29), and the sweep has since run in
+Firefox 160-161 and Chromium 158. A game saved and loaded resumes as one
+never saved (save v144), checked over five 5,000-day campaigns and in the
+sweep's resumed spread run. No mid-battle state is saved: the original
+refuses Save in a battle (`FUN_00407180`, states 20-23).
