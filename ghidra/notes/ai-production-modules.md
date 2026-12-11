@@ -1899,3 +1899,34 @@ original's Alliance builds about three times the yards; next, trace
 module 2's and module 7's site choice and the yard token on a probe run
 (the probe patch is in `target/claude-tmp/w8/probe-full.patch`, not
 committed).
+
+### W8: unfinished facilities in the system records (2026-12-11)
+
+The original's yards cluster: in the Empire AI game at day 827 (VM,
+`w8-21.sav`) one system holds 10 shipyards, another 8, and three hold 8, 7
+and 6 construction yards, their mines and refineries scrapped; the HQE
+Alliance between days 393 and 553 built 17 yards and no net mine or
+refinery (`HQE-d393` -> `HQE-d553`, per system). The port spread them
+(at most about 5 a system) and built about 25 mines and refineries a game.
+
+Found and fixed (17308e001): `FUN_00433e40` walks the mines
+(`FUN_0052d370`), refineries (`FUN_0052cf40`), yards and defenses with mode
+3 (Existing, the `3` pushed before each walk), and an ordered product sits
+in its destination from the order (`unfinished-products.md`), so the
+record counts the facilities queued for the system and travelling there;
+their upkeep counts too, but their strengths (`v[8]`, `v[12]`), `+0x30`
+bit `0x80` and the yards' `0x1000` and idle bits need the active bit.
+The energy in use (`FUN_0050ad80`, `HasSystemFacilityOfSide(sys, 3,
+side)`) is mode 3 as well. The port counted finished facilities only, so
+a site whose last slot was ordered elsewhere kept its room bit `0x100`;
+module 2's mine cycle chose it every day, the Build's room check refused
+it, and the refusal (`FUN_004dd810`) restarted module 2 before its yard
+cycle while it held the yard token (seed 1, Alliance: 202 refusals in 600
+days, 3 after; the token now passes through every module).
+
+After it (25 seeds, 800 days, Empire AI): 21 shipyards, 19 training
+facilities and 22 construction yards at day 800 (was 18, 14, 18; the
+original 30, 20, 28 at day 827, also 28 systems). Still open: the sites'
+concentration (the Build count is capped by the borrowed site's
+construction yards, `+0x58`/`+0x70`, so a site with one or two yards
+builds one at a time).
