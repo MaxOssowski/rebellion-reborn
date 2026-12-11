@@ -515,10 +515,15 @@ cross-runtime proof remain open
   run to seeds 1-5 and 5,000 days with both AI schedules, matches native
   and WASM field by field in Firefox 161 and Chromium 158, with no
   browser errors.
-- Acceptance remains open: fleet, transit, player troop-dispatch bounds
-  and the five-seed cross-runtime proof pass. Faction liveness, target
-  diversity, battle diagnostics, complete capture/evasion, and the wider
-  campaign loop do not yet pass. The source-backed victory rules pass dedicated fixtures;
+- 2026-12-11: two remaining items were already met. Mass capture is
+  gone since 2026-11-27 (`c549965e4`, was `c0eaf7db`): the original
+  captures nobody on a side change (`Character_vtb0`, `FUN_004ef260`), so
+  captures come from missions only. Encounter volume and spread are
+  recorded as diagnostics (`evidence/2026-12-01-ship-transit/`).
+- Acceptance remains open: fleet, transit, player troop-dispatch bounds,
+  capture and the five-seed cross-runtime proof pass, and the battle
+  diagnostics are recorded. Faction liveness, target diversity, and the
+  wider campaign loop do not yet pass. The source-backed victory rules pass dedicated fixtures;
   P30 remains open for end-to-end result-screen and campaign acceptance.
 
 ### P58-B11: Tactical trench-run launch and strategic persistence
