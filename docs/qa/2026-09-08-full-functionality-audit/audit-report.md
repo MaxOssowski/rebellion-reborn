@@ -974,6 +974,11 @@ cross-runtime proof remain open
   enabled; the galaxy can run two egui passes per frame; sector hulls are
   recomputed each frame; and Firefox/Safari and memory/frame budgets have not
   passed.
+- 2026-12-11: the sector hulls are no longer recomputed because they are no
+  longer drawn: `draw_sector_boundaries` had no caller and no original
+  counterpart and went with its `convex_hull` helper (f43137315,
+  2026-11-10; `evidence/2026-11-10-invented-galaxy-overlays-removed/`).
+  That item is closed; the others above remain.
 - Acceptance: the browser asset pack, lazy decode, LRU limits, one UI pass, and
   cached geometry meet the budgets below in Chrome, Firefox, and Safari.
 

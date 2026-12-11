@@ -1347,7 +1347,8 @@
         "raw bytes and decoded textures are retained without eviction",
         "high-DPI rendering is not enabled",
         "the Galaxy path can perform two egui passes per frame",
-        "sector hull geometry is recomputed each frame"
+        "sector hull geometry is recomputed each frame",
+        "2026-12-11: the sector hull geometry is gone: draw_sector_boundaries had no caller and no original counterpart and was removed with its convex_hull helper (f43137315, 2026-11-10; evidence/2026-11-10-invented-galaxy-overlays-removed/), so 'cached sector geometry' is dropped from the remaining items."
       ],
       "verified_tranches": [
         {
@@ -1392,7 +1393,6 @@
         "HD asset entries",
         "high-DPI rendering",
         "single-pass egui",
-        "cached sector geometry",
         "memory and frame-time budgets",
         "Firefox and Safari acceptance"
       ],
