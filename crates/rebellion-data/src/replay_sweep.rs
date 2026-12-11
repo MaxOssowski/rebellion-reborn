@@ -5,8 +5,11 @@
 //! with each day's AI passes both in one burst (the headless runner, replays)
 //! and spread over the day's sub-ticks (the interactive app,
 //! `rebellion_core::ai_schedule`), and stages one automatic space battle and
-//! one headless tactical battle. Native and WASM runners publish the same
-//! [`SweepReport`]; a cross-runtime gate compares them field by field.
+//! one headless tactical battle. The spread run is also saved and loaded at
+//! every sample (the save's encoding and its loader, [`resume`]), so the
+//! burst run, never reloaded, checks the resumed game too. Native and WASM
+//! runners publish the same [`SweepReport`]; a cross-runtime gate compares
+//! them field by field.
 //!
 //! The sweep keeps no committed goldens: every simulation change moves its
 //! fingerprints, and its claim is equality between runtimes and schedules,
@@ -62,6 +65,8 @@ pub struct SweepRun {
     pub event_digest: String,
     pub space_battles: u64,
     pub ground_battles: u64,
+    /// Whether the run was saved and loaded at every sample ([`resume`]).
+    pub resumed: bool,
 }
 
 /// One automatic battle and one headless tactical battle between the same
@@ -177,6 +182,7 @@ pub fn run_sweep_campaign(
     schedule: AiPassSchedule,
 ) -> anyhow::Result<SweepRun> {
     let mut runner = dual_ai_runner(world, seed)?;
+    let resumed = schedule == AiPassSchedule::Spread;
     let initial_fingerprint = runner.fingerprint()?.to_string();
     let mut digest = Fnv::new();
     let mut run = SweepRun {
@@ -191,6 +197,7 @@ pub fn run_sweep_campaign(
         event_digest: String::new(),
         space_battles: 0,
         ground_battles: 0,
+        resumed,
     };
     for day in 1..=days {
         let outcome = runner.run_day(schedule);
@@ -217,11 +224,28 @@ pub fn run_sweep_campaign(
                 tick: outcome.tick,
                 state_fingerprint: runner.fingerprint()?.to_string(),
             });
+            if resumed {
+                runner = resume(&runner)?;
+            }
         }
     }
     run.final_fingerprint = runner.fingerprint()?.to_string();
     run.event_digest = digest.hex();
     Ok(run)
+}
+
+/// `runner`'s game saved and loaded again: the save file's body (bincode of
+/// its [`SaveState`](crate::save::SaveState)) through the loader both the
+/// native and the browser saves use ([`decode_body`](crate::save::decode_body)).
+///
+/// # Errors
+/// Returns an error if the body does not encode or load.
+pub fn resume(runner: &CampaignDayRunner) -> anyhow::Result<CampaignDayRunner> {
+    let state = runner.state();
+    let fingerprint = crate::save::compute_state_fingerprint(&state)?;
+    let body = bincode::serialize(&state).context("encoding the save body")?;
+    let (loaded, _) = crate::save::decode_body(crate::save::SAVE_VERSION, body, fingerprint)?;
+    Ok(CampaignDayRunner::new(loaded))
 }
 
 /// The fleet of `alliance`'s side with the most capital ships (the first in
@@ -375,7 +399,8 @@ fn schedules_agree(burst: &SweepRun, spread: &SweepRun) -> bool {
 /// `load` builds a galaxy from seed options on the host's own file access.
 ///
 /// A run fails if the spread and burst schedules disagree on any sample,
-/// the final state, the events or the orders.
+/// the final state, the events or the orders; the spread run is resumed
+/// from a save at every sample.
 #[must_use]
 pub fn run_sweep_gate<F>(
     platform: &str,
@@ -410,7 +435,7 @@ where
             report.runs.push(burst);
             report.runs.push(spread);
             if !agree {
-                bail!("seed {seed}: the spread AI schedule diverged from the burst");
+                bail!("seed {seed}: the spread AI schedule, resumed at every sample, diverged from the burst");
             }
         }
         report.failure_phase = Some("battle".to_string());
@@ -550,6 +575,32 @@ mod tests {
 
     #[test]
     #[ignore = "requires original data/base DAT files"]
+    fn the_spread_run_is_resumed_from_a_save_at_each_sample_and_the_burst_run_is_not() {
+        // port: rebellion_core::slot_order. A resumed game reuses its free
+        // slots as the saved one would, so the resumed spread run ends as
+        // the burst run.
+        let dir = original_data();
+        let load = || crate::load_game_data_with_options(&dir, &campaign_seed_options(1)).unwrap();
+        let burst = run_sweep_campaign(load(), 1, 200, AiPassSchedule::Burst).unwrap();
+        let spread = run_sweep_campaign(load(), 1, 200, AiPassSchedule::Spread).unwrap();
+        assert!(!burst.resumed);
+        assert!(spread.resumed);
+        assert!(schedules_agree(&burst, &spread));
+
+        let mut runner = dual_ai_runner(load(), 1).unwrap();
+        for _ in 0..25 {
+            runner.run_day(AiPassSchedule::Burst);
+        }
+        let resumed = resume(&runner).unwrap();
+        assert_eq!(
+            resumed.fingerprint().unwrap(),
+            runner.fingerprint().unwrap()
+        );
+        assert_eq!(resumed.state().slot_order, runner.state().slot_order);
+    }
+
+    #[test]
+    #[ignore = "requires original data/base DAT files"]
     fn the_staged_fleets_are_each_side_s_first_largest() {
         // port: the battle's staging picks, per side, the first fleet in key
         // order with the most capital ships.
@@ -600,9 +651,11 @@ mod tests {
             event_digest: "c".into(),
             space_battles: 0,
             ground_battles: 0,
+            resumed: false,
         };
         let spread = SweepRun {
             schedule: AiPassSchedule::Spread,
+            resumed: true,
             ..run.clone()
         };
         assert!(schedules_agree(&run, &spread));
