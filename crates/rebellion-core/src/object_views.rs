@@ -1776,6 +1776,12 @@ pub fn compute_systems(
             let live = system_seen(world, movement, side, key);
             let old = views.get(&system.dat_id);
             if !live && !old.is_some_and(|view| view.live) {
+                if let Some(old) = old.filter(|_| is_core(world, system)) {
+                    let kept = core_control_sync(old, system);
+                    if kept != *old {
+                        out.push((side, system.dat_id, kept));
+                    }
+                }
                 continue;
             }
             let view = SystemView::of(world, system, live);
@@ -1785,6 +1791,24 @@ pub fn compute_systems(
         }
     }
     out
+}
+
+/// A frozen copy of a core system after its side or support changed:
+/// `CoreSystem_OnSideChanged` (`FUN_00567040`) syncs the owner and the
+/// control kind, and `CoreSystem_OnSupportChanged` (`FUN_00567110`) the
+/// support, into both sides' copies with state 3, which
+/// `ShouldSyncObjectCopy` (`FUN_005404d0`) lets through on a frozen copy
+/// too. Manual, Sector window: "who controls core systems, and the level
+/// of popular support on core systems ... are always up to date". The
+/// copy stays frozen; a Rim system (`RimSystem` overrides neither) keeps
+/// its old values.
+fn core_control_sync(old: &SystemView, system: &crate::world::System) -> SystemView {
+    SystemView {
+        control: system.control,
+        popularity_alliance: system.popularity_alliance,
+        popularity_empire: system.popularity_empire,
+        ..old.clone()
+    }
 }
 
 /// Puts each copy in its side's views. A live copy takes the explored bit
@@ -2133,8 +2157,20 @@ pub fn advance(
         }
     }
     apply(world, &updates);
-    let mut synced: Vec<(Faction, DatId)> =
-        systems.iter().map(|(side, id, _)| (*side, *id)).collect();
+    // A core copy kept frozen by its control sync takes no other field
+    // (its uprising bit stays).
+    let mut synced: Vec<(Faction, DatId)> = systems
+        .iter()
+        .filter(|(side, id, view)| {
+            view.live
+                || pushed.contains(&(*side, *id))
+                || world
+                    .object_views
+                    .system(*side, *id)
+                    .is_none_or(|old| old.live)
+        })
+        .map(|(side, id, _)| (*side, *id))
+        .collect();
     apply_systems(world, systems);
     // Every push level syncs explored (System_SyncExplored FUN_0050fc80).
     for (side, id) in pushed {

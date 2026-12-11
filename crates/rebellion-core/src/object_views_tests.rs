@@ -492,8 +492,11 @@ fn a_seen_system_is_copied_live_with_its_facilities_and_fields() {
 #[test]
 fn an_unseen_system_keeps_its_copy_as_it_was() {
     // FUN_004f9a60: the seen bit gone, the copy freezes (FUN_005404d0).
+    // A Rim system: a core system's side syncs into a frozen copy too
+    // (a_core_systems_side_and_support_reach_a_frozen_copy).
     let mut setup = setup();
     let chandrila = setup.chandrila;
+    to_rim(&mut setup.world, chandrila);
     let watcher = fleet(&mut setup.world, chandrila, true);
     step(&mut setup);
     setup.world.fleets.remove(watcher);
@@ -512,6 +515,57 @@ fn an_unseen_system_keeps_its_copy_as_it_was() {
     assert!(view.live);
     assert_eq!(view.defense_facilities.len(), 1);
     assert_eq!(view.control, ControlKind::Uncontrolled);
+}
+
+/// Moves `system` into a Rim sector of its own. port: test data.
+fn to_rim(world: &mut GameWorld, system: SystemKey) {
+    let sector = world.sectors.insert(Sector {
+        dat_id: DatId::new(0x9200_0001),
+        name: "Rim".into(),
+        group: SectorGroup::RimOuter,
+        x: 0,
+        y: 0,
+        systems: vec![system],
+    });
+    world.systems[system].sector = sector;
+}
+
+#[test]
+fn a_core_systems_side_and_support_reach_a_frozen_copy() {
+    // CoreSystem_OnSideChanged (FUN_00567040) and CoreSystem_OnSupportChanged
+    // (FUN_00567110) sync the owner, the control kind and the support into
+    // both sides' copies with state 3, which ShouldSyncObjectCopy
+    // (FUN_005404d0) passes on a frozen copy. Manual, Sector window: who
+    // controls core systems and their popular support "are always up to
+    // date". The copy stays frozen and keeps its other fields; a Rim
+    // system (RimSystem overrides neither) keeps all of them.
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    step(&mut setup);
+    setup.world.fleets.remove(watcher);
+    step(&mut setup);
+    battery(&mut setup.world, chandrila);
+    setup.world.systems[chandrila].total_energy = 9;
+    setup.world.systems[chandrila].control = ControlKind::Uncontrolled;
+    setup.world.systems[chandrila].popularity_alliance = 0.8;
+    setup.world.systems[chandrila].popularity_empire = 0.2;
+    step(&mut setup);
+    let view = alliance_system_view(&setup).unwrap();
+    assert!(!view.live);
+    assert_eq!(view.control, ControlKind::Uncontrolled);
+    assert!((view.popularity_alliance - 0.8).abs() < f32::EPSILON);
+    assert!((view.popularity_empire - 0.2).abs() < f32::EPSILON);
+    assert!(view.defense_facilities.is_empty());
+    assert_eq!(view.total_energy, 0);
+    // The same change in a Rim system stays out of the copy.
+    to_rim(&mut setup.world, chandrila);
+    setup.world.systems[chandrila].control = ControlKind::Controlled(Faction::Empire);
+    setup.world.systems[chandrila].popularity_alliance = 0.9;
+    step(&mut setup);
+    let view = alliance_system_view(&setup).unwrap();
+    assert_eq!(view.control, ControlKind::Uncontrolled);
+    assert!((view.popularity_alliance - 0.8).abs() < f32::EPSILON);
 }
 
 #[test]

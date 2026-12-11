@@ -33,7 +33,7 @@ pub const SEED42_ARTIFACT_BYTES: &[u8] = include_bytes!("../tests/fixtures/repla
 pub const SEED42_ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SEED42_SEED: u64 = 42;
 pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:b5d860b17ae25d98";
-pub const SEED42_FINAL_FINGERPRINT: &str = "v1:fec2a3991ec75136";
+pub const SEED42_FINAL_FINGERPRINT: &str = "v1:089cfb5ff0af1069";
 pub const SEED42_FINAL_TICK: u64 = 25;
 pub const SEED42_DATA_INPUTS: usize = 51;
 pub const SEED42_DATA_BYTES: u64 = 50_597;
@@ -45,10 +45,10 @@ pub const SEED42_CHECKPOINTS: &[(u64, u64, &str)] = &[
     (3, 5, "v1:5e4acac8a64c3dd3"),
     (4, 10, "v1:e9c675465993069a"),
     (5, 15, "v1:99d742c140a924b0"),
-    (6, 20, "v1:aa3a178a85e67590"),
-    (7, 25, "v1:e1c326c5d3ace755"),
-    (8, 25, "v1:fec2a3991ec75136"),
-    (9, 25, "v1:fec2a3991ec75136"),
+    (6, 20, "v1:35884a7adbad08a1"),
+    (7, 25, "v1:b8c266ce128e7838"),
+    (8, 25, "v1:089cfb5ff0af1069"),
+    (9, 25, "v1:089cfb5ff0af1069"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

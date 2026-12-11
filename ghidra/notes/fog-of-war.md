@@ -11,7 +11,9 @@ reveal. Every window and the GID read the viewer's copy of each system
 (`FUN_004f2d10` / `FUN_004f3220`). A copy is live while the side holds the
 system or has a usable fleet in it; otherwise it stays as it was last
 synced. Copies change only by going live, by a setup push or by an
-intelligence push. Nothing decays.
+intelligence push, except a core system's side and support, which reach
+both sides' copies at once ("The manual's claims", 2026-12-11). Nothing
+decays.
 
 ## Where the copies come from: the setup push (`FUN_0051b990`)
 
@@ -156,6 +158,7 @@ copy (`System_SyncExplored` only copies a master that is never cleared).
 | Production facilities and resources known at the start are accurate; defenses may be incomplete without Espionage (p. 56, p. 58) | Confirmed for core systems: setup pushes their fields and facilities (`0x20..0x2f`), not regiments or squadrons |
 | A fleet arriving at an unexplored system learns what a Recon does (p. 121) | Confirmed in part: the copy goes live (`FUN_0050ac80`, `FUN_004f9a60`). The manual's "except characters, SpecForces and manufacturing" is not in the live rule, which shows all children; unresolved |
 | Reconnaissance explores and reports facilities, units, resources, support, control; not characters, SpecForces, manufacturing (p. 107) | Confirmed: level 8 pushes the whole system and `0x20..0x2f`, `0x10..0x1f`, `0xa0..0xaf`, `0x08..0x0f` (no `0x30..0x3f`) |
+| Who controls core systems and their popular support are always up to date (Sector window, "This is due to the high level of infrastructure and communications in the core") | Confirmed 2026-12-11: `CoreSystem_OnSideChanged` (`FUN_00567040`) and `CoreSystem_OnSupportChanged` (`FUN_00567110`) sync the owner, the control kind and the support into both sides' copies with state 3, which `ShouldSyncObjectCopy` (`FUN_005404d0`) passes on a frozen copy; `RimSystem` overrides neither. Ported in `object_views::compute_systems` |
 | Espionage's snapshot "can change" (p. 106) | Confirmed: a pushed frozen copy keeps the pushed values |
 | Informants give an Espionage-like, often partial report (p. 104) | Confirmed: `FUN_0050d510` with a level from `FUN_00559db0` |
 | Opponent's personnel not accurate until Espionage (p. 39) | Confirmed: characters enter copies only by sight or pushes 5..8, 10 |

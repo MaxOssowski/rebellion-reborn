@@ -93,10 +93,10 @@ fn original_campaign_replay_matches_after_save_reload() {
             (3, 5, "v1:5e4acac8a64c3dd3".into()),
             (4, 10, "v1:e9c675465993069a".into()),
             (5, 15, "v1:99d742c140a924b0".into()),
-            (6, 20, "v1:aa3a178a85e67590".into()),
-            (7, 25, "v1:e1c326c5d3ace755".into()),
-            (8, 25, "v1:fec2a3991ec75136".into()),
-            (9, 25, "v1:fec2a3991ec75136".into()),
+            (6, 20, "v1:35884a7adbad08a1".into()),
+            (7, 25, "v1:b8c266ce128e7838".into()),
+            (8, 25, "v1:089cfb5ff0af1069".into()),
+            (9, 25, "v1:089cfb5ff0af1069".into()),
         ]
     );
     assert_eq!(executed_fingerprint.to_string(), SEED42_FINAL_FINGERPRINT);
