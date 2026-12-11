@@ -222,15 +222,12 @@ fn a_death_star_or_capital_ship_target_shows_its_mini_less_0x4000() {
     // mini less 0x4000. A0 2026-11-16-edited-saves/x-46 (eb45cb97): the
     // Death Star target over GOKRES 1928 (mini 18312).
     let mut world = GameWorld::default();
-    let death_star =
-        world
-            .capital_ship_classes
-            .insert(rebellion_core::world::CapitalShipClass {
-                dat_id: rebellion_core::ids::DatId::new(
-                    rebellion_core::world::DEATH_STAR_CLASS_ID,
-                ),
-                ..Default::default()
-            });
+    let death_star = world
+        .capital_ship_classes
+        .insert(rebellion_core::world::CapitalShipClass {
+            dat_id: rebellion_core::ids::DatId::new(rebellion_core::world::DEATH_STAR_CLASS_ID),
+            ..Default::default()
+        });
     let corvette = world
         .capital_ship_classes
         .insert(rebellion_core::world::CapitalShipClass {
@@ -419,8 +416,7 @@ fn a_facility_or_death_star_target_is_named_by_its_class() {
     // A class with an empty name falls back to its mini's label.
     assert_eq!(
         name(MissionTarget::ManufacturingFacility(yard)).as_deref(),
-        crate::manufacturing_window::class_mini(DatId::new(0x2800_0001))
-            .map(|(_, label)| label)
+        crate::manufacturing_window::class_mini(DatId::new(0x2800_0001)).map(|(_, label)| label)
     );
     assert_eq!(
         name(MissionTarget::DeathStar(fleet)).as_deref(),
@@ -816,9 +812,7 @@ fn the_dialog_takes_the_pointer_only_over_itself_centered_in_the_galaxy_view() {
     let (half_w, half_h) = (MISSION_DIALOG_WIDTH, MISSION_DIALOG_HEIGHT);
 
     assert!(state.contains_screen_point(layout, center));
-    assert!(
-        state.contains_screen_point(layout, (center.0 - half_w + 1.0, center.1 - half_h + 1.0))
-    );
+    assert!(state.contains_screen_point(layout, (center.0 - half_w + 1.0, center.1 - half_h + 1.0)));
     assert!(!state.contains_screen_point(layout, (center.0 + half_w + 1.0, center.1)));
     assert!(!state.contains_screen_point(layout, (center.0, center.1 - half_h - 1.0)));
     state.close();
@@ -856,7 +850,10 @@ fn the_kind_list_scrolls_by_pixels_on_its_bar_and_a_click_chooses_an_item() {
     };
     drive(&world, &mut state, (100.0, 230.0), vec![vec![wheel]]);
     let dialog = state.dialog().unwrap();
-    assert_eq!((dialog.kind(), dialog.list_scroll), (MissionKind::Diplomacy, 0.0));
+    assert_eq!(
+        (dialog.kind(), dialog.list_scroll),
+        (MissionKind::Diplomacy, 0.0)
+    );
 
     // The down arrow's last 9 rows: one step of 10, the list stays.
     click(&world, &mut state, (227.0, 286.0));
@@ -884,7 +881,11 @@ fn the_kind_list_opens_on_the_shown_kind_and_lays_its_items_113_apart() {
         MissionFaction::Empire,
         SystemKey::default(),
         team,
-        vec![MissionKind::Diplomacy, MissionKind::Espionage, MissionKind::Recruitment],
+        vec![
+            MissionKind::Diplomacy,
+            MissionKind::Espionage,
+            MissionKind::Recruitment
+        ],
     ));
     state.dialog.as_mut().unwrap().select_kind(1);
     click(&world, &mut state, (133.0, 183.0));
@@ -933,10 +934,19 @@ fn the_kind_list_opens_on_the_shown_kind_and_lays_its_items_113_apart() {
         .iter()
         .find(|row| row.3 == "Espionage")
         .unwrap_or_else(|| panic!("{lines:?}"));
-    assert!(espionage.0 > origin.y + 230.0 && espionage.0 < origin.y + 230.0 + 16.0, "{espionage:?}");
+    assert!(
+        espionage.0 > origin.y + 230.0 && espionage.0 < origin.y + 230.0 + 16.0,
+        "{espionage:?}"
+    );
     let centre = (espionage.1 + espionage.2) / 2.0;
-    assert!((centre - (origin.x + 37.0 + 100.0)).abs() < 8.0, "{espionage:?}");
-    assert!(!lines.iter().any(|row| row.3.contains("Recruitment")), "{lines:?}");
+    assert!(
+        (centre - (origin.x + 37.0 + 100.0)).abs() < 8.0,
+        "{espionage:?}"
+    );
+    assert!(
+        !lines.iter().any(|row| row.3.contains("Recruitment")),
+        "{lines:?}"
+    );
 }
 
 #[test]
@@ -972,13 +982,21 @@ fn the_agents_list_breaks_a_long_name_into_centred_lines_a_cell_apart() {
         lines
             .iter()
             .find(|line| line.text == text)
-            .unwrap_or_else(|| panic!("{text} in {:?}", lines.iter().map(|l| &l.text).collect::<Vec<_>>()))
+            .unwrap_or_else(|| {
+                panic!(
+                    "{text} in {:?}",
+                    lines.iter().map(|l| &l.text).collect::<Vec<_>>()
+                )
+            })
             .clone()
     };
     let (first, second) = (line("Imperial Probe"), line("Droid"));
     assert_eq!(second.pen.y - first.pen.y, 16.0 * 2.0);
     let centre = |line: &crate::theme::TestLine| line.pen.x + line.width / 2.0;
-    assert!((centre(&first) - centre(&second)).abs() <= 3.0, "{first:?} {second:?}");
+    assert!(
+        (centre(&first) - centre(&second)).abs() <= 3.0,
+        "{first:?} {second:?}"
+    );
     let item = dialog_rect(layout).min.x + (8.0 + ITEM_SIZE.0 / 2.0) * 2.0;
     assert!((centre(&first) - item).abs() <= 3.0, "{first:?} {item}");
 }
@@ -1115,8 +1133,11 @@ fn the_kind_list_tiles_its_background_inside_a_white_frame() {
             egui::Shape::Rect(rect)
                 if rect.stroke.width == 1.0
                     && rect.stroke.color.a() > 0
-                    && [rect.stroke.color.r(), rect.stroke.color.g(), rect.stroke.color.b()]
-                        == [rect.stroke.color.a(); 3] =>
+                    && [
+                        rect.stroke.color.r(),
+                        rect.stroke.color.g(),
+                        rect.stroke.color.b(),
+                    ] == [rect.stroke.color.a(); 3] =>
             {
                 Some((rect.rect, clipped.clip_rect))
             }
@@ -1132,7 +1153,10 @@ fn the_kind_list_tiles_its_background_inside_a_white_frame() {
         .collect();
     assert_eq!(
         frames,
-        [egui::Rect::from_min_size(egui::pos2(35.5, 175.5), egui::vec2(198.0, 115.0))]
+        [egui::Rect::from_min_size(
+            egui::pos2(35.5, 175.5),
+            egui::vec2(198.0, 115.0)
+        )]
     );
 }
 
@@ -1140,10 +1164,28 @@ fn the_kind_list_tiles_its_background_inside_a_white_frame() {
 fn a_click_chooses_the_item_under_it_at_any_scale() {
     // The row under the pointer, in dialog pixels at twice the size.
     let (world, _, mut state) = dialog_in_world(1);
-    drive_at(&world, &mut state, (133.0, 183.0), vec![vec![press(egui::Pos2::ZERO, true)], vec![press(egui::Pos2::ZERO, false)]], 2.0);
+    drive_at(
+        &world,
+        &mut state,
+        (133.0, 183.0),
+        vec![
+            vec![press(egui::Pos2::ZERO, true)],
+            vec![press(egui::Pos2::ZERO, false)],
+        ],
+        2.0,
+    );
     assert!(state.dialog().unwrap().list_open());
     state.dialog.as_mut().unwrap().list_scroll = 10.0;
-    drive_at(&world, &mut state, (100.0, 177.0 + 108.0), vec![vec![press(egui::Pos2::ZERO, true)], vec![press(egui::Pos2::ZERO, false)]], 2.0);
+    drive_at(
+        &world,
+        &mut state,
+        (100.0, 177.0 + 108.0),
+        vec![
+            vec![press(egui::Pos2::ZERO, true)],
+            vec![press(egui::Pos2::ZERO, false)],
+        ],
+        2.0,
+    );
     assert_eq!(state.dialog().unwrap().kind(), MissionKind::Espionage);
 }
 
@@ -1182,7 +1224,9 @@ fn the_kind_list_names_the_shown_kind_white_and_the_others_gray() {
             .collect();
         glyphs.sort_by(|a, b| (a.0.y, a.0.x).partial_cmp(&(b.0.y, b.0.x)).unwrap());
         let joined: String = glyphs.iter().map(|g| g.1.as_str()).collect();
-        let at = joined.find(word).unwrap_or_else(|| panic!("{word} in {joined:?}"));
+        let at = joined
+            .find(word)
+            .unwrap_or_else(|| panic!("{word} in {joined:?}"));
         glyphs[at..at + word.len()].iter().map(|g| g.2).collect()
     };
     assert!(colours("Espionage").iter().all(|c| *c == LIST_KIND_TEXT));
@@ -1343,7 +1387,9 @@ fn the_kind_name_is_white_along_the_box_top() {
     glyphs.sort_by(|a, b| a.0.x.total_cmp(&b.0.x));
     let text: String = glyphs.iter().map(|(_, ch, _)| ch.as_str()).collect();
     assert_eq!(text, name);
-    assert!(glyphs.iter().all(|(_, _, color)| *color == egui::Color32::WHITE));
+    assert!(glyphs
+        .iter()
+        .all(|(_, _, color)| *color == egui::Color32::WHITE));
     // One 16-pixel line (font 4's 13 + 3) from the box's top.
     assert!(
         glyphs
@@ -1401,7 +1447,10 @@ fn the_title_and_target_label_are_in_font_5() {
     for (y, text) in [(2.0, CREATE_MISSION), (195.0, TARGET)] {
         let (drawn, families) = line(y);
         assert!(drawn.contains(text), "{drawn:?}");
-        assert!(families.iter().all(|family| *family == bold), "{families:?}");
+        assert!(
+            families.iter().all(|family| *family == bold),
+            "{families:?}"
+        );
     }
 }
 

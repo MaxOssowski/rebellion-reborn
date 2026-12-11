@@ -2362,7 +2362,11 @@ mod tests {
             panic!("a disaster");
         };
         assert_eq!(lost_products, vec![ids[0], ids[1]]);
-        assert!(crate::products::destroy(&mut world, &mut manufacturing, ids[0]));
+        assert!(crate::products::destroy(
+            &mut world,
+            &mut manufacturing,
+            ids[0]
+        ));
         apply_uprising_event(&mut world, &event);
         assert_eq!(world.systems[system].production_facilities, vec![mine]);
         assert_eq!(world.products.all().len(), 1);

@@ -44,7 +44,6 @@ const FIXTURE_ABSENT: u32 = 0;
 #[cfg(test)]
 const SCENARIO_COUNT: u8 = 161;
 
-
 extern "C" {
     fn open_rebellion_interface_fixture_code() -> u32;
     fn open_rebellion_interface_fixture_emit(ptr: *const u8, len: usize);
@@ -1087,15 +1086,21 @@ pub fn place_deliveries(
     deliveries.depart(
         world,
         &[
-            departure(rebellion_core::manufacturing::BuildableKind::ManufacturingFacility(
-                build(0x2800_0001),
-            )),
-            departure(rebellion_core::manufacturing::BuildableKind::ProductionFacility(
-                build(0x2c00_0001),
-            )),
-            departure(rebellion_core::manufacturing::BuildableKind::ProductionFacility(
-                build(0x2d00_0002),
-            )),
+            departure(
+                rebellion_core::manufacturing::BuildableKind::ManufacturingFacility(build(
+                    0x2800_0001,
+                )),
+            ),
+            departure(
+                rebellion_core::manufacturing::BuildableKind::ProductionFacility(build(
+                    0x2c00_0001,
+                )),
+            ),
+            departure(
+                rebellion_core::manufacturing::BuildableKind::ProductionFacility(build(
+                    0x2d00_0002,
+                )),
+            ),
         ],
     );
 }
@@ -1525,7 +1530,10 @@ pub fn apply(
         );
     }
     if request.scenario == Scenario::BuildSelectionOverMaintenance {
-        remove_production_facilities(world, rebellion_core::dat::Faction::of_alliance(player_is_alliance));
+        remove_production_facilities(
+            world,
+            rebellion_core::dat::Faction::of_alliance(player_is_alliance),
+        );
     }
     if matches!(
         request.scenario,
@@ -1538,13 +1546,13 @@ pub fn apply(
         // pictures (FUN_00458fe0: 9001, 9030).
         let side = rebellion_core::dat::Faction::of_alliance(player_is_alliance);
         for (raw, is_mine) in [(0x2c00_0001, true), (0x2d00_0002, false)] {
-            let key = world
-                .production_facilities
-                .insert(rebellion_core::world::ProductionFacilityInstance {
+            let key = world.production_facilities.insert(
+                rebellion_core::world::ProductionFacilityInstance {
                     class_dat_id: rebellion_core::ids::DatId::new(raw),
                     side,
                     is_mine,
-                });
+                },
+            );
             world.systems[primary].production_facilities.push(key);
         }
         // One of each page's kinds under construction for the primary,
@@ -1578,7 +1586,12 @@ pub fn apply(
         let mines = system
             .production_facilities
             .iter()
-            .filter(|key| world.production_facilities.get(**key).is_some_and(|value| value.is_mine))
+            .filter(|key| {
+                world
+                    .production_facilities
+                    .get(**key)
+                    .is_some_and(|value| value.is_mine)
+            })
             .count()
             + 2;
         let facilities = system.defense_facilities.len()
@@ -1731,7 +1744,14 @@ pub fn apply(
         place_own_assault(world, movement, troop_transport);
     }
     if request.scenario == Scenario::EnemyRegimentFrozen {
-        place_frozen_enemy_regiment(request, world, defenses, cockpit, secondary, Some(FROZEN_ARRIVAL));
+        place_frozen_enemy_regiment(
+            request,
+            world,
+            defenses,
+            cockpit,
+            secondary,
+            Some(FROZEN_ARRIVAL),
+        );
     }
     if request.scenario == Scenario::EnemyRegimentAtRest {
         place_frozen_enemy_regiment(request, world, defenses, cockpit, secondary, None);
@@ -1881,7 +1901,9 @@ pub fn apply(
         request.scenario,
         Scenario::CharacterBoard | Scenario::CharacterAboard
     ) {
-        place_boarding_fleet(request, world, defenses, fleets, cockpit, primary, secondary);
+        place_boarding_fleet(
+            request, world, defenses, fleets, cockpit, primary, secondary,
+        );
     }
     if matches!(
         request.scenario,
@@ -2088,10 +2110,13 @@ pub fn apply(
     }
     if request.scenario == Scenario::BatteryStatus {
         let class_dat_id = rebellion_core::ids::DatId::new(0x2200_0001);
-        let battery = world.defense_facilities.insert(rebellion_core::world::DefenseFacilityInstance {
-            class_dat_id,
-            side: player_control,
-        });
+        let battery =
+            world
+                .defense_facilities
+                .insert(rebellion_core::world::DefenseFacilityInstance {
+                    class_dat_id,
+                    side: player_control,
+                });
         world.systems[primary].defense_facilities.insert(0, battery);
         let layout = cockpit.layout_for(640.0, 480.0);
         let galaxy = layout.galaxy;
@@ -2105,7 +2130,10 @@ pub fn apply(
             request.faction,
             layout,
         );
-        defenses.show_page(primary, rebellion_render::defenses_window::DefensesPage::Batteries);
+        defenses.show_page(
+            primary,
+            rebellion_render::defenses_window::DefensesPage::Batteries,
+        );
     }
     if request.scenario == Scenario::UprisingTargeting {
         // The target revolts against the player's side (ControlKind::
@@ -2506,9 +2534,17 @@ fn place_stale_second(
     apply(world, &regiments);
     let views = &mut world.object_views;
     let (systems, extras_map, details_map) = if player_is_alliance {
-        (&mut views.alliance_systems, &mut views.alliance_extras, &mut views.alliance_details)
+        (
+            &mut views.alliance_systems,
+            &mut views.alliance_extras,
+            &mut views.alliance_details,
+        )
     } else {
-        (&mut views.empire_systems, &mut views.empire_extras, &mut views.empire_details)
+        (
+            &mut views.empire_systems,
+            &mut views.empire_extras,
+            &mut views.empire_details,
+        )
     };
     systems.insert(id, copy);
     extras_map.insert(id, extras);
@@ -2799,7 +2835,9 @@ fn place_pickup_roster(world: &mut GameWorld) {
     };
     let fleet = world.insert_fleet(rebellion_core::world::Fleet {
         location: coruscant,
-        capital_ships: vec![rebellion_core::world::ShipInstance::new(class.0, class.1, false)],
+        capital_ships: vec![rebellion_core::world::ShipInstance::new(
+            class.0, class.1, false,
+        )],
         ..Default::default()
     });
     world.systems[coruscant].fleets.push(fleet);
@@ -3133,9 +3171,11 @@ fn place_frozen_enemy_regiment(
     let other = rebellion_core::dat::Faction::of_alliance(!alliance);
     world.systems[secondary].control = ControlKind::Controlled(other);
     let troops = &world.troops;
-    world.systems[secondary]
-        .ground_units
-        .retain(|key| troops.get(*key).is_none_or(|troop| troop.is_alliance == alliance));
+    world.systems[secondary].ground_units.retain(|key| {
+        troops
+            .get(*key)
+            .is_none_or(|troop| troop.is_alliance == alliance)
+    });
     let class = rebellion_core::ids::DatId::new(if alliance { 0x1000_0008 } else { 0x1000_0002 });
     let views = &mut world.object_views;
     views.last_id += 1;
@@ -3492,8 +3532,13 @@ fn place_kimanan(
         .collect();
     world.systems[kimanan].ground_units = regiments.clone();
     let _ = troop_transport.embark(world, first, &regiments);
-    let ticks = rebellion_core::movement::fleet_transit_ticks(&world.fleets[fourth], world, origin, kimanan)
-        .unwrap_or(10);
+    let ticks = rebellion_core::movement::fleet_transit_ticks(
+        &world.fleets[fourth],
+        world,
+        origin,
+        kimanan,
+    )
+    .unwrap_or(10);
     movement.order(fourth, origin, kimanan, ticks);
     rebellion_core::movement::reconcile_fleet_orbits(movement, world);
     let layout = cockpit.layout_for(640.0, 480.0);
@@ -3560,7 +3605,11 @@ fn place_coruscant(
     value.exploration_status = ExplorationStatus::Explored;
     value.ground_units.clear();
     value.special_forces.clear();
-    let ship = ShipInstance::new(destroyer, world.capital_ship_classes[destroyer].hull as i32, true);
+    let ship = ShipInstance::new(
+        destroyer,
+        world.capital_ship_classes[destroyer].hull as i32,
+        true,
+    );
     // A0 lists six TIE Fighter squadrons, one item each.
     let squadrons = (0..6)
         .map(|_| rebellion_core::world::FighterEntry {
@@ -3592,7 +3641,11 @@ fn place_coruscant(
     world.systems[coruscant].ground_units = regiments.clone();
     let _ = troop_transport.embark(world, first, &regiments);
     world.systems[coruscant].ground_units.clear();
-    rebellion_core::missions::board_fleet(world, rebellion_core::missions::MissionMember::Character(veers), first);
+    rebellion_core::missions::board_fleet(
+        world,
+        rebellion_core::missions::MissionMember::Character(veers),
+        first,
+    );
     rebellion_core::missions::seat_characters(world, first);
     let layout = cockpit.layout_for(640.0, 480.0);
     fleets.open(world, coruscant, (225, 92), request.faction, layout);
@@ -3855,9 +3908,7 @@ fn quadrant_systems(request: FixtureRequest, world: &GameWorld) -> Option<(Syste
             let primary = world.systems.keys().next()?;
             Some((primary, loading_target(world, primary)?))
         }
-        Scenario::CoruscantSeized
-        | Scenario::CoruscantSquadrons
-        | Scenario::CoruscantRegiments => {
+        Scenario::CoruscantSeized | Scenario::CoruscantSquadrons | Scenario::CoruscantRegiments => {
             let coruscant = coruscant(world)?;
             Some((loading_target(world, coruscant)?, coruscant))
         }
@@ -3924,7 +3975,11 @@ fn place_vjun(
     value.control = ControlKind::Controlled(Faction::Alliance);
     value.exploration_status = ExplorationStatus::Explored;
     // At full hull: A0's corvette carries no damage mark.
-    let ship = ShipInstance::new(corvette, world.capital_ship_classes[corvette].hull as i32, true);
+    let ship = ShipInstance::new(
+        corvette,
+        world.capital_ship_classes[corvette].hull as i32,
+        true,
+    );
     let fifth = world.insert_fleet(rebellion_core::world::Fleet {
         location: vjun,
         capital_ships: vec![ship],
@@ -3935,7 +3990,11 @@ fn place_vjun(
     world.rename_ship(fifth, 0, "Corellian Corvette 2");
     world.number_ships();
     rebellion_core::movement::reconcile_fleet_orbits(movement, world);
-    rebellion_core::missions::board_fleet(world, rebellion_core::missions::MissionMember::Character(garm), fifth);
+    rebellion_core::missions::board_fleet(
+        world,
+        rebellion_core::missions::MissionMember::Character(garm),
+        fifth,
+    );
     rebellion_core::missions::seat_characters(world, fifth);
     world.characters[garm].set_command(rebellion_core::character_command::CommandKind::Admiral);
     let layout = cockpit.layout_for(640.0, 480.0);
@@ -3997,7 +4056,8 @@ fn place_umgul(
     // 317:360; Medium Transport 1's Hyperdrive Rating 0:100, its primary
     // hyperdrive hit (CAPSHPSD hyperdrive_if_damaged 0).
     let ship = |world: &GameWorld, class, hull: Option<i32>| {
-        let mut ship = ShipInstance::new(class, world.capital_ship_classes[class].hull as i32, true);
+        let mut ship =
+            ShipInstance::new(class, world.capital_ship_classes[class].hull as i32, true);
         if let Some(hull) = hull {
             ship.hull_current = hull;
         }
@@ -4128,7 +4188,13 @@ fn place_unfinished_ship(
     let ships: Vec<ShipInstance> = ["Imperial Dreadnaught", "Galleon"]
         .iter()
         .filter_map(|name| class(world, name))
-        .map(|key| ShipInstance::new(key, world.capital_ship_classes[key].hull.cast_signed(), false))
+        .map(|key| {
+            ShipInstance::new(
+                key,
+                world.capital_ship_classes[key].hull.cast_signed(),
+                false,
+            )
+        })
         .collect();
     let fleet = world.insert_fleet(rebellion_core::world::Fleet {
         location: talus,
@@ -4282,8 +4348,9 @@ fn place_selonia(
     world.rename_ship(first, 0, "Corellian Corvette 1");
     world.rename_ship(fourth, 0, "Alliance Escort Carrier 2");
     rebellion_core::movement::reconcile_fleet_orbits(movement, world);
-    let ticks = rebellion_core::movement::fleet_transit_ticks(&world.fleets[first], world, origin, selonia)
-        .unwrap_or(10);
+    let ticks =
+        rebellion_core::movement::fleet_transit_ticks(&world.fleets[first], world, origin, selonia)
+            .unwrap_or(10);
     movement.order(first, origin, selonia, ticks);
     rebellion_core::movement::reconcile_fleet_orbits(movement, world);
     let layout = cockpit.layout_for(640.0, 480.0);
@@ -4515,7 +4582,12 @@ fn place_headquarters_at_yavin(
     if !world.systems[yavin]
         .manufacturing_facilities
         .iter()
-        .any(|&key| world.manufacturing_facilities.get(key).is_some_and(|f| f.class_dat_id == class))
+        .any(|&key| {
+            world
+                .manufacturing_facilities
+                .get(key)
+                .is_some_and(|f| f.class_dat_id == class)
+        })
     {
         let hq = world.manufacturing_facilities.insert(
             rebellion_core::world::ManufacturingFacilityInstance {
@@ -4534,14 +4606,22 @@ fn place_headquarters_at_yavin(
         + world.systems[yavin]
             .manufacturing_facilities
             .iter()
-            .filter(|&&key| world.manufacturing_facilities.get(key).is_some_and(|f| f.class_dat_id != class))
+            .filter(|&&key| {
+                world
+                    .manufacturing_facilities
+                    .get(key)
+                    .is_some_and(|f| f.class_dat_id != class)
+            })
             .count();
     if other_facility == 0 {
-        let mine = world.production_facilities.insert(rebellion_core::world::ProductionFacilityInstance {
-            class_dat_id: rebellion_core::ids::DatId::new(0x2C00_0001),
-            side: Faction::Alliance,
-            is_mine: true,
-        });
+        let mine =
+            world
+                .production_facilities
+                .insert(rebellion_core::world::ProductionFacilityInstance {
+                    class_dat_id: rebellion_core::ids::DatId::new(0x2C00_0001),
+                    side: Faction::Alliance,
+                    is_mine: true,
+                });
         world.systems[yavin].production_facilities.push(mine);
     }
     sectors.open_for_system(world, yavin, request.faction);
@@ -4815,8 +4895,9 @@ fn send_to_qat(
     world.systems[qat].control = ControlKind::Controlled(Faction::Alliance);
     world.systems[qat].exploration_status = ExplorationStatus::Explored;
     world.rename_fleet(fleet, "Fleet 8");
-    let ticks = rebellion_core::movement::fleet_transit_ticks(&world.fleets[fleet], world, yavin, qat)
-        .unwrap_or(10);
+    let ticks =
+        rebellion_core::movement::fleet_transit_ticks(&world.fleets[fleet], world, yavin, qat)
+            .unwrap_or(10);
     movement.order(fleet, yavin, qat, ticks);
     rebellion_core::movement::reconcile_fleet_orbits(movement, world);
 
@@ -4839,7 +4920,9 @@ fn remove_production_facilities(world: &mut GameWorld, side: rebellion_core::dat
         world.production_facilities.remove(*key);
     }
     for system in world.systems.values_mut() {
-        system.production_facilities.retain(|key| !removed.contains(key));
+        system
+            .production_facilities
+            .retain(|key| !removed.contains(key));
     }
 }
 
@@ -5285,10 +5368,7 @@ pub fn emit_status_rows(
     use rebellion_render::status_rows::StatusObject;
     let mut marks = Vec::new();
     let (title, name, rows) = match (request.scenario, status.object()) {
-        (
-            Scenario::ForceStatus | Scenario::FleetArrivals,
-            Some(StatusObject::Character(key)),
-        ) => {
+        (Scenario::ForceStatus | Scenario::FleetArrivals, Some(StatusObject::Character(key))) => {
             let Some(rows) = rebellion_render::status_window::character_rows(
                 sources.world,
                 sources.missions.en_route(),
@@ -5405,10 +5485,16 @@ pub fn emit_encyclopedia(
         let shown = state
             .original_selected_object_id
             .and_then(|id| topics.and_then(|topics| topics.get(&id)));
-        let (previous, next) = rebellion_render::encyclopedia::original_topic_neighbours(state, catalog);
+        let (previous, next) =
+            rebellion_render::encyclopedia::original_topic_neighbours(state, catalog);
         let topic = state
             .original_selected_object_id
-            .and_then(|id| catalog.entries_for(0x6f).into_iter().find(|entry| entry.object_id == id))
+            .and_then(|id| {
+                catalog
+                    .entries_for(0x6f)
+                    .into_iter()
+                    .find(|entry| entry.object_id == id)
+            })
             .map(|entry| entry.name.clone())
             .unwrap_or_default();
         let bytes = serde_json::to_vec(&Topic {
@@ -5436,8 +5522,15 @@ pub fn emit_encyclopedia(
     let bytes = serde_json::to_vec(&Report {
         status: "encyclopedia",
         command,
-        label: catalog.category_label(command).unwrap_or_default().to_owned(),
-        rows: entries.iter().take(8).map(|entry| entry.name.clone()).collect(),
+        label: catalog
+            .category_label(command)
+            .unwrap_or_default()
+            .to_owned(),
+        rows: entries
+            .iter()
+            .take(8)
+            .map(|entry| entry.name.clone())
+            .collect(),
         chosen: state
             .original_selected_object_id
             .and_then(|id| entries.iter().position(|entry| entry.object_id == id)),
@@ -5951,7 +6044,11 @@ fn grant_maintenance_for_every_ship(
 ) {
     let is_alliance = request.faction == CockpitFaction::Alliance;
     let side = rebellion_core::dat::Faction::of_alliance(is_alliance);
-    let player = if is_alliance { Faction::Alliance } else { Faction::Empire };
+    let player = if is_alliance {
+        Faction::Alliance
+    } else {
+        Faction::Empire
+    };
     let Some(host) = world.systems.iter().find_map(|(key, system)| {
         (key != primary && system.control == ControlKind::Controlled(player)).then_some(key)
     }) else {
@@ -5962,24 +6059,34 @@ fn grant_maintenance_for_every_ship(
         .values()
         .filter(|class| class.is_alliance == is_alliance)
         .map(|class| class.maintenance_cost)
-        .chain(world.buildable_classes.values().map(|class| class.maintenance_cost))
+        .chain(
+            world
+                .buildable_classes
+                .values()
+                .map(|class| class.maintenance_cost),
+        )
         .max()
         .unwrap_or(0);
     let dearest = i32::try_from(dearest).unwrap_or(i32::MAX);
     for _ in 0..64 {
-        let totals =
-            rebellion_core::side_resources::maintenance_totals(world, manufacturing, &[], side, |_| false);
+        let totals = rebellion_core::side_resources::maintenance_totals(
+            world,
+            manufacturing,
+            &[],
+            side,
+            |_| false,
+        );
         if totals.unallocated() >= dearest {
             break;
         }
         for (raw, is_mine) in [(0x2c00_0001, true), (0x2d00_0002, false)] {
-            let key = world
-                .production_facilities
-                .insert(rebellion_core::world::ProductionFacilityInstance {
+            let key = world.production_facilities.insert(
+                rebellion_core::world::ProductionFacilityInstance {
                     class_dat_id: rebellion_core::ids::DatId::new(raw),
                     side,
                     is_mine,
-                });
+                },
+            );
             world.systems[host].production_facilities.push(key);
         }
     }
@@ -6397,7 +6504,10 @@ fn joining_fleet(
     world: &mut GameWorld,
     first: FleetKey,
 ) -> Option<FleetKey> {
-    if !matches!(request.scenario, Scenario::FleetJoin | Scenario::FleetJoinEnroute) {
+    if !matches!(
+        request.scenario,
+        Scenario::FleetJoin | Scenario::FleetJoinEnroute
+    ) {
         return None;
     }
     if let Some(second) = world.fleets.keys().nth(1) {
@@ -6873,9 +6983,7 @@ fn place_loading_fleet(
     // The assault variant: one of the player's regiments aboard the fleet.
     if matches!(
         request.scenario,
-        Scenario::FleetAssault
-            | Scenario::FleetAssaultTaken
-            | Scenario::EndingAssaultCoruscant
+        Scenario::FleetAssault | Scenario::FleetAssaultTaken | Scenario::EndingAssaultCoruscant
     ) {
         let key = world.troops.insert(regiment());
         world.systems[primary].ground_units.push(key);
@@ -6903,7 +7011,11 @@ fn place_loading_fleet(
         // The other side's general rides along as the fleet's captive, as
         // A0 messages-day633/assault-coruscant-alliance-tab4 lists Veers
         // under the Alliance's Captured (FUN_00496770, +0x90).
-        let captive_name = if player_is_alliance { "Veers" } else { "Jan Dodonna" };
+        let captive_name = if player_is_alliance {
+            "Veers"
+        } else {
+            "Jan Dodonna"
+        };
         if let Some(captive) = world
             .characters
             .iter()
@@ -7089,12 +7201,13 @@ fn place_quadrant_contents(
         // And the player's battery, so its defenses icon shows with the
         // system's side too: the neutral pair 10789/10790 (FUN_0045ce80,
         // FUN_0045ca80 state 0; A0 modal/07-after shows 10790).
-        let battery = world
-            .defense_facilities
-            .insert(rebellion_core::world::DefenseFacilityInstance {
-                class_dat_id: rebellion_core::ids::DatId::new(0x2200_0001),
-                side: player,
-            });
+        let battery =
+            world
+                .defense_facilities
+                .insert(rebellion_core::world::DefenseFacilityInstance {
+                    class_dat_id: rebellion_core::ids::DatId::new(0x2200_0001),
+                    side: player,
+                });
         world.systems[neutral].defense_facilities = vec![battery];
         uprisings.active_uprisings.remove(&neutral);
     }
@@ -7303,7 +7416,7 @@ pub fn emit_ready(request: FixtureRequest, world: &GameWorld, map: &GalaxyMapSta
         CockpitFaction::Empire => "empire",
     };
     let fingerprint_input = serde_json::to_vec(&(request.code, world, map.selected_system))
-    .expect("serialize deterministic interface fixture state");
+        .expect("serialize deterministic interface fixture state");
     let aperture = CockpitState::new(request.faction)
         .layout_for(640.0, 480.0)
         .galaxy;
@@ -7718,16 +7831,20 @@ fn production_report(
         })
         .collect();
     let window = rebellion_render::build_selection::window_rect(layout);
-    let ltwh = |rect: egui_macroquad::egui::Rect| [rect.min.x, rect.min.y, rect.width(), rect.height()];
+    let ltwh =
+        |rect: egui_macroquad::egui::Rect| [rect.min.x, rect.min.y, rect.width(), rect.height()];
     // The gate opens it on the primary system's band, for the player.
     let build_selection_estimate = build_selection.dialog().map(|dialog| {
         let is_alliance = request.faction == CockpitFaction::Alliance;
         let side = rebellion_core::dat::Faction::of_alliance(is_alliance);
-        let unallocated =
-            rebellion_core::side_resources::maintenance_totals(world, manufacturing, en_route, side, |_| {
-                false
-            })
-            .unallocated();
+        let unallocated = rebellion_core::side_resources::maintenance_totals(
+            world,
+            manufacturing,
+            en_route,
+            side,
+            |_| false,
+        )
+        .unallocated();
         rebellion_core::build_selection::estimate(
             world,
             manufacturing,
@@ -7747,7 +7864,9 @@ fn production_report(
         bands,
         build_selection_open: build_selection.is_open(),
         build_selection_quantity: build_selection.dialog().map(|dialog| dialog.quantity()),
-        build_selection_index: build_selection.dialog().map(|dialog| dialog.selected_index()),
+        build_selection_index: build_selection
+            .dialog()
+            .map(|dialog| dialog.selected_index()),
         build_selection_class: build_selection
             .dialog()
             .map(|dialog| rebellion_render::manufacturing_window::product(world, dialog.kind()).0),
@@ -7817,8 +7936,7 @@ pub fn emit_production(
         sectors,
         build_selection,
         carried,
-    )
-    else {
+    ) else {
         return;
     };
     let bytes = serde_json::to_vec(&report).expect("serialize the production report");
@@ -7904,7 +8022,8 @@ pub fn post_story_messages(
     }
     // Jabba Delivers Prisoners (FUN_0048b6e0), then Jabba Captures
     // (FUN_00490340 case 5): Chewbacca, a failed rescuer.
-    if let Some(message) = rebellion_render::story_messages::jabba_delivers_message(false, 0, texts) {
+    if let Some(message) = rebellion_render::story_messages::jabba_delivers_message(false, 0, texts)
+    {
         log.push(message);
     }
     if let Some(message) = rebellion_render::story_messages::jabba_captures_message(
@@ -7914,10 +8033,7 @@ pub fn post_story_messages(
     ) {
         log.push(message);
     }
-    let discoveries = [
-        (named("vader"), empire_minor),
-        (named("luke"), Some(leia)),
-    ];
+    let discoveries = [(named("vader"), empire_minor), (named("luke"), Some(leia))];
     for (trainer, found) in discoveries {
         if let (Some(trainer), Some(found)) = (trainer, found) {
             if let Some(message) = rebellion_render::story_messages::force_user_discovered(
@@ -8680,12 +8796,14 @@ pub fn mission_results(
         target_object: None,
         returning_to: None,
         outcome: rebellion_core::missions::MissionOutcome::Success,
-        effects: vec![rebellion_core::missions::MissionEffect::CharacterRecruited {
-            character: thrawn,
-            system: coruscant,
-            faction: MissionFaction::Empire,
-            pool_emptied: false,
-        }],
+        effects: vec![
+            rebellion_core::missions::MissionEffect::CharacterRecruited {
+                character: thrawn,
+                system: coruscant,
+                faction: MissionFaction::Empire,
+                pool_emptied: false,
+            },
+        ],
     };
     // SPECFCSD class 5, the Imperial Probe Droid, on its mission; its
     // team has no character, so it leads the report (FUN_004927c0 +0x74).
@@ -8712,20 +8830,24 @@ pub fn mission_results(
         outcome: rebellion_core::missions::MissionOutcome::Success,
         effects: Vec::new(),
     };
-    vec![recon, recruited, rebellion_core::missions::MissionResult {
-        mission_id: u64::MAX - 1,
-        tick: 0,
-        kind: MissionKind::Espionage,
-        faction: MissionFaction::Empire,
-        character: Some(emperor),
-        lead_force: None,
-        target_system: chandrila,
-        target_character: None,
-        target_object: None,
-        returning_to: Some(rebellion_core::missions::ReturnPlace::System(coruscant)),
-        outcome: rebellion_core::missions::MissionOutcome::Failure,
-        effects: Vec::new(),
-    }]
+    vec![
+        recon,
+        recruited,
+        rebellion_core::missions::MissionResult {
+            mission_id: u64::MAX - 1,
+            tick: 0,
+            kind: MissionKind::Espionage,
+            faction: MissionFaction::Empire,
+            character: Some(emperor),
+            lead_force: None,
+            target_system: chandrila,
+            target_character: None,
+            target_object: None,
+            returning_to: Some(rebellion_core::missions::ReturnPlace::System(coruscant)),
+            outcome: rebellion_core::missions::MissionOutcome::Failure,
+            effects: Vec::new(),
+        },
+    ]
 }
 
 /// The `JediTrainingMessages` result: Luke's Jedi Training on Yavin ends a
@@ -8748,10 +8870,12 @@ fn jedi_training_result(world: &GameWorld) -> Option<rebellion_core::missions::M
         target_object: None,
         returning_to: None,
         outcome: rebellion_core::missions::MissionOutcome::Success,
-        effects: vec![rebellion_core::missions::MissionEffect::ForceTrainingGained {
-            character: dodonna,
-            amount: 15,
-        }],
+        effects: vec![
+            rebellion_core::missions::MissionEffect::ForceTrainingGained {
+                character: dodonna,
+                amount: 15,
+            },
+        ],
     })
 }
 
@@ -8837,7 +8961,8 @@ fn own_failed_mission(
 /// The EventMessages scenario's Recruitment Done (`FUN_0048ae40`): the
 /// player's side, Alliance true.
 pub fn recruitment_done(request: FixtureRequest) -> Option<bool> {
-    (request.scenario == Scenario::EventMessages).then_some(request.faction == CockpitFaction::Alliance)
+    (request.scenario == Scenario::EventMessages)
+        .then_some(request.faction == CockpitFaction::Alliance)
 }
 
 /// The EventMessages scenario's Capital Ship Repaired (`FUN_00499de0`): the
@@ -8945,13 +9070,9 @@ pub fn post_event_messages(
     use rebellion_render::message_sound::MessageSounds;
     let sounds = |title: &str| match title {
         // FUN_004927c0: a Diplomacy success led by Leia.
-        "Mission Report" => MessageSounds::mission_report(
-            ReportedMission::Diplomacy,
-            true,
-            alliance,
-            0x241,
-            false,
-        ),
+        "Mission Report" => {
+            MessageSounds::mission_report(ReportedMission::Diplomacy, true, alliance, 0x241, false)
+        }
         // FUN_00499460.
         "Uprising Begins" => MessageSounds::uprising(true),
         "Uprising Ends" => MessageSounds::uprising(false),
@@ -9062,13 +9183,13 @@ pub fn post_event_messages(
         };
         log.push(
             message
-            .with_title(title)
-            .with_picture_if(picture)
-            .with_sounds(sounds(title))
-            .on_rail(
-                rebellion_render::story_messages::STORY_RAIL,
-                rebellion_render::message_log::RailAudience::Both,
-            ),
+                .with_title(title)
+                .with_picture_if(picture)
+                .with_sounds(sounds(title))
+                .on_rail(
+                    rebellion_render::story_messages::STORY_RAIL,
+                    rebellion_render::message_log::RailAudience::Both,
+                ),
         );
     }
 }
@@ -9159,7 +9280,9 @@ fn story_messages_report(
             .unwrap_or_default(),
         viewing_title: viewing.and_then(|message| message.title.clone()),
         viewing_text: viewing.map(|message| message.text.clone()),
-        viewing_background: viewing.and_then(|message| message.picture).map(|picture| picture.background),
+        viewing_background: viewing
+            .and_then(|message| message.picture)
+            .map(|picture| picture.background),
         viewing_foreground: viewing
             .and_then(|message| message.picture)
             .and_then(|picture| picture.foreground),
@@ -9222,7 +9345,9 @@ fn fleet_move_setup(
     // The fleet is the only one at its system: the Fleet window's first entry.
     let item = fleets.entry_screen_rect(layout, primary, 0)?.center();
     let planet = sectors.planet_screen_rect(world, layout, target)?.center();
-    let icon = sectors.fleet_icon_screen_rect(world, layout, target)?.center();
+    let icon = sectors
+        .fleet_icon_screen_rect(world, layout, target)?
+        .center();
     Some(FixtureFleetMoveSetup {
         status: "fleet-move-setup",
         code: request.code,
@@ -9326,11 +9451,12 @@ fn fleet_move_observation(
     });
     let destination_item = movement.get(fleet).and_then(|order| {
         let (selected, tab) = fleets.selection(order.destination)?;
-        if selected != Some(FleetWindowEntry::Fleet(fleet)) || tab != FleetWindowTab::CapitalShips
-        {
+        if selected != Some(FleetWindowEntry::Fleet(fleet)) || tab != FleetWindowTab::CapitalShips {
             return None;
         }
-        let center = fleets.item_screen_rect(layout, order.destination, 0)?.center();
+        let center = fleets
+            .item_screen_rect(layout, order.destination, 0)?
+            .center();
         Some([center.x, center.y])
     });
     Some(FleetMoveObservation {
@@ -9833,7 +9959,9 @@ impl QuadrantWatch {
                 .systems
                 .open_windows()
                 .filter_map(|(system, _)| {
-                    use rebellion_render::manufacturing_window::{shown_page_cells, FacilityItem, FacilityPage};
+                    use rebellion_render::manufacturing_window::{
+                        shown_page_cells, FacilityItem, FacilityPage,
+                    };
                     let player = Faction::of_alliance(request.faction == CockpitFaction::Alliance);
                     let count = |page| {
                         shown_page_cells(
@@ -10333,7 +10461,12 @@ fn fleet_load_observation(
                         .as_deref()
                         .is_some_and(|title| title.starts_with("Units Arrive"))
             })
-            .map(|message| message.title.clone().unwrap_or_else(|| message.text.clone())),
+            .map(|message| {
+                message
+                    .title
+                    .clone()
+                    .unwrap_or_else(|| message.text.clone())
+            }),
         planet_squadrons: rebellion_core::squadrons::on_planet(
             world,
             primary,
@@ -10914,10 +11047,14 @@ fn system_finder_observation(
     }
     let layout = CockpitState::new(request.faction).layout_for(640.0, 480.0);
     let report = finder.report(world);
-    let center = |control| finder.control_screen_rect(layout, control).map(screen_center);
-    let rows: Vec<String> = report
-        .as_ref()
-        .map_or_else(Vec::new, |report| report.rows.iter().map(|row| row.name.clone()).collect());
+    let center = |control| {
+        finder
+            .control_screen_rect(layout, control)
+            .map(screen_center)
+    };
+    let rows: Vec<String> = report.as_ref().map_or_else(Vec::new, |report| {
+        report.rows.iter().map(|row| row.name.clone()).collect()
+    });
     let button = strategic_primary_controls(request.faction)
         .iter()
         .find(|control| control.button == CockpitButton::SystemFinder)?
@@ -10927,18 +11064,27 @@ fn system_finder_observation(
         code: request.code,
         open: report.is_some(),
         tab: report.as_ref().map(|report| report.tab.label()),
-        name: report.as_ref().map_or_else(String::new, |report| report.name.clone()),
+        name: report
+            .as_ref()
+            .map_or_else(String::new, |report| report.name.clone()),
         chosen: report.as_ref().and_then(|report| report.chosen),
-        origin: finder.screen_rect(layout).map(|rect| (rect.min.x, rect.min.y)),
+        origin: finder
+            .screen_rect(layout)
+            .map(|rect| (rect.min.x, rect.min.y)),
         tabs: SystemTab::ALL
             .into_iter()
             .filter_map(|tab| center(SystemFinderControl::Tab(tab)))
             .collect(),
         close: center(SystemFinderControl::Close),
         display: center(SystemFinderControl::Display),
-        row_centres: (0..rows.len()).map(|row| center(SystemFinderControl::Row(row))).collect(),
+        row_centres: (0..rows.len())
+            .map(|row| center(SystemFinderControl::Row(row)))
+            .collect(),
         rows,
-        button: (button.x + button.width / 2.0, button.y + button.height / 2.0),
+        button: (
+            button.x + button.width / 2.0,
+            button.y + button.height / 2.0,
+        ),
         sector_open: world
             .systems
             .iter()

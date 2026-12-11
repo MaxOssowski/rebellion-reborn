@@ -131,7 +131,10 @@ fn source_light_rig_preserves_retained_mode_direction_and_intensity() {
     assert_near(direction.x, 5.0 * inverse_length);
     assert_near(direction.y, 5.0 * inverse_length);
     assert_near(direction.z, inverse_length);
-    assert_eq!(ORIGINAL_AMBIENT_LIGHT_BYTE, (ORIGINAL_AMBIENT_LIGHT_RGB * 256.0).trunc());
+    assert_eq!(
+        ORIGINAL_AMBIENT_LIGHT_BYTE,
+        (ORIGINAL_AMBIENT_LIGHT_RGB * 256.0).trunc()
+    );
     let white = Vec3::ONE;
     let hull = [1.0, 1.0, 1.0, 15.0];
     // Facing away: the ambient alone, no specular.
@@ -150,8 +153,7 @@ fn source_light_rig_preserves_retained_mode_direction_and_intensity() {
     let (diffuse, _) = original_face_light(grey, Vec3::ZERO, [0.0; 4], tilted, direction);
     assert_eq!(diffuse.x, (64.0 + 102.0 * nl + 0.5).floor());
     // Emissive adds 255 x emissive.
-    let (diffuse, _) =
-        original_face_light(grey, Vec3::splat(0.1), [0.0; 4], -direction, direction);
+    let (diffuse, _) = original_face_light(grey, Vec3::splat(0.1), [0.0; 4], -direction, direction);
     assert_eq!(diffuse.x, 90.0);
     // A specular power of 15 falls off away from the half vector.
     let view = (direction + Vec3::X).normalize();
@@ -190,7 +192,10 @@ fn a_hull_s_detail_follows_its_depth_along_the_view_and_the_field() {
     assert_near(view.view_depth, 15.0);
     assert_near(view.projection_scale, 0.2);
     // Behind the camera the depth is made positive.
-    assert_near(original_participant_lod_view(&pose, vec3(0.0, 0.0, -30.0), true).view_depth, 20.0);
+    assert_near(
+        original_participant_lod_view(&pose, vec3(0.0, 0.0, -30.0), true).view_depth,
+        20.0,
+    );
     // 15 / 0.2 = 75 and 40 / 0.2 = 200: close, medium and far.
     let at = |depth: f32| {
         select_original_tactical_lod(
@@ -392,8 +397,14 @@ fn the_scene_viewport_is_the_original_devices_440_by_438_rect() {
 // (+x, +y, +z), lights these pixels: (x, row).
 #[test]
 fn the_holocube_edge_after_sixteen_turns_lands_on_the_original_pixels() {
-    const A0_EDGE: [(f32, f32); 6] =
-        [(92.0, 100.0), (94.0, 136.0), (97.0, 172.0), (99.0, 208.0), (102.0, 244.0), (105.0, 280.0)];
+    const A0_EDGE: [(f32, f32); 6] = [
+        (92.0, 100.0),
+        (94.0, 136.0),
+        (97.0, 172.0),
+        (99.0, 208.0),
+        (102.0, 244.0),
+        (105.0, 280.0),
+    ];
     let mut camera = OriginalTacticalCamera::new(true, 100.0);
     for _ in 0..16 {
         camera.turn_left();
@@ -499,7 +510,10 @@ fn a_destroyed_fireball_is_a_decal_seven_and_a_half_units_wide_at_its_depth() {
     let (_, _, far_size) = far
         .decal_rect(viewport, hull * 2.0, 1.0, 7.5, (64, 64), (128.0, 128.0))
         .unwrap();
-    assert!((far_size.x * 2.0 - size.x).abs() < 0.2, "{far_size:?} against {size:?}");
+    assert!(
+        (far_size.x * 2.0 - size.x).abs() < 0.2,
+        "{far_size:?} against {size:?}"
+    );
 }
 
 // Source: FUN_005d39a0 gives the field frames 3520 and 3620 a 5.0-unit
@@ -509,8 +523,7 @@ fn a_destroyed_fireball_is_a_decal_seven_and_a_half_units_wide_at_its_depth() {
 #[test]
 fn a_field_cloud_is_a_five_unit_decal_one_unit_behind_its_unit() {
     use rebellion_core::tactical::{
-        ORIGINAL_FIELD_DECAL_CAMERA_OFFSET, ORIGINAL_FIELD_DECAL_ORIGIN,
-        ORIGINAL_FIELD_DECAL_SIZE,
+        ORIGINAL_FIELD_DECAL_CAMERA_OFFSET, ORIGINAL_FIELD_DECAL_ORIGIN, ORIGINAL_FIELD_DECAL_SIZE,
     };
     let camera = OriginalTacticalCamera::new(true, 106.0);
     let mut renderer = TacticalAssetRenderer::default();
@@ -575,11 +588,15 @@ fn the_umgul_planet_framing_is_one_of_the_originals_draws() {
     renderer.restore_camera_state(camera);
     let viewport = tactical_scene_viewport((16.0, 28.0, 444.0, 439.0));
     let pose = camera.pose();
-    let right = (pose.target - pose.position).cross(pose.up).normalize_or_zero();
+    let right = (pose.target - pose.position)
+        .cross(pose.up)
+        .normalize_or_zero();
     let worst_miss = |offsets: crate::tactical_backdrop::BackdropOffsets| {
         let (y, z) = offsets.planet;
         let centre = vec3(2.0 * extent, y, -z);
-        let middle = renderer.project_in_scene_viewport(viewport, centre).unwrap();
+        let middle = renderer
+            .project_in_scene_viewport(viewport, centre)
+            .unwrap();
         let edge = renderer
             .project_in_scene_viewport(viewport, centre + right * extent * 0.5)
             .unwrap();
@@ -602,7 +619,10 @@ fn the_umgul_planet_framing_is_one_of_the_originals_draws() {
     let miss = worst_miss(drawn);
     assert!(miss < 2.0, "the drawn planet misses A0 by {miss} px");
     let centred = worst_miss(crate::tactical_backdrop::BackdropOffsets::CENTRED);
-    assert!(centred > 9.0, "the centred planet misses A0 by {centred} px");
+    assert!(
+        centred > 9.0,
+        "the centred planet misses A0 by {centred} px"
+    );
 }
 
 // Source: FUN_005d9640 (yaw about +Y, then pitch about +X, then
@@ -627,7 +647,12 @@ fn the_camera_orbits_the_vertical_axis_as_the_original_captures_show() {
     for _ in 0..16 {
         camera.turn_left();
     }
-    near(project_for_test(camera, vec3(50.0, -50.0, 50.0)), 105.0, 298.0, 3.0);
+    near(
+        project_for_test(camera, vec3(50.0, -50.0, 50.0)),
+        105.0,
+        298.0,
+        3.0,
+    );
     let planet = project_for_test(camera, vec3(2.0 * extent, 0.0, 0.0)).unwrap();
     assert!(planet.x > 400.0 && planet.y < 28.0, "planet at {planet:?}");
     for _ in 16..120 {
@@ -663,8 +688,7 @@ fn the_camera_orbits_the_vertical_axis_as_the_original_captures_show() {
 #[test]
 fn the_a0_yavin_battle_frames_its_hulls_where_the_original_does() {
     use rebellion_core::tactical::{
-        original_formation_lateral_offset, original_formation_spacing,
-        OriginalTacticalLayout,
+        original_formation_lateral_offset, original_formation_spacing, OriginalTacticalLayout,
     };
     const STAR_DESTROYER: [f32; 6] = [-1.527, -0.437, -3.002, 1.559, 1.137, 3.007];
     const VICTORY: [f32; 6] = [-1.57, -0.426, -2.633, 1.57, 0.943, 2.877];
@@ -701,11 +725,16 @@ fn the_a0_yavin_battle_frames_its_hulls_where_the_original_does() {
             low = low.min(pixel);
             high = high.max(pixel);
         }
-        let middle = renderer.project_in_scene_viewport(viewport, centre).unwrap();
+        let middle = renderer
+            .project_in_scene_viewport(viewport, centre)
+            .unwrap();
         (low, high, middle)
     };
     let near = |actual: f32, original: f32| {
-        assert!((actual - original).abs() <= 1.5, "{actual} against A0 {original}");
+        assert!(
+            (actual - original).abs() <= 1.5,
+            "{actual} against A0 {original}"
+        );
     };
     let (low, high, _) = frame(3, STAR_DESTROYER, vec3(0.0, 0.0, lane));
     near(low.x, 62.0);
@@ -723,7 +752,10 @@ fn the_a0_yavin_battle_frames_its_hulls_where_the_original_does() {
     near(low.y, 404.0);
     near(high.y, 447.0);
     let (_, high, _) = frame(0, VICTORY, vec3(victory_x, 0.0, lane));
-    assert!(high.x < 17.0, "the Victory is in A0's empty first view: {high}");
+    assert!(
+        high.x < 17.0,
+        "the Victory is in A0's empty first view: {high}"
+    );
     let (_, _, swift) = frame(0, STAR_DESTROYER, vec3(0.0, 0.0, -lane));
     near(swift.x, 369.4);
     near(swift.y, 133.4);
@@ -732,12 +764,36 @@ fn the_a0_yavin_battle_frames_its_hulls_where_the_original_does() {
 #[test]
 fn a_decal_is_drawn_only_when_its_square_reaches_the_view() {
     let view = (16.0, 28.0, 440.0, 440.0);
-    assert!(decal_overlaps_aperture(vec2(0.0, 0.0), vec2(20.0, 30.0), view));
-    assert!(!decal_overlaps_aperture(vec2(0.0, 0.0), vec2(16.0, 30.0), view));
-    assert!(!decal_overlaps_aperture(vec2(0.0, 0.0), vec2(20.0, 28.0), view));
-    assert!(decal_overlaps_aperture(vec2(455.0, 467.0), vec2(5.0, 5.0), view));
-    assert!(!decal_overlaps_aperture(vec2(456.0, 100.0), vec2(5.0, 5.0), view));
-    assert!(!decal_overlaps_aperture(vec2(100.0, 468.0), vec2(5.0, 5.0), view));
+    assert!(decal_overlaps_aperture(
+        vec2(0.0, 0.0),
+        vec2(20.0, 30.0),
+        view
+    ));
+    assert!(!decal_overlaps_aperture(
+        vec2(0.0, 0.0),
+        vec2(16.0, 30.0),
+        view
+    ));
+    assert!(!decal_overlaps_aperture(
+        vec2(0.0, 0.0),
+        vec2(20.0, 28.0),
+        view
+    ));
+    assert!(decal_overlaps_aperture(
+        vec2(455.0, 467.0),
+        vec2(5.0, 5.0),
+        view
+    ));
+    assert!(!decal_overlaps_aperture(
+        vec2(456.0, 100.0),
+        vec2(5.0, 5.0),
+        view
+    ));
+    assert!(!decal_overlaps_aperture(
+        vec2(100.0, 468.0),
+        vec2(5.0, 5.0),
+        view
+    ));
 }
 
 // Source: 0x005d3500 (vtable 0x0066d198 + 0x1c, called from
@@ -759,12 +815,15 @@ fn a_hull_turns_about_the_vertical_to_face_its_forward_direction() {
         vec3(0.0, 0.5, 2.0),
     ] {
         let axes = original_hull_axes(forward);
-        for local in [vec3(1.0, 0.0, 0.0), vec3(0.0, 2.0, 0.0), vec3(0.5, -1.0, 3.0)] {
+        for local in [
+            vec3(1.0, 0.0, 0.0),
+            vec3(0.0, 2.0, 0.0),
+            vec3(0.5, -1.0, 3.0),
+        ] {
             // Render space reflects source Z on both sides.
             let render_local = vec3(local.x, local.y, -local.z);
-            let placed = axes[0] * render_local.x
-                + axes[1] * render_local.y
-                + axes[2] * render_local.z;
+            let placed =
+                axes[0] * render_local.x + axes[1] * render_local.y + axes[2] * render_local.z;
             let expected = source_transform(forward, local);
             assert!(
                 (placed - vec3(expected.x, expected.y, -expected.z)).length() < 1e-5,
@@ -866,8 +925,13 @@ fn hull_faces_are_lit_flat_with_their_plane_normal() {
     let split = flat_shaded_meshes(&vertices, &many);
     assert_eq!(split.len(), 2);
     assert_eq!(split[0].vertices.len(), 65_535);
-    assert_eq!(split.iter().map(|mesh| mesh.vertices.len()).sum::<usize>(), 90_000);
-    assert!(split.iter().all(|mesh| mesh.vertices.len() <= u16::MAX as usize));
+    assert_eq!(
+        split.iter().map(|mesh| mesh.vertices.len()).sum::<usize>(),
+        90_000
+    );
+    assert!(split
+        .iter()
+        .all(|mesh| mesh.vertices.len() <= u16::MAX as usize));
 }
 
 // Source: FUN_005da150 (nine vertices, eight faces round vertex 8,
@@ -888,7 +952,10 @@ fn the_superlaser_cone_sits_ten_units_behind_the_decal_pointing_at_the_target() 
         assert!(offset.dot(axis).abs() < 1e-4);
     }
     assert!((mesh.vertices[8].position - (base + axis * 15.0)).length() < 1e-4);
-    assert!(mesh.vertices.iter().all(|vertex| vertex.color == [0, 255, 0, 255]));
+    assert!(mesh
+        .vertices
+        .iter()
+        .all(|vertex| vertex.color == [0, 255, 0, 255]));
     // The ring steps 45 degrees: neighbours are 2r sin 22.5 apart.
     let chord = 2.0 * 6.0 * std::f32::consts::FRAC_PI_8.sin();
     for step in 0..8 {
@@ -929,7 +996,10 @@ fn the_superlaser_cone_rolls_as_look_at_with_the_z_constraint() {
     // Exactly vertical: up is (-1, 0, 0).
     let vertical = death_star_beam_cone_mesh(Vec3::ZERO, Vec3::Y, 100.0);
     let offset = (vertical.vertices[2].position + Vec3::Y * 10.0) / 6.0;
-    assert!((offset - vec3(-1.0, 0.0, 0.0)).length() < 1e-4, "{offset:?}");
+    assert!(
+        (offset - vec3(-1.0, 0.0, 0.0)).length() < 1e-4,
+        "{offset:?}"
+    );
     // A level axis keeps world +Y as up.
     let level = death_star_beam_cone_mesh(Vec3::ZERO, Vec3::Z, 100.0);
     let offset = (level.vertices[2].position + Vec3::Z * 10.0) / 6.0;
@@ -950,7 +1020,11 @@ fn the_superlaser_cone_draws_its_spokes_as_lines_and_hides_its_ring_behind_the_d
     assert_eq!(segments.len(), 8);
     let apex = origin + axis * 5.0;
     for (from, to) in &segments {
-        let (near, far) = if from.z > to.z { (from, to) } else { (to, from) };
+        let (near, far) = if from.z > to.z {
+            (from, to)
+        } else {
+            (to, from)
+        };
         assert!((*near - apex).length() < 1e-4, "{near:?}");
         // Each spoke is cut at the decal's depth (z 3), a third of the
         // way from the apex (z 8) to the ring (z -7): radius 6 * 5 / 15.
@@ -964,8 +1038,9 @@ fn the_superlaser_cone_draws_its_spokes_as_lines_and_hides_its_ring_behind_the_d
     assert_eq!(behind.len(), 16);
     let ring_edges = behind
         .iter()
-        .filter(|(from, to)| (from.z - (origin.z - 10.0)).abs() < 1e-4
-            && (to.z - (origin.z - 10.0)).abs() < 1e-4)
+        .filter(|(from, to)| {
+            (from.z - (origin.z - 10.0)).abs() < 1e-4 && (to.z - (origin.z - 10.0)).abs() < 1e-4
+        })
         .count();
     assert_eq!(ring_edges, 8);
 }
@@ -996,8 +1071,12 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
     let pose = camera.pose();
     let aperture = tactical_scene_viewport((16.0, 28.0, 444.0, 439.0));
     // Camera3D::matrix for this pose (its Default needs a window).
-    let matrix = Mat4::perspective_rh_gl(pose.fovy_radians, aperture.2 / aperture.3, pose.near, pose.far)
-        * Mat4::look_at_rh(pose.position, pose.target, pose.up);
+    let matrix = Mat4::perspective_rh_gl(
+        pose.fovy_radians,
+        aperture.2 / aperture.3,
+        pose.near,
+        pose.far,
+    ) * Mat4::look_at_rh(pose.position, pose.target, pose.up);
     let project = |point: Vec3| project_world_position(matrix, point, aperture);
     let decal = vec3(-2.0 * e, 0.13 * e, 0.0);
     let dish = vec3(-2.0 * e, 0.24 * e, 0.09 * e);
@@ -1013,7 +1092,9 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
     let mut plot = |from: Vec3, to: Vec3, under_decal: bool| {
         for step in 0..=400 {
             let point = from + (to - from) * (step as f32 / 400.0);
-            let Some(screen) = project(point) else { continue };
+            let Some(screen) = project(point) else {
+                continue;
+            };
             if under_decal && screen.distance(sphere) < 21.0 {
                 continue;
             }
@@ -1034,9 +1115,11 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
         .iter()
         .filter(|(x, y)| (405..440).contains(x) && (212..236).contains(y))
         .collect();
-    let bbox = star.iter().fold((i32::MAX, i32::MAX, i32::MIN, i32::MIN), |b, &&(x, y)| {
-        (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y))
-    });
+    let bbox = star
+        .iter()
+        .fold((i32::MAX, i32::MAX, i32::MIN, i32::MIN), |b, &&(x, y)| {
+            (b.0.min(x), b.1.min(y), b.2.max(x), b.3.max(y))
+        });
     // A0 l-07's star pixels, (0, 255, 0), by row.
     let a0_rows: [(i32, &[i32]); 11] = [
         (220, &[425, 426, 427]),
@@ -1046,7 +1129,10 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
         (224, &[418, 419, 420, 421, 422, 423, 424, 425, 429]),
         (225, &[417, 429]),
         (226, &[417, 418, 429]),
-        (227, &[419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429]),
+        (
+            227,
+            &[419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429],
+        ),
         (228, &[428]),
         (229, &[422, 427]),
         (230, &[423, 424, 425, 426]),
@@ -1056,14 +1142,22 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
         .flat_map(|&(y, xs)| xs.iter().map(move |&x| (x, y)))
         .collect();
     let near = |p: (i32, i32), set: &[(i32, i32)]| {
-        set.iter().any(|q| (q.0 - p.0).abs() <= 1 && (q.1 - p.1).abs() <= 1)
+        set.iter()
+            .any(|q| (q.0 - p.0).abs() <= 1 && (q.1 - p.1).abs() <= 1)
     };
     let star_points: Vec<(i32, i32)> = star.iter().map(|&&p| p).collect();
     // Every port pixel lies within a pixel of A0's, and nine in ten of
     // A0's within a pixel of the port's (measured: 44 of 44, 43 of 47).
-    assert!(star_points.iter().all(|&p| near(p, &a0_star)), "{star_points:?}");
+    assert!(
+        star_points.iter().all(|&p| near(p, &a0_star)),
+        "{star_points:?}"
+    );
     let covered = a0_star.iter().filter(|&&p| near(p, &star_points)).count();
-    assert!(covered * 10 >= a0_star.len() * 9, "{covered} of {}", a0_star.len());
+    assert!(
+        covered * 10 >= a0_star.len() * 9,
+        "{covered} of {}",
+        a0_star.len()
+    );
     let a0 = (417, 220, 429, 230);
     assert!(
         (bbox.0 - a0.0).abs() <= 1
@@ -1074,8 +1168,12 @@ fn the_superlaser_star_matches_a0_l07_at_its_fitted_camera() {
     );
     // The line: hidden by the sphere from the star to x 401, then
     // drawn on row 226 (A0: x 395..400 visible, 401..416 hidden).
-    assert!((395..=400).all(|x| pixels.iter().any(|&(px, py)| px == x && (225..=227).contains(&py))));
-    assert!(!pixels.iter().any(|&(x, y)| (403..=414).contains(&x) && (224..=228).contains(&y)));
+    assert!((395..=400).all(|x| pixels
+        .iter()
+        .any(|&(px, py)| px == x && (225..=227).contains(&py))));
+    assert!(!pixels
+        .iter()
+        .any(|&(x, y)| (403..=414).contains(&x) && (224..=228).contains(&y)));
 }
 
 #[test]
@@ -1230,7 +1328,10 @@ fn camera_command_nine_without_a_selection_drops_the_target() {
     assert_eq!(renderer.target_object_id(), Some(23));
     renderer.clear_target();
     assert_eq!(renderer.target_object_id(), None);
-    assert_eq!(renderer.camera_state().map(|camera| camera.target_point()), Some(Vec3::ZERO));
+    assert_eq!(
+        renderer.camera_state().map(|camera| camera.target_point()),
+        Some(Vec3::ZERO)
+    );
     assert_eq!(camera.target_point(), Vec3::ZERO);
 }
 
@@ -1386,8 +1487,7 @@ fn original_lod_rule_preserves_threshold_edges_and_reduced_detail_mode() {
         (0.655_36, OriginalTacticalLod::Medium),
         (2.0, OriginalTacticalLod::Close),
     ] {
-        current =
-            select_original_tactical_lod(current, TacticalLodView::from_fixture_zoom(zoom));
+        current = select_original_tactical_lod(current, TacticalLodView::from_fixture_zoom(zoom));
         assert_eq!(current, expected);
     }
 }
@@ -1564,7 +1664,11 @@ fn each_navigation_marker_face_is_lit_by_its_outward_normal() {
         let rgba: [u8; 4] = color.into();
         rgba[0]
     });
-    assert_eq!(bytes.iter().filter(|&&byte| byte == 128).count(), 2, "{bytes:?}");
+    assert_eq!(
+        bytes.iter().filter(|&&byte| byte == 128).count(),
+        2,
+        "{bytes:?}"
+    );
     assert!(bytes.contains(&255) && bytes.contains(&203), "{bytes:?}");
 }
 
@@ -1589,8 +1693,7 @@ fn a_navigation_markers_unlit_face_takes_the_ambient_light_alone() {
 fn owned_native_lod_family_installs_with_exact_typed_keys() {
     let runtime = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../data/base/ui/tactical-dll/TACTICAL3D/runtime");
-    install_native_tactical_lod_family(&runtime)
-        .expect("install owned P57 tactical LOD family");
+    install_native_tactical_lod_family(&runtime).expect("install owned P57 tactical LOD family");
     let cache = TACTICAL_OBJECT_CACHE.lock().unwrap();
     assert_eq!(cache.meshes.len(), PROOF_MESH_KEYS.len());
     assert_eq!(

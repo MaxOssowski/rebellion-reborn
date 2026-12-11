@@ -29,8 +29,13 @@ fn first_language<'a>(resources: &[pe::Resource<'a>], kind: u32) -> BTreeMap<u32
 }
 
 fn dll<'a>(install: &'a InstallFiles, file: &str) -> Result<Vec<pe::Resource<'a>>, BuildError> {
-    let bytes = install.get(file).ok_or_else(|| BuildError::Missing(file.to_owned()))?;
-    pe::resources(bytes).map_err(|error| BuildError::Pe { file: file.to_owned(), error })
+    let bytes = install
+        .get(file)
+        .ok_or_else(|| BuildError::Missing(file.to_owned()))?;
+    pe::resources(bytes).map_err(|error| BuildError::Pe {
+        file: file.to_owned(),
+        error,
+    })
 }
 
 fn decode_error(file: &str, error: &anyhow::Error) -> BuildError {
@@ -44,7 +49,8 @@ fn strings(install: &InstallFiles, file: &str) -> Result<HashMap<u16, String>, B
         if bundle == 0 {
             continue;
         }
-        textstra::parse_string_bundle(raw, (bundle - 1) * 16, &mut out).map_err(|e| decode_error(file, &e))?;
+        textstra::parse_string_bundle(raw, (bundle - 1) * 16, &mut out)
+            .map_err(|e| decode_error(file, &e))?;
     }
     Ok(out)
 }
@@ -63,15 +69,23 @@ fn canonical(value: &serde_json::Value) -> serde_json::Value {
             }
             serde_json::Value::Object(out)
         }
-        serde_json::Value::Array(items) => serde_json::Value::Array(items.iter().map(canonical).collect()),
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(canonical).collect())
+        }
         other => other.clone(),
     }
 }
 
 fn table(key: &str, value: &impl serde::Serialize) -> Result<Entry, BuildError> {
-    let value = serde_json::to_value(value).map_err(|e| BuildError::BadTable(format!("{key}: {e}")))?;
-    let data = serde_json::to_vec(&canonical(&value)).map_err(|e| BuildError::BadTable(format!("{key}: {e}")))?;
-    Ok(Entry { kind: KIND_GAME_DATA, key: key.to_owned(), data })
+    let value =
+        serde_json::to_value(value).map_err(|e| BuildError::BadTable(format!("{key}: {e}")))?;
+    let data = serde_json::to_vec(&canonical(&value))
+        .map_err(|e| BuildError::BadTable(format!("{key}: {e}")))?;
+    Ok(Entry {
+        kind: KIND_GAME_DATA,
+        key: key.to_owned(),
+        data,
+    })
 }
 
 /// The seven text tables: TEXTSTRA's strings, message texts and advice
@@ -86,7 +100,9 @@ pub fn text_tables(install: &InstallFiles, out: &mut Vec<Entry>) -> Result<(), B
     let records = first_language(&textstra, RT_RCDATA);
     let messages: HashMap<u16, String> = records
         .iter()
-        .filter_map(|(&id, raw)| Some((u16::try_from(id).ok()?, textstra::decode_message_text(raw))))
+        .filter_map(|(&id, raw)| {
+            Some((u16::try_from(id).ok()?, textstra::decode_message_text(raw)))
+        })
         .collect();
     out.push(table("textstra-messages.json", &messages)?);
     let advice_record = |id: u16| {
@@ -102,14 +118,21 @@ pub fn text_tables(install: &InstallFiles, out: &mut Vec<Entry>) -> Result<(), B
             .map_err(|e| decode_error("TEXTSTRA.DLL", &e))?,
     };
     out.push(table("textstra-advice.json", &advice)?);
-    for (file, key) in [("TEXTCOMM.DLL", "textcomm.json"), ("TEXTTACT.DLL", "texttact.json"), ("REBDLOG.DLL", "rebdlog.json")] {
+    for (file, key) in [
+        ("TEXTCOMM.DLL", "textcomm.json"),
+        ("TEXTTACT.DLL", "texttact.json"),
+        ("REBDLOG.DLL", "rebdlog.json"),
+    ] {
         out.push(table(key, &strings(install, file)?)?);
     }
     let strategy = first_language(&dll(install, "STRATEGY.DLL")?, RT_RCDATA);
     let mut legends = HashMap::new();
     for &(_, id) in &gid_legend::LEGEND_RECORDS {
         if let Some(raw) = strategy.get(&u32::from(id)) {
-            legends.insert(id, gid_legend::decode(raw).map_err(|e| decode_error("STRATEGY.DLL", &e))?);
+            legends.insert(
+                id,
+                gid_legend::decode(raw).map_err(|e| decode_error("STRATEGY.DLL", &e))?,
+            );
         }
     }
     out.push(table("gid-legends.json", &legends)?);

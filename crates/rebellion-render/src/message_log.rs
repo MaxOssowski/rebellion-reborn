@@ -1128,7 +1128,8 @@ mod tests {
         // a silent one included (it still stops the last sounds).
         let mut log = MessageLog::new();
         let sounds = crate::message_sound::MessageSounds::advice(false);
-        let voiced = log.push(GameMessage::new(1, "advice", MessageCategory::Event).with_sounds(sounds));
+        let voiced =
+            log.push(GameMessage::new(1, "advice", MessageCategory::Event).with_sounds(sounds));
         let silent = log.push(GameMessage::new(1, "plain", MessageCategory::Event));
         log.display_message(voiced);
         log.display_message(silent);
@@ -1192,12 +1193,15 @@ mod tests {
         for id in ids {
             log.display_message(id);
         }
-        let mut waves: Vec<u16> = log.take_displayed_sounds().iter().map(|s| s.sprite).collect();
+        let mut waves: Vec<u16> = log
+            .take_displayed_sounds()
+            .iter()
+            .map(|s| s.sprite)
+            .collect();
         waves.sort_unstable();
         waves.dedup();
         assert_eq!(waves, [1354, 1355, 1356, 1357]);
     }
-
 
     #[test]
     fn a_filed_message_hands_each_reading_side_its_advisor_event() {

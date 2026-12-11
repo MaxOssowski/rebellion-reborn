@@ -427,15 +427,23 @@ impl ModuleB {
         let troops = asked(4, TROOP_CARRIERS);
         let carriers = asked(8, CARRIERS);
         let bombarders = asked(0x10, BOMBARDERS);
-        let interdictors = if interdict { asked(0x800, INTERDICTORS) } else { 0 };
+        let interdictors = if interdict {
+            asked(0x800, INTERDICTORS)
+        } else {
+            0
+        };
         let requested = if troops > 0 {
             Some(TROOP_CARRIERS)
         } else if armed > 0
-            && [lasers, troops, bombarders, carriers, interdictors].iter().all(|&n| armed >= n)
+            && [lasers, troops, bombarders, carriers, interdictors]
+                .iter()
+                .all(|&n| armed >= n)
         {
             Some(ARMED)
         } else if lasers > 0
-            && [troops, bombarders, carriers, interdictors].iter().all(|&n| lasers >= n)
+            && [troops, bombarders, carriers, interdictors]
+                .iter()
+                .all(|&n| lasers >= n)
         {
             Some(LASERS)
         } else if bombarders > 0 && bombarders >= carriers && bombarders >= interdictors {
@@ -1715,10 +1723,16 @@ mod tests {
         let cheap = wing(&mut f, 5);
         let mut state = AIState::new(AiFaction::Alliance);
         state.module_b.yard = Yard::Manager(f.yard);
-        let order = edited(&f, &mut state, ROOMY, |_| {}, |m, io| {
-            assert_eq!(m.plan_ships(io), 0xf);
-            m.build_ships(io)
-        });
+        let order = edited(
+            &f,
+            &mut state,
+            ROOMY,
+            |_| {},
+            |m, io| {
+                assert_eq!(m.plan_ships(io), 0xf);
+                m.build_ships(io)
+            },
+        );
         assert_eq!(
             order,
             Some(AIAction::Build {
@@ -1845,7 +1859,11 @@ mod tests {
         let hold = |index: usize| {
             move |g: &mut Galaxy| {
                 let r = g.fleets.get_mut(&cheap).expect("the fleet's record");
-                for s in r.ships.iter_mut().filter(|s| s.index == index || index == usize::MAX) {
+                for s in r
+                    .ships
+                    .iter_mut()
+                    .filter(|s| s.index == index || index == usize::MAX)
+                {
                     s.flags &= !SHIP_FREE;
                 }
             }

@@ -1094,7 +1094,9 @@ mod tests {
         // FUN_0051bf30 creates a seeded group's regiments in its capital
         // ship; the world holds them until the campaign's cargo does.
         let (mut world, origin, _, fleet, troops) = fixture(2);
-        world.systems[origin].ground_units.retain(|troop| *troop != troops[0]);
+        world.systems[origin]
+            .ground_units
+            .retain(|troop| *troop != troops[0]);
         world.seeded_cargo.push((fleet, troops[0]));
         let state = TroopTransportState::take_seeded_cargo(&mut world);
         assert_eq!(state.cargo(fleet), &[troops[0]]);

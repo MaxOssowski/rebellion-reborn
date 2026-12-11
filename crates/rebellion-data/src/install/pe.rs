@@ -57,9 +57,14 @@ impl fmt::Display for PeError {
             Self::NotPe => write!(f, "not a PE file"),
             Self::Truncated(what) => write!(f, "truncated {what}"),
             Self::NoResources => write!(f, "no resource table"),
-            Self::BadDirectory(offset) => write!(f, "resource directory at {offset:#x} is out of bounds"),
+            Self::BadDirectory(offset) => {
+                write!(f, "resource directory at {offset:#x} is out of bounds")
+            }
             Self::BadName(offset) => write!(f, "resource name at {offset:#x} is out of bounds"),
-            Self::BadData { rva, size } => write!(f, "resource data {rva:#x}+{size} is outside the file's sections"),
+            Self::BadData { rva, size } => write!(
+                f,
+                "resource data {rva:#x}+{size} is outside the file's sections"
+            ),
         }
     }
 }
@@ -148,7 +153,8 @@ impl<'a> Image<'a> {
             .iter()
             .find(|s| {
                 let span = s.virtual_size.max(s.raw_size);
-                rva >= s.virtual_address && u64::from(rva) < u64::from(s.virtual_address) + u64::from(span)
+                rva >= s.virtual_address
+                    && u64::from(rva) < u64::from(s.virtual_address) + u64::from(span)
             })
             .ok_or_else(|| bad.clone())?;
         let within = u64::from(rva - section.virtual_address);
@@ -158,7 +164,10 @@ impl<'a> Image<'a> {
         let start = u64::from(section.raw_offset) + within;
         let end = start + u64::from(size);
         self.file
-            .get(usize::try_from(start).map_err(|_| bad.clone())?..usize::try_from(end).map_err(|_| bad.clone())?)
+            .get(
+                usize::try_from(start).map_err(|_| bad.clone())?
+                    ..usize::try_from(end).map_err(|_| bad.clone())?,
+            )
             .ok_or(bad)
     }
 }
@@ -308,7 +317,8 @@ pub(crate) mod fixture {
         optional[0..2].copy_from_slice(&(if plus { 0x20bu16 } else { 0x10b }).to_le_bytes());
         let directories = if plus { 112 } else { 96 };
         optional[directories + 16..directories + 20].copy_from_slice(&VA.to_le_bytes());
-        optional[directories + 20..directories + 24].copy_from_slice(&(table.len() as u32).to_le_bytes());
+        optional[directories + 20..directories + 24]
+            .copy_from_slice(&(table.len() as u32).to_le_bytes());
         file.extend(optional);
         let raw_offset = (file.len() + 40) as u32;
         let mut section = vec![0u8; 40];
@@ -345,7 +355,12 @@ mod tests {
         assert_eq!(
             listed(&file),
             vec![
-                (ResId::Name("WAVE".into()), ResId::Id(9), 0, b"RIFF".to_vec()),
+                (
+                    ResId::Name("WAVE".into()),
+                    ResId::Id(9),
+                    0,
+                    b"RIFF".to_vec()
+                ),
                 (ResId::Id(2), ResId::Id(7), 1033, b"bits".to_vec()),
             ]
         );
@@ -378,7 +393,11 @@ mod tests {
         for (at, len) in [(directory, 4), (directory + 4, 4)] {
             let mut none = file.clone();
             none[at..at + len].fill(0);
-            assert_eq!(resources(&none).unwrap_err(), PeError::NoResources, "zeroed at {at:#x}");
+            assert_eq!(
+                resources(&none).unwrap_err(),
+                PeError::NoResources,
+                "zeroed at {at:#x}"
+            );
         }
     }
 
@@ -388,10 +407,16 @@ mod tests {
         let table_size = u32::from_le_bytes(file[0x40 + 24 + 96 + 20..][..4].try_into().unwrap());
         let image = Image::parse(&file).unwrap();
         // The last byte of the section reads; one past it does not.
-        assert_eq!(image.range(0x1000 + table_size - 1, 1).map(<[u8]>::len), Ok(1));
+        assert_eq!(
+            image.range(0x1000 + table_size - 1, 1).map(<[u8]>::len),
+            Ok(1)
+        );
         assert!(image.range(0x1000 + table_size - 1, 2).is_err());
         assert!(image.range(0x1000 + table_size, 0).is_err());
-        assert_eq!(image.range(0x1000, table_size).map(<[u8]>::len), Ok(table_size as usize));
+        assert_eq!(
+            image.range(0x1000, table_size).map(<[u8]>::len),
+            Ok(table_size as usize)
+        );
         assert!(image.range(0x0fff, 1).is_err());
         // A data entry pointing past the section fails the whole read
         // (one entry: root 24, name and language directories 24 each).
@@ -402,11 +427,18 @@ mod tests {
 
     #[test]
     fn leaves_where_directories_belong_are_skipped() {
-        let file = tiny_pe(&[(BITMAP, 7, 1033, b"bits"), (Some(10), 8, 1033, b"rec")], false);
+        let file = tiny_pe(
+            &[(BITMAP, 7, 1033, b"bits"), (Some(10), 8, 1033, b"rec")],
+            false,
+        );
         assert_eq!(listed(&file).len(), 2);
         // The high byte of the first target at each level: the root's
         // entry, the name directory's, the language directory's.
-        let (root, names, languages) = (TABLE + 16 + 7, TABLE + 32 + 16 + 7, TABLE + 32 + 48 + 16 + 7);
+        let (root, names, languages) = (
+            TABLE + 16 + 7,
+            TABLE + 32 + 16 + 7,
+            TABLE + 32 + 48 + 16 + 7,
+        );
         let mut leaf_type = file.clone();
         leaf_type[root] &= 0x7f;
         assert_eq!(listed(&leaf_type).len(), 1, "a type entry that is a leaf");
@@ -415,7 +447,11 @@ mod tests {
         assert_eq!(listed(&leaf_name).len(), 1, "a name entry that is a leaf");
         let mut deep = file.clone();
         deep[languages] |= 0x80;
-        assert_eq!(listed(&deep).len(), 1, "a language entry that is a directory");
+        assert_eq!(
+            listed(&deep).len(),
+            1,
+            "a language entry that is a directory"
+        );
         let mut named_language = file.clone();
         named_language[languages - 4] |= 0x80;
         assert_eq!(listed(&named_language).len(), 1, "a language given by name");
@@ -424,7 +460,10 @@ mod tests {
     #[test]
     fn errors_say_what_failed() {
         assert_eq!(PeError::NotPe.to_string(), "not a PE file");
-        assert_eq!(PeError::BadData { rva: 16, size: 2 }.to_string(), "resource data 0x10+2 is outside the file's sections");
+        assert_eq!(
+            PeError::BadData { rva: 16, size: 2 }.to_string(),
+            "resource data 0x10+2 is outside the file's sections"
+        );
     }
 
     #[test]
@@ -442,7 +481,10 @@ mod tests {
         let all = resources(&file).unwrap();
         // tools/stage-ui-assets/catalog.go: 1,042 bitmaps and 66 WAVEs.
         let bitmaps = all.iter().filter(|r| r.kind == ResId::Id(2)).count();
-        let waves = all.iter().filter(|r| r.kind == ResId::Name("WAVE".into())).count();
+        let waves = all
+            .iter()
+            .filter(|r| r.kind == ResId::Name("WAVE".into()))
+            .count();
         assert_eq!((bitmaps, waves), (1042, 66));
     }
 }

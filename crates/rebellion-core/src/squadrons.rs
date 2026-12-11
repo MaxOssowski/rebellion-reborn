@@ -234,12 +234,18 @@ pub fn put(entries: &mut Vec<FighterEntry>, class: FighterKey, count: u32, carri
     if count == 0 {
         return;
     }
-    if let Some(entry) = entries.iter_mut().find(|entry| {
-        entry.class == class && entry.carrier == carrier && entry.damage.is_none()
-    }) {
+    if let Some(entry) = entries
+        .iter_mut()
+        .find(|entry| entry.class == class && entry.carrier == carrier && entry.damage.is_none())
+    {
         entry.count = entry.count.saturating_add(count);
     } else {
-        entries.push(FighterEntry { class, count, carrier, damage: None });
+        entries.push(FighterEntry {
+            class,
+            count,
+            carrier,
+            damage: None,
+        });
     }
 }
 
@@ -467,7 +473,10 @@ fn check_route(
         }
         SquadronPlace::Planet(system) => {
             let side = crate::dat::Faction::of_alliance(alliance);
-            let holder = world.systems.get(system).and_then(|value| value.control.faction());
+            let holder = world
+                .systems
+                .get(system)
+                .and_then(|value| value.control.faction());
             if holder != Some(side) {
                 return Err(SquadronMoveError::OtherSidePlanet);
             }
@@ -646,7 +655,13 @@ impl SquadronTransits {
             // repair timer (FUN_005578d0).
             if let Some(target) = entries_mut(world, to) {
                 for entry in taken {
-                    put_entry(target, FighterEntry { carrier: None, ..entry });
+                    put_entry(
+                        target,
+                        FighterEntry {
+                            carrier: None,
+                            ..entry
+                        },
+                    );
                 }
             }
             SquadronMove::Placed
@@ -707,8 +722,12 @@ impl SquadronTransits {
             return out;
         };
         let leaves = |world: &GameWorld, class: FighterKey| {
-            is_alliance(world, class)
-                .map(|alliance| (crate::dat::Faction::of_alliance(alliance) != holder, alliance))
+            is_alliance(world, class).map(|alliance| {
+                (
+                    crate::dat::Faction::of_alliance(alliance) != holder,
+                    alliance,
+                )
+            })
         };
         let mut classes: Vec<(FighterKey, bool)> = Vec::new();
         for entry in &world.systems[system].fighters {
@@ -760,12 +779,8 @@ impl SquadronTransits {
             };
             match planet_place(world, alliance, origin) {
                 Some(place) => {
-                    transit.arrival_tick += u64::from(squadron_transit_ticks(
-                        world,
-                        transit.class,
-                        system,
-                        place,
-                    ));
+                    transit.arrival_tick +=
+                        u64::from(squadron_transit_ticks(world, transit.class, system, place));
                     transit.to = SquadronPlace::Planet(place);
                     out.moved.push((transit.class, transit.count, place));
                     kept.push(transit);
@@ -873,12 +888,15 @@ pub fn damaged_squadrons(world: &GameWorld, transits: &SquadronTransits) -> Vec<
     let mut records: Vec<DamagedSquadron> = fleets
         .chain(planets)
         .flat_map(|(place, entries)| {
-            entries.iter().enumerate().filter_map(move |(index, entry)| {
-                entry.damage.map(|damage| DamagedSquadron {
-                    place: DamagedSquadronPlace::Entry(place, index),
-                    damage,
+            entries
+                .iter()
+                .enumerate()
+                .filter_map(move |(index, entry)| {
+                    entry.damage.map(|damage| DamagedSquadron {
+                        place: DamagedSquadronPlace::Entry(place, index),
+                        damage,
+                    })
                 })
-            })
         })
         .collect();
     for (index, transit) in transits.transits.iter().enumerate() {
@@ -1142,7 +1160,13 @@ pub fn recover(world: &mut GameWorld, sorties: &[Sortie]) {
         }
         if let Some(system) = world.systems.get_mut(sortie.system) {
             for entry in landing {
-                put_entry(&mut system.fighters, FighterEntry { carrier: None, ..entry });
+                put_entry(
+                    &mut system.fighters,
+                    FighterEntry {
+                        carrier: None,
+                        ..entry
+                    },
+                );
             }
         }
         // The planet's squadrons never joined the fleet in the original
@@ -1411,7 +1435,10 @@ mod tests {
         put(&mut s.world.systems[s.here].fighters, s.tie, 1, None);
         let mut transits = SquadronTransits::default();
         let routed = transits.autoroute_side_change(&mut s.world, s.here, Faction::Neutral, 0);
-        assert_eq!(routed.moved, vec![(s.x_wing, 1, s.there), (s.tie, 1, imperial)]);
+        assert_eq!(
+            routed.moved,
+            vec![(s.x_wing, 1, s.there), (s.tie, 1, imperial)]
+        );
         assert!(s.world.systems[s.here].fighters.is_empty());
     }
 
@@ -1425,7 +1452,9 @@ mod tests {
         let mut setup = setup(2);
         let carrier = setup.world.fleets[setup.fleet].capital_ships[0].class;
         let fleet = &mut setup.world.fleets[setup.fleet];
-        fleet.capital_ships.push(ShipInstance::new(carrier, 100, true));
+        fleet
+            .capital_ships
+            .push(ShipInstance::new(carrier, 100, true));
         add(&mut fleet.fighters, setup.x_wing, 5);
         setup.world.number_ships();
         let fleet = &setup.world.fleets[setup.fleet];
@@ -1435,7 +1464,12 @@ mod tests {
         assert_eq!(aboard(&fleet.fighters, second), 2);
         // The one left over has no ship.
         assert_eq!(
-            fleet.fighters.iter().filter(|entry| entry.carrier.is_none()).map(|entry| entry.count).sum::<u32>(),
+            fleet
+                .fighters
+                .iter()
+                .filter(|entry| entry.carrier.is_none())
+                .map(|entry| entry.count)
+                .sum::<u32>(),
             1
         );
         assert_eq!(total(&fleet.fighters), 5);
@@ -1443,7 +1477,9 @@ mod tests {
         let mut roomy = self::setup(3);
         let carrier = roomy.world.fleets[roomy.fleet].capital_ships[0].class;
         let fleet = &mut roomy.world.fleets[roomy.fleet];
-        fleet.capital_ships.push(ShipInstance::new(carrier, 100, true));
+        fleet
+            .capital_ships
+            .push(ShipInstance::new(carrier, 100, true));
         add(&mut fleet.fighters, roomy.x_wing, 2);
         roomy.world.number_ships();
         let fleet = &roomy.world.fleets[roomy.fleet];
@@ -1456,14 +1492,33 @@ mod tests {
     fn squadrons_of_a_class_on_one_ship_share_an_entry() {
         let mut setup = setup(4);
         let fleet = &mut setup.world.fleets[setup.fleet];
-        fleet.fighters.push(FighterEntry { class: setup.x_wing, count: 1, carrier: None, damage: None });
-        fleet.fighters.push(FighterEntry { class: setup.x_wing, count: 2, carrier: Some(99), damage: None });
-        fleet.fighters.push(FighterEntry { class: setup.tie, count: 1, carrier: None, damage: None });
+        fleet.fighters.push(FighterEntry {
+            class: setup.x_wing,
+            count: 1,
+            carrier: None,
+            damage: None,
+        });
+        fleet.fighters.push(FighterEntry {
+            class: setup.x_wing,
+            count: 2,
+            carrier: Some(99),
+            damage: None,
+        });
+        fleet.fighters.push(FighterEntry {
+            class: setup.tie,
+            count: 1,
+            carrier: None,
+            damage: None,
+        });
         setup.world.number_ships();
         let fleet = &setup.world.fleets[setup.fleet];
         let ship = fleet.capital_ships[0].id;
         assert_eq!(
-            fleet.fighters.iter().map(|entry| (entry.class, entry.count, entry.carrier)).collect::<Vec<_>>(),
+            fleet
+                .fighters
+                .iter()
+                .map(|entry| (entry.class, entry.count, entry.carrier))
+                .collect::<Vec<_>>(),
             [(setup.x_wing, 3, Some(ship)), (setup.tie, 1, Some(ship))]
         );
     }
@@ -1480,7 +1535,9 @@ mod tests {
         let mut setup = setup(2);
         let carrier = setup.world.fleets[setup.fleet].capital_ships[0].class;
         let fleet = &mut setup.world.fleets[setup.fleet];
-        fleet.capital_ships.push(ShipInstance::new(carrier, 100, true));
+        fleet
+            .capital_ships
+            .push(ShipInstance::new(carrier, 100, true));
         add(&mut fleet.fighters, setup.x_wing, 2);
         setup.world.number_ships();
         let first = setup.world.fleets[setup.fleet].capital_ships[0].id;
@@ -1498,8 +1555,18 @@ mod tests {
     #[test]
     fn taking_squadrons_draws_on_the_last_entries_first() {
         let mut entries = vec![
-            FighterEntry { class: FighterKey::default(), count: 2, carrier: Some(1), damage: None },
-            FighterEntry { class: FighterKey::default(), count: 1, carrier: Some(2), damage: None },
+            FighterEntry {
+                class: FighterKey::default(),
+                count: 2,
+                carrier: Some(1),
+                damage: None,
+            },
+            FighterEntry {
+                class: FighterKey::default(),
+                count: 1,
+                carrier: Some(2),
+                damage: None,
+            },
         ];
         assert!(take(&mut entries, FighterKey::default(), 2));
         assert_eq!(entries.len(), 1);
@@ -1900,15 +1967,36 @@ mod tests {
         // gives (FUN_00503370 adds them); a squadron with none is destroyed
         // (FUN_00503370 -> slot +0xac). The others keep their entry's index.
         let class = FighterKey::default();
-        let timer = Some(RepairTimer { due: 9, fast: false });
+        let timer = Some(RepairTimer {
+            due: 9,
+            fast: false,
+        });
         let mut entries = vec![
-            FighterEntry { class, count: 3, carrier: Some(1), damage: None },
             FighterEntry {
-                damage: Some(SquadronDamage { lost: 2, repair: timer }),
+                class,
+                count: 3,
+                carrier: Some(1),
+                damage: None,
+            },
+            FighterEntry {
+                damage: Some(SquadronDamage {
+                    lost: 2,
+                    repair: timer,
+                }),
                 ..damaged(class, None, 2)
             },
-            FighterEntry { class, count: 2, carrier: None, damage: None },
-            FighterEntry { class, count: 2, carrier: None, damage: None },
+            FighterEntry {
+                class,
+                count: 2,
+                carrier: None,
+                damage: None,
+            },
+            FighterEntry {
+                class,
+                count: 2,
+                carrier: None,
+                damage: None,
+            },
         ];
         apply_battle_craft(&mut entries, 0, 12, 2, &[12, 7]);
         // Already damaged, it keeps its timer (still Damaged).
@@ -1919,20 +2007,41 @@ mod tests {
         assert_eq!(
             entries[..4],
             [
-                FighterEntry { class, count: 1, carrier: Some(1), damage: None },
                 FighterEntry {
-                    damage: Some(SquadronDamage { lost: 8, repair: timer }),
+                    class,
+                    count: 1,
+                    carrier: Some(1),
+                    damage: None
+                },
+                FighterEntry {
+                    damage: Some(SquadronDamage {
+                        lost: 8,
+                        repair: timer
+                    }),
                     ..damaged(class, None, 8)
                 },
                 damaged(class, None, 9),
-                FighterEntry { class, count: 0, carrier: None, damage: None },
+                FighterEntry {
+                    class,
+                    count: 0,
+                    carrier: None,
+                    damage: None
+                },
             ]
         );
-        assert_eq!(entries[4..], [damaged(class, Some(1), 5), damaged(class, None, 1)]);
+        assert_eq!(
+            entries[4..],
+            [damaged(class, Some(1), 5), damaged(class, None, 1)]
+        );
         // An event with no craft listed keeps whole squadrons; a lost one
         // keeps no losses.
         let mut old = vec![
-            FighterEntry { class, count: 3, carrier: None, damage: None },
+            FighterEntry {
+                class,
+                count: 3,
+                carrier: None,
+                damage: None,
+            },
             damaged(class, None, 4),
             damaged(class, None, 4),
         ];
@@ -1942,13 +2051,29 @@ mod tests {
         assert_eq!(
             old,
             [
-                FighterEntry { class, count: 2, carrier: None, damage: None },
-                FighterEntry { class, count: 0, carrier: None, damage: None },
+                FighterEntry {
+                    class,
+                    count: 2,
+                    carrier: None,
+                    damage: None
+                },
+                FighterEntry {
+                    class,
+                    count: 0,
+                    carrier: None,
+                    damage: None
+                },
                 damaged(class, None, 4),
             ]
         );
         // An emptied damaged entry adds nothing.
-        put_entry(&mut old, FighterEntry { count: 0, ..damaged(class, None, 1) });
+        put_entry(
+            &mut old,
+            FighterEntry {
+                count: 0,
+                ..damaged(class, None, 1)
+            },
+        );
         assert_eq!(old.len(), 3);
     }
 
@@ -1960,10 +2085,16 @@ mod tests {
         // lands with its losses and no timer.
         let mut s = setup(4);
         s.world.systems[s.there].x = 300;
-        let timer = Some(RepairTimer { due: 40, fast: false });
+        let timer = Some(RepairTimer {
+            due: 40,
+            fast: false,
+        });
         add(&mut s.world.systems[s.here].fighters, s.x_wing, 1);
         s.world.systems[s.here].fighters.push(FighterEntry {
-            damage: Some(SquadronDamage { lost: 4, repair: timer }),
+            damage: Some(SquadronDamage {
+                lost: 4,
+                repair: timer,
+            }),
             ..damaged(s.x_wing, None, 4)
         });
         add(&mut s.world.systems[s.here].fighters, s.x_wing, 1);
@@ -1973,21 +2104,41 @@ mod tests {
         let here = SquadronPlace::Planet(s.here);
         let fleet = SquadronPlace::Fleet(s.fleet);
         // Both go, the damaged one in its own entry.
-        transits.move_squadrons(&mut s.world, true, s.x_wing, 2, here, fleet, 1).unwrap();
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 2, here, fleet, 1)
+            .unwrap();
         let aboard = &s.world.fleets[s.fleet].fighters;
         assert_eq!(total(aboard), 2);
         assert!(aboard.iter().any(|entry| entry.damage
-            == Some(SquadronDamage { lost: 4, repair: timer })));
+            == Some(SquadronDamage {
+                lost: 4,
+                repair: timer
+            })));
 
         // Within the system, off a ship onto the planet: on no ship.
         for entry in &mut s.world.fleets[s.fleet].fighters {
             entry.carrier = Some(7);
         }
-        transits.move_squadrons(&mut s.world, true, s.x_wing, 2, fleet, here, 2).unwrap();
-        assert!(s.world.systems[s.here].fighters.iter().all(|entry| entry.carrier.is_none()));
-        transits.move_squadrons(&mut s.world, true, s.x_wing, 2, here, fleet, 2).unwrap();
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 2, fleet, here, 2)
+            .unwrap();
+        assert!(s.world.systems[s.here]
+            .fighters
+            .iter()
+            .all(|entry| entry.carrier.is_none()));
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 2, here, fleet, 2)
+            .unwrap();
         let moved = transits
-            .move_squadrons(&mut s.world, true, s.x_wing, 2, fleet, SquadronPlace::Planet(s.there), 2)
+            .move_squadrons(
+                &mut s.world,
+                true,
+                s.x_wing,
+                2,
+                fleet,
+                SquadronPlace::Planet(s.there),
+                2,
+            )
             .unwrap();
         let SquadronMove::Departed(day) = moved else {
             panic!("{moved:?}");
@@ -1997,8 +2148,14 @@ mod tests {
         let landed = &s.world.systems[s.there].fighters;
         assert_eq!(total(landed), 2);
         assert_eq!(
-            landed.iter().filter_map(|entry| entry.damage).collect::<Vec<_>>(),
-            [SquadronDamage { lost: 4, repair: None }]
+            landed
+                .iter()
+                .filter_map(|entry| entry.damage)
+                .collect::<Vec<_>>(),
+            [SquadronDamage {
+                lost: 4,
+                repair: None
+            }]
         );
     }
 
@@ -2006,15 +2163,30 @@ mod tests {
     fn taken_squadrons_come_as_their_entries_without_empty_ones() {
         let class = FighterKey::default();
         let mut entries = vec![
-            FighterEntry { class, count: 2, carrier: Some(1), damage: None },
+            FighterEntry {
+                class,
+                count: 2,
+                carrier: Some(1),
+                damage: None,
+            },
             damaged(class, None, 3),
-            FighterEntry { class, count: 0, carrier: None, damage: None },
+            FighterEntry {
+                class,
+                count: 0,
+                carrier: None,
+                damage: None,
+            },
         ];
         assert_eq!(
             take_entries(&mut entries, class, 2),
             Some(vec![
                 damaged(class, None, 3),
-                FighterEntry { class, count: 1, carrier: Some(1), damage: None },
+                FighterEntry {
+                    class,
+                    count: 1,
+                    carrier: Some(1),
+                    damage: None
+                },
             ])
         );
         assert_eq!(take_entries(&mut entries, class, 2), None);
@@ -2027,14 +2199,19 @@ mod tests {
         let mut s = setup(0);
         s.world.fleets[s.fleet].fighters = vec![damaged(s.x_wing, Some(99), 3)];
         s.world.number_ships();
-        assert_eq!(s.world.fleets[s.fleet].fighters, [damaged(s.x_wing, None, 3)]);
+        assert_eq!(
+            s.world.fleets[s.fleet].fighters,
+            [damaged(s.x_wing, None, 3)]
+        );
     }
 
     #[test]
     fn a_planets_damaged_squadron_lands_again_with_its_losses() {
         let mut s = setup(1);
         add(&mut s.world.systems[s.here].fighters, s.x_wing, 1);
-        s.world.systems[s.here].fighters.push(damaged(s.x_wing, None, 6));
+        s.world.systems[s.here]
+            .fighters
+            .push(damaged(s.x_wing, None, 6));
         let sorties = scramble(&mut s.world, s.here);
         assert_eq!(total(&s.world.fleets[s.fleet].fighters), 2);
         // The fleet's own squadron aboard its ship, listed after them: the
@@ -2051,7 +2228,12 @@ mod tests {
         assert!(landed.contains(&damaged(s.x_wing, None, 6)), "{landed:?}");
         assert_eq!(
             s.world.fleets[s.fleet].fighters,
-            [FighterEntry { class: s.x_wing, count: 1, carrier: Some(1), damage: None }]
+            [FighterEntry {
+                class: s.x_wing,
+                count: 1,
+                carrier: Some(1),
+                damage: None
+            }]
         );
 
         // One seated meanwhile lands on no ship.
@@ -2060,7 +2242,10 @@ mod tests {
             entry.carrier = Some(1);
         }
         recover(&mut s.world, &sorties);
-        assert!(s.world.systems[s.here].fighters.iter().all(|entry| entry.carrier.is_none()));
+        assert!(s.world.systems[s.here]
+            .fighters
+            .iter()
+            .all(|entry| entry.carrier.is_none()));
     }
 
     #[test]
@@ -2069,12 +2254,20 @@ mod tests {
         // encodings skip the losses; the records carry them.
         let mut s = setup(2);
         s.world.systems[s.there].x = 300;
-        let timer = Some(RepairTimer { due: 12, fast: true });
+        let timer = Some(RepairTimer {
+            due: 12,
+            fast: true,
+        });
         s.world.fleets[s.fleet].fighters.push(FighterEntry {
-            damage: Some(SquadronDamage { lost: 3, repair: timer }),
+            damage: Some(SquadronDamage {
+                lost: 3,
+                repair: timer,
+            }),
             ..damaged(s.x_wing, None, 3)
         });
-        s.world.systems[s.here].fighters.push(damaged(s.x_wing, None, 2));
+        s.world.systems[s.here]
+            .fighters
+            .push(damaged(s.x_wing, None, 2));
         add(&mut s.world.systems[s.here].fighters, s.x_wing, 1);
         let mut transits = SquadronTransits::default();
         transits
@@ -2091,7 +2284,8 @@ mod tests {
         let records = damaged_squadrons(&s.world, &transits);
         assert_eq!(records.len(), 2);
 
-        let encoded = serde_json::to_string(&(&s.world.fleets[s.fleet].fighters, &transits)).unwrap();
+        let encoded =
+            serde_json::to_string(&(&s.world.fleets[s.fleet].fighters, &transits)).unwrap();
         let (fighters, mut loaded): (Vec<FighterEntry>, SquadronTransits) =
             serde_json::from_str(&encoded).unwrap();
         assert!(fighters.iter().all(|entry| entry.damage.is_none()));
@@ -2099,7 +2293,10 @@ mod tests {
         let mut world = s.world.clone();
         world.fleets[s.fleet].fighters = fighters;
         restore_damaged_squadrons(&mut world, &mut loaded, &records);
-        assert_eq!(world.fleets[s.fleet].fighters, s.world.fleets[s.fleet].fighters);
+        assert_eq!(
+            world.fleets[s.fleet].fighters,
+            s.world.fleets[s.fleet].fighters
+        );
         assert_eq!(loaded, transits);
 
         restore_damaged_squadrons(&mut world, &mut loaded, &[]);

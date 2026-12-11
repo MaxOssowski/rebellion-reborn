@@ -23,8 +23,8 @@ use rebellion_core::world::{CapitalShipClass, ControlKind, GameWorld, ShipInstan
 use crate::bmp_cache::{BmpCache, DllSource};
 use crate::cockpit::{CockpitFaction, CockpitLayout};
 use crate::drag_list::{ListSelection, Modifiers};
-use crate::object_menu::MenuObject;
 use crate::minis::{capital_ship_mini_id, fighter_mini_id};
+use crate::object_menu::MenuObject;
 use crate::quadrant_icons::{quadrant_art, Quadrant};
 use crate::system_window::{
     canvas_point, character_picture, clamp_window_to_galaxy, exact_clicked, fleet_label,
@@ -66,12 +66,16 @@ const DAMAGED_PICTURE: u32 = 10427;
 /// any of its capital ships has it (`FUN_00501c00`).
 pub(crate) fn fleet_damaged(world: &GameWorld, fleet: FleetKey) -> bool {
     world.fleets.get(fleet).is_some_and(|value| {
-        value.capital_ships.iter().filter(|ship| ship.alive).any(|ship| {
-            world
-                .capital_ship_classes
-                .get(ship.class)
-                .is_some_and(|class| crate::status_rows::damaged(ship, class))
-        })
+        value
+            .capital_ships
+            .iter()
+            .filter(|ship| ship.alive)
+            .any(|ship| {
+                world
+                    .capital_ship_classes
+                    .get(ship.class)
+                    .is_some_and(|class| crate::status_rows::damaged(ship, class))
+            })
     })
 }
 
@@ -90,12 +94,16 @@ fn stranded(class: &CapitalShipClass, ship: &ShipInstance) -> bool {
 /// the fleet's entry carries the mark too.
 fn fleet_stranded(world: &GameWorld, fleet: FleetKey) -> bool {
     world.fleets.get(fleet).is_some_and(|value| {
-        value.capital_ships.iter().filter(|ship| ship.alive).any(|ship| {
-            world
-                .capital_ship_classes
-                .get(ship.class)
-                .is_some_and(|class| stranded(class, ship))
-        })
+        value
+            .capital_ships
+            .iter()
+            .filter(|ship| ship.alive)
+            .any(|ship| {
+                world
+                    .capital_ship_classes
+                    .get(ship.class)
+                    .is_some_and(|class| stranded(class, ship))
+            })
     })
 }
 
@@ -191,12 +199,20 @@ pub(crate) fn ship_cargo(
         return Vec::new();
     };
     let mut regiments = transport.cargo(fleet).iter().copied();
-    let mut squadrons: usize = value.fighters.iter().map(|entry| entry.count as usize).sum();
+    let mut squadrons: usize = value
+        .fighters
+        .iter()
+        .map(|entry| entry.count as usize)
+        .sum();
     let mut cargo = value
         .capital_ships
         .iter()
         .map(|ship| {
-            let Some(class) = world.capital_ship_classes.get(ship.class).filter(|_| ship.alive) else {
+            let Some(class) = world
+                .capital_ship_classes
+                .get(ship.class)
+                .filter(|_| ship.alive)
+            else {
                 return ShipCargo::default();
             };
             let aboard = squadrons.min(class.fighter_capacity as usize);
@@ -272,19 +288,26 @@ pub(crate) fn ship_load(
             .collect()
     };
     // The ship with the most room left, the first of equals.
-    let roomiest = |room: &[Option<i64>], taken: &dyn Fn(&ShipCargo) -> usize, cargo: &[ShipCargo]| {
-        room.iter()
-            .zip(cargo)
-            .enumerate()
-            .filter_map(|(index, (room, each))| {
-                Some((index, (*room)? - i64::try_from(taken(each)).unwrap_or(i64::MAX)))
-            })
-            .fold(None, |best: Option<(usize, i64)>, (index, left)| match best {
-                Some((_, most)) if most >= left => best,
-                _ => Some((index, left)),
-            })
-            .map(|(index, _)| index)
-    };
+    let roomiest =
+        |room: &[Option<i64>], taken: &dyn Fn(&ShipCargo) -> usize, cargo: &[ShipCargo]| {
+            room.iter()
+                .zip(cargo)
+                .enumerate()
+                .filter_map(|(index, (room, each))| {
+                    Some((
+                        index,
+                        (*room)? - i64::try_from(taken(each)).unwrap_or(i64::MAX),
+                    ))
+                })
+                .fold(
+                    None,
+                    |best: Option<(usize, i64)>, (index, left)| match best {
+                        Some((_, most)) if most >= left => best,
+                        _ => Some((index, left)),
+                    },
+                )
+                .map(|(index, _)| index)
+        };
     let troops = capacity(|class| class.troop_capacity);
     for troop in incoming_regiments(transport, fleet) {
         if let Some(index) = roomiest(&troops, &|each| each.regiments.len(), &cargo) {
@@ -365,7 +388,17 @@ fn paint_contents(
 ) {
     for (flag, id, x) in CONTENT_INDICATORS {
         if flags & flag != 0 {
-            paint_native(painter, ctx, cache, DllSource::Strategy, side_art(id, side), item, scale, x, y);
+            paint_native(
+                painter,
+                ctx,
+                cache,
+                DllSource::Strategy,
+                side_art(id, side),
+                item,
+                scale,
+                x,
+                y,
+            );
         }
     }
 }
@@ -428,7 +461,9 @@ pub(crate) fn en_route_mark(object: MiniObject, mini: u32) -> (DllSource, u32) {
 /// personnel (`0x30..0x3f`).
 pub(crate) fn damage_mark(object: MiniObject, mini: u32) -> (DllSource, u32) {
     match object {
-        MiniObject::Character | MiniObject::SpecialForce(_) => (DllSource::Strategy, DAMAGED_PERSONNEL),
+        MiniObject::Character | MiniObject::SpecialForce(_) => {
+            (DllSource::Strategy, DAMAGED_PERSONNEL)
+        }
         MiniObject::Craft | MiniObject::Regiment(_) => (DllSource::Gokres, mini + 0x2000),
     }
 }
@@ -557,7 +592,13 @@ pub(crate) fn drag_layer() -> egui::LayerId {
 /// 50, one under another (`FUN_004a4b10`).
 fn right_cells(rows: usize) -> Vec<(usize, (f32, f32), (f32, f32))> {
     (0..rows)
-        .map(|row| (row, (0.0, RIGHT_ITEM_HEIGHT * row as f32), (125.0, RIGHT_ITEM_HEIGHT)))
+        .map(|row| {
+            (
+                row,
+                (0.0, RIGHT_ITEM_HEIGHT * row as f32),
+                (125.0, RIGHT_ITEM_HEIGHT),
+            )
+        })
         .collect()
 }
 
@@ -632,7 +673,11 @@ fn left_drop(objects: &[ItemObject], point: egui::Pos2, confirmed: bool) -> Vec<
 }
 
 /// The dragged unfinished units' Move (`0x201`), one order for them all.
-fn product_drops(objects: &[ItemObject], point: egui::Pos2, confirmed: bool) -> Vec<FleetWindowAction> {
+fn product_drops(
+    objects: &[ItemObject],
+    point: egui::Pos2,
+    confirmed: bool,
+) -> Vec<FleetWindowAction> {
     let products: Vec<u64> = objects
         .iter()
         .filter_map(|object| match *object {
@@ -653,7 +698,11 @@ fn product_drops(objects: &[ItemObject], point: egui::Pos2, confirmed: bool) -> 
 }
 
 /// One ship order per fleet among `objects`' ships, in their order.
-fn ship_drops(objects: &[ItemObject], point: egui::Pos2, confirmed: bool) -> Vec<FleetWindowAction> {
+fn ship_drops(
+    objects: &[ItemObject],
+    point: egui::Pos2,
+    confirmed: bool,
+) -> Vec<FleetWindowAction> {
     let mut actions: Vec<FleetWindowAction> = Vec::new();
     for object in objects {
         let ItemObject::Ship {
@@ -753,7 +802,7 @@ fn right_drop(
         ItemObject::Product(_)
         | ItemObject::ProductFighter { .. }
         | ItemObject::ProductTroop { .. } => product_drops(objects, point, confirmed),
-        ItemObject::Fleet(_) | ItemObject::TravellingFighter { .. } => Vec::new()
+        ItemObject::Fleet(_) | ItemObject::TravellingFighter { .. } => Vec::new(),
     }
 }
 
@@ -844,11 +893,17 @@ impl FleetWindowTab {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FleetWindowEntry {
     Fleet(FleetKey),
-    Ship { fleet: FleetKey, index: usize },
+    Ship {
+        fleet: FleetKey,
+        index: usize,
+    },
     /// An unfinished ship of `fleet`, by its product
     /// (`rebellion_core::products`): `FUN_004a3d40` lists the fleet's ships
     /// in mode 3 (Existing).
-    Product { fleet: FleetKey, product: u64 },
+    Product {
+        fleet: FleetKey,
+        product: u64,
+    },
     /// The `fleet`th other-side fleet of the viewing side's (`alliance`)
     /// frozen copy of `system` (`SystemDetails`, `FUN_004f9a60`): what the
     /// side saw then, though the fleet may have moved or died since.
@@ -1057,7 +1112,11 @@ impl DragImage {
         match (self.left, entry) {
             (Some(ItemObject::Fleet(dragged)), FleetWindowEntry::Fleet(fleet)) => dragged == fleet,
             (
-                Some(ItemObject::Ship { fleet: dragged, index: at, .. }),
+                Some(ItemObject::Ship {
+                    fleet: dragged,
+                    index: at,
+                    ..
+                }),
                 FleetWindowEntry::Ship { fleet, index },
             ) => dragged == fleet && at == index,
             _ => false,
@@ -1075,7 +1134,10 @@ enum DragEnd {
         point: egui::Pos2,
     },
     /// A right list release that is no drop: its held click applies there.
-    Release { system: SystemKey, point: egui::Pos2 },
+    Release {
+        system: SystemKey,
+        point: egui::Pos2,
+    },
 }
 
 /// The object a list item stands for, which a drag carries and a right
@@ -1093,7 +1155,10 @@ enum ItemObject {
         roster: u64,
     },
     /// A squadron, by its entry's index in the fleet's `fighters`.
-    Fighter { fleet: FleetKey, index: usize },
+    Fighter {
+        fleet: FleetKey,
+        index: usize,
+    },
     /// A squadron of `class` on its way into `fleet` by Move, arriving on
     /// day `arrival`.
     TravellingFighter {
@@ -1257,7 +1322,11 @@ impl FleetWindowState {
             return true;
         }
         self.created = true;
-        if let Some(index) = self.hidden.iter().position(|window| window.system == system) {
+        if let Some(index) = self
+            .hidden
+            .iter()
+            .position(|window| window.system == system)
+        {
             let mut window = self.hidden.remove(index);
             window.moving = None;
             window.last_click = None;
@@ -1353,15 +1422,17 @@ impl FleetWindowState {
             FleetWindowEntry::Fleet(fleet) => world.fleet_name(fleet),
             FleetWindowEntry::Ship { fleet, index } => world.ship_name(fleet, index),
             // FUN_004f6270: the product's own name, else its class's.
-            FleetWindowEntry::Product { product, .. } => world.products.get(product).and_then(|value| {
-                value.name.as_deref().or_else(|| match value.kind {
-                    rebellion_core::manufacturing::BuildableKind::CapitalShip(class) => world
-                        .capital_ship_classes
-                        .get(class)
-                        .map(|class| class.name.as_str()),
-                    _ => None,
+            FleetWindowEntry::Product { product, .. } => {
+                world.products.get(product).and_then(|value| {
+                    value.name.as_deref().or_else(|| match value.kind {
+                        rebellion_core::manufacturing::BuildableKind::CapitalShip(class) => world
+                            .capital_ship_classes
+                            .get(class)
+                            .map(|class| class.name.as_str()),
+                        _ => None,
+                    })
                 })
-            }),
+            }
             FleetWindowEntry::Copy { .. } => None,
         }
         .map(str::to_owned);
@@ -1531,12 +1602,20 @@ impl FleetWindowState {
                 .map(|(row, _)| row)
                 .collect(),
             tab: window.tab,
-            enabled: FleetWindowTab::ALL
-                .map(|tab| selection_tab_enabled(world, movement, transport, &self.arrivals, &picked, tab)),
-            items: selection_items(world, movement, transport, &self.arrivals, &picked, window.tab)
-                .into_iter()
-                .map(|item| item.label)
-                .collect(),
+            enabled: FleetWindowTab::ALL.map(|tab| {
+                selection_tab_enabled(world, movement, transport, &self.arrivals, &picked, tab)
+            }),
+            items: selection_items(
+                world,
+                movement,
+                transport,
+                &self.arrivals,
+                &picked,
+                window.tab,
+            )
+            .into_iter()
+            .map(|item| item.label)
+            .collect(),
             selected_items: selected_rows(
                 &window.selected_items,
                 &right_keys(&selection_items(
@@ -1708,7 +1787,14 @@ impl FleetWindowState {
             let player = cockpit_faction(self.faction);
             let picked =
                 picked_entries(window, &left_entries(world, movement, fog, player, window));
-            let items = selection_items(world, movement, transport, &self.arrivals, &picked, window.tab);
+            let items = selection_items(
+                world,
+                movement,
+                transport,
+                &self.arrivals,
+                &picked,
+                window.tab,
+            );
             right_target(world, &items, row).or_else(|| {
                 selected_rows(&window.selected_items, &right_keys(&items))
                     .first()
@@ -2091,9 +2177,10 @@ fn visible_fleets(
     rebellion_core::movement::listed_fleets(movement, world, system)
         .into_iter()
         .filter(|&fleet| {
-            world.fleets.get(fleet).is_some_and(|value| {
-                opposing_visible || value.is_alliance == player_is_alliance
-            })
+            world
+                .fleets
+                .get(fleet)
+                .is_some_and(|value| opposing_visible || value.is_alliance == player_is_alliance)
         })
         .collect()
 }
@@ -2126,7 +2213,10 @@ fn left_entries(
                             .iter()
                             .enumerate()
                             .filter(|(_, ship)| ship.alive)
-                            .map(|(index, _)| FleetWindowEntry::Ship { fleet: member, index }),
+                            .map(|(index, _)| FleetWindowEntry::Ship {
+                                fleet: member,
+                                index,
+                            }),
                     );
                 }
             }
@@ -2171,8 +2261,16 @@ fn joining_fleets(world: &GameWorld, movement: &MovementState, target: FleetKey)
         .values()
         .filter(|order| order.join == Some(target) && order.fleet != target)
         .filter(|order| {
-            fleet_join::joins_on_arrival(world, movement, target, order.destination, value.is_alliance)
-                && world.fleets.get(order.fleet).is_some_and(|mover| mover.is_alliance == value.is_alliance)
+            fleet_join::joins_on_arrival(
+                world,
+                movement,
+                target,
+                order.destination,
+                value.is_alliance,
+            ) && world
+                .fleets
+                .get(order.fleet)
+                .is_some_and(|mover| mover.is_alliance == value.is_alliance)
         })
         .map(|order| order.fleet)
         .collect();
@@ -2182,7 +2280,11 @@ fn joining_fleets(world: &GameWorld, movement: &MovementState, target: FleetKey)
 
 /// The fleet whose members `fleet`'s ships are while they travel to join it
 /// ([`joining_fleets`]).
-pub(crate) fn join_target(world: &GameWorld, movement: &MovementState, fleet: FleetKey) -> Option<FleetKey> {
+pub(crate) fn join_target(
+    world: &GameWorld,
+    movement: &MovementState,
+    fleet: FleetKey,
+) -> Option<FleetKey> {
     movement
         .get(fleet)?
         .join
@@ -2205,12 +2307,18 @@ fn window_items(
     if let Some(FleetWindowEntry::Fleet(target)) = selected {
         for fleet in joining_fleets(world, movement, target) {
             items.extend(
-                right_items(world, transport, arrivals, Some(FleetWindowEntry::Fleet(fleet)), tab)
-                    .into_iter()
-                    .map(|item| RightItem {
-                        en_route: true,
-                        ..item
-                    }),
+                right_items(
+                    world,
+                    transport,
+                    arrivals,
+                    Some(FleetWindowEntry::Fleet(fleet)),
+                    tab,
+                )
+                .into_iter()
+                .map(|item| RightItem {
+                    en_route: true,
+                    ..item
+                }),
             );
         }
     }
@@ -2228,9 +2336,9 @@ fn window_tab_enabled(
 ) -> bool {
     tab_enabled(world, transport, arrivals, selected, tab)
         || matches!(selected, Some(FleetWindowEntry::Fleet(target))
-            if joining_fleets(world, movement, target).into_iter().any(|fleet| {
-                tab_enabled(world, transport, arrivals, Some(FleetWindowEntry::Fleet(fleet)), tab)
-            }))
+        if joining_fleets(world, movement, target).into_iter().any(|fleet| {
+            tab_enabled(world, transport, arrivals, Some(FleetWindowEntry::Fleet(fleet)), tab)
+        }))
 }
 
 /// [`tab_counts`] with the ships on their way to join a selected fleet:
@@ -2246,7 +2354,9 @@ fn window_tab_counts(
     let (mut aboard, mut capacity) = tab_counts(world, transport, selected, tab)?;
     if let Some(FleetWindowEntry::Fleet(target)) = selected {
         for fleet in joining_fleets(world, movement, target) {
-            if let Some((more, room)) = tab_counts(world, transport, Some(FleetWindowEntry::Fleet(fleet)), tab) {
+            if let Some((more, room)) =
+                tab_counts(world, transport, Some(FleetWindowEntry::Fleet(fleet)), tab)
+            {
                 aboard = aboard.saturating_add(more);
                 capacity = capacity.saturating_add(room);
             }
@@ -2398,7 +2508,10 @@ fn tab_enabled(
                     .iter()
                     .any(|transit| transit.leg == RegimentLeg::Fleet(fleet))
                 || world.products.in_fleet(fleet).any(|product| {
-                    matches!(product.kind, rebellion_core::manufacturing::BuildableKind::Troop(_))
+                    matches!(
+                        product.kind,
+                        rebellion_core::manufacturing::BuildableKind::Troop(_)
+                    )
                 })
         }
         FleetWindowTab::Personnel => {
@@ -2461,7 +2574,10 @@ fn selected_roster(world: &GameWorld, selected: &[FleetWindowEntry]) -> Vec<(Fle
         .filter_map(|entry| {
             let fleet = entry.fleet();
             let value = world.fleets.get(fleet)?;
-            Some((fleet, value.capital_ships.iter().filter(|ship| ship.alive).count()))
+            Some((
+                fleet,
+                value.capital_ships.iter().filter(|ship| ship.alive).count(),
+            ))
         })
         .collect()
 }
@@ -2516,20 +2632,22 @@ fn selection_items(
     selected
         .iter()
         .flat_map(|&entry| match (entry, tab) {
-            (FleetWindowEntry::Ship { fleet, index }, FleetWindowTab::CapitalShips) => window_items(
-                world,
-                movement,
-                transport,
-                arrivals,
-                Some(FleetWindowEntry::Fleet(fleet)),
-                tab,
-            )
-            .into_iter()
-            .filter(|item| {
-                matches!(item.object, Some(ItemObject::Ship { fleet: of, index: at, .. })
+            (FleetWindowEntry::Ship { fleet, index }, FleetWindowTab::CapitalShips) => {
+                window_items(
+                    world,
+                    movement,
+                    transport,
+                    arrivals,
+                    Some(FleetWindowEntry::Fleet(fleet)),
+                    tab,
+                )
+                .into_iter()
+                .filter(|item| {
+                    matches!(item.object, Some(ItemObject::Ship { fleet: of, index: at, .. })
                     if of == fleet && at == index)
-            })
-            .collect(),
+                })
+                .collect()
+            }
             _ => window_items(world, movement, transport, arrivals, Some(entry), tab),
         })
         .collect()
@@ -2551,9 +2669,9 @@ fn selection_tab_enabled(
         [one] => window_tab_enabled(world, movement, transport, arrivals, Some(*one), tab),
         [] => false,
         _ if tab == FleetWindowTab::CapitalShips => true,
-        _ => selected
-            .iter()
-            .any(|&entry| window_tab_enabled(world, movement, transport, arrivals, Some(entry), tab)),
+        _ => selected.iter().any(|&entry| {
+            window_tab_enabled(world, movement, transport, arrivals, Some(entry), tab)
+        }),
     }
 }
 
@@ -2622,7 +2740,11 @@ fn ship_target(world: &GameWorld, fleet: FleetKey, index: usize) -> Option<Missi
 
 /// The right list's `index`th item as a mission target: `None` when there
 /// is no such item, `Some(None)` for an item no mission takes.
-fn right_target(world: &GameWorld, items: &[RightItem], index: usize) -> Option<Option<ItemTarget>> {
+fn right_target(
+    world: &GameWorld,
+    items: &[RightItem],
+    index: usize,
+) -> Option<Option<ItemTarget>> {
     let item = items.get(index)?;
     Some(match item.object {
         Some(ItemObject::Regiment(key)) => Some(ItemTarget::Object(MissionTarget::Troop(key))),
@@ -2703,9 +2825,17 @@ fn copy_items(
             .fighters
             .iter()
             .filter_map(|(class, count)| {
-                let fighter = world.fighter_classes.values().find(|value| value.dat_id == *class)?;
+                let fighter = world
+                    .fighter_classes
+                    .values()
+                    .find(|value| value.dat_id == *class)?;
                 Some((0..*count).map(move |_| {
-                    item(fighter_mini_id(*class), MiniObject::Craft, fighter.name.clone(), false)
+                    item(
+                        fighter_mini_id(*class),
+                        MiniObject::Craft,
+                        fighter.name.clone(),
+                        false,
+                    )
                 }))
             })
             .flatten()
@@ -2715,7 +2845,12 @@ fn copy_items(
             .iter()
             .filter_map(|class| {
                 let (mini, label) = troop_mini(*class)?;
-                Some(item(Some(mini), MiniObject::Regiment(*class), label.into(), false))
+                Some(item(
+                    Some(mini),
+                    MiniObject::Regiment(*class),
+                    label.into(),
+                    false,
+                ))
             })
             .collect(),
         FleetWindowTab::Personnel => copy
@@ -2748,7 +2883,9 @@ fn right_items(
     // Veers. The port seats the fleet's units as `ship_cargo` does, and the
     // units on their way in as `ship_load` does.
     if let Some(entry @ FleetWindowEntry::Copy { .. }) = selected {
-        return entry.copy(world).map_or_else(Vec::new, |copy| copy_items(world, copy, tab));
+        return entry
+            .copy(world)
+            .map_or_else(Vec::new, |copy| copy_items(world, copy, tab));
     }
     if let Some(FleetWindowEntry::Ship { fleet, index }) = selected {
         let cargo = ship_load(world, transport, arrivals, fleet);
@@ -2769,12 +2906,18 @@ fn right_items(
                 // in, each listed under the ship it was seated on.
                 let own_total = items
                     .iter()
-                    .filter(|item| !matches!(item.object, Some(ItemObject::TravellingFighter { .. })))
+                    .filter(|item| {
+                        !matches!(item.object, Some(ItemObject::TravellingFighter { .. }))
+                    })
                     .count();
                 let before: usize = cargo[..index].iter().map(|each| each.squadrons).sum();
                 let mut items = items.into_iter();
-                let mut listed: Vec<RightItem> =
-                    items.by_ref().take(own_total).skip(before).take(own.squadrons).collect();
+                let mut listed: Vec<RightItem> = items
+                    .by_ref()
+                    .take(own_total)
+                    .skip(before)
+                    .take(own.squadrons)
+                    .collect();
                 listed.extend(
                     items
                         .enumerate()
@@ -2831,8 +2974,7 @@ fn right_items(
                 }),
             })
             .chain(world.products.in_fleet(fleet).filter_map(|product| {
-                let rebellion_core::manufacturing::BuildableKind::CapitalShip(class) =
-                    product.kind
+                let rebellion_core::manufacturing::BuildableKind::CapitalShip(class) = product.kind
                 else {
                     return None;
                 };
@@ -2883,7 +3025,11 @@ fn right_items(
                         ItemObject::Fighter { fleet, index },
                         // A squadron with losses (+0x60) is damaged
                         // (FUN_00503340 sets +0x50 bit 0x200).
-                        if entry.damage.is_some() { entry.count } else { 0 },
+                        if entry.damage.is_some() {
+                            entry.count
+                        } else {
+                            0
+                        },
                     )
                 })
                 .chain(travelling)
@@ -2958,7 +3104,8 @@ fn right_items(
             // The unfinished regiments aboard follow (mode 3; A0 2026-11-15
             // "m-5": on the grid).
             .chain(world.products.in_fleet(fleet).filter_map(|product| {
-                let rebellion_core::manufacturing::BuildableKind::Troop(class) = product.kind else {
+                let rebellion_core::manufacturing::BuildableKind::Troop(class) = product.kind
+                else {
                     return None;
                 };
                 let (mini, label) = troop_mini(class)?;
@@ -3004,7 +3151,7 @@ fn right_items(
                     kind: MiniObject::SpecialForce(unit.class_dat_id),
                     label: label.to_owned(),
                     no_hyperdrive: false,
-                contents: 0,
+                    contents: 0,
                     damaged: false,
                     captive: false,
                     en_route: false,
@@ -3074,7 +3221,9 @@ fn tab_counts(
         let class = world.capital_ship_classes.get(ship.class)?;
         // Its slots count the units on their way in seated on it too (mode
         // 3, CapShip_vt23c / CapShip_vt240).
-        let own = ship_load(world, transport, &[], fleet).into_iter().nth(index)?;
+        let own = ship_load(world, transport, &[], fleet)
+            .into_iter()
+            .nth(index)?;
         return match tab {
             FleetWindowTab::Fighters => Some((
                 u32::try_from(own.squadrons + own.incoming_squadrons.len()).unwrap_or(u32::MAX),
@@ -3139,8 +3288,10 @@ fn tab_counts(
             Some((aboard, capacity))
         }
         FleetWindowTab::Troops => Some((
-            u32::try_from(transport.carried_count(fleet) + incoming_regiments(transport, fleet).count())
-                .unwrap_or(u32::MAX),
+            u32::try_from(
+                transport.carried_count(fleet) + incoming_regiments(transport, fleet).count(),
+            )
+            .unwrap_or(u32::MAX),
             TroopTransportState::fleet_capacity(world, fleet)?,
         )),
         FleetWindowTab::CapitalShips | FleetWindowTab::Personnel => None,
@@ -3361,12 +3512,17 @@ pub fn draw_fleet_windows(
             }) if system == window.system => {
                 // A press on a selected entry holds its click, so the drag
                 // carries the whole selection (flag 0x10).
-                let objects: Vec<ItemObject> =
-                    if picked.iter().any(|&entry| entry_object(world, entry) == object) {
-                        picked.iter().map(|&entry| entry_object(world, entry)).collect()
-                    } else {
-                        vec![object]
-                    };
+                let objects: Vec<ItemObject> = if picked
+                    .iter()
+                    .any(|&entry| entry_object(world, entry) == object)
+                {
+                    picked
+                        .iter()
+                        .map(|&entry| entry_object(world, entry))
+                        .collect()
+                } else {
+                    vec![object]
+                };
                 actions.extend(left_drop(
                     &objects,
                     point,
@@ -3381,14 +3537,16 @@ pub fn draw_fleet_windows(
                 left: None,
                 point,
             }) if system == window.system => {
-                let items = selection_items(world, movement, transport, &arrivals, &picked, window.tab);
+                let items =
+                    selection_items(world, movement, transport, &arrivals, &picked, window.tab);
                 // An object in hyperspace takes no order (FUN_004f9860).
-                let objects: Vec<ItemObject> = selected_rows(&window.selected_items, &right_keys(&items))
-                    .into_iter()
-                    .filter(|row| !items[*row].en_route)
-                    .filter_map(|row| items[row].object)
-                    .filter(|object| !matches!(object, ItemObject::TravellingFighter { .. }))
-                    .collect();
+                let objects: Vec<ItemObject> =
+                    selected_rows(&window.selected_items, &right_keys(&items))
+                        .into_iter()
+                        .filter(|row| !items[*row].en_route)
+                        .filter_map(|row| items[row].object)
+                        .filter(|object| !matches!(object, ItemObject::TravellingFighter { .. }))
+                        .collect();
                 actions.extend(right_drop(
                     &objects,
                     point,
@@ -3400,12 +3558,7 @@ pub fn draw_fleet_windows(
             }
             Some(DragEnd::Release { system, point }) if system == window.system => {
                 let keys = right_keys(&selection_items(
-                    world,
-                    movement,
-                    transport,
-                    &arrivals,
-                    &picked,
-                    window.tab,
+                    world, movement, transport, &arrivals, &picked, window.tab,
                 ));
                 let local = window_screen_rect(window, layout);
                 let at = (
@@ -3514,10 +3667,12 @@ pub fn draw_fleet_windows(
                 let before = open.selected.clone();
                 let hit = Some(press.entry);
                 if press.press {
-                    open.selected.press(hit, press.point, press.modifiers, &press.cells);
+                    open.selected
+                        .press(hit, press.point, press.modifiers, &press.cells);
                 }
                 if press.release {
-                    open.selected.release(hit, press.point, press.modifiers, &press.cells);
+                    open.selected
+                        .release(hit, press.point, press.modifiers, &press.cells);
                 }
                 // FUN_004a5c00: while one of the viewer's entries is
                 // selected, the other side's are not (item `+0x68` bit 8,
@@ -3559,12 +3714,18 @@ pub fn draw_fleet_windows(
                 open.show_tab(tab);
             }
             if let Some((hit, point, modifiers, keys)) = result.item_press {
-                open.selected_items
-                    .press(hit.and_then(|row| keys[row]), point, modifiers, &right_key_cells(&keys));
+                open.selected_items.press(
+                    hit.and_then(|row| keys[row]),
+                    point,
+                    modifiers,
+                    &right_key_cells(&keys),
+                );
             }
             // A unit no longer listed is no longer selected.
             let now = picked_entries(open, &entries);
-            let keys = right_keys(&selection_items(world, movement, transport, &arrivals, &now, open.tab));
+            let keys = right_keys(&selection_items(
+                world, movement, transport, &arrivals, &now, open.tab,
+            ));
             open.selected_items.retain(|key| keys.contains(&Some(*key)));
             match result.rename {
                 Some(RenameOutcome::Typed(text)) => {
@@ -4748,7 +4909,14 @@ fn draw_rename_edit(
         // the list shows it: FUN_004a71d0 takes the item's rect, which
         // FUN_00609e20 keeps less the first visible pixel (FUN_00609dd0).
         let top = RIGHT_LIST.1 + RIGHT_ITEM_HEIGHT * item as f32 - window.right_scroll + 37.0;
-        let right = logical_rect(local, scale, RIGHT_LIST.0, RIGHT_LIST.1, RIGHT_LIST.2, RIGHT_LIST.3);
+        let right = logical_rect(
+            local,
+            scale,
+            RIGHT_LIST.0,
+            RIGHT_LIST.1,
+            RIGHT_LIST.2,
+            RIGHT_LIST.3,
+        );
         logical_rect(local, scale, RIGHT_LIST.0, top, 125.0, 14.0).intersect(right)
     } else {
         let Some(row) = entries.iter().position(|entry| *entry == edit.entry) else {
@@ -4958,9 +5126,15 @@ fn paint_line(
     to: (f32, f32),
 ) {
     let (x, y) = (from.0.min(to.0), from.1.min(to.1));
-    let (width, height) = ((to.0 - from.0).abs().max(1.0), (to.1 - from.1).abs().max(1.0));
+    let (width, height) = (
+        (to.0 - from.0).abs().max(1.0),
+        (to.1 - from.1).abs().max(1.0),
+    );
     let mut mesh = egui::Mesh::default();
-    mesh.add_colored_rect(logical_rect(parent, scale, x, y, width, height), egui::Color32::WHITE);
+    mesh.add_colored_rect(
+        logical_rect(parent, scale, x, y, width, height),
+        egui::Color32::WHITE,
+    );
     painter.add(mesh);
 }
 

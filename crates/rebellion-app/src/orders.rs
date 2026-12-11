@@ -386,9 +386,10 @@ pub(super) fn product_confirmation(
                     .capital_ship_classes
                     .get(class)
                     .map(|value| value.name.clone()),
-                rebellion_core::manufacturing::BuildableKind::Fighter(class) => {
-                    world.fighter_classes.get(class).map(|value| value.name.clone())
-                }
+                rebellion_core::manufacturing::BuildableKind::Fighter(class) => world
+                    .fighter_classes
+                    .get(class)
+                    .map(|value| value.name.clone()),
                 rebellion_core::manufacturing::BuildableKind::Troop(class)
                 | rebellion_core::manufacturing::BuildableKind::SpecialForce(class) => world
                     .buildable_classes
@@ -540,9 +541,7 @@ pub(super) fn team_confirmation(
             // A ship leaves its fleet's list when scrapped, so a fleet's
             // ships go from the last (port: the order of the commands).
             targets.sort_by_key(|target| match *target {
-                rebellion_core::scrap::ScrapTarget::Ship { index, .. } => {
-                    std::cmp::Reverse(index)
-                }
+                rebellion_core::scrap::ScrapTarget::Ship { index, .. } => std::cmp::Reverse(index),
                 _ => std::cmp::Reverse(0),
             });
             let allowed = !targets.is_empty()
@@ -661,7 +660,11 @@ pub(super) fn issue_team_move(
 ) {
     let world = context.world;
     let is_alliance = context.faction == MissionFaction::Alliance;
-    let source = if icon { "defenses_icon" } else { "defenses_window" };
+    let source = if icon {
+        "defenses_icon"
+    } else {
+        "defenses_window"
+    };
     let (destination, join, regiment_target) = match target {
         ReleaseTarget::System(to) => (to, None, RegimentTarget::System(to)),
         ReleaseTarget::Fleet { fleet, system: to } => {
@@ -728,9 +731,13 @@ pub(super) fn issue_team_move(
             || context
                 .deliveries
                 .surface_arrival_pending(system, Faction::from(context.faction)));
-    let (false, false, Some(member_days), Some(troop_days), Some(class_days)) =
-        (team.is_empty(), arriving, member_days, troop_days, class_days)
-    else {
+    let (false, false, Some(member_days), Some(troop_days), Some(class_days)) = (
+        team.is_empty(),
+        arriving,
+        member_days,
+        troop_days,
+        class_days,
+    ) else {
         macroquad::logging::info!(
             "[interface] command={:#x} {source} status=refused",
             if confirmed { 0x202 } else { 0x201 }
@@ -754,7 +761,11 @@ pub(super) fn issue_team_move(
     let blockaded = container.is_some_and(|system| context.blockaded.contains(&system));
     let own_side = container
         .and_then(|system| world.systems.get(system))
-        .is_some_and(|value| value.control.is_controlled_by(Faction::from(context.faction)));
+        .is_some_and(|value| {
+            value
+                .control
+                .is_controlled_by(Faction::from(context.faction))
+        });
     if !confirmed && !(blockaded && own_side) {
         if !team.members.is_empty() {
             panel_actions.push(PanelAction::MoveMembers {
@@ -803,9 +814,7 @@ pub(super) fn issue_team_move(
         team.troops
             .iter()
             .zip(troop_days)
-            .filter_map(|(&troop, days)| {
-                Some((troop_name(world, troop)?, days))
-            }),
+            .filter_map(|(&troop, days)| Some((troop_name(world, troop)?, days))),
     );
     lines.extend(team.squadrons.iter().filter_map(|&class| {
         let days = class_days.iter().find(|(known, _)| *known == class)?.1;
@@ -1138,9 +1147,18 @@ pub(super) fn move_out_of_blockade_asks(
 /// A regiment's name in a move's confirmation: its class's (`FUN_0053c2e0`
 /// lists each member by `FUN_004f6270`), wherever it stands, on a planet or
 /// aboard a fleet.
-pub(super) fn troop_name(world: &GameWorld, troop: rebellion_core::ids::TroopKey) -> Option<String> {
+pub(super) fn troop_name(
+    world: &GameWorld,
+    troop: rebellion_core::ids::TroopKey,
+) -> Option<String> {
     let unit = world.troops.get(troop)?;
-    Some(world.buildable_classes.get(&unit.class_dat_id)?.name.clone())
+    Some(
+        world
+            .buildable_classes
+            .get(&unit.class_dat_id)?
+            .name
+            .clone(),
+    )
 }
 
 /// A regiment's Confirmed Move (`0x202`): the confirmation lists the
@@ -1655,16 +1673,18 @@ pub(super) fn order_gates(
                 })
             },
         ),
-        assault: bombard_team(movement_state, world, selection, is_alliance).is_some_and(|(team, system)| {
-            rebellion_core::assault::order_enabled(
-                world,
-                movement_state,
-                troop_transport_state,
-                is_alliance,
-                &team,
-                system,
-            )
-        }),
+        assault: bombard_team(movement_state, world, selection, is_alliance).is_some_and(
+            |(team, system)| {
+                rebellion_core::assault::order_enabled(
+                    world,
+                    movement_state,
+                    troop_transport_state,
+                    is_alliance,
+                    &team,
+                    system,
+                )
+            },
+        ),
         // FUN_004ed750 for each of 0x260..0x263.
         command: command_rows(world, mission_state, selection, is_alliance),
         // FUN_004ed460 (the Retire order's +0x18 through event 0x230).

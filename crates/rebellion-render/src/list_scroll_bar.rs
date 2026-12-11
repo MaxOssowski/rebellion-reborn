@@ -355,7 +355,13 @@ pub struct Pointer {
 ///   (`FUN_0060fd50`, `FUN_0060fff0`).
 /// - A press on the thumb drags it (`SetTimer(1000, 0x32)`; port: every
 ///   frame).
-pub fn update(bar: &ScrollBar, hold: &mut Option<Hold>, pointer: Pointer, step: f32, now: f64) -> f32 {
+pub fn update(
+    bar: &ScrollBar,
+    hold: &mut Option<Hold>,
+    pointer: Pointer,
+    step: f32,
+    now: f64,
+) -> f32 {
     let mut first = bar.first;
     if pointer.pressed {
         *hold = bar.part_at(pointer.at).map(|part| Hold {
@@ -381,7 +387,8 @@ pub fn update(bar: &ScrollBar, hold: &mut Option<Hold>, pointer: Pointer, step: 
     };
     let over = bar.part_at(pointer.at);
     if pointer.released || !pointer.down {
-        if pointer.released && matches!(held.part, Part::Up | Part::Down) && over == Some(held.part) {
+        if pointer.released && matches!(held.part, Part::Up | Part::Down) && over == Some(held.part)
+        {
             first = arrow(bar, held.part, first, step);
         }
         *hold = None;
@@ -478,7 +485,10 @@ pub fn ui_bar_paged(
         )
     });
     let at = pointer.map_or((-1.0, -1.0), |point| {
-        ((point.x - frame.min.x) / scale, (point.y - frame.min.y) / scale)
+        (
+            (point.x - frame.min.x) / scale,
+            (point.y - frame.min.y) / scale,
+        )
     });
     let bar_at =
         |first| ScrollBar::new(art, list.0, list.1, list.2, list.3, content, first).with_page(page);
@@ -501,7 +511,9 @@ pub fn ui_bar_paged(
     let (x, y, width, height) = bar.rect();
     let painter = ui
         .painter()
-        .with_clip_rect(crate::system_window::logical_rect(frame, scale, x, y, width, height));
+        .with_clip_rect(crate::system_window::logical_rect(
+            frame, scale, x, y, width, height,
+        ));
     for piece in bar.pieces(held) {
         crate::fleet_window::paint_native(
             &painter,
@@ -614,7 +626,10 @@ mod tests {
         assert_eq!(bar.part_at((383.0, 200.0)), Some(Part::Thumb));
         assert_eq!(bar.part_at((384.0, 200.0)), None);
         assert_eq!(bar.part_at((371.0, 200.0)), None);
-        assert_eq!(results_bar(24.0).part_at((375.0, 160.0)), Some(Part::PageUp));
+        assert_eq!(
+            results_bar(24.0).part_at((375.0, 160.0)),
+            Some(Part::PageUp)
+        );
         // A long list's thumb keeps 12 (`if (iVar1 < 0xd) iVar1 = 0xc`).
         let long = ScrollBar::new(RESULTS_ART, 0.0, 0.0, 100.0, 166.0, 7000.0, 0.0);
         assert_eq!(long.thumb().1, 12.0);
@@ -652,22 +667,50 @@ mod tests {
         let ids: Vec<u32> = pieces.iter().map(|piece| piece.id).collect();
         // The track tiles from 145 to 293 (12 tiles of 13), the thumb's
         // middle from 145 to 259 (10 tiles of 12), the caps, the arrows.
-        assert_eq!(ids.iter().filter(|&&id| id == RESULTS_ART.track).count(), 12);
-        assert_eq!(ids.iter().filter(|&&id| id == RESULTS_ART.middle).count(), 10);
+        assert_eq!(
+            ids.iter().filter(|&&id| id == RESULTS_ART.track).count(),
+            12
+        );
+        assert_eq!(
+            ids.iter().filter(|&&id| id == RESULTS_ART.middle).count(),
+            10
+        );
         // A track of 11 whole tiles (161 - 18 = 143) and a thumb of 10
         // whole tiles (161 * 143 / 191 = 120) take no tile past their ends.
         let exact = ScrollBar::new(RESULTS_ART, 0.0, 0.0, 100.0, 161.0, 186.0, 0.0);
         assert_eq!(exact.thumb(), (9.0, 120.0));
         let ids: Vec<u32> = exact.pieces(None).iter().map(|piece| piece.id).collect();
-        assert_eq!(ids.iter().filter(|&&id| id == RESULTS_ART.track).count(), 11);
-        assert_eq!(ids.iter().filter(|&&id| id == RESULTS_ART.middle).count(), 10);
+        assert_eq!(
+            ids.iter().filter(|&&id| id == RESULTS_ART.track).count(),
+            11
+        );
+        assert_eq!(
+            ids.iter().filter(|&&id| id == RESULTS_ART.middle).count(),
+            10
+        );
         assert_eq!(
             &pieces[pieces.len() - 4..],
             [
-                Piece { id: RESULTS_ART.top, x: 372.0, y: 145.0 },
-                Piece { id: RESULTS_ART.bottom, x: 372.0, y: 253.0 },
-                Piece { id: RESULTS_ART.up[0], x: 372.0, y: 136.0 },
-                Piece { id: RESULTS_ART.down[1], x: 372.0, y: 293.0 },
+                Piece {
+                    id: RESULTS_ART.top,
+                    x: 372.0,
+                    y: 145.0
+                },
+                Piece {
+                    id: RESULTS_ART.bottom,
+                    x: 372.0,
+                    y: 253.0
+                },
+                Piece {
+                    id: RESULTS_ART.up[0],
+                    x: 372.0,
+                    y: 136.0
+                },
+                Piece {
+                    id: RESULTS_ART.down[1],
+                    x: 372.0,
+                    y: 293.0
+                },
             ]
         );
     }
@@ -727,12 +770,27 @@ mod tests {
         let tall = |first| ScrollBar::new(RESULTS_ART, 37.0, 136.0, 347.0, 166.0, 700.0, first);
         let mut hold = None;
         let below = (375.0, 290.0);
-        assert_eq!(update(&tall(0.0), &mut hold, press(below), 10.0, 1.0), 166.0);
-        assert_eq!(update(&tall(166.0), &mut hold, held(below), 10.0, 1.1), 166.0);
-        assert_eq!(update(&tall(166.0), &mut hold, held(below), 10.0, 1.2), 332.0);
-        assert_eq!(update(&tall(539.0), &mut hold, release(below), 10.0, 1.3), 539.0);
+        assert_eq!(
+            update(&tall(0.0), &mut hold, press(below), 10.0, 1.0),
+            166.0
+        );
+        assert_eq!(
+            update(&tall(166.0), &mut hold, held(below), 10.0, 1.1),
+            166.0
+        );
+        assert_eq!(
+            update(&tall(166.0), &mut hold, held(below), 10.0, 1.2),
+            332.0
+        );
+        assert_eq!(
+            update(&tall(539.0), &mut hold, release(below), 10.0, 1.3),
+            539.0
+        );
         let above = (375.0, 150.0);
-        assert_eq!(update(&tall(100.0), &mut hold, press(above), 10.0, 1.0), 0.0);
+        assert_eq!(
+            update(&tall(100.0), &mut hold, press(above), 10.0, 1.0),
+            0.0
+        );
     }
 
     #[test]
@@ -744,8 +802,14 @@ mod tests {
         update(&bar, &mut hold, press((375.0, 150.0)), 10.0, 0.0);
         assert_eq!(hold.unwrap().part, Part::Thumb);
         // 17 pixels down of the 34 the thumb travels: half the range.
-        assert_eq!(update(&bar, &mut hold, held((375.0, 167.0)), 10.0, 0.1), 24.0);
-        assert_eq!(update(&bar, &mut hold, held((375.0, 400.0)), 10.0, 0.2), 49.0);
+        assert_eq!(
+            update(&bar, &mut hold, held((375.0, 167.0)), 10.0, 0.1),
+            24.0
+        );
+        assert_eq!(
+            update(&bar, &mut hold, held((375.0, 400.0)), 10.0, 0.2),
+            49.0
+        );
         assert_eq!(update(&bar, &mut hold, held((375.0, 0.0)), 10.0, 0.3), 0.0);
     }
 
@@ -763,11 +827,17 @@ mod tests {
                 .map(|piece| piece.y)
                 .collect();
             for &y in &middles {
-                assert!(y >= top && y + THUMB_MIDDLE_HEIGHT <= top + height, "{y} {height}");
+                assert!(
+                    y >= top && y + THUMB_MIDDLE_HEIGHT <= top + height,
+                    "{y} {height}"
+                );
             }
             // They cover the thumb from its top to its bottom, without gaps.
             assert_eq!(middles.first(), Some(&top));
-            assert_eq!(middles.last().map(|y| y + THUMB_MIDDLE_HEIGHT), Some(top + height));
+            assert_eq!(
+                middles.last().map(|y| y + THUMB_MIDDLE_HEIGHT),
+                Some(top + height)
+            );
             for pair in middles.windows(2) {
                 assert!(pair[1] - pair[0] <= THUMB_MIDDLE_HEIGHT, "{pair:?}");
             }

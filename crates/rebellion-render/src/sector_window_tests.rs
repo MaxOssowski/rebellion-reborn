@@ -172,7 +172,10 @@ fn a_system_in_uprising_takes_its_sides_mark() {
     let (mut world, system, _) = fixture_world();
     let mut uprisings = rebellion_core::uprising::UprisingState::default();
     world.systems[system].control = ControlKind::Controlled(Faction::Alliance);
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), None);
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        None
+    );
     uprisings.active_uprisings.insert(
         system,
         rebellion_core::uprising::ActiveUprising {
@@ -182,11 +185,20 @@ fn a_system_in_uprising_takes_its_sides_mark() {
             side: None,
         },
     );
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), Some(905));
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        Some(905)
+    );
     world.systems[system].control = ControlKind::Controlled(Faction::Empire);
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), Some(906));
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        Some(906)
+    );
     world.systems[system].control = ControlKind::Uncontrolled;
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), None);
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        None
+    );
 }
 
 // FUN_0045bbb0 reads the player's copy (FUN_004f3220): a frozen copy
@@ -196,8 +208,7 @@ fn a_system_in_uprising_takes_its_sides_mark() {
 fn a_frozen_copy_synced_calm_shows_no_uprising_mark() {
     let (mut world, system, _) = fixture_world();
     world.systems[system].control = ControlKind::Controlled(Faction::Empire);
-    let view =
-        rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
+    let view = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
     let id = world.systems[system].dat_id;
     world.object_views.alliance_systems.insert(id, view);
     let mut uprisings = rebellion_core::uprising::UprisingState::default();
@@ -210,10 +221,23 @@ fn a_frozen_copy_synced_calm_shows_no_uprising_mark() {
             side: None,
         },
     );
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), None);
-    assert_eq!(uprising_mark(&world, Faction::Empire, &uprisings, system), Some(906));
-    world.object_views.system_uprisings.alliance.insert(id, true);
-    assert_eq!(uprising_mark(&world, Faction::Alliance, &uprisings, system), Some(906));
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        None
+    );
+    assert_eq!(
+        uprising_mark(&world, Faction::Empire, &uprisings, system),
+        Some(906)
+    );
+    world
+        .object_views
+        .system_uprisings
+        .alliance
+        .insert(id, true);
+    assert_eq!(
+        uprising_mark(&world, Faction::Alliance, &uprisings, system),
+        Some(906)
+    );
 }
 
 // FUN_0045bbb0 state bit 8: the headquarters (families 0x20..0x21, the
@@ -240,8 +264,7 @@ fn the_alliance_headquarters_shows_to_the_alliance_and_to_an_empire_that_sees_it
     // A live Empire copy (FUN_004f9a60: an Imperial fleet in orbit,
     // FUN_0050ac80) shows it: A0 2026-11-16-edited-saves/x-39, Tokmia
     // under the Empire's blockade on day 45.
-    let live =
-        rebellion_core::object_views::SystemView::of(&world, &world.systems[system], true);
+    let live = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], true);
     let id = world.systems[system].dat_id;
     world.object_views.empire_systems.insert(id, live);
     assert!(shows_alliance_headquarters(
@@ -536,8 +559,14 @@ fn the_tracks_count_facilities_as_energy_mines_as_raw_and_the_players_support() 
     let of = |player| StatusTrackValues::of(&world, &world.systems[system], player);
     // A frozen copy keeps the values it was seen with (FUN_004f9a60).
     let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
-    assert_eq!(StatusTrackValues::of_copy(&copy, Faction::Alliance), of(Faction::Alliance));
-    assert_eq!(StatusTrackValues::of_copy(&copy, Faction::Empire), of(Faction::Empire));
+    assert_eq!(
+        StatusTrackValues::of_copy(&copy, Faction::Alliance),
+        of(Faction::Alliance)
+    );
+    assert_eq!(
+        StatusTrackValues::of_copy(&copy, Faction::Empire),
+        of(Faction::Empire)
+    );
     let mut frozen = world.clone();
     frozen
         .object_views
@@ -1270,8 +1299,7 @@ fn steps_at(
     let ctx = egui::Context::default();
     let mut cache = click_cache();
     let uprisings = rebellion_core::uprising::UprisingState::default();
-    let at =
-        |point: (f32, f32)| egui::pos2(layout.canvas.x + point.0, layout.canvas.y + point.1);
+    let at = |point: (f32, f32)| egui::pos2(layout.canvas.x + point.0, layout.canvas.y + point.1);
     let button = |pos, pressed| egui::Event::PointerButton {
         pos,
         button: egui::PointerButton::Primary,
@@ -1951,7 +1979,11 @@ fn the_title_is_yellow_and_each_name_takes_its_items_colour() {
     let sector = &world.sectors[world.systems[system].sector].name;
     // 0x200f0f0 in the 8-bit palette: A0 draws "Corellian" in
     // (255, 255, 0) (personnel-states/24).
-    assert_eq!(colour(sector), Some(egui::Color32::from_rgb(255, 255, 0)), "{texts:?}");
+    assert_eq!(
+        colour(sector),
+        Some(egui::Color32::from_rgb(255, 255, 0)),
+        "{texts:?}"
+    );
     // DT_VCENTER in the title's 20 rows from y 2 with font 4 (tmHeight
     // 16, tmAscent 13): the baseline 2 + 2 + 13 down (A0
     // sector-windows/04-left's title matches at that line).
@@ -2662,7 +2694,13 @@ fn selecting_one_systems_icon_leaves_a_neighbours_matching_icon_unselected() {
             world.fleets[fleet].is_alliance = owner == Faction::Alliance;
         }
         // Last in the sector, with no icon to lapse the selection.
-        let quiet = add_neighbour(&mut world, system, 271, (330, 330), ControlKind::Uncontrolled);
+        let quiet = add_neighbour(
+            &mut world,
+            system,
+            271,
+            (330, 330),
+            ControlKind::Uncontrolled,
+        );
         let mut state = SectorWindowState::default();
         state.open_for_system(&world, system, cockpit(owner));
         let layout = layout(1.0);
@@ -2964,16 +3002,20 @@ fn the_palette_names_each_systems_windows_and_menus_once_ignoring_case() {
     palette.refresh_script(&world);
     assert_eq!(interface(&palette), 2 + 9 * world.systems.len());
     assert!(matches!(
-        palette.command_named("start game: empire").map(|item| &item.action),
-        Some(crate::PaletteAction::Interface(InterfaceCommand::StartGame(
-            rebellion_core::missions::MissionFaction::Empire
-        )))
+        palette
+            .command_named("start game: empire")
+            .map(|item| &item.action),
+        Some(crate::PaletteAction::Interface(
+            InterfaceCommand::StartGame(rebellion_core::missions::MissionFaction::Empire)
+        ))
     ));
     assert!(matches!(
-        palette.command_named("Game Speed: Pause").map(|item| &item.action),
-        Some(crate::PaletteAction::Panel(crate::PanelAction::SetGameSpeed(
-            rebellion_core::tick::GameSpeed::Paused
-        )))
+        palette
+            .command_named("Game Speed: Pause")
+            .map(|item| &item.action),
+        Some(crate::PaletteAction::Panel(
+            crate::PanelAction::SetGameSpeed(rebellion_core::tick::GameSpeed::Paused)
+        ))
     ));
 }
 
@@ -2993,8 +3035,12 @@ fn a_sector_command_opens_the_systems_sector_window() {
             Ok(Vec::new()),
             "{owner:?}"
         );
-        assert!(state.planet_screen_rect(&world, layout(1.0), other).is_some());
-        assert!(state.planet_screen_rect(&world, layout(1.0), system).is_none());
+        assert!(state
+            .planet_screen_rect(&world, layout(1.0), other)
+            .is_some());
+        assert!(state
+            .planet_screen_rect(&world, layout(1.0), system)
+            .is_none());
     }
 }
 

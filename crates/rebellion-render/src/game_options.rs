@@ -1870,7 +1870,10 @@ mod tests {
     fn only_a_slider_counts_as_the_pressed_slider() {
         let mut state = GameOptionsState::new(GameOptionsOrigin::CommandCenter);
         state.pressed = Some(GameOptionsControl::SoundVolume);
-        assert_eq!(state.pressed_slider(), Some(GameOptionsControl::SoundVolume));
+        assert_eq!(
+            state.pressed_slider(),
+            Some(GameOptionsControl::SoundVolume)
+        );
         state.pressed = Some(GameOptionsControl::Music);
         assert_eq!(state.pressed_slider(), None);
     }

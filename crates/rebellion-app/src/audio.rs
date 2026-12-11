@@ -802,7 +802,8 @@ impl AudioEngine {
     /// Load one advisor clip voice (a briefing DLL WAVE) from raw bytes.
     pub fn load_advisor_voice_bytes(&mut self, directory: &str, wave: u16, bytes: &[u8]) {
         let sound = Sound::load(&self.ctx, bytes);
-        self.advisor_voice.insert((directory.to_owned(), wave), sound);
+        self.advisor_voice
+            .insert((directory.to_owned(), wave), sound);
     }
 
     /// Play a loaded advisor clip voice at the current SFX volume.
@@ -1338,7 +1339,10 @@ mod tests {
         assert!((0.6..0.9).contains(&ratio), "decay ratio {ratio}");
         // The fade takes the last millisecond close to silence.
         let last = loudest(n - ms(1)..n);
-        assert!(last < before_fade / 20.0, "last {last} against {before_fade}");
+        assert!(
+            last < before_fade / 20.0,
+            "last {last} against {before_fade}"
+        );
     }
 
     #[test]

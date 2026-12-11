@@ -314,15 +314,20 @@ fn move_ships_into(
         .collect::<Vec<_>>();
     let (going, staying): (Vec<_>, Vec<_>) = std::mem::take(&mut source.fighters)
         .into_iter()
-        .partition(|entry| entry.carrier.is_some_and(|carrier| carriers.contains(&carrier)));
+        .partition(|entry| {
+            entry
+                .carrier
+                .is_some_and(|carrier| carriers.contains(&carrier))
+        });
     source.fighters = staying;
     // So do the characters aboard them (a character's container is its
     // ship, `FUN_00560d50` moves the commands aboard with it).
     let characters = std::mem::take(&mut source.characters);
     let (riding, staying): (Vec<_>, Vec<_>) = characters.into_iter().partition(|key| {
-        world.characters.get(*key).is_some_and(|c| {
-            c.ship.is_some_and(|ship| carriers.contains(&ship))
-        })
+        world
+            .characters
+            .get(*key)
+            .is_some_and(|c| c.ship.is_some_and(|ship| carriers.contains(&ship)))
     });
     world.fleets[from].characters = staying;
     for &key in &riding {
@@ -1198,7 +1203,10 @@ mod tests {
         assert_eq!(outcome, Ok(FleetOrderOutcome::Joined(target)));
         assert_eq!(setup.world.fleets[target].characters, [characters[0]]);
         assert_eq!(setup.world.fleets[mover].characters, [characters[1]]);
-        assert_eq!(setup.world.characters[characters[0]].current_fleet, Some(target));
+        assert_eq!(
+            setup.world.characters[characters[0]].current_fleet,
+            Some(target)
+        );
         assert_eq!(setup.world.characters[characters[0]].ship, Some(ids[0]));
     }
 
@@ -1212,10 +1220,25 @@ mod tests {
         let to = fleet(&mut setup, here, &[20], true);
         let class = crate::ids::FighterKey::default();
         setup.world.fleets[from].fighters = vec![
-            FighterEntry { class, count: 1, carrier: Some(1), damage: None },
-            FighterEntry { class, count: 2, carrier: Some(2), damage: None },
+            FighterEntry {
+                class,
+                count: 1,
+                carrier: Some(1),
+                damage: None,
+            },
+            FighterEntry {
+                class,
+                count: 2,
+                carrier: Some(2),
+                damage: None,
+            },
         ];
-        setup.world.fleets[to].fighters = vec![FighterEntry { class, count: 3, carrier: Some(2), damage: None }];
+        setup.world.fleets[to].fighters = vec![FighterEntry {
+            class,
+            count: 3,
+            carrier: Some(2),
+            damage: None,
+        }];
         let mut transport = TroopTransportState::default();
         merge_fleet_into(&mut setup.world, &mut transport, from, to);
         assert_eq!(

@@ -202,8 +202,12 @@ pub fn load_encyclopedia_catalog(gdata_path: &Path) -> Result<EncyclopediaCatalo
     let mut hidden_missions = Vec::new();
     for record in missions.missions {
         if record.hidden != 0 {
-            let family = u8::try_from(record.family_id)
-                .with_context(|| format!("object family {:#x} does not fit one byte", record.family_id))?;
+            let family = u8::try_from(record.family_id).with_context(|| {
+                format!(
+                    "object family {:#x} does not fit one byte",
+                    record.family_id
+                )
+            })?;
             hidden_missions.push(compound_object_id(record.id, family));
         }
         push_entry(
@@ -410,8 +414,14 @@ mod tests {
         });
         assert_eq!(catalog.listed_entries().count(), 4);
         catalog.hidden_missions.push(0x5000_0001);
-        let names: Vec<_> = catalog.listed_entries().map(|entry| entry.name.as_str()).collect();
-        assert_eq!(names, ["Alliance Army Regiment", "Alliance Dreadnaught", "Allyuen"]);
+        let names: Vec<_> = catalog
+            .listed_entries()
+            .map(|entry| entry.name.as_str())
+            .collect();
+        assert_eq!(
+            names,
+            ["Alliance Army Regiment", "Alliance Dreadnaught", "Allyuen"]
+        );
         assert_eq!(catalog.entries.len(), 4, "the audit still counts it");
     }
 
@@ -508,12 +518,10 @@ mod tests {
             (fleet.name.as_str(), fleet.text_resource_id),
             ("Fleet", 0x2d03)
         );
-        assert!(
-            catalog
-                .entries_for(0x71)
-                .iter()
-                .all(|entry| entry.object_id != 0x0800_0004)
-        );
+        assert!(catalog
+            .entries_for(0x71)
+            .iter()
+            .all(|entry| entry.object_id != 0x0800_0004));
     }
 
     #[test]

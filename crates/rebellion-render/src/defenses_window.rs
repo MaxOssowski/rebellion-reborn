@@ -33,8 +33,8 @@ use crate::drag_list::{ListSelection, Modifiers};
 use crate::fleet_window::{
     control_side, faction_side, fleet_side, paint_key_pixel, paint_native, KeyPixel,
 };
-use crate::object_menu::MenuObject;
 use crate::minis::fighter_mini_id;
+use crate::object_menu::MenuObject;
 use crate::quadrant_icons::{mission_keys, system_members};
 use crate::system_window::{
     canvas_point, character_picture, clamp_window_to_galaxy, defense_facility_mini, exact_clicked,
@@ -195,7 +195,10 @@ pub enum DefensesItem {
     Troop(TroopKey),
     /// The viewing side's frozen copy of the other side's regiment `id`
     /// (`FUN_004f9a60`; `viewed_contents`). `alliance` is the viewing side.
-    ViewedTroop { alliance: bool, id: DatId },
+    ViewedTroop {
+        alliance: bool,
+        id: DatId,
+    },
     /// The `index`th row of a page drawn from the player's frozen copy of
     /// `system` (`SystemView`, `SystemExtras::travellers`): a special
     /// force, squadron or facility, whose menu offers its Encyclopedia and
@@ -387,11 +390,12 @@ fn row_marks(
         DefensesItem::SpecialForce(key) => world
             .special_forces
             .get(key)
-            .map_or(MiniObject::Character, |force| MiniObject::SpecialForce(force.class_dat_id)),
-        DefensesItem::Troop(key) => world
-            .troops
-            .get(key)
-            .map_or(MiniObject::Craft, |troop| MiniObject::Regiment(troop.class_dat_id)),
+            .map_or(MiniObject::Character, |force| {
+                MiniObject::SpecialForce(force.class_dat_id)
+            }),
+        DefensesItem::Troop(key) => world.troops.get(key).map_or(MiniObject::Craft, |troop| {
+            MiniObject::Regiment(troop.class_dat_id)
+        }),
         DefensesItem::ViewedTroop { alliance, id } => {
             crate::viewed_contents::regiment_view(world, viewer(alliance), id)
                 .map_or(MiniObject::Craft, |view| MiniObject::Regiment(view.class))
@@ -457,9 +461,15 @@ struct DefensesDrag {
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum DragEnd {
     /// The release posted `0x29a`.
-    Drop { system: SystemKey, point: egui::Pos2 },
+    Drop {
+        system: SystemKey,
+        point: egui::Pos2,
+    },
     /// A release that is no drop: the list's held click applies there.
-    Release { system: SystemKey, point: egui::Pos2 },
+    Release {
+        system: SystemKey,
+        point: egui::Pos2,
+    },
 }
 
 /// The open Defenses windows. The last is focused and paints on top.
@@ -761,7 +771,9 @@ impl DefensesWindowState {
     /// of a page that drags: the list drags on the first move with the
     /// button down (`FUN_006083c0`, case `0x200`).
     fn drag_offset(&self, ctx: &egui::Context, system: SystemKey) -> Option<egui::Vec2> {
-        let drag = self.drag.filter(|drag| drag.system == system && drag.draggable)?;
+        let drag = self
+            .drag
+            .filter(|drag| drag.system == system && drag.draggable)?;
         let offset = ctx.input(|input| input.pointer.latest_pos())? - drag.press;
         (offset != egui::Vec2::ZERO).then_some(offset)
     }
@@ -979,8 +991,7 @@ fn page_rows(
     // The other side's regiments are the player's side's copies of them
     // (FUN_004f2d10 -> FUN_0053efd0; FUN_004f9a60 freezes a copy out of
     // sight), unless the debug mode shows everything.
-    if other && page == DefensesPage::Regiments && !crate::viewed_contents::sees_everything(world)
-    {
+    if other && page == DefensesPage::Regiments && !crate::viewed_contents::sees_everything(world) {
         let mut rows = viewed_regiment_rows(world, player, side, system);
         if visible {
             rows.extend(pending_rows(world, production, side, system, page));
@@ -1102,11 +1113,15 @@ fn frozen_rows(
                 .iter()
                 .map(|(class, count)| (*class, None, *count, None))
                 .chain(
-                    travelling_squadrons
-                        .map(|(class, is_alliance, count, arrival)| (class, Some(is_alliance), count, arrival)),
+                    travelling_squadrons.map(|(class, is_alliance, count, arrival)| {
+                        (class, Some(is_alliance), count, arrival)
+                    }),
                 );
             for (class, _, count, arrival) in squadrons {
-                let Some(fighter) = world.fighter_classes.values().find(|value| value.dat_id == class)
+                let Some(fighter) = world
+                    .fighter_classes
+                    .values()
+                    .find(|value| value.dat_id == class)
                 else {
                     continue;
                 };
@@ -1180,7 +1195,11 @@ fn viewed_regiment_rows(
             let (item, class, is_alliance) = match regiment {
                 ViewedRegiment::Live(key) => {
                     let troop = world.troops.get(key)?;
-                    (DefensesItem::Troop(key), troop.class_dat_id, troop.is_alliance)
+                    (
+                        DefensesItem::Troop(key),
+                        troop.class_dat_id,
+                        troop.is_alliance,
+                    )
                 }
                 ViewedRegiment::View(id) => {
                     let view = regiment_view(world, player, id)?;
@@ -1331,7 +1350,9 @@ fn built_rows(
                 .filter_map(|transit| {
                     let side = match transit.member {
                         MissionMember::Character(key) => {
-                            match rebellion_core::missions::character_side(world.characters.get(key)?) {
+                            match rebellion_core::missions::character_side(
+                                world.characters.get(key)?,
+                            ) {
                                 Some(rebellion_core::dat::Faction::Alliance) => 1,
                                 Some(rebellion_core::dat::Faction::Empire) => 2,
                                 _ => 0,
@@ -1524,7 +1545,10 @@ fn tab_rect(window: egui::Rect, scale: f32, page: DefensesPage) -> egui::Rect {
 /// The `index`th grid cell's corner in list pixels (`FUN_00609ae0`).
 #[expect(clippy::cast_precision_loss, reason = "Cell indexes are small.")]
 fn list_cell(index: usize) -> (f32, f32) {
-    ((index % COLUMNS) as f32 * CELL, (index / COLUMNS) as f32 * CELL)
+    (
+        (index % COLUMNS) as f32 * CELL,
+        (index / COLUMNS) as f32 * CELL,
+    )
 }
 
 /// The `index`th grid cell (`FUN_00609ae0`): row-major from the list's
@@ -2024,9 +2048,8 @@ fn draw_defenses_window(
                     input.pointer.press_origin(),
                 )
             });
-            let pressed_here = |response: &egui::Response| {
-                any_pressed && response.is_pointer_button_down_on()
-            };
+            let pressed_here =
+                |response: &egui::Response| any_pressed && response.is_pointer_button_down_on();
             let mut row_pressed = false;
             if list_response.secondary_clicked() {
                 if let Some(point) = release_point.filter(|point| rect_contains(rows_area, *point))
@@ -2066,10 +2089,11 @@ fn draw_defenses_window(
                     ));
                 }
                 for (target, cell) in targets {
-                    for (source, id) in row_marks(world, missions.en_route(), production.regiments, row)
-                        .into_iter()
-                        .chain(std::iter::once((DllSource::Gokres, row.mini)))
-                        .chain(captive)
+                    for (source, id) in
+                        row_marks(world, missions.en_route(), production.regiments, row)
+                            .into_iter()
+                            .chain(std::iter::once((DllSource::Gokres, row.mini)))
+                            .chain(captive)
                     {
                         paint_native(&target, ctx, cache, source, id, cell, scale, 0.0, 0.0);
                     }
@@ -2168,7 +2192,9 @@ fn draw_defenses_window(
                         list,
                         draggable: matches!(
                             window.page,
-                            DefensesPage::Personnel | DefensesPage::Regiments | DefensesPage::Squadrons
+                            DefensesPage::Personnel
+                                | DefensesPage::Regiments
+                                | DefensesPage::Squadrons
                         ),
                     });
                 }

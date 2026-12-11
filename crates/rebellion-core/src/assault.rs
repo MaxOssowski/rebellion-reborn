@@ -280,9 +280,7 @@ pub fn resolve(
                 .and_then(|i| req.troop_fleets.get(i).copied());
             command::leadership(
                 world,
-                fleet.and_then(|f| {
-                    command::fleet_holder(world, f, command::CommandKind::General)
-                }),
+                fleet.and_then(|f| command::fleet_holder(world, f, command::CommandKind::General)),
             )
         };
         let duel_draw = gnprtb(world, GNPRTB_DUEL_DRAW);
@@ -302,7 +300,8 @@ pub fn resolve(
             // (class +0x64) and its general / G0x201, less the defender's
             // defense (+0x68) and its general / G0x201.
             let x = upto(draw, duel_draw)
-                + (troop_stat(world, attacker, true) + attacking_general(attacker) / general_divisor)
+                + (troop_stat(world, attacker, true)
+                    + attacking_general(attacker) / general_divisor)
                 - (troop_stat(world, defender, false) + defending_general / general_divisor);
             if x >= defender_lost {
                 out.lost_defenders.push(defenders.remove(at));
@@ -760,7 +759,13 @@ mod tests {
         let fleet = fx.fleet;
         let system = fx.system;
         let outcome = env
-            .assault(&mut fx.world, &mut fx.transport, Faction::Empire, &[fleet], system)
+            .assault(
+                &mut fx.world,
+                &mut fx.transport,
+                Faction::Empire,
+                &[fleet],
+                system,
+            )
             .clone();
         let expected = crate::loyalty::SideLosses {
             alliance: 5 * i64::try_from(outcome.lost_defenders.len()).unwrap(),

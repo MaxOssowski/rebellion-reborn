@@ -1891,12 +1891,21 @@ pub(crate) mod tests {
         assert_eq!(ask(&mut fx, &mut p, 0x18, [0, 0, 0, 0]), (0x54, 0, [0, 0]));
         assert_eq!(ask(&mut fx, &mut p, 0x18, [0, 0, 2, 0]), (0x52, 0, [0, 0]));
         assert_eq!(ask(&mut fx, &mut p, 0x18, [0, 1, 2, 0]), (0x69, 0, [0, 0]));
-        assert_eq!(ask(&mut fx, &mut p, 0x4_0008, [0, 1, 2, 1]), (0x62, 4, [0, 0]));
+        assert_eq!(
+            ask(&mut fx, &mut p, 0x4_0008, [0, 1, 2, 1]),
+            (0x62, 4, [0, 0])
+        );
         assert_eq!(ask(&mut fx, &mut p, 0x4_0008, [1, 1, 2, 1]), (0, 0, [0, 0]));
         // Cancellations: Recon above 2; Espionage above 1; Sabotage and
         // the pair with their bit gone.
-        assert_eq!(ask(&mut fx, &mut p, 0x18, [0, 1, 3, 1]), (0x62, 4, [0x54, 0]));
-        assert_eq!(ask(&mut fx, &mut p, 0x4_0018, [1, 2, 2, 1]), (0, 0, [0x52, 0]));
+        assert_eq!(
+            ask(&mut fx, &mut p, 0x18, [0, 1, 3, 1]),
+            (0x62, 4, [0x54, 0])
+        );
+        assert_eq!(
+            ask(&mut fx, &mut p, 0x4_0018, [1, 2, 2, 1]),
+            (0, 0, [0x52, 0])
+        );
         assert_eq!(ask(&mut fx, &mut p, 0, [1, 1, 0, 1]), (0, 0, [0x69, 0]));
         assert_eq!(ask(&mut fx, &mut p, 0, [1, 1, 0, 0]), (0, 0, [0x62, 4]));
         // Recon with no 0x18 and one held; none held and no 0x40008 cancels

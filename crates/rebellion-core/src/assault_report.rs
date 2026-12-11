@@ -486,7 +486,13 @@ fn troop_unit(world: &GameWorld, troop: crate::ids::TroopKey, units: &mut Vec<Re
 fn squadrons(world: &GameWorld, entry: &crate::world::FighterEntry, units: &mut Vec<ReportUnit>) {
     if let Some(class) = world.fighter_classes.get(entry.class) {
         for _ in 0..entry.count {
-            push_as(units, ReportCategory::Fighters, class.dat_id, class.name.clone(), None);
+            push_as(
+                units,
+                ReportCategory::Fighters,
+                class.dat_id,
+                class.name.clone(),
+                None,
+            );
         }
     }
 }

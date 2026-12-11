@@ -122,7 +122,9 @@ fn original_face_light(
     let nl = n.dot(l).max(0.0);
     let light = ORIGINAL_DIRECTIONAL_LIGHT_RGB * 255.0;
     let lit = ORIGINAL_AMBIENT_LIGHT_BYTE * tint + light * tint * nl + emissive * 255.0;
-    let diffuse = (lit + Vec3::splat(0.5)).floor().clamp(Vec3::ZERO, Vec3::splat(255.0));
+    let diffuse = (lit + Vec3::splat(0.5))
+        .floor()
+        .clamp(Vec3::ZERO, Vec3::splat(255.0));
     let mut shine = Vec3::ZERO;
     if nl > 0.0 && specular[3] > 0.0 {
         let nh = n.dot((l + view).normalize()).max(0.0);
@@ -1170,7 +1172,10 @@ fn original_view_direction(eye: Vec3, origin: Vec3) -> Vec3 {
 }
 
 fn set_object_axes(material: &Material, axes: [Vec3; 3]) {
-    for (name, axis) in ["ObjectAxisX", "ObjectAxisY", "ObjectAxisZ"].into_iter().zip(axes) {
+    for (name, axis) in ["ObjectAxisX", "ObjectAxisY", "ObjectAxisZ"]
+        .into_iter()
+        .zip(axes)
+    {
         material.set_uniform(name, [axis.x, axis.y, axis.z, 0.0]);
     }
 }
@@ -1582,7 +1587,8 @@ impl TacticalAssetRenderer {
 
     /// The object the camera looks at, if any.
     pub(crate) fn target_object_id(&self) -> Option<u32> {
-        self.source_camera.and_then(|camera| camera.target_object_id())
+        self.source_camera
+            .and_then(|camera| camera.target_object_id())
     }
 
     /// Capture the complete source camera state for the original memorize and
@@ -1620,8 +1626,9 @@ impl TacticalAssetRenderer {
         let pose = source_camera.pose();
         let (_, _, width, height) = aperture;
         // `Camera3D::matrix` with this aspect, without a window context.
-        let matrix = Mat4::perspective_rh_gl(pose.fovy_radians, width / height, pose.near, pose.far)
-            * Mat4::look_at_rh(pose.position, pose.target, pose.up);
+        let matrix =
+            Mat4::perspective_rh_gl(pose.fovy_radians, width / height, pose.near, pose.far)
+                * Mat4::look_at_rh(pose.position, pose.target, pose.up);
         project_world_position(matrix, position, aperture)
     }
 
@@ -1661,7 +1668,9 @@ impl TacticalAssetRenderer {
         world_size: f32,
     ) -> Option<(Vec2, Vec2)> {
         let pose = self.source_camera?.pose();
-        let right = (pose.target - pose.position).cross(pose.up).normalize_or_zero();
+        let right = (pose.target - pose.position)
+            .cross(pose.up)
+            .normalize_or_zero();
         let middle = self.project_in_scene_viewport(aperture, center)?;
         let edge = self.project_in_scene_viewport(aperture, center + right * world_size * 0.5)?;
         let half = middle.distance(edge);
@@ -2070,11 +2079,9 @@ impl TacticalAssetRenderer {
                     let placed = object.axes[0] * local.x
                         + object.axes[1] * local.y
                         + object.axes[2] * local.z;
-                    if let Some(projected) = project_world_position(
-                        camera_matrix,
-                        placed + object.position,
-                        aperture,
-                    ) {
+                    if let Some(projected) =
+                        project_world_position(camera_matrix, placed + object.position, aperture)
+                    {
                         min = min.min(projected);
                         max = max.max(projected);
                     }
@@ -2286,10 +2293,13 @@ impl TacticalAssetRenderer {
         let pose = self.source_camera?.pose();
         let centre =
             unit_centre + (pose.position - unit_centre).normalize_or_zero() * camera_offset;
-        let right = (pose.target - pose.position).cross(pose.up).normalize_or_zero();
+        let right = (pose.target - pose.position)
+            .cross(pose.up)
+            .normalize_or_zero();
         let anchor = self.project_in_scene_viewport(viewport, centre)?;
         let edge = self.project_in_scene_viewport(viewport, centre + right * decal_size)?;
-        let side = anchor.distance(edge);        let size = vec2(side, side);
+        let side = anchor.distance(edge);
+        let size = vec2(side, side);
         let texel = vec2(side / texture.0.max(1.0), side / texture.1.max(1.0));
         let min = anchor - vec2(f32::from(decal_origin.0), f32::from(decal_origin.1)) * texel;
         Some((anchor, min, size))
@@ -2571,7 +2581,14 @@ impl TacticalAssetRenderer {
                 project_world_position(camera_matrix, from, aperture),
                 project_world_position(camera_matrix, to, aperture),
             ) {
-                draw_line(from.x, from.y, to.x, to.y, device_pixel, DEATH_STAR_BEAM_COLOR);
+                draw_line(
+                    from.x,
+                    from.y,
+                    to.x,
+                    to.y,
+                    device_pixel,
+                    DEATH_STAR_BEAM_COLOR,
+                );
             }
         }
         let start = project_world_position(camera_matrix, origin, aperture)?;
@@ -2943,10 +2960,10 @@ impl TacticalAssetRenderer {
 
         if self.material.is_none() {
             {
-            let (material, cube) = load_tactical_material(&palette)?;
-            self.material = Some(material);
-            self.material_cube = Some(cube);
-        }
+                let (material, cube) = load_tactical_material(&palette)?;
+                self.material = Some(material);
+                self.material_cube = Some(cube);
+            }
         }
         self.participant_families.insert(resource_base, assets);
         self.family_loads = self.family_loads.saturating_add(1);

@@ -49,11 +49,11 @@ use serde::{Deserialize, Serialize};
 
 use rebellion_core::ai::AIState;
 use rebellion_core::blockade::BlockadeState;
+use rebellion_core::delivery::DeliveryState;
 use rebellion_core::economy::EconomyState;
 use rebellion_core::events::EventState;
 use rebellion_core::fog::FogState;
 use rebellion_core::ids::SystemKey;
-use rebellion_core::delivery::DeliveryState;
 use rebellion_core::manufacturing::ManufacturingState;
 use rebellion_core::missions::MissionState;
 use rebellion_core::movement::MovementState;
@@ -201,14 +201,26 @@ type SystemViewsTail = (
 
 /// The two extras maps v119 added at the end of `ObjectViews`, empty.
 type ExtrasTail = (
-    std::collections::HashMap<rebellion_core::ids::DatId, rebellion_core::object_views::SystemExtras>,
-    std::collections::HashMap<rebellion_core::ids::DatId, rebellion_core::object_views::SystemExtras>,
+    std::collections::HashMap<
+        rebellion_core::ids::DatId,
+        rebellion_core::object_views::SystemExtras,
+    >,
+    std::collections::HashMap<
+        rebellion_core::ids::DatId,
+        rebellion_core::object_views::SystemExtras,
+    >,
 );
 
 /// The two details maps v120 added at the end of `ObjectViews`, empty.
 type DetailsTail = (
-    std::collections::HashMap<rebellion_core::ids::DatId, rebellion_core::object_views::SystemDetails>,
-    std::collections::HashMap<rebellion_core::ids::DatId, rebellion_core::object_views::SystemDetails>,
+    std::collections::HashMap<
+        rebellion_core::ids::DatId,
+        rebellion_core::object_views::SystemDetails,
+    >,
+    std::collections::HashMap<
+        rebellion_core::ids::DatId,
+        rebellion_core::object_views::SystemDetails,
+    >,
 );
 
 /// The two character copy maps v121 added at the end of `ObjectViews`,
@@ -298,14 +310,16 @@ fn migrate_body(
     }
     if version <= V125 {
         // Every squadron of an older save is at full strength.
-        body.extend(bincode::serialize(
-            &Vec::<rebellion_core::squadrons::DamagedSquadron>::new(),
-        )?);
+        body.extend(bincode::serialize(&Vec::<
+            rebellion_core::squadrons::DamagedSquadron,
+        >::new())?);
     }
     if version <= V126 {
         // No copy of an older save holds bits: each side reads a system's
         // own exploration, as before (object_views::side_explored).
-        body.extend(bincode::serialize(&rebellion_core::object_views::SystemCopyBitsMap::default())?);
+        body.extend(bincode::serialize(
+            &rebellion_core::object_views::SystemCopyBitsMap::default(),
+        )?);
     }
     if version <= V128 {
         // An older save's AI made no movement planners: module 0xc starts
@@ -328,7 +342,9 @@ fn migrate_body(
     if version <= V131 {
         // An older save was made between days, after every AI pass of
         // its day had run.
-        body.extend(bincode::serialize(&rebellion_core::ai_schedule::AiDay::default())?);
+        body.extend(bincode::serialize(
+            &rebellion_core::ai_schedule::AiDay::default(),
+        )?);
     }
     if version <= V132 {
         // An older save keeps no day's rolls: a day it was saved within
@@ -550,7 +566,11 @@ pub fn decode_body(
             fogs,
         );
     } else if version == V117 {
-        rebellion_core::object_views::seed_systems_from_fog(&mut state.world, &state.movement, fogs);
+        rebellion_core::object_views::seed_systems_from_fog(
+            &mut state.world,
+            &state.movement,
+            fogs,
+        );
     }
     if version < V119 {
         rebellion_core::object_views::seed_extras_from_fog(
@@ -1422,8 +1442,7 @@ mod native {
             file.read_exact(&mut vbytes)
                 .context("reading mod version")?;
             // We store name only in meta; version is folded into the hash.
-            let _mod_version =
-                String::from_utf8(vbytes).context("invalid mod version encoding")?;
+            let _mod_version = String::from_utf8(vbytes).context("invalid mod version encoding")?;
 
             mod_names.push(mod_name);
         }
@@ -2214,7 +2233,9 @@ pub(crate) mod tests {
             bytes[SAVE_MAGIC.len()..SAVE_MAGIC.len() + 4].copy_from_slice(&version.to_le_bytes());
             std::fs::write(&path, bytes).unwrap();
 
-            let msg = load_slot(&saves_dir, 0).expect_err("only the current version loads").to_string();
+            let msg = load_slot(&saves_dir, 0)
+                .expect_err("only the current version loads")
+                .to_string();
             assert!(
                 msg.contains(&format!("save version {version}")) && msg.contains("new game"),
                 "error should name the version and suggest a new game: {msg}"
@@ -2234,7 +2255,9 @@ pub(crate) mod tests {
     fn write_v117(saves_dir: &std::path::Path, state: &SaveState) -> usize {
         assert!(state.object_views.alliance_systems.is_empty());
         assert!(state.object_views.empire_systems.is_empty());
-        let tail = bincode::serialize(&SystemViewsTail::default()).unwrap().len()
+        let tail = bincode::serialize(&SystemViewsTail::default())
+            .unwrap()
+            .len()
             + bincode::serialize(&ExtrasTail::default()).unwrap().len()
             + bincode::serialize(&DetailsTail::default()).unwrap().len()
             + characters_tail();
@@ -2360,7 +2383,10 @@ pub(crate) mod tests {
 
     /// The length of the empty research planner bits v134 added.
     fn research_tail() -> usize {
-        bincode::serialize(&AiResearchBits::default()).unwrap().len() + module_a_tail()
+        bincode::serialize(&AiResearchBits::default())
+            .unwrap()
+            .len()
+            + module_a_tail()
     }
 
     /// The length of the fresh module `0xa` v136 added, and what came
@@ -2371,10 +2397,7 @@ pub(crate) mod tests {
 
     /// The length of the fresh module 9 v137 added.
     fn module9_tail() -> usize {
-        bincode::serialize(&AiModule9::default())
-            .unwrap()
-            .len()
-            + production_fleets_tail()
+        bincode::serialize(&AiModule9::default()).unwrap().len() + production_fleets_tail()
     }
 
     /// The length of the empty production fleets v138 added, and what
@@ -2474,7 +2497,10 @@ pub(crate) mod tests {
     /// `state` written as a v126 file: no system copy bits. `state` holds
     /// none.
     fn write_v126(saves_dir: &std::path::Path, state: &SaveState) -> usize {
-        assert_eq!(state.system_copy_bits, rebellion_core::object_views::SystemCopyBitsMap::default());
+        assert_eq!(
+            state.system_copy_bits,
+            rebellion_core::object_views::SystemCopyBitsMap::default()
+        );
         write_old(saves_dir, state, V126, bits_tail())
     }
 
@@ -2533,7 +2559,12 @@ pub(crate) mod tests {
     }
 
     /// `state` written as a `version` file whose body is `cut` bytes short.
-    fn write_old(saves_dir: &std::path::Path, state: &SaveState, version: u32, cut: usize) -> usize {
+    fn write_old(
+        saves_dir: &std::path::Path,
+        state: &SaveState,
+        version: u32,
+        cut: usize,
+    ) -> usize {
         let mut body = bincode::serialize(state).unwrap();
         body.truncate(body.len() - cut);
         if version <= V134 {
@@ -2619,7 +2650,10 @@ pub(crate) mod tests {
             loaded.object_views.alliance.len(),
             loaded.world.object_views.alliance.len()
         );
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&loaded).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
     }
 
     #[test]
@@ -2650,9 +2684,14 @@ pub(crate) mod tests {
             }
         }
         let dat_id = loaded.world.systems[system].dat_id;
-        let copy = views.system(Faction::Alliance, dat_id).expect("the fog's system copy");
+        let copy = views
+            .system(Faction::Alliance, dat_id)
+            .expect("the fog's system copy");
         assert!(!copy.live);
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&loaded).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
     }
 
     #[test]
@@ -2670,16 +2709,25 @@ pub(crate) mod tests {
         );
         state.object_views = state.world.object_views.clone();
         let dat_id = state.world.systems[system].dat_id;
-        let saved = state.object_views.system(Faction::Alliance, dat_id).cloned().unwrap();
+        let saved = state
+            .object_views
+            .system(Faction::Alliance, dat_id)
+            .cloned()
+            .unwrap();
         state.world.systems[system].total_energy = 99;
         write_v118(&saves_dir, &state);
 
         let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v118 save migrates");
         let views = &loaded.world.object_views;
         assert_eq!(views.system(Faction::Alliance, dat_id), Some(&saved));
-        let extras = views.system_extras(Faction::Alliance, dat_id).expect("the fog's extras");
+        let extras = views
+            .system_extras(Faction::Alliance, dat_id)
+            .expect("the fog's extras");
         assert!(!extras.live);
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&loaded).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
     }
 
     #[test]
@@ -2714,7 +2762,10 @@ pub(crate) mod tests {
         let views = &loaded.world.object_views;
         assert_eq!(views.system_extras(Faction::Alliance, dat_id), Some(&saved));
         assert!(views.system_details(Faction::Alliance, dat_id).is_some());
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&loaded).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
         // The v119 fingerprint leaves the details out.
         assert_eq!(
             fingerprint_as(&state, V119).unwrap(),
@@ -2872,8 +2923,11 @@ pub(crate) mod tests {
         let mut state = minimal_save_state();
         let system = state.world.systems.keys().next().unwrap();
         let id = state.world.systems[system].dat_id;
-        let view =
-            rebellion_core::object_views::SystemView::of(&state.world, &state.world.systems[system], false);
+        let view = rebellion_core::object_views::SystemView::of(
+            &state.world,
+            &state.world.systems[system],
+            false,
+        );
         state.object_views.alliance_systems.insert(id, view);
         state.uprising.active_uprisings.insert(
             system,
@@ -2888,7 +2942,11 @@ pub(crate) mod tests {
 
         let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v130 save migrates");
         assert_eq!(loaded.system_copy_uprisings.alliance.get(&id), Some(&true));
-        assert!(loaded.world.object_views.system_uprisings.get(Faction::Alliance, id));
+        assert!(loaded
+            .world
+            .object_views
+            .system_uprisings
+            .get(Faction::Alliance, id));
         assert!(loaded.system_copy_uprisings.empire.is_empty());
         assert_eq!(
             meta.state_fingerprint,
@@ -3656,7 +3714,11 @@ pub(crate) mod tests {
 
         let (_, loaded) = load_slot(&saves_dir, 0).unwrap();
         assert_eq!(loaded.system_copy_uprisings, state.system_copy_uprisings);
-        assert!(loaded.world.object_views.system_uprisings.get(Faction::Empire, id));
+        assert!(loaded
+            .world
+            .object_views
+            .system_uprisings
+            .get(Faction::Empire, id));
     }
 
     #[test]
@@ -3737,7 +3799,10 @@ pub(crate) mod tests {
         write_v126(&saves_dir, &state);
 
         let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v126 save migrates");
-        assert_eq!(loaded.system_copy_bits, rebellion_core::object_views::SystemCopyBitsMap::default());
+        assert_eq!(
+            loaded.system_copy_bits,
+            rebellion_core::object_views::SystemCopyBitsMap::default()
+        );
         assert_eq!(
             meta.state_fingerprint,
             compute_state_fingerprint(&loaded).unwrap()
@@ -3770,7 +3835,10 @@ pub(crate) mod tests {
             loaded.world.object_views.system_bits,
             state.system_copy_bits
         );
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&state).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&state).unwrap()
+        );
     }
 
     #[test]
@@ -3802,7 +3870,10 @@ pub(crate) mod tests {
         let (mut state, system) = state_with_planet_squadron();
         let before = fingerprint_as(&state, V125).unwrap();
         state.world.systems[system].fighters[0].damage =
-            Some(rebellion_core::world::SquadronDamage { lost: 1, repair: None });
+            Some(rebellion_core::world::SquadronDamage {
+                lost: 1,
+                repair: None,
+            });
         state.squadron_damage = rebellion_core::squadrons::damaged_squadrons(
             &state.world,
             &state.troop_transport.squadrons,
@@ -3818,7 +3889,10 @@ pub(crate) mod tests {
         let (mut state, system) = state_with_planet_squadron();
         let damage = rebellion_core::world::SquadronDamage {
             lost: 5,
-            repair: Some(rebellion_core::repair::RepairTimer { due: 40, fast: false }),
+            repair: Some(rebellion_core::repair::RepairTimer {
+                due: 40,
+                fast: false,
+            }),
         };
         state.world.systems[system].fighters[0].damage = Some(damage);
         state.squadron_damage = rebellion_core::squadrons::damaged_squadrons(
@@ -3828,9 +3902,15 @@ pub(crate) mod tests {
         save_slot(&saves_dir, 0, "Losses", &state, &[]).unwrap();
 
         let (meta, loaded) = load_slot(&saves_dir, 0).unwrap();
-        assert_eq!(loaded.world.systems[system].fighters[0].damage, Some(damage));
+        assert_eq!(
+            loaded.world.systems[system].fighters[0].damage,
+            Some(damage)
+        );
         assert_eq!(loaded.squadron_damage, state.squadron_damage);
-        assert_eq!(meta.state_fingerprint, compute_state_fingerprint(&state).unwrap());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&state).unwrap()
+        );
     }
 
     #[test]
@@ -4038,7 +4118,10 @@ pub(crate) mod tests {
         bytes[at..at + 8].copy_from_slice(&wrong.value.to_le_bytes());
         std::fs::write(&path, bytes).unwrap();
         let error = load_slot(&saves_dir, 0).expect_err("fingerprint mismatch");
-        assert!(error.to_string().contains("fingerprint mismatch"), "{error}");
+        assert!(
+            error.to_string().contains("fingerprint mismatch"),
+            "{error}"
+        );
     }
 
     #[test]
@@ -4057,7 +4140,12 @@ pub(crate) mod tests {
         save_slot(&saves_dir, 0, "Views", &state, &[]).unwrap();
         let (_, loaded) = load_slot(&saves_dir, 0).unwrap();
         let id = loaded.world.object_views.regiment_id(troop).unwrap();
-        match loaded.world.object_views.view(Faction::Alliance, id).unwrap() {
+        match loaded
+            .world
+            .object_views
+            .view(Faction::Alliance, id)
+            .unwrap()
+        {
             rebellion_core::object_views::ObjectView::Regiment(view) => {
                 assert_eq!(view.strength, 4);
             }
@@ -4333,15 +4421,19 @@ pub(crate) mod tests {
         // 0x1000) and the advisor's +0x168 table.
         let saves_dir = tmp_dir("v108_advisor");
         let mut state = minimal_save_state();
-        state.player_agent =
-            rebellion_core::agent_automation::PlayerAgent::for_new_game(rebellion_core::world::SeedDifficulty::Medium);
+        state.player_agent = rebellion_core::agent_automation::PlayerAgent::for_new_game(
+            rebellion_core::world::SeedDifficulty::Medium,
+        );
         state.player_agent.set_advisor_state(&[0, 40_000, 3], true);
         save_slot(&saves_dir, 0, "Advisor", &state, &[]).unwrap();
 
         let (_, loaded) = load_slot(&saves_dir, 0).expect("the save should load");
 
         assert!(loaded.player_agent.translate());
-        assert_eq!(loaded.player_agent.advisor_state(), (&[0, 40_000, 3][..], true));
+        assert_eq!(
+            loaded.player_agent.advisor_state(),
+            (&[0, 40_000, 3][..], true)
+        );
     }
 
     #[test]
@@ -4391,12 +4483,10 @@ pub(crate) mod tests {
         );
         // The Fleet window stays seen and the list built; the period runs
         // from sub-tick 7.
-        assert!(
-            loaded
-                .player_agent
-                .advice_window_opened(AdviceWindow::Fleet, 8, &records)
-                .is_empty()
-        );
+        assert!(loaded
+            .player_agent
+            .advice_window_opened(AdviceWindow::Fleet, 8, &records)
+            .is_empty());
         assert!(loaded.player_agent.advice_check(306, &records).is_empty());
         assert_eq!(loaded.player_agent.advice_check(307, &records).len(), 1);
     }

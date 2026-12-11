@@ -1,6 +1,7 @@
 mod audio;
 #[cfg(any(target_arch = "wasm32", test))]
 mod crash;
+mod day_presentation;
 #[cfg(any(debug_assertions, not(target_arch = "wasm32")))]
 mod dev_commands;
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
@@ -14,28 +15,55 @@ mod dev_commands;
 mod interface_test_fixture;
 #[cfg(any(target_arch = "wasm32", test))]
 mod runtime_pack;
-mod day_presentation;
 use day_presentation::{AppDayPresentation, DayStash};
 mod day_messages;
-use day_messages::{push_character_health, AdvanceForceChange, advance_force_changes, push_advance_messages, system_joins_message, jabba_delivers_message, push_foiled_missions, push_personnel_arrivals, escape_character, escape_messages, headquarters_arrival_message, push_force_discoveries, return_place_name, report_names, report_title_and_text, informants_message, maintenance_message, research_complete_message, fleet_arrival_message, saboteurs_strike_message, ship_damaged, ship_repaired_message, squadron_full_strength_message, force_level, push_force_growth, uprising_message_rail, uprising_event, filed, system_audience, blockade_messages};
-#[cfg(test)]
-use day_messages::{blockade_event, final_battle_messages, joins_event};
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
 use day_messages::blockade_started_message;
-mod outcomes;
-use outcomes::{apply_mission_result, log_bombardment, log_assault, present_assault_reports, destroyed_planet_messages};
-mod orders;
-use orders::{FleetMoveContext, DefensesMoveContext, issue_defenses_move, FleetDropOrder, fleet_drop_order, ship_move_action, TeamMenuOrder, team_menu_order, product_confirmation, team_squadron_place, team_gates, team_confirmation, defenses_selection_team, issue_team_move, issue_fleet_move, confirm_character_move, confirm_ship_move, move_out_of_blockade_asks, confirm_troop_move, order_headquarters_move, confirm_squadron_move, confirm_special_force_move, order_gates, retire_check, bombard_team, UNTRACED_REFUSAL, OTHER_SIDE_REFUSAL, RefusedOrder, refusal_status};
-mod advisor_actions;
-use advisor_actions::{loaded_advisor_schedule, new_advisor_schedule, advisor_now, post_agent_advice, apply_briefing_action, abort_missions, FinderTarget, apply_message_index_actions, apply_agent_command};
-mod victory_word;
-use victory_word::{victory_word_movies, game_decided_messages, settle_victory_word_between_days, drop_left_ending};
+use day_messages::{
+    advance_force_changes, blockade_messages, escape_character, escape_messages, filed,
+    fleet_arrival_message, force_level, headquarters_arrival_message, informants_message,
+    jabba_delivers_message, maintenance_message, push_advance_messages, push_character_health,
+    push_foiled_missions, push_force_discoveries, push_force_growth, push_personnel_arrivals,
+    report_names, report_title_and_text, research_complete_message, return_place_name,
+    saboteurs_strike_message, ship_damaged, ship_repaired_message, squadron_full_strength_message,
+    system_audience, system_joins_message, uprising_event, uprising_message_rail,
+    AdvanceForceChange,
+};
 #[cfg(test)]
-use victory_word::victory_winner_is_alliance;
+use day_messages::{blockade_event, final_battle_messages, joins_event};
+mod outcomes;
+use outcomes::{
+    apply_mission_result, destroyed_planet_messages, log_assault, log_bombardment,
+    present_assault_reports,
+};
+mod orders;
+use orders::{
+    bombard_team, confirm_character_move, confirm_ship_move, confirm_special_force_move,
+    confirm_squadron_move, confirm_troop_move, defenses_selection_team, fleet_drop_order,
+    issue_defenses_move, issue_fleet_move, issue_team_move, move_out_of_blockade_asks, order_gates,
+    order_headquarters_move, product_confirmation, refusal_status, retire_check, ship_move_action,
+    team_confirmation, team_gates, team_menu_order, team_squadron_place, DefensesMoveContext,
+    FleetDropOrder, FleetMoveContext, RefusedOrder, TeamMenuOrder, OTHER_SIDE_REFUSAL,
+    UNTRACED_REFUSAL,
+};
+mod advisor_actions;
+use advisor_actions::{
+    abort_missions, advisor_now, apply_agent_command, apply_briefing_action,
+    apply_message_index_actions, loaded_advisor_schedule, new_advisor_schedule, post_agent_advice,
+    FinderTarget,
+};
+mod victory_word;
 #[cfg(all(target_arch = "wasm32", feature = "interface-test-fixtures"))]
 use advisor_actions::advisor_messages;
+#[cfg(test)]
+use victory_word::victory_winner_is_alliance;
+use victory_word::{
+    drop_left_ending, game_decided_messages, settle_victory_word_between_days, victory_word_movies,
+};
 mod panel_actions;
 use panel_actions::{apply_panel_action, band_destination};
+#[cfg(target_arch = "wasm32")]
+mod own_data;
 mod tactical_flow;
 #[cfg(any(test, all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
 #[cfg_attr(
@@ -52,8 +80,6 @@ mod web_accessibility;
 mod web_replay;
 #[cfg(target_arch = "wasm32")]
 mod web_session;
-#[cfg(target_arch = "wasm32")]
-mod own_data;
 
 use ::rand::Rng;
 use ::rand::SeedableRng;
@@ -62,11 +88,11 @@ use rand_xoshiro::Xoshiro256PlusPlus;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+use rebellion_core::agent_automation::{AutomationModule, PlayerAgent};
 use rebellion_core::ai::{AIAction, AIState, AiFaction, FleetMoveReason};
 use rebellion_core::ai_schedule::AiDay;
 use rebellion_core::blockade::BlockadeState;
 use rebellion_core::combat::CombatSide;
-use rebellion_core::agent_automation::{AutomationModule, PlayerAgent};
 use rebellion_core::dat::Faction;
 use rebellion_core::delivery::DeliveryState;
 use rebellion_core::economy::{EconomyEvent, EconomyState, EconomySystem};
@@ -85,8 +111,8 @@ use rebellion_core::movement::{
 use rebellion_core::production_cycle::ProductionState;
 use rebellion_core::repair::{RepairEvent, RepairState};
 use rebellion_core::research::ResearchState;
-use rebellion_core::tick::{GameClock, GameSpeed};
 use rebellion_core::squadrons::SquadronPlace;
+use rebellion_core::tick::{GameClock, GameSpeed};
 use rebellion_core::troop_transport::{RegimentLeg, RegimentTarget, TroopTransportState};
 use rebellion_core::uprising::UprisingState;
 use rebellion_core::victory::{VictoryState, VictorySystem};
@@ -98,21 +124,14 @@ use rebellion_render::build_selection::{
     draw_build_selection, BuildSelectionAction, BuildSelectionState,
 };
 use rebellion_render::fleet_finder::{draw_fleet_finder, FleetFinderAction, FleetFinderState};
-use rebellion_render::message_index::{MessageIndexAction, MessageIndexState};
-use rebellion_render::message_pictures as pictures;
-use rebellion_render::message_sound::MessageSounds;
-use rebellion_render::personnel_finder::{
-    draw_personnel_finder, PersonnelFinderAction, PersonnelFinderState,
-};
-use rebellion_render::troop_finder::{draw_troop_finder, TroopFinderAction, TroopFinderState};
 use rebellion_render::game_speed::{
     choose_game_speed, draw_day_readout, draw_game_speed_menu, draw_pause_alert, draw_time_bar,
     open_game_speed_menu_on_right_click, pause_alert_contains_screen_point, stepped_game_speed,
     GameSpeedUiState,
 };
-use rebellion_render::resource_monitors::{
-    draw_maintenance_monitor, draw_material_monitors, maintenance_available,
-};
+use rebellion_render::message_index::{MessageIndexAction, MessageIndexState};
+use rebellion_render::message_pictures as pictures;
+use rebellion_render::message_sound::MessageSounds;
 use rebellion_render::mission_dialog::{
     draw_mission_dialog, MissionDialogAction, MissionDialogState,
 };
@@ -123,27 +142,32 @@ use rebellion_render::move_confirmation::{
 use rebellion_render::object_menu::{
     draw_object_menu, MenuObject, ObjectMenuCommand, ObjectMenuState, OrderGates,
 };
+use rebellion_render::personnel_finder::{
+    draw_personnel_finder, PersonnelFinderAction, PersonnelFinderState,
+};
 use rebellion_render::quadrant_icons::{facility_icon_has_managers, Quadrant};
+use rebellion_render::resource_monitors::{
+    draw_maintenance_monitor, draw_material_monitors, maintenance_available,
+};
 use rebellion_render::status_rows::StatusSources;
 use rebellion_render::status_window::{draw_status_window, StatusWindowAction, StatusWindowState};
 use rebellion_render::system_window::fleet_label;
 use rebellion_render::targeting::{
-    capture_pointer, draw_targeting_cursor, mission_release_target, release_destination,
-    destination_drop_target, MissionReleaseSources, ReleaseTarget, ReleaseWindows,
-    TargetOrder, Targeting, TargetingEnd,
+    capture_pointer, destination_drop_target, draw_targeting_cursor, mission_release_target,
+    release_destination, MissionReleaseSources, ReleaseTarget, ReleaseWindows, TargetOrder,
+    Targeting, TargetingEnd,
 };
+use rebellion_render::troop_finder::{draw_troop_finder, TroopFinderAction, TroopFinderState};
 use rebellion_render::{
-    advisor_combat_result, advisor_greet, advisor_manufacturing_complete,
-    advisor_mission_result, advisor_uprising, draw_advisor,
-    draw_cockpit_background, draw_cockpit_chrome, draw_cockpit_egui_layer,
-    draw_encyclopedia, draw_galaxy_backdrop, draw_galaxy_map, draw_game_options,
-    draw_game_setup, draw_gid_caption, draw_main_menu, draw_multiplayer_setup,
-    draw_sector_windows, draw_system_windows, draw_tactical_view,
-    handle_cockpit_egui_input, set_cockpit_viewport_clip, AdvisorFaction, AdvisorState,
-    AssetRenderProfile, AudioVolumeState, BmpCache, CockpitButton, CockpitFaction, CockpitState,
-    EncyclopediaState, GalaxyMapState, GameMessage, GameOptionsAction,
-    GameOptionsOrigin, GameOptionsState, GameSetupAction, GameSetupState, MainMenuAction,
-    MainMenuState, MessageCategory, MessageLog, MessageLogState,
+    advisor_combat_result, advisor_greet, advisor_manufacturing_complete, advisor_mission_result,
+    advisor_uprising, draw_advisor, draw_cockpit_background, draw_cockpit_chrome,
+    draw_cockpit_egui_layer, draw_encyclopedia, draw_galaxy_backdrop, draw_galaxy_map,
+    draw_game_options, draw_game_setup, draw_gid_caption, draw_main_menu, draw_multiplayer_setup,
+    draw_sector_windows, draw_system_windows, draw_tactical_view, handle_cockpit_egui_input,
+    set_cockpit_viewport_clip, AdvisorFaction, AdvisorState, AssetRenderProfile, AudioVolumeState,
+    BmpCache, CockpitButton, CockpitFaction, CockpitState, EncyclopediaState, GalaxyMapState,
+    GameMessage, GameOptionsAction, GameOptionsOrigin, GameOptionsState, GameSetupAction,
+    GameSetupState, MainMenuAction, MainMenuState, MessageCategory, MessageLog, MessageLogState,
     MessageRail, MultiplayerSetupAction, MultiplayerSetupState, MusicContext,
     OriginalEncyclopediaCatalog, OriginalEncyclopediaEntry, PanelAction, RailAudience,
     SectorWindowAction, SectorWindowState, SfxKind, SystemWindowAction, SystemWindowState,
@@ -204,9 +228,18 @@ enum CutsceneKind {
 /// The string modules the tooltips read besides TEXTSTRA (`FUN_005fefd0`:
 /// modules 1, 3 and 12), by DLL.
 const TOOLTIP_STRING_MODULES: [(&str, rebellion_render::win_tooltip::StringModule); 3] = [
-    ("TEXTCOMM.DLL", rebellion_render::win_tooltip::StringModule::Common),
-    ("TEXTTACT.DLL", rebellion_render::win_tooltip::StringModule::Tactical),
-    ("REBDLOG.DLL", rebellion_render::win_tooltip::StringModule::Dialog),
+    (
+        "TEXTCOMM.DLL",
+        rebellion_render::win_tooltip::StringModule::Common,
+    ),
+    (
+        "TEXTTACT.DLL",
+        rebellion_render::win_tooltip::StringModule::Tactical,
+    ),
+    (
+        "REBDLOG.DLL",
+        rebellion_render::win_tooltip::StringModule::Dialog,
+    ),
 ];
 
 const INTRO_CUTSCENE: &str = "assets/references/ref-videos/000.webm";
@@ -395,10 +428,12 @@ fn systems_held_by_viewer(world: &GameWorld, player_is_alliance: bool) -> (i32, 
     world
         .systems
         .values()
-        .fold((0, 0), |(own, opponent), system| match system.control.faction() {
-            Some(side) if side == own_side => (own + 1, opponent),
-            Some(side) if side == opponent_side => (own, opponent + 1),
-            _ => (own, opponent),
+        .fold((0, 0), |(own, opponent), system| {
+            match system.control.faction() {
+                Some(side) if side == own_side => (own + 1, opponent),
+                Some(side) if side == opponent_side => (own, opponent + 1),
+                _ => (own, opponent),
+            }
         })
 }
 
@@ -785,11 +820,7 @@ impl LiveCampaign<'_> {
                 &self.world.products,
             ),
             escape_requests: self.missions.escape_requests().to_vec(),
-            ai_ship_names: rebellion_data::save::ship_names(
-                self.world,
-                self.ai,
-                self.ai2.as_ref(),
-            ),
+            ai_ship_names: rebellion_data::save::ship_names(self.world, self.ai, self.ai2.as_ref()),
             slot_order: rebellion_core::slot_order::SlotOrder::of(self.world),
         }
     }
@@ -1016,9 +1047,14 @@ fn install_runtime_pack(
         .bitmaps
         .iter()
         .filter(|(key, _)| {
-            ["alsprite-dll/", "emsprite-dll/", "albrief-dll/", "embrief-dll/"]
-                .iter()
-                .any(|prefix| key.starts_with(prefix))
+            [
+                "alsprite-dll/",
+                "emsprite-dll/",
+                "albrief-dll/",
+                "embrief-dll/",
+            ]
+            .iter()
+            .any(|prefix| key.starts_with(prefix))
         })
         .map(|(key, value)| (key.clone(), value.clone()))
         .collect();
@@ -1761,7 +1797,8 @@ async fn main() {
     // (FUN_0043a250, indices 1..=9) and the battle windows' tracks
     // (FUN_0044f860, FUN_0046f360, 10..=15).
     #[cfg(target_arch = "wasm32")]
-    let browser_screen_music: std::collections::HashMap<rebellion_render::MusicTrack, Vec<u8>> = (1..=15)
+    let browser_screen_music: std::collections::HashMap<rebellion_render::MusicTrack, Vec<u8>> = (1
+        ..=15)
         .map(rebellion_render::MusicTrack::Original)
         .filter_map(|track| {
             browser_audio_files
@@ -1879,16 +1916,15 @@ async fn main() {
     // word's HQ bit queues movie 102 at once; only the story-movie
     // scenario plays story movies, so no other fixture opens one.
     #[cfg(all(target_arch = "wasm32", feature = "interface-test-fixtures"))]
-    let plays_story_movies = interface_fixture_request
-        .is_none_or(|request| {
-            matches!(
-                request.scenario,
-                interface_test_fixture::Scenario::StoryMovie
-                    | interface_test_fixture::Scenario::EndingDefeat
-                    | interface_test_fixture::Scenario::EndingVictory
-                    | interface_test_fixture::Scenario::EndingAssaultCoruscant
-            )
-        });
+    let plays_story_movies = interface_fixture_request.is_none_or(|request| {
+        matches!(
+            request.scenario,
+            interface_test_fixture::Scenario::StoryMovie
+                | interface_test_fixture::Scenario::EndingDefeat
+                | interface_test_fixture::Scenario::EndingVictory
+                | interface_test_fixture::Scenario::EndingAssaultCoruscant
+        )
+    });
     #[cfg(not(all(target_arch = "wasm32", feature = "interface-test-fixtures")))]
     let plays_story_movies = true;
     // A fixture opens straight on its scene: it must not request the intro.
@@ -2118,12 +2154,21 @@ async fn main() {
         }
         // Filed first, so it lists last on the Manufacturing rail.
         if let Some((tech, level)) = interface_test_fixture::researched_class(request, &world) {
-            if let Some(message) = research_complete_message(&world, true, tech, level, 0, &message_texts) {
+            if let Some(message) =
+                research_complete_message(&world, true, tech, level, 0, &message_texts)
+            {
                 msg_log.push(message);
             }
         }
         if let Some((fleet, system)) = interface_test_fixture::arrived_fleet(request, &world) {
-            msg_log.push(fleet_arrival_message(&world, fleet, system, true, 0, &message_texts));
+            msg_log.push(fleet_arrival_message(
+                &world,
+                fleet,
+                system,
+                true,
+                0,
+                &message_texts,
+            ));
         }
         if let Some(system) = interface_test_fixture::blockaded_system(request, &world) {
             let message = blockade_started_message(&world, system, false, true, 0, &message_texts);
@@ -2141,7 +2186,8 @@ async fn main() {
                 msg_log.push(message);
             }
         }
-        for (trainer, found) in interface_test_fixture::place_force_discoveries(request, &mut world) {
+        for (trainer, found) in interface_test_fixture::place_force_discoveries(request, &mut world)
+        {
             if let Some(message) = rebellion_render::story_messages::force_user_discovered(
                 &world,
                 trainer,
@@ -2168,7 +2214,12 @@ async fn main() {
         }
         interface_test_fixture::post_conflict_report(request, &mut msg_log);
         interface_test_fixture::post_story_messages(request, &world, &mut msg_log, &message_texts);
-        interface_test_fixture::post_event_messages(request, &mut world, &mut mission_state, &mut msg_log);
+        interface_test_fixture::post_event_messages(
+            request,
+            &mut world,
+            &mut mission_state,
+            &mut msg_log,
+        );
         push_foiled_missions(
             &mut msg_log,
             &world,
@@ -2184,9 +2235,11 @@ async fn main() {
         // Recruitment Done (FUN_0048ae40), Capital Ship Repaired and
         // Squadron at Full Strength (FUN_00499de0), for the player's side.
         if let Some(alliance) = interface_test_fixture::recruitment_done(request) {
-            if let Some(message) =
-                rebellion_render::story_messages::recruitment_done_message(alliance, 0, &message_texts)
-            {
+            if let Some(message) = rebellion_render::story_messages::recruitment_done_message(
+                alliance,
+                0,
+                &message_texts,
+            ) {
                 msg_log.push(message);
             }
         }
@@ -2236,7 +2289,9 @@ async fn main() {
             else {
                 continue;
             };
-            let holder = Some(Faction::of_alliance(player_faction == MissionFaction::Alliance));
+            let holder = Some(Faction::of_alliance(
+                player_faction == MissionFaction::Alliance,
+            ));
             if let Some(message) = rebellion_render::story_messages::near_uprising_message(
                 at,
                 name,
@@ -2348,7 +2403,12 @@ async fn main() {
                 Some((&mut audio_engine, &audio_vol)),
             );
         }
-        interface_test_fixture::post_own_capture_message(request, &world, &mut msg_log, &message_texts);
+        interface_test_fixture::post_own_capture_message(
+            request,
+            &world,
+            &mut msg_log,
+            &message_texts,
+        );
         interface_test_fixture::post_capture_message(request, &world, &mut msg_log, &message_texts);
         interface_test_fixture::post_capture_messages(
             request,
@@ -2378,7 +2438,10 @@ async fn main() {
             // Summary, as the message index does. An own assault's opened
             // at once (kind 7).
             let report = msg_log.messages().iter().rev().find_map(|message| {
-                message.assault_report.clone().map(|report| (message.id, report))
+                message
+                    .assault_report
+                    .clone()
+                    .map(|report| (message.id, report))
             });
             if let Some((id, report)) = report.filter(|_| {
                 assault_summary_state.window_count() == 0
@@ -2563,7 +2626,9 @@ async fn main() {
                                     .join(format!("{wave}.wav"));
                                 if let Ok(bytes) = std::fs::read(path) {
                                     audio_engine.load_advisor_voice_bytes(directory, wave, &bytes);
-                                    entry.insert(rebellion_render::advisor_clip::wave_seconds(&bytes));
+                                    entry.insert(rebellion_render::advisor_clip::wave_seconds(
+                                        &bytes,
+                                    ));
                                 }
                             }
                         }
@@ -2619,7 +2684,14 @@ async fn main() {
             }
             if game_mode == GameMode::Galaxy {
                 let posted = player_agent.advice_check(now, records);
-                post_agent_advice(&posted, alliance, clock.tick, &message_texts, &mut msg_log, "period");
+                post_agent_advice(
+                    &posted,
+                    alliance,
+                    clock.tick,
+                    &message_texts,
+                    &mut msg_log,
+                    "period",
+                );
             }
         }
 
@@ -2689,9 +2761,9 @@ async fn main() {
                     #[cfg(not(target_arch = "wasm32"))]
                     let loaded = audio_engine.play_advisor_voice(directory, wave, &audio_vol);
                     #[cfg(target_arch = "wasm32")]
-                    let loaded = browser_menu_audio
-                        .as_mut()
-                        .is_some_and(|engine| engine.play_advisor_voice(directory, wave, &audio_vol));
+                    let loaded = browser_menu_audio.as_mut().is_some_and(|engine| {
+                        engine.play_advisor_voice(directory, wave, &audio_vol)
+                    });
                     let seconds = advisor_voice_seconds.get(&key).copied().unwrap_or(0.0);
                     advisor_state.clips.voice_started(loaded, seconds);
                     macroquad::logging::info!(
@@ -2846,8 +2918,8 @@ async fn main() {
             // FUN_005f7240: Escape or the left button ends the movie;
             // FUN_00421790's WM_KEYDOWN: any other key too, but in the trench
             // run's movies. A skip ends only the playing movie.
-            let escape = is_key_pressed(KeyCode::Escape)
-                || is_mouse_button_pressed(MouseButton::Left);
+            let escape =
+                is_key_pressed(KeyCode::Escape) || is_mouse_button_pressed(MouseButton::Left);
             let other = !get_keys_pressed().is_empty();
             if escape || (other && key_skips_cutscene(kind, false)) {
                 if let Some(player) = cutscene_player.as_mut() {
@@ -3352,8 +3424,7 @@ async fn main() {
         // battle-clean/00). port: the frame a battle begins in still draws
         // the galaxy and is copied once at its end, where the battle takes
         // the screen; a copy every galaxy frame held Firefox at 3 fps.
-        let battle_underlay_pending =
-            galaxy_before_ticks && game_mode == GameMode::TacticalCombat;
+        let battle_underlay_pending = galaxy_before_ticks && game_mode == GameMode::TacticalCombat;
         if battle_underlay_pending {
             game_mode = GameMode::Galaxy;
         }
@@ -3897,11 +3968,9 @@ async fn main() {
                                 // its fixtures load with; a new game reads
                                 // the clock (Date.now) instead.
                                 #[cfg(target_arch = "wasm32")]
-                                rng_seed: Some(
-                                    rebellion_data::seeds::campaign_seed_from_clock(
-                                        macroquad::miniquad::date::now(),
-                                    ),
-                                ),
+                                rng_seed: Some(rebellion_data::seeds::campaign_seed_from_clock(
+                                    macroquad::miniquad::date::now(),
+                                )),
                             };
                             campaign_config = CampaignConfig::from_seed_options(
                                 seed_options,
@@ -3955,8 +4024,10 @@ async fn main() {
                                     production_state = ProductionState::new();
                                     autoscrap_state =
                                         rebellion_core::autoscrap::AutoscrapState::default();
-                                    informant_state = rebellion_core::informant::InformantState::default();
-                                    healing_state = rebellion_core::healing::HealingState::default();
+                                    informant_state =
+                                        rebellion_core::informant::InformantState::default();
+                                    healing_state =
+                                        rebellion_core::healing::HealingState::default();
                                     force_discovery_state =
                                         rebellion_core::force_discovery::ForceDiscoveryState::default();
                                     dagobah_state =
@@ -3964,7 +4035,8 @@ async fn main() {
                                     final_battle_state =
                                         rebellion_core::final_battle::FinalBattleState::default();
                                     jabba_state = rebellion_core::jabba::JabbaState::default();
-                                    seat_of_power_state = rebellion_core::seat_of_power::SeatOfPowerState::default();
+                                    seat_of_power_state =
+                                        rebellion_core::seat_of_power::SeatOfPowerState::default();
                                     // The regiments seeded aboard (FUN_0051bf30).
                                     troop_transport_state =
                                         TroopTransportState::take_seeded_cargo(&mut world);
@@ -3986,7 +4058,9 @@ async fn main() {
                                     fleet_finder_state = FleetFinderState::default();
                                     troop_finder_state = TroopFinderState::default();
                                     personnel_finder_state = PersonnelFinderState::default();
-                                    system_finder_state = rebellion_render::system_finder::SystemFinderState::default();
+                                    system_finder_state =
+                                        rebellion_render::system_finder::SystemFinderState::default(
+                                        );
                                     message_index = None;
                                     advice_saved_speed = None;
                                     enc_state = EncyclopediaState::new();
@@ -4266,8 +4340,7 @@ async fn main() {
                 // opens the index, no speed menu opens until its checkmark).
                 let modal_window_open = window_modal_open || clock.pause_requested();
                 map_state.pointer_blocked = modal_window_open
-                    || sector_window_state
-                    .contains_screen_point(cockpit_layout, pointer)
+                    || sector_window_state.contains_screen_point(cockpit_layout, pointer)
                     || system_window_state.contains_screen_point(cockpit_layout, pointer)
                     || fleet_window_state.contains_screen_point(cockpit_layout, pointer)
                     || defenses_window_state.contains_screen_point(cockpit_layout, pointer)
@@ -4297,8 +4370,10 @@ async fn main() {
                     || game_speed_ui.menu_anchor.is_some()
                     || object_menu.is_some()
                     || pause_alert_contains_screen_point(&clock, cockpit_layout, pointer)
-                    || tactical_state
-                        .battle_summary_contains_screen_point((screen_width(), screen_height()), pointer);
+                    || tactical_state.battle_summary_contains_screen_point(
+                        (screen_width(), screen_height()),
+                        pointer,
+                    );
                 map_state.targeting = targeting.is_some();
 
                 // The starfield shows through every transparent part of the
@@ -4364,7 +4439,8 @@ async fn main() {
 
                 // 4. All egui panels in a single ui() + draw() pass
                 egui_macroquad::ui(|ctx| {
-                    let strategic_input_enabled = !original_modal_fixture_open && !modal_window_open;
+                    let strategic_input_enabled =
+                        !original_modal_fixture_open && !modal_window_open;
                     // The Battle Summary lies over every strategy window.
                     tactical_state.battle_summary_input_hold(ctx);
                     // The shared tooltip (FUN_006008e0), from the control
@@ -4411,14 +4487,18 @@ async fn main() {
                         }
                     }
 
-                    rebellion_render::draw_sector_hover_label(ctx, &world, galaxy_camera, &map_state);
+                    rebellion_render::draw_sector_hover_label(
+                        ctx,
+                        &world,
+                        galaxy_camera,
+                        &map_state,
+                    );
                     draw_gid_caption(
                         ctx,
                         galaxy_camera,
                         cockpit_state.faction,
                         cockpit_state.gid_mode,
-                        briefing_caption
-                            .and_then(rebellion_render::advisor_schedule::caption_text),
+                        briefing_caption.and_then(rebellion_render::advisor_schedule::caption_text),
                     );
                     if briefing_holds_input {
                         rebellion_render::advisor_schedule::draw_input_hold(ctx);
@@ -4638,11 +4718,13 @@ async fn main() {
                         for action in &actions {
                             if let MessageIndexAction::Encyclopedia(object) = *action {
                                 match original_encyclopedia_catalog.as_ref() {
-                                    Some(catalog) => rebellion_render::open_original_encyclopedia_at(
-                                        &mut enc_state,
-                                        catalog,
-                                        Some(object),
-                                    ),
+                                    Some(catalog) => {
+                                        rebellion_render::open_original_encyclopedia_at(
+                                            &mut enc_state,
+                                            catalog,
+                                            Some(object),
+                                        )
+                                    }
                                     None => enc_state.open = true,
                                 }
                                 macroquad::logging::info!(
@@ -4775,14 +4857,15 @@ async fn main() {
                         } else {
                             Faction::Empire
                         };
-                        let idle = |system, area| {
-                            world.systems.get(system).is_some_and(|value| {
-                                value.control.faction() == Some(player_side)
-                            }) && mfg_state
-                                .queue(system, area)
-                                .is_none_or(|queue| queue.items().is_empty())
-                                && pictures::idle_yard(&world, system, area).is_some()
-                        };
+                        let idle =
+                            |system, area| {
+                                world.systems.get(system).is_some_and(|value| {
+                                    value.control.faction() == Some(player_side)
+                                }) && mfg_state
+                                    .queue(system, area)
+                                    .is_none_or(|queue| queue.items().is_empty())
+                                    && pictures::idle_yard(&world, system, area).is_some()
+                            };
                         msg_log.set_index_open(message_index.is_some(), &idle);
                         msg_log.expire_if_due(&idle);
                     }
@@ -4825,9 +4908,10 @@ async fn main() {
                         );
                     }
                     #[cfg(all(target_arch = "wasm32", feature = "interface-test-fixtures"))]
-                    if let (Some(request), Some(catalog)) =
-                        (interface_fixture_request, original_encyclopedia_catalog.as_ref())
-                    {
+                    if let (Some(request), Some(catalog)) = (
+                        interface_fixture_request,
+                        original_encyclopedia_catalog.as_ref(),
+                    ) {
                         interface_test_fixture::emit_encyclopedia(
                             request,
                             &enc_state,
@@ -5366,15 +5450,17 @@ async fn main() {
                                     defenses: &defenses_window_state,
                                     missions: &missions_window_state,
                                 };
-                                if let Some(ReleaseTarget::System(destination)) = release_destination(
-                                    ctx,
-                                    &world,
-                                    &movement_state,
-                                    fog_state,
-                                    cockpit_layout,
-                                    windows,
-                                    point,
-                                ) {
+                                if let Some(ReleaseTarget::System(destination)) =
+                                    release_destination(
+                                        ctx,
+                                        &world,
+                                        &movement_state,
+                                        fog_state,
+                                        cockpit_layout,
+                                        windows,
+                                        point,
+                                    )
+                                {
                                     order_headquarters_move(
                                         &world,
                                         &troop_transport_state,
@@ -5537,8 +5623,9 @@ async fn main() {
                         }
                     }
 
-                    fleet_window_state
-                        .set_arrivals(rebellion_render::quadrant_icons::fleet_arrivals(&mission_state));
+                    fleet_window_state.set_arrivals(
+                        rebellion_render::quadrant_icons::fleet_arrivals(&mission_state),
+                    );
                     for action in draw_fleet_windows(
                         ctx,
                         &world,
@@ -5624,7 +5711,8 @@ async fn main() {
                                     },
                                     Some(&personnel),
                                 );
-                                object_menu_place = Some((system, team_squadron_place(&team, system)));
+                                object_menu_place =
+                                    Some((system, team_squadron_place(&team, system)));
                                 object_menu = Some(
                                     ObjectMenuState::new(Some(selection), gates, point)
                                         .with_team(team),
@@ -5819,8 +5907,11 @@ async fn main() {
                                 system,
                                 logical_position,
                                 page,
-                            } => system_window_state
-                                .minimize_defenses_window(system, logical_position, page),
+                            } => system_window_state.minimize_defenses_window(
+                                system,
+                                logical_position,
+                                page,
+                            ),
                             DefensesWindowAction::OpenObjectMenu {
                                 system,
                                 selection,
@@ -5857,7 +5948,8 @@ async fn main() {
                                         Some(&personnel),
                                     )
                                 };
-                                object_menu_place = Some((system, team_squadron_place(&team, system)));
+                                object_menu_place =
+                                    Some((system, team_squadron_place(&team, system)));
                                 object_menu = Some(
                                     ObjectMenuState::new(selection, gates, point).with_team(team),
                                 );
@@ -5895,18 +5987,22 @@ async fn main() {
                                 // regiment dropped on Fleet 3 boarded it).
                                 let products: Vec<u64> = items
                                     .iter()
-                                    .filter_map(|item| match *item {
+                                    .filter_map(|item| {
+                                        match *item {
                                         rebellion_render::defenses_window::DefensesItem::Pending {
                                             product: Some(product),
                                             ..
                                         } => Some(product),
                                         _ => None,
+                                    }
                                     })
                                     .collect();
                                 if !products.is_empty() && products.len() == items.len() {
                                     let (destination, fleet) = match target {
                                         ReleaseTarget::System(system) => (system, None),
-                                        ReleaseTarget::Fleet { fleet, system } => (system, Some(fleet)),
+                                        ReleaseTarget::Fleet { fleet, system } => {
+                                            (system, Some(fleet))
+                                        }
                                     };
                                     let blockaded =
                                         rebellion_core::products::move_asks(&world, &products);
@@ -6028,11 +6124,14 @@ async fn main() {
                     let targeting_held = targeting.is_some();
                     // How a band's menu closes decides whether its band
                     // stays selected (A0 build-selection2/18, 21, 23).
-                    let escaped = ctx.input(|input| input.key_pressed(egui_macroquad::egui::Key::Escape));
-                    let band_menu = object_menu.as_ref().and_then(|menu| match menu.selection() {
-                        Some(MenuObject::Producer { system, .. }) => Some(system),
-                        _ => None,
-                    });
+                    let escaped =
+                        ctx.input(|input| input.key_pressed(egui_macroquad::egui::Key::Escape));
+                    let band_menu = object_menu
+                        .as_ref()
+                        .and_then(|menu| match menu.selection() {
+                            Some(MenuObject::Producer { system, .. }) => Some(system),
+                            _ => None,
+                        });
                     // A Finder's menu takes the input over its modal Finder,
                     // and its Escape closes only the menu.
                     let finder_open = fleet_finder_state.is_open()
@@ -6094,12 +6193,9 @@ async fn main() {
                                 }
                                 None => {}
                             }
-                            if let Some(order) = team_menu_order(
-                                &world,
-                                command,
-                                &menu_team,
-                                object_menu_place,
-                            ) {
+                            if let Some(order) =
+                                team_menu_order(&world, command, &menu_team, object_menu_place)
+                            {
                                 match order {
                                     TeamMenuOrder::Target(order) => {
                                         targeting = Some(Targeting::new(order));
@@ -6233,7 +6329,7 @@ async fn main() {
                                             scrap: Vec::new(),
                                             troops: Vec::new(),
                                             squadrons: Vec::new(),
-        ships: None,
+                                            ships: None,
                                             blockaded: false,
                                             destination: SystemKey::default(),
                                             join: None,
@@ -6259,9 +6355,8 @@ async fn main() {
                         // +0x5c, scrap::check), then FUN_00487cc0 always
                         // asks for 0x200 (FUN_0049a350, case 0x200).
                         Some((ObjectMenuCommand::Scrap, Some(object))) => {
-                            let side = Faction::of_alliance(
-                                player_faction == MissionFaction::Alliance,
-                            );
+                            let side =
+                                Faction::of_alliance(player_faction == MissionFaction::Alliance);
                             let team = object.scrap_team(&movement_state, &world, side);
                             if !team.is_empty() {
                                 let allowed = team.iter().try_for_each(|&target| {
@@ -6299,7 +6394,7 @@ async fn main() {
                                         scrap: team,
                                         troops: Vec::new(),
                                         squadrons: Vec::new(),
-        ships: None,
+                                        ships: None,
                                         blockaded: false,
                                         destination: SystemKey::default(),
                                         join: None,
@@ -6357,7 +6452,7 @@ async fn main() {
                                     scrap: Vec::new(),
                                     troops: Vec::new(),
                                     squadrons: Vec::new(),
-        ships: None,
+                                    ships: None,
                                     blockaded: false,
                                     destination: SystemKey::default(),
                                     join: None,
@@ -6567,11 +6662,11 @@ async fn main() {
                             let kinds = rebellion_render::build_selection::in_list_order(
                                 &world,
                                 rebellion_core::build_selection::listed_classes(
-                                &world,
-                                &research_state,
-                                area,
-                                is_alliance,
-                            ),
+                                    &world,
+                                    &research_state,
+                                    area,
+                                    is_alliance,
+                                ),
                             );
                             if build_selection_state.open(system, area, is_alliance, kinds) {
                                 macroquad::logging::info!(
@@ -6848,7 +6943,10 @@ async fn main() {
                         // (FUN_00556390), so its windows open there.
                         // A copied fleet opens at the system its copy is of.
                         let copied = match entry {
-                            rebellion_render::fleet_window::FleetWindowEntry::Copy { system, .. } => Some(system),
+                            rebellion_render::fleet_window::FleetWindowEntry::Copy {
+                                system,
+                                ..
+                            } => Some(system),
                             _ => None,
                         };
                         if let Some(system) = copied.or_else(|| {
@@ -6916,7 +7014,10 @@ async fn main() {
                         sector_window_state.open_for_system(&world, system, cockpit_state.faction);
                         macroquad::logging::info!(
                             "[interface] system_finder status=display system={}",
-                            world.systems.get(system).map_or("", |value| value.name.as_str())
+                            world
+                                .systems
+                                .get(system)
+                                .map_or("", |value| value.name.as_str())
                         );
                     }
                     personnel_finder_state.set_destinations(
@@ -6981,7 +7082,9 @@ async fn main() {
                         // window. port: special forces have no hidden
                         // mission flag.
                         PersonnelFinderAction::OpenSystem { system, unit } => {
-                            match unit.and_then(|key| world.special_forces.get(key).map(|sf| (key, sf))) {
+                            match unit
+                                .and_then(|key| world.special_forces.get(key).map(|sf| (key, sf)))
+                            {
                                 Some((key, sf)) if sf.on_mission => Some((
                                     system,
                                     FinderTarget::Missions(
@@ -7006,9 +7109,7 @@ async fn main() {
                                     Some((system, FinderTarget::CopiedFleet(entry)))
                                 }
                                 CopyPlace::Fleet(_) | CopyPlace::Nowhere => None,
-                                CopyPlace::System(system) => {
-                                    Some((system, FinderTarget::Defenses))
-                                }
+                                CopyPlace::System(system) => Some((system, FinderTarget::Defenses)),
                                 CopyPlace::Missions(system) => {
                                     Some((system, FinderTarget::MissionsWindow))
                                 }
@@ -7254,7 +7355,8 @@ async fn main() {
                             );
                         }
                     }
-                    if let Some(MoveConfirmationAction::MoveHeadquarters { destination }) = &answer {
+                    if let Some(MoveConfirmationAction::MoveHeadquarters { destination }) = &answer
+                    {
                         panel_actions.push(PanelAction::MoveHeadquarters {
                             destination: *destination,
                         });
@@ -7974,9 +8076,7 @@ async fn main() {
                     let cockpit_command = (!original_modal_fixture_open
                         && !modal_window_open
                         && targeting.is_none())
-                        .then(|| {
-                            handle_cockpit_egui_input(ctx, &mut cockpit_state, &mut bmp_cache)
-                        });
+                    .then(|| handle_cockpit_egui_input(ctx, &mut cockpit_state, &mut bmp_cache));
                     if let Some(btn) = cockpit_command.flatten() {
                         let (command, destination) = match btn {
                             CockpitButton::SystemFinder => {
@@ -8311,7 +8411,6 @@ async fn main() {
                     }
                 }
             }
-
         }
 
         // The Battle Summary's Close (0xc9), system (0xcb) and fleet (0xca)
@@ -8384,12 +8483,8 @@ async fn main() {
                     );
                 } else {
                     let winner_str = match battle_return.winner {
-                        Some(rebellion_render::CombatWinner::Attacker) => {
-                            "Attacker victory"
-                        }
-                        Some(rebellion_render::CombatWinner::Defender) => {
-                            "Defender victory"
-                        }
+                        Some(rebellion_render::CombatWinner::Attacker) => "Attacker victory",
+                        Some(rebellion_render::CombatWinner::Defender) => "Defender victory",
                         Some(rebellion_render::CombatWinner::Draw) | None => "Draw",
                     };
                     msg_log.push(GameMessage::at_system(
@@ -8455,9 +8550,7 @@ async fn main() {
                         ) {
                             fleet_window_state.select(
                                 system,
-                                rebellion_render::fleet_window::FleetWindowEntry::Fleet(
-                                    fleet,
-                                ),
+                                rebellion_render::fleet_window::FleetWindowEntry::Fleet(fleet),
                             );
                             macroquad::logging::info!(
                                 "[tactical-results] fleet_window system={} ships={} selected=fleet",
@@ -8746,7 +8839,8 @@ async fn main() {
                             fleet_finder_state = FleetFinderState::default();
                             troop_finder_state = TroopFinderState::default();
                             personnel_finder_state = PersonnelFinderState::default();
-                            system_finder_state = rebellion_render::system_finder::SystemFinderState::default();
+                            system_finder_state =
+                                rebellion_render::system_finder::SystemFinderState::default();
                             message_index = None;
                             advice_saved_speed = None;
                             new_game_held = false;
@@ -8862,9 +8956,8 @@ async fn main() {
                         &troop_transport_state,
                     );
                     if let Some((system, area, count)) = confirmed {
-                        system_window_state.confirmed_build(
-                            &world, &mfg_state, system, area, count,
-                        );
+                        system_window_state
+                            .confirmed_build(&world, &mfg_state, system, area, count);
                     }
                     // The advisor reacts to a refused order; without its
                     // messages the port's line stands in.
@@ -8943,7 +9036,8 @@ async fn main() {
             tactical_music_active = true;
         } else if !tactical_audio_context && tactical_music_active {
             // A battle window's own score follows below.
-            if screen_music.is_none() && matches!(game_mode, GameMode::MainMenu | GameMode::Galaxy) {
+            if screen_music.is_none() && matches!(game_mode, GameMode::MainMenu | GameMode::Galaxy)
+            {
                 let context = if game_mode == GameMode::MainMenu {
                     rebellion_render::MusicContext::MainMenu
                 } else {
@@ -8976,9 +9070,10 @@ async fn main() {
                 #[cfg(not(target_arch = "wasm32"))]
                 audio_engine.play_music(track, &sounds_dir, &audio_vol);
                 #[cfg(target_arch = "wasm32")]
-                if let (Some(engine), Some(bytes)) =
-                    (browser_menu_audio.as_mut(), browser_screen_music.get(&track))
-                {
+                if let (Some(engine), Some(bytes)) = (
+                    browser_menu_audio.as_mut(),
+                    browser_screen_music.get(&track),
+                ) {
                     engine.load_music_bytes(track, bytes);
                 }
                 macroquad::logging::info!(
@@ -9051,7 +9146,10 @@ async fn main() {
                     kind: CutsceneKind::Story(_)
                 }
         ) {
-            if let Some(engine) = browser_menu_audio.as_mut().filter(|engine| !engine.has_prepared_music()) {
+            if let Some(engine) = browser_menu_audio
+                .as_mut()
+                .filter(|engine| !engine.has_prepared_music())
+            {
                 let upcoming = galaxy_score.peek(player_faction == MissionFaction::Alliance, |n| {
                     macroquad::rand::rand() % n.max(1)
                 });
@@ -9507,15 +9605,24 @@ mod advisor_event_tests {
         assert_eq!(uprising_event(held, Faction::Alliance, true), 1);
         assert_eq!(uprising_event(held, Faction::Empire, false), 1);
         assert_eq!(uprising_event(held, Faction::Alliance, false), 2);
-        assert_eq!(uprising_event(Some(Faction::Neutral), Faction::Alliance, true), 0);
+        assert_eq!(
+            uprising_event(Some(Faction::Neutral), Faction::Alliance, true),
+            0
+        );
         assert_eq!(uprising_event(None, Faction::Alliance, false), 0);
     }
 
     #[test]
     fn a_blockade_is_0xe_to_the_holder_and_0xd_to_the_blockader() {
         // FUN_004960f0.
-        assert_eq!(blockade_event(Some(Faction::Alliance), Faction::Alliance), 0xe);
-        assert_eq!(blockade_event(Some(Faction::Alliance), Faction::Empire), 0xd);
+        assert_eq!(
+            blockade_event(Some(Faction::Alliance), Faction::Alliance),
+            0xe
+        );
+        assert_eq!(
+            blockade_event(Some(Faction::Alliance), Faction::Empire),
+            0xd
+        );
     }
 }
 
@@ -9924,11 +10031,11 @@ mod launch_mute_tests {
 mod character_health_tests;
 
 #[cfg(test)]
-#[path = "main_tests/assault_report_tests.rs"]
-mod assault_report_tests;
-#[cfg(test)]
 #[path = "main_tests/a0_message_text_tests.rs"]
 mod a0_message_text_tests;
+#[cfg(test)]
+#[path = "main_tests/assault_report_tests.rs"]
+mod assault_report_tests;
 
 #[cfg(test)]
 #[path = "main_tests/shared_day_tests.rs"]

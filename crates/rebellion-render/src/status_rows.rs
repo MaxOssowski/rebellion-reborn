@@ -21,9 +21,9 @@ use rebellion_core::world::{CapitalShipClass, GameWorld, ShipInstance};
 
 use crate::bmp_cache::DllSource;
 use crate::fleet_window::{aboard_label, first_seat, ship_cargo, ship_load};
+use crate::minis::{capital_ship_mini_id, fighter_mini_id};
 use crate::mission_dialog::{kind_icon, kind_name};
 use crate::status_window::{character_rows, StatusRow};
-use crate::minis::{capital_ship_mini_id, fighter_mini_id};
 use crate::system_window::{
     character_picture, defense_facility_mini, fleet_label, manufacturing_facility_mini,
     production_facility_mini, special_force_mini, troop_mini,
@@ -80,10 +80,7 @@ pub enum StatusObject {
     /// `0x10..0x13`, `FUN_00445280`, filled from the viewing side's copy
     /// of the other side's regiment `id` (`FUN_004f2d10` reads the side's
     /// copy; `FUN_004f9a60` freezes it). `alliance` is the viewing side.
-    ViewedTroop {
-        alliance: bool,
-        id: DatId,
-    },
+    ViewedTroop { alliance: bool, id: DatId },
     /// `FUN_00445780`, `FUN_004444c0`, `FUN_00444e20` or `FUN_00446c50` by
     /// family, filled from the player's frozen copy of `system`'s object
     /// (`viewed_contents::ViewedUnit`).
@@ -264,11 +261,14 @@ pub fn objective_rows(source: ObjectiveSource) -> Vec<StatusIconRow> {
             } else {
                 met
             };
-            (key, StatusIconRow {
-                source: DllSource::Strategy,
-                icon: objective.icon,
-                text: text.to_owned(),
-            })
+            (
+                key,
+                StatusIconRow {
+                    source: DllSource::Strategy,
+                    icon: objective.icon,
+                    text: text.to_owned(),
+                },
+            )
         })
         .collect();
     rows.sort_by_key(|&(key, _)| key);
@@ -330,11 +330,24 @@ pub fn overview_rows(world: &GameWorld, alliance: bool) -> Vec<StatusIconRow> {
             group.1 += cost * count;
         }
     };
-    for troop in world.troops.values().filter(|troop| troop.is_alliance == alliance) {
+    for troop in world
+        .troops
+        .values()
+        .filter(|troop| troop.is_alliance == alliance)
+    {
         let class = troop.class_dat_id;
-        add(class.family(), troop_mini(class).map(|(mini, _)| mini), 1, class_cost(class));
+        add(
+            class.family(),
+            troop_mini(class).map(|(mini, _)| mini),
+            1,
+            class_cost(class),
+        );
     }
-    for fleet in world.fleets.values().filter(|fleet| fleet.is_alliance == alliance) {
+    for fleet in world
+        .fleets
+        .values()
+        .filter(|fleet| fleet.is_alliance == alliance)
+    {
         for ship in fleet.capital_ships.iter().filter(|ship| ship.alive) {
             if let Some(class) = world.capital_ship_classes.get(ship.class) {
                 add(
@@ -371,9 +384,18 @@ pub fn overview_rows(world: &GameWorld, alliance: bool) -> Vec<StatusIconRow> {
             );
         }
     }
-    for facility in world.defense_facilities.values().filter(|value| value.side == side) {
+    for facility in world
+        .defense_facilities
+        .values()
+        .filter(|value| value.side == side)
+    {
         let class = facility.class_dat_id;
-        add(class.family(), defense_facility_mini(class).map(|(mini, _)| mini), 1, class_cost(class));
+        add(
+            class.family(),
+            defense_facility_mini(class).map(|(mini, _)| mini),
+            1,
+            class_cost(class),
+        );
     }
     for facility in world
         .manufacturing_facilities
@@ -407,7 +429,12 @@ pub fn overview_rows(world: &GameWorld, alliance: bool) -> Vec<StatusIconRow> {
         .filter(|unit| unit.is_alliance == alliance)
     {
         let class = unit.class_dat_id;
-        add(class.family(), special_force_mini(class).map(|(mini, _)| mini), 1, class_cost(class));
+        add(
+            class.family(),
+            special_force_mini(class).map(|(mini, _)| mini),
+            1,
+            class_cost(class),
+        );
     }
     groups
         .into_iter()
@@ -687,7 +714,9 @@ pub fn fleet_rows(sources: StatusSources<'_>, key: FleetKey) -> Option<Vec<Statu
     let troop_capacity: u32 = ships.iter().map(|(_, class)| class.troop_capacity).sum();
     let [squadrons_in, regiments_in] = travellers(sources, key)
         .into_iter()
-        .fold([0_usize; 2], |sum, each| [sum[0] + each[0], sum[1] + each[1]]);
+        .fold([0_usize; 2], |sum, each| {
+            [sum[0] + each[0], sum[1] + each[1]]
+        });
     let [characters_in, forces_in] = incoming_personnel(sources, key);
     let incoming = [squadrons_in, regiments_in, characters_in + forces_in];
     let count = |own: usize, kind: usize| own.saturating_add(incoming[kind]).to_string();
@@ -697,18 +726,9 @@ pub fn fleet_rows(sources: StatusSources<'_>, key: FleetKey) -> Option<Vec<Statu
         .map(|entry| entry.count as usize)
         .sum();
     rows.extend([
-        row(
-            "Admiral:",
-            commander(world, key, CommandKind::Admiral),
-        ),
-        row(
-            "General:",
-            commander(world, key, CommandKind::General),
-        ),
-        row(
-            "Commander:",
-            commander(world, key, CommandKind::Commander),
-        ),
+        row("Admiral:", commander(world, key, CommandKind::Admiral)),
+        row("General:", commander(world, key, CommandKind::General)),
+        row("Commander:", commander(world, key, CommandKind::Commander)),
         row("Number Of Ships", fleet.ship_count().to_string()),
         heading("Capacity:"),
         row("Fighter Squadrons:", fighter_capacity.to_string()),
@@ -803,7 +823,8 @@ pub fn ship_rows(
     let arrival = fleet_arrival(sources, fleet_key);
     // A ship on its way to join a fleet is that fleet's member already
     // (FUN_004feca0 reparents it at once; manual p. 122).
-    let member_of = crate::fleet_window::join_target(world, sources.movement, fleet_key).unwrap_or(fleet_key);
+    let member_of =
+        crate::fleet_window::join_target(world, sources.movement, fleet_key).unwrap_or(fleet_key);
     let mut rows = vec![
         row("Class:", class.name.clone()),
         row("Fleet:", fleet_label(world, member_of).unwrap_or_default()),
@@ -840,14 +861,8 @@ fn class_rows(
         row("Fighter Squadrons:", class.fighter_capacity.to_string()),
         row("Trooper Regiments:", class.troop_capacity.to_string()),
         heading("Embarked:"),
-        row(
-            "Fighter Squadrons:",
-            embarked[0].to_string(),
-        ),
-        row(
-            "Trooper Regiments:",
-            embarked[1].to_string(),
-        ),
+        row("Fighter Squadrons:", embarked[0].to_string()),
+        row("Trooper Regiments:", embarked[1].to_string()),
         row("Personnel:", embarked[2].to_string()),
         row("Ship Damaged:", yes_no(damaged(ship, class))),
         row(
@@ -863,7 +878,10 @@ fn class_rows(
                 class.shield_recharge_rate,
             ),
         ),
-        row("Maximum Shield Strength:", class.shield_strength.to_string()),
+        row(
+            "Maximum Shield Strength:",
+            class.shield_strength.to_string(),
+        ),
         row(
             "Tractor Beam Power:",
             ratio(
@@ -897,11 +915,19 @@ fn class_rows(
     for (heading_label, [turbo, ion, laser]) in [
         (
             "Forward Weapons Arc Rating:",
-            [class.turbolaser_fore, class.ion_cannon_fore, class.laser_cannon_fore],
+            [
+                class.turbolaser_fore,
+                class.ion_cannon_fore,
+                class.laser_cannon_fore,
+            ],
         ),
         (
             "Aft Weapons Arc Rating:",
-            [class.turbolaser_aft, class.ion_cannon_aft, class.laser_cannon_aft],
+            [
+                class.turbolaser_aft,
+                class.ion_cannon_aft,
+                class.laser_cannon_aft,
+            ],
         ),
         (
             "Starboard Weapons Arc Rating:",
@@ -913,7 +939,11 @@ fn class_rows(
         ),
         (
             "Port Weapons Arc Rating:",
-            [class.turbolaser_port, class.ion_cannon_port, class.laser_cannon_port],
+            [
+                class.turbolaser_port,
+                class.ion_cannon_port,
+                class.laser_cannon_port,
+            ],
         ),
     ] {
         // FUN_00501270: each arc after the weapon hits and the hull.
@@ -921,7 +951,10 @@ fn class_rows(
             heading(heading_label),
             row("Turbo Laser:", rating(turbo, Subsystem::Weapon).to_string()),
             row(" Ion Cannon:", rating(ion, Subsystem::Weapon).to_string()),
-            row("Laser Cannon:", rating(laser, Subsystem::Weapon).to_string()),
+            row(
+                "Laser Cannon:",
+                rating(laser, Subsystem::Weapon).to_string(),
+            ),
         ]);
     }
 }
@@ -1028,13 +1061,20 @@ fn squadron_class_rows(
     let lost = lost.min(size);
     let full = |per_craft: u32| ratio(per_craft * size - per_craft * lost, per_craft * size);
     let bombardment = class.bombardment_defense;
-    let bombardment_lost = if size == 0 { 0 } else { bombardment * lost / size };
+    let bombardment_lost = if size == 0 {
+        0
+    } else {
+        bombardment * lost / size
+    };
     rows.extend([
         row("Maintenance Cost:", class.maintenance_cost.to_string()),
         row("Squadron Size:", ratio(size - lost, size)),
         row("Hyperdrive Rating:", class.hyperdrive.to_string()),
         row("Maximum Shield Strength:", full(class.shield_strength)),
-        row("Sub-Light Engine Rating:", class.sub_light_engine.to_string()),
+        row(
+            "Sub-Light Engine Rating:",
+            class.sub_light_engine.to_string(),
+        ),
         row("Maneuverability:", class.maneuverability.to_string()),
         row("Detection Rating:", class.detection.to_string()),
         row(
@@ -1194,7 +1234,10 @@ fn viewed_unit_view(
             is_alliance,
             arrival,
         } => {
-            let fighter = world.fighter_classes.values().find(|value| value.dat_id == class)?;
+            let fighter = world
+                .fighter_classes
+                .values()
+                .find(|value| value.dat_id == class)?;
             let mut rows = vec![row("Attached: ", system_name(world, system))];
             eta(&mut rows, arrival);
             squadron_class_rows(&mut rows, fighter, 0);
@@ -1231,7 +1274,13 @@ fn viewed_unit_view(
                         .map(|(mini, _)| mini),
                 )
             };
-            Some(plain_view(title, faction_index(side), picture(mini), class_name(world, class), rows))
+            Some(plain_view(
+                title,
+                faction_index(side),
+                picture(mini),
+                class_name(world, class),
+                rows,
+            ))
         }
     }
 }
@@ -1600,10 +1649,7 @@ pub fn producer_rows(
         (_, None) => "Idle",
         (_, Some(_)) => busy,
     };
-    let mut rows = vec![
-        row("Location:", value.name.clone()),
-        row("Status:", status),
-    ];
+    let mut rows = vec![row("Location:", value.name.clone()), row("Status:", status)];
     if let (true, Some(queue)) = (yards > 0, queue) {
         rows.push(row("Items to Build:", queue.len().to_string()));
         let periods = facilities.first().map_or_else(Vec::new, |facility| {
@@ -1997,7 +2043,11 @@ pub fn status_view(sources: StatusSources<'_>, object: StatusObject) -> Option<S
             if arrival.is_none() {
                 marks.push(unfinished_mark(alliance));
             }
-            let status = if arrival.is_some() { "Enroute" } else { "Training" };
+            let status = if arrival.is_some() {
+                "Enroute"
+            } else {
+                "Training"
+            };
             StatusView {
                 marks,
                 ..view(

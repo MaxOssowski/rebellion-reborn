@@ -658,7 +658,9 @@ mod tests {
                 side: Faction::Empire,
                 is_shipyard: false,
             });
-        f.world.systems[f.system].manufacturing_facilities.push(yard);
+        f.world.systems[f.system]
+            .manufacturing_facilities
+            .push(yard);
         let gun = f.world.defense_facilities.insert(DefenseFacilityInstance {
             class_dat_id: DatId::new(0x2000_0001),
             side: Faction::Empire,
@@ -674,7 +676,9 @@ mod tests {
             is_alliance: true,
             regiment_strength: 100,
         });
-        f.world.systems[f.system].ground_units.extend([troop, rebels]);
+        f.world.systems[f.system]
+            .ground_units
+            .extend([troop, rebels]);
         let tie = f.world.fighter_classes.insert(crate::world::FighterClass {
             is_alliance: false,
             ..Default::default()
@@ -716,9 +720,14 @@ mod tests {
         );
         assert_eq!(targets(0x10), [ScrapTarget::Fleet(ours)]);
         assert!(targets(0x40).is_empty());
-        assert!(
-            icon_targets(&movement, &f.world, SystemKey::default(), 4, Faction::Empire).is_empty()
-        );
+        assert!(icon_targets(
+            &movement,
+            &f.world,
+            SystemKey::default(),
+            4,
+            Faction::Empire
+        )
+        .is_empty());
     }
 
     #[test]
@@ -931,7 +940,10 @@ mod tests {
                 &mut production,
                 &mut TroopTransportState::new(),
                 Faction::Alliance,
-                ScrapTarget::Ship { fleet: docked, index: 0 },
+                ScrapTarget::Ship {
+                    fleet: docked,
+                    index: 0,
+                },
             )
             .unwrap()
         };
@@ -959,7 +971,10 @@ mod tests {
             &mut production,
             &mut TroopTransportState::new(),
             Faction::Alliance,
-            ScrapTarget::Ship { fleet: spent, index: 0 },
+            ScrapTarget::Ship {
+                fleet: spent,
+                index: 0,
+            },
         )
         .unwrap();
         assert!(!f.world.fleets.contains_key(spent));
@@ -983,7 +998,10 @@ mod tests {
             &mut production,
             &mut TroopTransportState::new(),
             Faction::Alliance,
-            ScrapTarget::Ship { fleet: unseated, index: 0 },
+            ScrapTarget::Ship {
+                fleet: unseated,
+                index: 0,
+            },
         )
         .unwrap();
         assert!(!f.world.fleets.contains_key(unseated));
@@ -995,8 +1013,14 @@ mod tests {
     #[test]
     fn a_destroyed_ships_docked_squadrons_are_destroyed_with_it() {
         let mut f = fixture();
-        let class = f.world.capital_ship_classes.insert(crate::world::CapitalShipClass::default());
-        let fighter = f.world.fighter_classes.insert(crate::world::FighterClass::default());
+        let class = f
+            .world
+            .capital_ship_classes
+            .insert(crate::world::CapitalShipClass::default());
+        let fighter = f
+            .world
+            .fighter_classes
+            .insert(crate::world::FighterClass::default());
         let mut ships = crate::world::ShipInstance::make(class, 10, true, 2);
         ships[0].id = 7;
         ships[1].id = 8;
@@ -1004,9 +1028,24 @@ mod tests {
             location: f.system,
             capital_ships: ships,
             fighters: vec![
-                crate::world::FighterEntry { class: fighter, count: 2, carrier: Some(7), damage: None },
-                crate::world::FighterEntry { class: fighter, count: 1, carrier: Some(8), damage: None },
-                crate::world::FighterEntry { class: fighter, count: 1, carrier: None, damage: None },
+                crate::world::FighterEntry {
+                    class: fighter,
+                    count: 2,
+                    carrier: Some(7),
+                    damage: None,
+                },
+                crate::world::FighterEntry {
+                    class: fighter,
+                    count: 1,
+                    carrier: Some(8),
+                    damage: None,
+                },
+                crate::world::FighterEntry {
+                    class: fighter,
+                    count: 1,
+                    carrier: None,
+                    damage: None,
+                },
             ],
             is_alliance: true,
             ..Default::default()
@@ -1016,7 +1055,11 @@ mod tests {
         let fleet = &f.world.fleets[key];
         assert_eq!(fleet.capital_ships.len(), 1);
         assert_eq!(
-            fleet.fighters.iter().map(|entry| (entry.count, entry.carrier)).collect::<Vec<_>>(),
+            fleet
+                .fighters
+                .iter()
+                .map(|entry| (entry.count, entry.carrier))
+                .collect::<Vec<_>>(),
             [(1, Some(8)), (1, None)]
         );
         // An unnumbered ship (id 0) takes no squadron with it.
@@ -1038,7 +1081,10 @@ mod tests {
         // (Role_SetAdrift FUN_00534790) where it stands. Characters on the
         // fleet's other ships are not its children.
         let mut f = fixture();
-        let class = f.world.capital_ship_classes.insert(crate::world::CapitalShipClass::default());
+        let class = f
+            .world
+            .capital_ship_classes
+            .insert(crate::world::CapitalShipClass::default());
         let mut ships = crate::world::ShipInstance::make(class, 10, true, 2);
         ships[0].id = 7;
         ships[1].id = 8;
@@ -1068,7 +1114,10 @@ mod tests {
         assert_eq!(f.world.fleets[key].characters, [other]);
         let c = &f.world.characters[aboard];
         assert!(c.adrift);
-        assert_eq!((c.current_fleet, c.current_system, c.ship), (None, Some(f.system), None));
+        assert_eq!(
+            (c.current_fleet, c.current_system, c.ship),
+            (None, Some(f.system), None)
+        );
         // A character on a mission is not set Adrift (Flags78 OnMission).
         assert!(!f.world.characters[on_mission].adrift);
         assert_eq!(f.world.characters[on_mission].current_fleet, None);
@@ -1299,7 +1348,10 @@ mod tests {
         assert_eq!(done.system, f.system);
         assert_eq!(crate::squadrons::total(&f.world.fleets[fleet].fighters), 1);
         scrap_one(&mut f.world).unwrap();
-        assert!(!f.world.fleets.contains_key(fleet), "the emptied fleet disbands");
+        assert!(
+            !f.world.fleets.contains_key(fleet),
+            "the emptied fleet disbands"
+        );
         assert_eq!(
             check(&f.world, Faction::Alliance, target),
             Err(ScrapRefusal::Unresolved)

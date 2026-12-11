@@ -162,7 +162,9 @@ pub enum MenuObject {
     },
     /// An unfinished capital ship in a Fleet window, by its product
     /// (`rebellion_core::products`; `0x14..0x1b`, `+0x50` bit 2 clear).
-    PendingShip { product: u64 },
+    PendingShip {
+        product: u64,
+    },
     /// A Missions window's mission, by its id (`0x50..0x7f`): the window's
     /// slot 22 (`FUN_004a0400`) gives the left list's selected missions to
     /// the menu (A0 missionstatus/02: Encyclopedia, Status, Abort).
@@ -246,13 +248,9 @@ impl MenuObject {
         side: rebellion_core::dat::Faction,
     ) -> Vec<ScrapTarget> {
         match self {
-            Self::SystemIcon { system, quadrant } => rebellion_core::scrap::icon_targets(
-                movement,
-                world,
-                system,
-                quadrant.kind(),
-                side,
-            ),
+            Self::SystemIcon { system, quadrant } => {
+                rebellion_core::scrap::icon_targets(movement, world, system, quadrant.kind(), side)
+            }
             // A squadron aboard a fleet, by its entry's class
             // (FUN_005575f0; A0 2026-11-13-drag/16).
             Self::Fighter { fleet, index } => world
@@ -267,9 +265,7 @@ impl MenuObject {
                 .collect(),
             // A spare holding only unfinished ships takes no Scrap (A0
             // 2026-11-15 "u-2": Fleet 4's Scrap grey).
-            Self::Fleet(fleet) if rebellion_core::products::is_staged(world, fleet) => {
-                Vec::new()
-            }
+            Self::Fleet(fleet) if rebellion_core::products::is_staged(world, fleet) => Vec::new(),
             other => other.scrap_target().into_iter().collect(),
         }
     }
@@ -714,9 +710,7 @@ pub fn object_menu_rows(selection: Option<MenuObject>, gates: OrderGates) -> Vec
         // A regiment in training keeps them, its Scrap grey for want of a
         // target; its Move follows its gate (A0 2026-11-15 "u-3").
         Some(
-            MenuObject::Troop(_)
-            | MenuObject::PendingTroop { .. }
-            | MenuObject::ViewedTroop { .. },
+            MenuObject::Troop(_) | MenuObject::PendingTroop { .. } | MenuObject::ViewedTroop { .. },
         ) => &[MOVE, CONFIRMED_MOVE, SCRAP],
         Some(MenuObject::Ship { .. } | MenuObject::PendingShip { .. }) => {
             &[MOVE, CONFIRMED_MOVE, SCRAP, RENAME, CREATE_FLEET]
@@ -1028,7 +1022,9 @@ impl ObjectMenuState {
     #[must_use]
     pub fn with_team(mut self, team: Vec<MenuObject>) -> Self {
         if team.len() > 1 {
-            let ships = team.iter().all(|object| matches!(object, MenuObject::Ship { .. }));
+            let ships = team
+                .iter()
+                .all(|object| matches!(object, MenuObject::Ship { .. }));
             let members = team.iter().all(|object| object.mission_member().is_some());
             for row in &mut self.rows {
                 row.enabled &= match row.item.command {

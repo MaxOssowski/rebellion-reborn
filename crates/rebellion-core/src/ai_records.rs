@@ -3293,14 +3293,17 @@ mod tests {
         // moving there count in +0x88/+0x8c/+0xc0 and +0xa4/+0xa8/+0xc8;
         // only a usable one (+0x50 bit 0) in +0x90 and +0xac..+0xb8, 0x80000.
         let mut fixture = system_fixture();
-        let x_wing = fixture.world.fighter_classes.insert(crate::world::FighterClass {
-            is_alliance: true,
-            maintenance_cost: 4,
-            squadron_size: 2,
-            laser_cannon_fore: 1,
-            maneuverability: 3,
-            ..crate::world::FighterClass::default()
-        });
+        let x_wing = fixture
+            .world
+            .fighter_classes
+            .insert(crate::world::FighterClass {
+                is_alliance: true,
+                maintenance_cost: 4,
+                squadron_size: 2,
+                laser_cannon_fore: 1,
+                maneuverability: 3,
+                ..crate::world::FighterClass::default()
+            });
         let here = fixture.system;
         let regiment = DatId::new(0x1000_0001);
         let mut manufacturing = crate::manufacturing::ManufacturingState::new();
@@ -3345,14 +3348,16 @@ mod tests {
             (crate::squadrons::SquadronPlace::Planet(here), 2),
             (crate::squadrons::SquadronPlace::Planet(elsewhere), 3),
         ] {
-            transport.squadrons.push_transit_for_test(crate::squadrons::SquadronTransit {
-                class: x_wing,
-                count,
-                origin: elsewhere,
-                to,
-                arrival_tick: 5,
-                lost: Vec::new(),
-            });
+            transport
+                .squadrons
+                .push_transit_for_test(crate::squadrons::SquadronTransit {
+                    class: x_wing,
+                    count,
+                    origin: elsewhere,
+                    to,
+                    arrival_tick: 5,
+                    lost: Vec::new(),
+                });
         }
         let fleets = HashMap::new();
         let uprisings = crate::uprising::UprisingState::default();
@@ -3392,7 +3397,10 @@ mod tests {
         assert_eq!((r.values[16], r.values[23]), (3, 1));
         // The opponent's record counts them, none toward a goal.
         let r = record_as(Some(&transport), false, 0, &fixture.world);
-        assert_eq!((r.values[16], r.values[17], r.values[23], r.values[24]), (4, 0, 3, 0));
+        assert_eq!(
+            (r.values[16], r.values[17], r.values[23], r.values[24]),
+            (4, 0, 3, 0)
+        );
         // A marked system counts a squadron whose class +0x34 reaches the
         // class tree's best (here the X-wing's own), not a weaker one.
         let r = record_as(Some(&transport), true, 0x20_0000, &fixture.world);

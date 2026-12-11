@@ -1075,7 +1075,8 @@ fn draw_sector_window(
                 if shows_alliance_headquarters(world, fog, player, *system_key) {
                     headquarters.push((*system_key, planet_rect));
                 }
-                let track_values = StatusTrackValues::shown(world, fog, system, *system_key, player);
+                let track_values =
+                    StatusTrackValues::shown(world, fog, system, *system_key, player);
                 for (row, (x, y, width, height), text) in track_tooltips(&track_values) {
                     if track_shown(system, row) {
                         crate::win_tooltip::window_tool_text(

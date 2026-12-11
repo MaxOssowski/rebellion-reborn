@@ -15,23 +15,27 @@ use std::collections::HashSet;
 
 use rebellion_core::blockade::BlockadeState;
 use rebellion_core::fleet_join::{join_fleet, FleetMover, FleetOrderError, FleetOrderOutcome};
-use rebellion_core::headquarters_move::{move_headquarters, HeadquartersMove, HeadquartersMoveError};
+use rebellion_core::headquarters_move::{
+    move_headquarters, HeadquartersMove, HeadquartersMoveError,
+};
 use rebellion_core::ids::{
     CapitalShipKey, CharacterKey, DatId, FighterKey, FleetKey, SpecialForceKey, SystemKey, TroopKey,
+};
+use rebellion_core::manufacturing::{
+    BuildableKind, FacilityBuild, ManufacturingState, ProductionArea,
 };
 use rebellion_core::missions::{
     MissionFaction, MissionKind, MissionMember, MissionRefusal, MissionRequest, MissionState,
     MissionTarget,
 };
-use rebellion_core::manufacturing::{BuildableKind, FacilityBuild, ManufacturingState, ProductionArea};
-use rebellion_core::squadrons::{SquadronMove, SquadronMoveError, SquadronPlace};
-use rebellion_core::troop_transport::{RegimentMove, RegimentTarget};
-use rebellion_core::victory::VictoryState;
 use rebellion_core::movement::{
     begin_faction_fleet_transit, validate_fleet_dispatch, AppliedDeparture, FleetDispatchError,
     MovementState,
 };
+use rebellion_core::squadrons::{SquadronMove, SquadronMoveError, SquadronPlace};
+use rebellion_core::troop_transport::{RegimentMove, RegimentTarget};
 use rebellion_core::troop_transport::{TroopTransportError, TroopTransportState};
+use rebellion_core::victory::VictoryState;
 use rebellion_core::world::GameWorld;
 use serde::{Deserialize, Serialize};
 
@@ -389,7 +393,11 @@ pub fn move_squadron(
 fn place_id(world: &GameWorld, place: SquadronPlace) -> Result<PlaceId, CommandIdError> {
     match place {
         SquadronPlace::Planet(system) => Ok(PlaceId::System(
-            world.systems.get(system).ok_or(CommandIdError::Unnamed)?.dat_id,
+            world
+                .systems
+                .get(system)
+                .ok_or(CommandIdError::Unnamed)?
+                .dat_id,
         )),
         SquadronPlace::Fleet(fleet) => fleet_id(world, fleet).map(PlaceId::Fleet),
     }
@@ -466,7 +474,10 @@ pub fn move_regiment_command(
     target: RegimentTarget,
 ) -> Result<PlayerCommand, CommandIdError> {
     Ok(PlayerCommand::MoveRegiment {
-        troop: world.object_views.regiment_id(troop).ok_or(CommandIdError::Unnamed)?,
+        troop: world
+            .object_views
+            .regiment_id(troop)
+            .ok_or(CommandIdError::Unnamed)?,
         target: match target {
             RegimentTarget::System(system) => PlaceId::System(system_id(world, system)?),
             RegimentTarget::Fleet(fleet) => PlaceId::Fleet(fleet_id(world, fleet)?),
@@ -531,10 +542,18 @@ pub fn toggle_reserved(
 fn build_id(world: &GameWorld, kind: BuildableKind) -> Result<BuildId, CommandIdError> {
     Ok(match kind {
         BuildableKind::CapitalShip(class) => BuildId::CapitalShip(
-            world.capital_ship_classes.get(class).ok_or(CommandIdError::Unnamed)?.dat_id,
+            world
+                .capital_ship_classes
+                .get(class)
+                .ok_or(CommandIdError::Unnamed)?
+                .dat_id,
         ),
         BuildableKind::Fighter(class) => BuildId::Fighter(
-            world.fighter_classes.get(class).ok_or(CommandIdError::Unnamed)?.dat_id,
+            world
+                .fighter_classes
+                .get(class)
+                .ok_or(CommandIdError::Unnamed)?
+                .dat_id,
         ),
         BuildableKind::Troop(id) => BuildId::Troop(id),
         BuildableKind::SpecialForce(id) => BuildId::SpecialForce(id),
@@ -696,7 +715,9 @@ fn member_id(world: &GameWorld, member: MissionMember) -> Result<MemberId, Comma
 fn member_key(world: &GameWorld, member: MemberId) -> Result<MissionMember, CommandIdError> {
     Ok(match member {
         MemberId::Character(id) => MissionMember::Character(character_key(world, id)?),
-        MemberId::SpecialForce(slot) => MissionMember::SpecialForce(special_force_key(world, slot)?),
+        MemberId::SpecialForce(slot) => {
+            MissionMember::SpecialForce(special_force_key(world, slot)?)
+        }
     })
 }
 
@@ -742,9 +763,12 @@ fn target_id(world: &GameWorld, target: MissionTarget) -> Result<TargetId, Comma
             let (system, index) = facility_slot(world, key, |s| &s.production_facilities)?;
             TargetId::ProductionFacility { system, index }
         }
-        MissionTarget::Troop(key) => {
-            TargetId::Troop(world.object_views.regiment_id(key).ok_or(CommandIdError::Unnamed)?)
-        }
+        MissionTarget::Troop(key) => TargetId::Troop(
+            world
+                .object_views
+                .regiment_id(key)
+                .ok_or(CommandIdError::Unnamed)?,
+        ),
         MissionTarget::SpecialForce(key) => TargetId::SpecialForce(special_force_slot(world, key)?),
         MissionTarget::DeathStar(fleet) => TargetId::DeathStar(fleet_id(world, fleet)?),
         MissionTarget::CapitalShip { fleet, class } => TargetId::CapitalShip {
@@ -757,7 +781,11 @@ fn target_id(world: &GameWorld, target: MissionTarget) -> Result<TargetId, Comma
         },
         MissionTarget::Fighter { fleet, class } => TargetId::Fighter {
             fleet: fleet_id(world, fleet)?,
-            class: world.fighter_classes.get(class).ok_or(CommandIdError::Unnamed)?.dat_id,
+            class: world
+                .fighter_classes
+                .get(class)
+                .ok_or(CommandIdError::Unnamed)?
+                .dat_id,
         },
     })
 }
@@ -773,17 +801,25 @@ fn ship_class_key(world: &GameWorld, id: DatId) -> Result<CapitalShipKey, Comman
 
 fn target_key(world: &GameWorld, target: TargetId) -> Result<MissionTarget, CommandIdError> {
     Ok(match target {
-        TargetId::DefenseFacility { system, index } => MissionTarget::DefenseFacility(
-            facility_key(world, system, index, |s| &s.defense_facilities)?,
-        ),
-        TargetId::ManufacturingFacility { system, index } => MissionTarget::ManufacturingFacility(
-            facility_key(world, system, index, |s| &s.manufacturing_facilities)?,
-        ),
-        TargetId::ProductionFacility { system, index } => MissionTarget::ProductionFacility(
-            facility_key(world, system, index, |s| &s.production_facilities)?,
-        ),
+        TargetId::DefenseFacility { system, index } => {
+            MissionTarget::DefenseFacility(facility_key(world, system, index, |s| {
+                &s.defense_facilities
+            })?)
+        }
+        TargetId::ManufacturingFacility { system, index } => {
+            MissionTarget::ManufacturingFacility(facility_key(world, system, index, |s| {
+                &s.manufacturing_facilities
+            })?)
+        }
+        TargetId::ProductionFacility { system, index } => {
+            MissionTarget::ProductionFacility(facility_key(world, system, index, |s| {
+                &s.production_facilities
+            })?)
+        }
         TargetId::Troop(id) => MissionTarget::Troop(troop_key(world, id)?),
-        TargetId::SpecialForce(slot) => MissionTarget::SpecialForce(special_force_key(world, slot)?),
+        TargetId::SpecialForce(slot) => {
+            MissionTarget::SpecialForce(special_force_key(world, slot)?)
+        }
         TargetId::DeathStar(serial) => MissionTarget::DeathStar(fleet_key(world, serial)?),
         TargetId::CapitalShip { fleet, class } => MissionTarget::CapitalShip {
             fleet: fleet_key(world, fleet)?,
@@ -1055,7 +1091,11 @@ pub fn order_command(
     let kind = rebellion_core::character_command::CommandKind::of_order(order)?;
     let en_route = missions.is_en_route(MissionMember::Character(character));
     Some(rebellion_core::character_command::give(
-        world, character, kind, is_alliance, en_route,
+        world,
+        character,
+        kind,
+        is_alliance,
+        en_route,
     ))
 }
 
@@ -1074,9 +1114,12 @@ pub fn retire(
         MissionMember::Character(key) => {
             rebellion_core::character_retire::retire(world, key, is_alliance, en_route)
         }
-        MissionMember::SpecialForce(key) => {
-            rebellion_core::character_retire::retire_special_force(world, key, is_alliance, en_route)
-        }
+        MissionMember::SpecialForce(key) => rebellion_core::character_retire::retire_special_force(
+            world,
+            key,
+            is_alliance,
+            en_route,
+        ),
     }
 }
 
@@ -1136,7 +1179,10 @@ pub fn order_command_command(
 ///
 /// # Errors
 /// An object without a stable id.
-pub fn retire_command(world: &GameWorld, member: MissionMember) -> Result<PlayerCommand, CommandIdError> {
+pub fn retire_command(
+    world: &GameWorld,
+    member: MissionMember,
+) -> Result<PlayerCommand, CommandIdError> {
     Ok(PlayerCommand::Retire {
         member: member_id(world, member)?,
     })
@@ -1173,7 +1219,12 @@ pub fn destroy_system(
 /// `FUN_004f6f40`): the system and its facilities go to `winner`, and the
 /// other side's characters there are taken captive. Returns whether the
 /// holder changed.
-pub fn occupy(world: &mut GameWorld, system: SystemKey, winner: rebellion_core::dat::Faction, tick: u64) -> bool {
+pub fn occupy(
+    world: &mut GameWorld,
+    system: SystemKey,
+    winner: rebellion_core::dat::Faction,
+    tick: u64,
+) -> bool {
     use rebellion_core::dat::Faction;
     use rebellion_core::world::ControlKind;
     let previous = world.systems.get(system).map(|value| value.control);
@@ -1224,7 +1275,11 @@ pub struct BombardmentDone {
     pub reports: Vec<rebellion_core::assault_report::AssaultReport>,
     /// The system's name and holder before a destruction, and the
     /// destruction's effects (characters killed); `None` when it stands.
-    pub destroyed: Option<(String, Option<rebellion_core::dat::Faction>, Vec<rebellion_core::effects::GameEffect>)>,
+    pub destroyed: Option<(
+        String,
+        Option<rebellion_core::dat::Faction>,
+        Vec<rebellion_core::effects::GameEffect>,
+    )>,
 }
 
 /// Planetary Bombardment (the app's `PanelAction::OrderBombardment`):
@@ -1245,7 +1300,14 @@ pub fn order_bombardment(
     system: SystemKey,
     kind: u32,
 ) -> Option<BombardmentDone> {
-    if !rebellion_core::bombardment::order_enabled(world, movement, is_alliance, fleets, system, kind) {
+    if !rebellion_core::bombardment::order_enabled(
+        world,
+        movement,
+        is_alliance,
+        fleets,
+        system,
+        kind,
+    ) {
         return None;
     }
     let mut bombard = rebellion_core::bombardment::BombardEnv::new(tick, Some(alliance_hq));
@@ -1302,7 +1364,14 @@ pub fn order_assault(
     fleets: &[FleetKey],
     system: SystemKey,
 ) -> Option<AssaultDone> {
-    if !rebellion_core::assault::order_enabled(world, movement, troop_transport, is_alliance, fleets, system) {
+    if !rebellion_core::assault::order_enabled(
+        world,
+        movement,
+        troop_transport,
+        is_alliance,
+        fleets,
+        system,
+    ) {
         return None;
     }
     let mut env = rebellion_core::bombardment::BombardEnv::new(tick, Some(alliance_hq));
@@ -1331,7 +1400,10 @@ fn fleet_ids(world: &GameWorld, fleets: &[FleetKey]) -> Result<Vec<u64>, Command
 }
 
 fn fleet_keys(world: &GameWorld, fleets: &[u64]) -> Result<Vec<FleetKey>, CommandIdError> {
-    fleets.iter().map(|&serial| fleet_key(world, serial)).collect()
+    fleets
+        .iter()
+        .map(|&serial| fleet_key(world, serial))
+        .collect()
 }
 
 /// The replay form of a Planetary Bombardment.
@@ -1401,7 +1473,12 @@ pub fn dispatch_fleet_command(
         .ok_or(CommandIdError::Unnamed)?;
     let troops = troops
         .iter()
-        .map(|&troop| world.object_views.regiment_id(troop).ok_or(CommandIdError::Unnamed))
+        .map(|&troop| {
+            world
+                .object_views
+                .regiment_id(troop)
+                .ok_or(CommandIdError::Unnamed)
+        })
         .collect::<Result<Vec<_>, _>>()?;
     Ok(PlayerCommand::DispatchFleet {
         fleet: serial,
@@ -1541,9 +1618,17 @@ fn apply_order(
             let class = fighter_class_key(world, *class)?;
             let from = place_key(world, *from)?;
             let to = place_key(world, *to)?;
-            move_squadron(world, states.troop_transport, is_alliance, class, from, to, states.tick)
-                .map(|_| ())
-                .map_err(refused)
+            move_squadron(
+                world,
+                states.troop_transport,
+                is_alliance,
+                class,
+                from,
+                to,
+                states.tick,
+            )
+            .map(|_| ())
+            .map_err(refused)
         }
         PlayerCommand::JoinFleet { mover, target } => {
             let mover = mover_key(world, mover)?;
@@ -1631,7 +1716,8 @@ fn apply_order(
             }
         }
         PlayerCommand::RenameProduct { product, name } => {
-            if rebellion_core::products::rename(world, states.manufacturing, *product, name.clone()) {
+            if rebellion_core::products::rename(world, states.manufacturing, *product, name.clone())
+            {
                 Ok(())
             } else {
                 Err(CommandError::Refused("the product's name".into()))
@@ -1684,7 +1770,11 @@ fn apply_order(
             .map(|_| ())
             .map_err(refused)
         }
-        PlayerCommand::OrderBombardment { fleets, system, kind } => {
+        PlayerCommand::OrderBombardment {
+            fleets,
+            system,
+            kind,
+        } => {
             let fleets = fleet_keys(world, fleets)?;
             let system = system_key(world, *system)?;
             let alliance_hq = states.victory.alliance_hq;
@@ -1756,13 +1846,18 @@ fn apply_order(
             move_products(world, states.troop_transport, products, system, fleet);
             Ok(())
         }
-        PlayerCommand::OrderCommand { character, order_id } => {
+        PlayerCommand::OrderCommand {
+            character,
+            order_id,
+        } => {
             let character = character_key(world, *character)?;
             let order = *order_id;
             match order_command(world, states.missions, character, order, is_alliance) {
                 Some(Ok(_)) => Ok(()),
                 Some(Err(refusal)) => Err(refused(refusal)),
-                None => Err(CommandError::Refused(format!("order {order:#x} names no command"))),
+                None => Err(CommandError::Refused(format!(
+                    "order {order:#x} names no command"
+                ))),
             }
         }
         PlayerCommand::Retire { member } => {
@@ -1824,7 +1919,10 @@ mod tests {
         let mut state = seed42();
         for fleet in state.troop_transport.fleet_keys() {
             let at = state.world.fleets[fleet].location;
-            state.troop_transport.disembark_all(&mut state.world, fleet, at).unwrap();
+            state
+                .troop_transport
+                .disembark_all(&mut state.world, fleet, at)
+                .unwrap();
         }
         state
     }
@@ -1840,8 +1938,11 @@ mod tests {
             .collect();
         fleets.sort_by_key(|&fleet| world.fleet_serial(fleet));
         for fleet in fleets {
-            let mut systems: Vec<(DatId, SystemKey)> =
-                world.systems.iter().map(|(key, system)| (system.dat_id, key)).collect();
+            let mut systems: Vec<(DatId, SystemKey)> = world
+                .systems
+                .iter()
+                .map(|(key, system)| (system.dat_id, key))
+                .collect();
             systems.sort_by_key(|(id, _)| id.0);
             if let Some((_, to)) = systems.into_iter().find(|&(_, to)| {
                 validate_fleet_dispatch(&state.movement, world, fleet, to, true).is_ok()
@@ -1854,7 +1955,9 @@ mod tests {
 
     fn advance(runner: &mut CampaignDayRunner) {
         let start = runner.tick();
-        runner.apply(&ReplayCommand::AdvanceTicks { count: 10 }).unwrap();
+        runner
+            .apply(&ReplayCommand::AdvanceTicks { count: 10 })
+            .unwrap();
         assert_eq!(runner.tick(), start + 10, "ten days passed");
     }
 
@@ -1884,7 +1987,12 @@ mod tests {
         // The replay's path: stable ids, the Alliance as actor.
         let mut replay = CampaignDayRunner::new(initial.clone());
         replay
-            .apply_as(ReplayActor::Alliance, &ReplayCommand::Player { command: command.clone() })
+            .apply_as(
+                ReplayActor::Alliance,
+                &ReplayCommand::Player {
+                    command: command.clone(),
+                },
+            )
             .unwrap();
         advance(&mut replay);
 
@@ -1892,9 +2000,16 @@ mod tests {
         advance(&mut idle);
 
         assert_eq!(replay.fingerprint().unwrap(), app.fingerprint().unwrap());
-        assert_ne!(idle.fingerprint().unwrap(), app.fingerprint().unwrap(), "the move changed the run");
+        assert_ne!(
+            idle.fingerprint().unwrap(),
+            app.fingerprint().unwrap(),
+            "the move changed the run"
+        );
         // The command survives JSON, as a replay file keeps it.
-        let json = serde_json::to_string(&ReplayCommand::Player { command: command.clone() }).unwrap();
+        let json = serde_json::to_string(&ReplayCommand::Player {
+            command: command.clone(),
+        })
+        .unwrap();
         assert_eq!(
             serde_json::from_str::<ReplayCommand>(&json).unwrap(),
             ReplayCommand::Player { command }
@@ -1903,7 +2018,10 @@ mod tests {
 
     /// The first fleet of a side that can move with one of its system's
     /// regiments aboard, and a system it may move to.
-    fn move_with_troop(state: &SaveState, is_alliance: bool) -> Option<(FleetKey, SystemKey, TroopKey)> {
+    fn move_with_troop(
+        state: &SaveState,
+        is_alliance: bool,
+    ) -> Option<(FleetKey, SystemKey, TroopKey)> {
         let world = &state.world;
         let mut fleets: Vec<FleetKey> = world
             .fleets
@@ -1912,17 +2030,27 @@ mod tests {
             .map(|(key, _)| key)
             .collect();
         fleets.sort_by_key(|&fleet| world.fleet_serial(fleet));
-        let mut systems: Vec<(DatId, SystemKey)> =
-            world.systems.iter().map(|(key, system)| (system.dat_id, key)).collect();
+        let mut systems: Vec<(DatId, SystemKey)> = world
+            .systems
+            .iter()
+            .map(|(key, system)| (system.dat_id, key))
+            .collect();
         systems.sort_by_key(|(id, _)| id.0);
         fleets.into_iter().find_map(|fleet| {
             let at = world.fleets[fleet].location;
-            let troop = world.systems[at].ground_units.iter().copied().find(|&troop| {
-                world.troops[troop].is_alliance == is_alliance
-                    && world.object_views.regiment_id(troop).is_some()
-            })?;
+            let troop = world.systems[at]
+                .ground_units
+                .iter()
+                .copied()
+                .find(|&troop| {
+                    world.troops[troop].is_alliance == is_alliance
+                        && world.object_views.regiment_id(troop).is_some()
+                })?;
             let mut probe = state.clone();
-            probe.troop_transport.embark(&mut probe.world, fleet, &[troop]).ok()?;
+            probe
+                .troop_transport
+                .embark(&mut probe.world, fleet, &[troop])
+                .ok()?;
             let to = systems.iter().map(|&(_, to)| to).find(|&to| {
                 validate_fleet_dispatch(&state.movement, world, fleet, to, is_alliance).is_ok()
             })?;
@@ -1965,7 +2093,11 @@ mod tests {
             },
         )
         .unwrap();
-        assert_ne!(bare.fingerprint().unwrap(), app.fingerprint().unwrap(), "the regiment went aboard");
+        assert_ne!(
+            bare.fingerprint().unwrap(),
+            app.fingerprint().unwrap(),
+            "the regiment went aboard"
+        );
         advance(&mut replay);
         advance(&mut app);
         assert_eq!(replay.fingerprint().unwrap(), app.fingerprint().unwrap());
@@ -2026,16 +2158,29 @@ mod tests {
             .apply_as(actor, &ReplayCommand::Player { command })
             .unwrap();
         let idle = CampaignDayRunner::new(initial.clone());
-        assert_eq!(replay.fingerprint().unwrap(), applied.fingerprint().unwrap());
-        assert_ne!(idle.fingerprint().unwrap(), applied.fingerprint().unwrap(), "the order did something");
+        assert_eq!(
+            replay.fingerprint().unwrap(),
+            applied.fingerprint().unwrap()
+        );
+        assert_ne!(
+            idle.fingerprint().unwrap(),
+            applied.fingerprint().unwrap(),
+            "the order did something"
+        );
         advance(&mut replay);
         advance(&mut applied);
-        assert_eq!(replay.fingerprint().unwrap(), applied.fingerprint().unwrap());
+        assert_eq!(
+            replay.fingerprint().unwrap(),
+            applied.fingerprint().unwrap()
+        );
     }
 
     fn sorted_systems(world: &GameWorld) -> Vec<SystemKey> {
-        let mut systems: Vec<(DatId, SystemKey)> =
-            world.systems.iter().map(|(key, system)| (system.dat_id, key)).collect();
+        let mut systems: Vec<(DatId, SystemKey)> = world
+            .systems
+            .iter()
+            .map(|(key, system)| (system.dat_id, key))
+            .collect();
         systems.sort_by_key(|(id, _)| id.0);
         systems.into_iter().map(|(_, key)| key).collect()
     }
@@ -2062,22 +2207,26 @@ mod tests {
         let world = &initial.world;
         let found = sorted_alliance_fleets(world).into_iter().find_map(|fleet| {
             let at = world.fleets[fleet].location;
-            world.systems[at].ground_units.iter().copied().find_map(|troop| {
-                let mut probe = initial.clone();
-                move_regiment(
-                    &mut probe.world,
-                    &mut probe.troop_transport,
-                    &probe.movement,
-                    probe.blockade.blockaded_systems(),
-                    troop,
-                    RegimentTarget::Fleet(fleet),
-                    probe.clock.tick,
-                    true,
-                )
-                .ok()?;
-                world.object_views.regiment_id(troop)?;
-                Some((troop, fleet))
-            })
+            world.systems[at]
+                .ground_units
+                .iter()
+                .copied()
+                .find_map(|troop| {
+                    let mut probe = initial.clone();
+                    move_regiment(
+                        &mut probe.world,
+                        &mut probe.troop_transport,
+                        &probe.movement,
+                        probe.blockade.blockaded_systems(),
+                        troop,
+                        RegimentTarget::Fleet(fleet),
+                        probe.clock.tick,
+                        true,
+                    )
+                    .ok()?;
+                    world.object_views.regiment_id(troop)?;
+                    Some((troop, fleet))
+                })
         });
         let (troop, fleet) = found.expect("an Alliance regiment that can board a fleet");
         let command = move_regiment_command(world, troop, RegimentTarget::Fleet(fleet)).unwrap();
@@ -2121,8 +2270,16 @@ mod tests {
             ways.into_iter().find_map(|(from, to)| {
                 classes.iter().find_map(|&(_, class)| {
                     let mut probe = initial.clone();
-                    move_squadron(&mut probe.world, &mut probe.troop_transport, false, class, from, to, 0)
-                        .ok()?;
+                    move_squadron(
+                        &mut probe.world,
+                        &mut probe.troop_transport,
+                        false,
+                        class,
+                        from,
+                        to,
+                        0,
+                    )
+                    .ok()?;
                     Some((class, from, to))
                 })
             })
@@ -2134,8 +2291,16 @@ mod tests {
             &initial,
             |state| {
                 let tick = state.clock.tick;
-                move_squadron(&mut state.world, &mut state.troop_transport, false, class, from, to, tick)
-                    .unwrap();
+                move_squadron(
+                    &mut state.world,
+                    &mut state.troop_transport,
+                    false,
+                    class,
+                    from,
+                    to,
+                    tick,
+                )
+                .unwrap();
             },
             command,
         );
@@ -2148,19 +2313,23 @@ mod tests {
         let world = &initial.world;
         let fleets = sorted_alliance_fleets(world);
         let found = fleets.iter().find_map(|&mover| {
-            fleets.iter().copied().filter(|&target| target != mover).find_map(|target| {
-                let mut probe = initial.clone();
-                join_fleet(
-                    &mut probe.world,
-                    &mut probe.movement,
-                    &mut probe.troop_transport,
-                    &FleetMover::Fleet(mover),
-                    target,
-                    true,
-                )
-                .ok()?;
-                Some((mover, target))
-            })
+            fleets
+                .iter()
+                .copied()
+                .filter(|&target| target != mover)
+                .find_map(|target| {
+                    let mut probe = initial.clone();
+                    join_fleet(
+                        &mut probe.world,
+                        &mut probe.movement,
+                        &mut probe.troop_transport,
+                        &FleetMover::Fleet(mover),
+                        target,
+                        true,
+                    )
+                    .ok()?;
+                    Some((mover, target))
+                })
         });
         let (mover, target) = found.expect("two Alliance fleets that can join");
         let command = join_fleet_command(world, &FleetMover::Fleet(mover), target).unwrap();
@@ -2222,7 +2391,9 @@ mod tests {
 
     /// An Alliance capital ship order that queues.
     fn alliance_ship_build(initial: &SaveState) -> (SystemKey, ProductionArea, BuildableKind) {
-        alliance_build_of(initial, |kind| matches!(kind, BuildableKind::CapitalShip(_)))
+        alliance_build_of(initial, |kind| {
+            matches!(kind, BuildableKind::CapitalShip(_))
+        })
     }
 
     /// An Alliance production order that queues: system, area, kind.
@@ -2298,7 +2469,11 @@ mod tests {
         let order = alliance_build(&initial);
         let command =
             build_production_command(&initial.world, order.0, order.1, order.2, 1).unwrap();
-        same_as_app(&initial, |state| build(state.world, state.manufacturing, order), command);
+        same_as_app(
+            &initial,
+            |state| build(state.world, state.manufacturing, order),
+            command,
+        );
     }
 
     #[test]
@@ -2309,7 +2484,11 @@ mod tests {
         same_as_app(
             &initial,
             |state| {
-                assert!(toggle_reserved(&mut state.manufacturing, system, Some(area)));
+                assert!(toggle_reserved(
+                    &mut state.manufacturing,
+                    system,
+                    Some(area)
+                ));
             },
             toggle_reserved_command(&initial.world, system, Some(area)).unwrap(),
         );
@@ -2322,7 +2501,11 @@ mod tests {
         );
         // Stop what an order queued.
         let mut queued = initial.clone();
-        build(&mut queued.world, &mut queued.manufacturing, (system, area, kind));
+        build(
+            &mut queued.world,
+            &mut queued.manufacturing,
+            (system, area, kind),
+        );
         same_as_app(
             &queued,
             |state| state.manufacturing.stop(system, area),
@@ -2386,21 +2569,36 @@ mod tests {
         for system in world.systems.values() {
             for &key in &system.defense_facilities {
                 let id = target_id(world, MissionTarget::DefenseFacility(key)).unwrap();
-                assert_eq!(target_key(world, id).unwrap(), MissionTarget::DefenseFacility(key));
+                assert_eq!(
+                    target_key(world, id).unwrap(),
+                    MissionTarget::DefenseFacility(key)
+                );
             }
             for &key in &system.manufacturing_facilities {
                 let id = target_id(world, MissionTarget::ManufacturingFacility(key)).unwrap();
-                assert_eq!(target_key(world, id).unwrap(), MissionTarget::ManufacturingFacility(key));
+                assert_eq!(
+                    target_key(world, id).unwrap(),
+                    MissionTarget::ManufacturingFacility(key)
+                );
             }
             for &key in &system.production_facilities {
                 let id = target_id(world, MissionTarget::ProductionFacility(key)).unwrap();
-                assert_eq!(target_key(world, id).unwrap(), MissionTarget::ProductionFacility(key));
+                assert_eq!(
+                    target_key(world, id).unwrap(),
+                    MissionTarget::ProductionFacility(key)
+                );
             }
             for &key in &system.special_forces {
                 let member = member_id(world, MissionMember::SpecialForce(key)).unwrap();
-                assert_eq!(member_key(world, member).unwrap(), MissionMember::SpecialForce(key));
+                assert_eq!(
+                    member_key(world, member).unwrap(),
+                    MissionMember::SpecialForce(key)
+                );
                 let id = target_id(world, MissionTarget::SpecialForce(key)).unwrap();
-                assert_eq!(target_key(world, id).unwrap(), MissionTarget::SpecialForce(key));
+                assert_eq!(
+                    target_key(world, id).unwrap(),
+                    MissionTarget::SpecialForce(key)
+                );
             }
             for &key in &system.ground_units {
                 if world.object_views.regiment_id(key).is_some() {
@@ -2412,28 +2610,55 @@ mod tests {
         for (fleet, value) in &world.fleets {
             for &key in &value.special_forces {
                 let member = member_id(world, MissionMember::SpecialForce(key)).unwrap();
-                assert_eq!(member_key(world, member).unwrap(), MissionMember::SpecialForce(key));
+                assert_eq!(
+                    member_key(world, member).unwrap(),
+                    MissionMember::SpecialForce(key)
+                );
             }
             for ship in &value.capital_ships {
-                let target = MissionTarget::CapitalShip { fleet, class: ship.class };
-                assert_eq!(target_key(world, target_id(world, target).unwrap()).unwrap(), target);
+                let target = MissionTarget::CapitalShip {
+                    fleet,
+                    class: ship.class,
+                };
+                assert_eq!(
+                    target_key(world, target_id(world, target).unwrap()).unwrap(),
+                    target
+                );
             }
             for entry in &value.fighters {
-                let target = MissionTarget::Fighter { fleet, class: entry.class };
-                assert_eq!(target_key(world, target_id(world, target).unwrap()).unwrap(), target);
+                let target = MissionTarget::Fighter {
+                    fleet,
+                    class: entry.class,
+                };
+                assert_eq!(
+                    target_key(world, target_id(world, target).unwrap()).unwrap(),
+                    target
+                );
             }
             let target = MissionTarget::DeathStar(fleet);
-            assert_eq!(target_key(world, target_id(world, target).unwrap()).unwrap(), target);
+            assert_eq!(
+                target_key(world, target_id(world, target).unwrap()).unwrap(),
+                target
+            );
         }
         for (key, character) in &world.characters {
             let member = member_id(world, MissionMember::Character(key)).unwrap();
             assert_eq!(member, MemberId::Character(character.dat_id));
-            assert_eq!(member_key(world, member).unwrap(), MissionMember::Character(key));
+            assert_eq!(
+                member_key(world, member).unwrap(),
+                MissionMember::Character(key)
+            );
         }
         // A slot past the list's end names nothing.
         let system = world.systems.values().next().unwrap().dat_id;
         assert_eq!(
-            target_key(world, TargetId::DefenseFacility { system, index: usize::MAX }),
+            target_key(
+                world,
+                TargetId::DefenseFacility {
+                    system,
+                    index: usize::MAX
+                }
+            ),
             Err(CommandIdError::Slot)
         );
     }
@@ -2458,7 +2683,10 @@ mod tests {
         same_as_app(
             &initial,
             |state| {
-                assert_eq!(set_destination(&mut state.manufacturing, system, None, other), 3);
+                assert_eq!(
+                    set_destination(&mut state.manufacturing, system, None, other),
+                    3
+                );
             },
             set_destination_command(world, system, None, other).unwrap(),
         );
@@ -2480,7 +2708,14 @@ mod tests {
         same_as_app(
             &initial,
             |state| {
-                assert!(set_fleet_destination(&mut state.manufacturing, yard, area, fleet, at, None));
+                assert!(set_fleet_destination(
+                    &mut state.manufacturing,
+                    yard,
+                    area,
+                    fleet,
+                    at,
+                    None
+                ));
             },
             set_fleet_destination_command(world, yard, area, fleet, at, None).unwrap(),
         );
@@ -2512,9 +2747,14 @@ mod tests {
         let mut runner = CampaignDayRunner::new(initial.clone());
         let order = build_production_command(world, system, area, kind, 1).unwrap();
         runner
-            .apply_as(ReplayActor::Alliance, &ReplayCommand::Player { command: order })
+            .apply_as(
+                ReplayActor::Alliance,
+                &ReplayCommand::Player { command: order },
+            )
             .unwrap();
-        runner.apply(&ReplayCommand::AdvanceTicks { count: 1 }).unwrap();
+        runner
+            .apply(&ReplayCommand::AdvanceTicks { count: 1 })
+            .unwrap();
         let product = runner
             .world()
             .products
@@ -2524,15 +2764,25 @@ mod tests {
             .max()
             .expect("the ship order made a product");
         let rename_it = ReplayCommand::Player {
-            command: PlayerCommand::RenameProduct { product, name: "Liberty".into() },
+            command: PlayerCommand::RenameProduct {
+                product,
+                name: "Liberty".into(),
+            },
         };
         runner.apply_as(ReplayActor::Alliance, &rename_it).unwrap();
         assert_eq!(
-            runner.world().products.get(product).and_then(|p| p.name.as_deref()),
+            runner
+                .world()
+                .products
+                .get(product)
+                .and_then(|p| p.name.as_deref()),
             Some("Liberty")
         );
         let missing = ReplayCommand::Player {
-            command: PlayerCommand::RenameProduct { product: u64::MAX, name: "x".into() },
+            command: PlayerCommand::RenameProduct {
+                product: u64::MAX,
+                name: "x".into(),
+            },
         };
         assert!(runner.apply_as(ReplayActor::Alliance, &missing).is_err());
     }
@@ -2547,19 +2797,23 @@ mod tests {
         let (mover, fleet) = fleets
             .iter()
             .find_map(|&mover| {
-                fleets.iter().copied().filter(|&t| t != mover).find_map(|target| {
-                    let mut probe = start.clone();
-                    join_fleet(
-                        &mut probe.world,
-                        &mut probe.movement,
-                        &mut probe.troop_transport,
-                        &FleetMover::Fleet(mover),
-                        target,
-                        true,
-                    )
-                    .ok()
-                    .map(|_| (mover, target))
-                })
+                fleets
+                    .iter()
+                    .copied()
+                    .filter(|&t| t != mover)
+                    .find_map(|target| {
+                        let mut probe = start.clone();
+                        join_fleet(
+                            &mut probe.world,
+                            &mut probe.movement,
+                            &mut probe.troop_transport,
+                            &FleetMover::Fleet(mover),
+                            target,
+                            true,
+                        )
+                        .ok()
+                        .map(|_| (mover, target))
+                    })
             })
             .expect("two Alliance fleets that can join");
         // The mover flies to its target and joins it on arrival.
@@ -2574,10 +2828,17 @@ mod tests {
             )
             .unwrap();
         for _ in 0..120 {
-            if runner.world().fleets.get(fleet).is_some_and(|f| f.ship_count() > 1) {
+            if runner
+                .world()
+                .fleets
+                .get(fleet)
+                .is_some_and(|f| f.ship_count() > 1)
+            {
                 break;
             }
-            runner.apply(&ReplayCommand::AdvanceTicks { count: 1 }).unwrap();
+            runner
+                .apply(&ReplayCommand::AdvanceTicks { count: 1 })
+                .unwrap();
         }
         let initial = runner.state();
         let (side, actor) = (true, ReplayActor::Alliance);
@@ -2654,22 +2915,24 @@ mod tests {
         let initial = seed42();
         let world = &initial.world;
         let systems = sorted_systems(world);
-        let found = sorted_alliance_characters(world).into_iter().find_map(|character| {
-            systems.iter().find_map(|&to| {
-                let mut probe = initial.clone();
-                move_members(
-                    &mut probe.world,
-                    &mut probe.missions,
-                    MissionFaction::Alliance,
-                    vec![MissionMember::Character(character)],
-                    to,
-                    None,
-                    probe.clock.tick,
-                )
-                .ok()?;
-                Some((character, to))
-            })
-        });
+        let found = sorted_alliance_characters(world)
+            .into_iter()
+            .find_map(|character| {
+                systems.iter().find_map(|&to| {
+                    let mut probe = initial.clone();
+                    move_members(
+                        &mut probe.world,
+                        &mut probe.missions,
+                        MissionFaction::Alliance,
+                        vec![MissionMember::Character(character)],
+                        to,
+                        None,
+                        probe.clock.tick,
+                    )
+                    .ok()?;
+                    Some((character, to))
+                })
+            });
         let (character, to) = found.expect("an Alliance character that can move");
         let members = [MissionMember::Character(character)];
         same_as_app(
@@ -2694,7 +2957,12 @@ mod tests {
             .iter()
             .copied()
             .find(|&to| {
-                !rebellion_core::missions::move_place_allowed(world, MissionFaction::Alliance, to, None)
+                !rebellion_core::missions::move_place_allowed(
+                    world,
+                    MissionFaction::Alliance,
+                    to,
+                    None,
+                )
             })
             .expect("a system closed to the Alliance");
         let mut probe = initial.clone();
@@ -2740,14 +3008,25 @@ mod tests {
         assert!(order_command(&mut probe.world, &probe.missions, character, 0x100, true).is_none());
         let found = characters.iter().copied().find(|&character| {
             let mut probe = initial.clone();
-            retire(&mut probe.world, &probe.missions, MissionMember::Character(character), true).is_ok()
+            retire(
+                &mut probe.world,
+                &probe.missions,
+                MissionMember::Character(character),
+                true,
+            )
+            .is_ok()
         });
         let retiring = found.expect("an Alliance character who may retire");
         same_as_app(
             &initial,
             |state| {
-                retire(&mut state.world, &state.missions, MissionMember::Character(retiring), true)
-                    .unwrap();
+                retire(
+                    &mut state.world,
+                    &state.missions,
+                    MissionMember::Character(retiring),
+                    true,
+                )
+                .unwrap();
             },
             retire_command(world, MissionMember::Character(retiring)).unwrap(),
         );
@@ -2771,7 +3050,9 @@ mod tests {
                 },
             )
             .unwrap();
-        runner.apply(&ReplayCommand::AdvanceTicks { count: 1 }).unwrap();
+        runner
+            .apply(&ReplayCommand::AdvanceTicks { count: 1 })
+            .unwrap();
         let state = runner.state();
         // The side's own product: the order made it (the AI orders too).
         let product = state
@@ -2785,7 +3066,13 @@ mod tests {
             .expect("the Alliance's product");
         let found = sorted_systems(&state.world).into_iter().find(|&to| {
             let mut probe = state.clone();
-            move_products(&mut probe.world, &probe.troop_transport, &[product], to, None)[0]
+            move_products(
+                &mut probe.world,
+                &probe.troop_transport,
+                &[product],
+                to,
+                None,
+            )[0]
         });
         let to = found.expect("a system the product may go to");
         let command = move_products_command(&state.world, &[product], to, None).unwrap();
@@ -2794,7 +3081,13 @@ mod tests {
         // state loaded afresh gives (a key, not the game).
         let mut app = CampaignDayRunner::new(state.clone());
         assert_eq!(
-            move_products(app.world_mut(), &TroopTransportState::default(), &[product], to, None),
+            move_products(
+                app.world_mut(),
+                &TroopTransportState::default(),
+                &[product],
+                to,
+                None
+            ),
             [true]
         );
         let mut replay = CampaignDayRunner::new(state.clone());
@@ -2819,36 +3112,43 @@ mod tests {
         let found = [false, true].into_iter().find_map(|side| {
             sorted_fleets(world, side).into_iter().find_map(|fleet| {
                 let at = world.fleets[fleet].location;
-                [rebellion_core::bombardment::TARGET_MILITARY, rebellion_core::bombardment::TARGET_CIVILIAN]
-                    .into_iter()
-                    .find(|&kind| {
-                        // One that changes the galaxy (a strike can miss
-                        // every target).
-                        let mut probe = initial.clone();
-                        let before = CampaignDayRunner::new(probe.clone()).fingerprint().unwrap();
-                        let hq = probe.victory.alliance_hq;
-                        let tick = probe.clock.tick;
-                        order_bombardment(
-                            &mut probe.world,
-                            &probe.movement,
-                            &mut probe.troop_transport,
-                            &mut probe.blockade,
-                            &mut probe.manufacturing,
-                            hq,
-                            tick,
-                            side,
-                            &[fleet],
-                            at,
-                            kind,
-                        )
-                        .is_some()
-                            && CampaignDayRunner::new(probe).fingerprint().unwrap() != before
-                    })
-                    .map(|kind| (side, fleet, at, kind))
+                [
+                    rebellion_core::bombardment::TARGET_MILITARY,
+                    rebellion_core::bombardment::TARGET_CIVILIAN,
+                ]
+                .into_iter()
+                .find(|&kind| {
+                    // One that changes the galaxy (a strike can miss
+                    // every target).
+                    let mut probe = initial.clone();
+                    let before = CampaignDayRunner::new(probe.clone()).fingerprint().unwrap();
+                    let hq = probe.victory.alliance_hq;
+                    let tick = probe.clock.tick;
+                    order_bombardment(
+                        &mut probe.world,
+                        &probe.movement,
+                        &mut probe.troop_transport,
+                        &mut probe.blockade,
+                        &mut probe.manufacturing,
+                        hq,
+                        tick,
+                        side,
+                        &[fleet],
+                        at,
+                        kind,
+                    )
+                    .is_some()
+                        && CampaignDayRunner::new(probe).fingerprint().unwrap() != before
+                })
+                .map(|kind| (side, fleet, at, kind))
             })
         });
         let (side, fleet, at, kind) = found.expect("a fleet that may bombard its system");
-        let actor = if side { ReplayActor::Alliance } else { ReplayActor::Empire };
+        let actor = if side {
+            ReplayActor::Alliance
+        } else {
+            ReplayActor::Empire
+        };
         let command = order_bombardment_command(world, &[fleet], at, kind).unwrap();
         same_as_app_for(
             actor,
@@ -2887,23 +3187,29 @@ mod tests {
         let systems = sorted_systems(world);
         let plan = sorted_alliance_fleets(world).into_iter().find_map(|fleet| {
             let at = world.fleets[fleet].location;
-            let troop = world.systems[at].ground_units.iter().copied().find(|&troop| {
-                if !world.troops[troop].is_alliance || world.object_views.regiment_id(troop).is_none() {
-                    return false;
-                }
-                let mut probe = start.clone();
-                move_regiment(
-                    &mut probe.world,
-                    &mut probe.troop_transport,
-                    &probe.movement,
-                    probe.blockade.blockaded_systems(),
-                    troop,
-                    RegimentTarget::Fleet(fleet),
-                    probe.clock.tick,
-                    true,
-                )
-                .is_ok()
-            })?;
+            let troop = world.systems[at]
+                .ground_units
+                .iter()
+                .copied()
+                .find(|&troop| {
+                    if !world.troops[troop].is_alliance
+                        || world.object_views.regiment_id(troop).is_none()
+                    {
+                        return false;
+                    }
+                    let mut probe = start.clone();
+                    move_regiment(
+                        &mut probe.world,
+                        &mut probe.troop_transport,
+                        &probe.movement,
+                        probe.blockade.blockaded_systems(),
+                        troop,
+                        RegimentTarget::Fleet(fleet),
+                        probe.clock.tick,
+                        true,
+                    )
+                    .is_ok()
+                })?;
             let to = systems.iter().copied().find(|&to| {
                 world.systems[to].control == rebellion_core::world::ControlKind::Uncontrolled
                     && validate_fleet_dispatch(&start.movement, world, fleet, to, true).is_ok()
@@ -2932,10 +3238,16 @@ mod tests {
             ) {
                 break;
             }
-            runner.apply(&ReplayCommand::AdvanceTicks { count: 1 }).unwrap();
+            runner
+                .apply(&ReplayCommand::AdvanceTicks { count: 1 })
+                .unwrap();
         }
         let initial = runner.state();
-        let actor = if side { ReplayActor::Alliance } else { ReplayActor::Empire };
+        let actor = if side {
+            ReplayActor::Alliance
+        } else {
+            ReplayActor::Empire
+        };
         let command = order_assault_command(&initial.world, &[fleet], at).unwrap();
         same_as_app_for(
             actor,
@@ -2959,7 +3271,9 @@ mod tests {
                 assert_eq!(done.occupied, Some(rebellion_core::dat::Faction::Alliance));
                 assert_eq!(
                     state.world.systems[at].control,
-                    rebellion_core::world::ControlKind::Controlled(rebellion_core::dat::Faction::Alliance)
+                    rebellion_core::world::ControlKind::Controlled(
+                        rebellion_core::dat::Faction::Alliance
+                    )
                 );
             },
             command,
@@ -2971,10 +3285,17 @@ mod tests {
     fn a_replayed_ship_order_finds_the_ship_class() {
         let initial = seed42();
         let order = alliance_ship_build(&initial);
-        let command = build_production_command(&initial.world, order.0, order.1, order.2, 1).unwrap();
-        let PlayerCommand::BuildProduction { kind, .. } = &command else { panic!() };
+        let command =
+            build_production_command(&initial.world, order.0, order.1, order.2, 1).unwrap();
+        let PlayerCommand::BuildProduction { kind, .. } = &command else {
+            panic!()
+        };
         assert_eq!(build_kind(&initial.world, *kind).unwrap(), order.2);
-        same_as_app(&initial, |state| build(state.world, state.manufacturing, order), command);
+        same_as_app(
+            &initial,
+            |state| build(state.world, state.manufacturing, order),
+            command,
+        );
     }
 
     #[test]
@@ -2986,7 +3307,11 @@ mod tests {
         let mut placed = initial.clone();
         build(&mut placed.world, &mut placed.manufacturing, order);
         let mut bare = placed.clone();
-        after_order(&mut placed.world, &placed.manufacturing, &placed.troop_transport);
+        after_order(
+            &mut placed.world,
+            &placed.manufacturing,
+            &placed.troop_transport,
+        );
         assert_ne!(
             format!("{:?}", placed.world.products.all()),
             format!("{:?}", bare.world.products.all()),
@@ -3010,14 +3335,26 @@ mod tests {
         let fleet = sorted_fleets(&world, true)[0];
         world.fleets[fleet].special_forces.insert(0, unit);
         let slot = special_force_slot(&world, unit).unwrap();
-        assert_eq!(slot, SlotId { holder: Holder::Fleet(world.fleet_serial(fleet)), index: 0 });
+        assert_eq!(
+            slot,
+            SlotId {
+                holder: Holder::Fleet(world.fleet_serial(fleet)),
+                index: 0
+            }
+        );
         assert_eq!(special_force_key(&world, slot).unwrap(), unit);
         world.fleets[fleet].special_forces.retain(|&u| u != unit);
         let abode = world.abodes.keys().next().unwrap();
         world.abodes[abode].special_forces.push(unit);
         let index = world.abodes[abode].special_forces.len() - 1;
         let slot = special_force_slot(&world, unit).unwrap();
-        assert_eq!(slot, SlotId { holder: Holder::Abode(world.abodes[abode].dat_id), index });
+        assert_eq!(
+            slot,
+            SlotId {
+                holder: Holder::Abode(world.abodes[abode].dat_id),
+                index
+            }
+        );
         assert_eq!(special_force_key(&world, slot).unwrap(), unit);
     }
 
@@ -3061,7 +3398,8 @@ mod tests {
             .filter(|(_, c)| c.is_empire && !c.is_alliance && !c.is_killed)
             .find_map(|(key, c)| {
                 let s = c.current_system?;
-                (world.systems[s].control == ControlKind::Controlled(Faction::Empire)).then_some((s, key))
+                (world.systems[s].control == ControlKind::Controlled(Faction::Empire))
+                    .then_some((s, key))
             })
             .expect("an Imperial character in an Imperial system");
         // An Alliance character there, a killed Imperial one there, and an
@@ -3071,7 +3409,11 @@ mod tests {
             .iter()
             .filter(|&(key, _)| key != character)
             .map(|(key, _)| key);
-        let (friend, dead, away) = (others.next().unwrap(), others.next().unwrap(), others.next().unwrap());
+        let (friend, dead, away) = (
+            others.next().unwrap(),
+            others.next().unwrap(),
+            others.next().unwrap(),
+        );
         for (key, alliance, at, killed) in [
             (friend, true, Some(system), false),
             (dead, false, Some(system), true),
@@ -3084,11 +3426,20 @@ mod tests {
             c.is_killed = killed;
             c.is_captive = false;
         }
-        assert!(occupy(&mut world, system, Faction::Alliance, 9), "the holder changed");
+        assert!(
+            occupy(&mut world, system, Faction::Alliance, 9),
+            "the holder changed"
+        );
         for key in [friend, dead, away] {
-            assert!(!world.characters[key].is_captive, "only the enemies there are taken");
+            assert!(
+                !world.characters[key].is_captive,
+                "only the enemies there are taken"
+            );
         }
-        assert_eq!(world.systems[system].control, ControlKind::Controlled(Faction::Alliance));
+        assert_eq!(
+            world.systems[system].control,
+            ControlKind::Controlled(Faction::Alliance)
+        );
         let c = &world.characters[character];
         assert!(c.is_captive);
         assert_eq!(c.captured_by, Some(Faction::Alliance));
@@ -3097,9 +3448,17 @@ mod tests {
         // Taking it again does not change its holder (the enemies there are
         // taken again, as the app's occupation always did).
         assert!(!occupy(&mut world, system, Faction::Alliance, 10));
-        assert_eq!(world.systems[system].control, ControlKind::Controlled(Faction::Alliance));
+        assert_eq!(
+            world.systems[system].control,
+            ControlKind::Controlled(Faction::Alliance)
+        );
         // No regiments, no landing's occupation.
-        let empty = world.systems.iter().find(|(_, s)| s.ground_units.is_empty()).unwrap().0;
+        let empty = world
+            .systems
+            .iter()
+            .find(|(_, s)| s.ground_units.is_empty())
+            .unwrap()
+            .0;
         assert_eq!(occupy_after_landing(&mut world, empty, 11), None);
         // A system whose own regiments hold it stays as it is.
         let held = world
@@ -3117,16 +3476,43 @@ mod tests {
 
     #[test]
     fn a_command_error_says_what_it_missed() {
-        assert_eq!(CommandIdError::Fleet(7).to_string(), "no fleet with creation serial 7");
-        assert_eq!(CommandIdError::System(DatId(0x9000_0109)).to_string(), "no system 0x90000109");
-        assert_eq!(CommandIdError::Regiment(DatId(0x1000_0002)).to_string(), "no regiment 0x10000002");
-        assert_eq!(CommandIdError::FighterClass(DatId(0x1c00_0001)).to_string(), "no fighter class 0x1c000001");
-        assert_eq!(CommandIdError::ShipClass(DatId(0x1400_0040)).to_string(), "no capital ship class 0x14000040");
-        assert_eq!(CommandIdError::Character(DatId(0x3000_0240)).to_string(), "no character 0x30000240");
+        assert_eq!(
+            CommandIdError::Fleet(7).to_string(),
+            "no fleet with creation serial 7"
+        );
+        assert_eq!(
+            CommandIdError::System(DatId(0x9000_0109)).to_string(),
+            "no system 0x90000109"
+        );
+        assert_eq!(
+            CommandIdError::Regiment(DatId(0x1000_0002)).to_string(),
+            "no regiment 0x10000002"
+        );
+        assert_eq!(
+            CommandIdError::FighterClass(DatId(0x1c00_0001)).to_string(),
+            "no fighter class 0x1c000001"
+        );
+        assert_eq!(
+            CommandIdError::ShipClass(DatId(0x1400_0040)).to_string(),
+            "no capital ship class 0x14000040"
+        );
+        assert_eq!(
+            CommandIdError::Character(DatId(0x3000_0240)).to_string(),
+            "no character 0x30000240"
+        );
         assert_eq!(CommandIdError::Slot.to_string(), "no object in that slot");
-        assert_eq!(CommandIdError::Unnamed.to_string(), "an object has no stable id");
-        assert_eq!(CommandError::from(CommandIdError::Unnamed).to_string(), "an object has no stable id");
-        assert_eq!(CommandError::Refused("x".into()).to_string(), "the order was refused: x");
+        assert_eq!(
+            CommandIdError::Unnamed.to_string(),
+            "an object has no stable id"
+        );
+        assert_eq!(
+            CommandError::from(CommandIdError::Unnamed).to_string(),
+            "an object has no stable id"
+        );
+        assert_eq!(
+            CommandError::Refused("x".into()).to_string(),
+            "the order was refused: x"
+        );
     }
 
     #[test]

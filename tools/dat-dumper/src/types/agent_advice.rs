@@ -15,9 +15,9 @@
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::Path;
 
+use anyhow::bail;
 #[cfg(not(target_arch = "wasm32"))]
 use anyhow::Context;
-use anyhow::bail;
 #[cfg(not(target_arch = "wasm32"))]
 use pelite::resources::{Entry, Name};
 #[cfg(not(target_arch = "wasm32"))]

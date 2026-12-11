@@ -1341,9 +1341,7 @@ pub fn autoroute_products(
         };
         let arrival = world.products.arrival(id);
         let place = match product.kind {
-            BuildableKind::Fighter(_) => {
-                crate::squadrons::planet_place(world, is_alliance, origin)
-            }
+            BuildableKind::Fighter(_) => crate::squadrons::planet_place(world, is_alliance, origin),
             _ => facility_place(world, is_alliance, origin, product.kind),
         };
         match place {

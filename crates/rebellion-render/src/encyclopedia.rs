@@ -1549,14 +1549,17 @@ fn choose_category_row(state: &mut EncyclopediaState, catalog: &OriginalEncyclop
     let held = state
         .original_selected_object_id
         .is_some_and(|selected| entries.iter().any(|entry| entry.object_id == selected));
-    if held || (state.original_selected_object_id.is_none() && state.original_category_command == 0x6f) {
+    if held
+        || (state.original_selected_object_id.is_none() && state.original_category_command == 0x6f)
+    {
         return;
     }
     if state.original_topic_text.is_none() {
         let topic = state
             .original_selected_object_id
             .and_then(|selected| {
-                catalog.entries_for(0x6f)
+                catalog
+                    .entries_for(0x6f)
                     .into_iter()
                     .find(|entry| entry.object_id == selected)
                     .map(|entry| entry.name.clone())
@@ -1579,9 +1582,10 @@ fn reconcile_original_index_state(
         state.original_category_command = 0x6f;
     }
     let entries = catalog.entries_for(state.original_category_command);
-    if state.original_selected_object_id.is_some_and(|selected| {
-        !entries.iter().any(|entry| entry.object_id == selected)
-    }) {
+    if state
+        .original_selected_object_id
+        .is_some_and(|selected| !entries.iter().any(|entry| entry.object_id == selected))
+    {
         // FUN_0045f100 rebuilds the list with no item selected, from its
         // top. A list with nothing selected keeps its scroll.
         state.original_selected_object_id = None;
@@ -1908,7 +1912,8 @@ fn draw_original_index_content(
             // double-click time (0x309) presses the Topic control (0x67).
             let (now, delay) = (
                 ui.input(|input| input.time),
-                ui.ctx().options(|options| options.input_options.max_double_click_delay),
+                ui.ctx()
+                    .options(|options| options.input_options.max_double_click_delay),
             );
             if content
                 .last_click
@@ -2105,15 +2110,8 @@ fn original_index_list_rect(parent: egui::Rect, scale: f32) -> egui::Rect {
 /// A row's click area at its top `y` (window pixels), left of the bar and
 /// within the list.
 fn original_index_row_rect(parent: egui::Rect, scale: f32, y: f32) -> egui::Rect {
-    encyclopedia_rect(
-        parent,
-        scale,
-        36.0,
-        y,
-        338.0,
-        ORIGINAL_INDEX_ROW_HEIGHT,
-    )
-    .intersect(original_index_list_rect(parent, scale))
+    encyclopedia_rect(parent, scale, 36.0, y, 338.0, ORIGINAL_INDEX_ROW_HEIGHT)
+        .intersect(original_index_list_rect(parent, scale))
 }
 
 /// The window's layers in paint order: the pane (400 by 306), then the

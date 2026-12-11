@@ -167,10 +167,23 @@ jobs:
       - name: Asset tool tests
         run: go test ./tools/stage-ui-assets
 
+  format:
+    # Blocking since the workspace was formatted (2026-12-11).
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Format
+        run: cargo fmt --check --all
+
   lint:
-    # Informational until the audited formatting and strict Clippy baselines
-    # close (CLAUDE.md, "Commands"); a failure here does not fail the run.
-    name: Format and Clippy (informational)
+    # Informational until the audited strict Clippy baseline closes
+    # (CLAUDE.md, "Commands"); a failure here does not fail the run.
+    name: Clippy (informational)
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -179,10 +192,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev
       - name: Toolchain
         run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c rustfmt -c clippy
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal -c clippy
           rustup default "$RUST_TOOLCHAIN"
-      - name: Format
-        run: cargo fmt --check --all
       - name: Clippy
-        if: always()
         run: cargo clippy --workspace --all-targets -- -W clippy::pedantic -D warnings

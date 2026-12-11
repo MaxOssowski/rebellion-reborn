@@ -818,7 +818,10 @@ pub fn draw_fleet_finder(
                 )
             });
             let pointer_at = pointer.map_or((-1.0, -1.0), |point| {
-                ((point.x - frame.min.x) / scale, (point.y - frame.min.y) / scale)
+                (
+                    (point.x - frame.min.x) / scale,
+                    (point.y - frame.min.y) / scale,
+                )
             });
             #[expect(clippy::cast_precision_loss, reason = "A list's pixels.")]
             let first = crate::list_scroll_bar::update(
@@ -902,7 +905,8 @@ pub fn draw_fleet_finder(
                     && bar.part_at(pointer_at) == Some(*part)
             });
             let (bar_x, bar_y, bar_w, bar_h) = bar.rect();
-            let bar_painter = painter.with_clip_rect(at(frame, scale, (bar_x, bar_y, bar_w, bar_h)));
+            let bar_painter =
+                painter.with_clip_rect(at(frame, scale, (bar_x, bar_y, bar_w, bar_h)));
             for piece in bar.pieces(held) {
                 paint_native(
                     &bar_painter,

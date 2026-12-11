@@ -13,7 +13,6 @@ pub mod defenses_window;
 pub mod drag_list;
 pub mod encyclopedia;
 pub mod fleet_finder;
-pub mod system_finder;
 pub mod fleet_movement;
 pub mod fleet_registry;
 pub mod fleet_window;
@@ -23,7 +22,6 @@ pub mod game_speed;
 mod gdi_metrics;
 pub mod gid_legend;
 pub mod list_prefix;
-mod name_box;
 pub mod list_scroll_bar;
 pub mod main_menu;
 pub mod main_menu_destinations;
@@ -35,8 +33,9 @@ pub mod message_sound;
 pub mod minis;
 pub mod mission_dialog;
 pub mod missions_window;
-pub mod movie_error_box;
 pub mod move_confirmation;
+pub mod movie_error_box;
+mod name_box;
 pub mod object_menu;
 pub mod panels;
 pub mod personnel_finder;
@@ -44,22 +43,23 @@ pub mod quadrant_icons;
 pub mod rebdlog_dialog;
 pub mod resource_monitors;
 pub mod sector_window;
+pub mod selection_list;
 pub mod status_rows;
 pub mod status_window;
 pub mod story_messages;
-pub mod selection_list;
+pub mod system_finder;
 pub mod system_window;
-mod window_move;
 mod tactical_asset_cache;
 mod tactical_assets;
 mod tactical_backdrop;
+mod window_move;
 pub use tactical_backdrop::UMGUL_A0_BACKDROP_CLOCK;
 pub mod tactical_view;
 pub mod targeting;
 pub mod theme;
 pub mod troop_finder;
-pub mod viewed_contents;
 pub mod video_player;
+pub mod viewed_contents;
 pub mod win_tooltip;
 pub mod window_focus;
 
@@ -98,10 +98,10 @@ pub use defenses_window::{
 pub use encyclopedia::set_encyclopedia_asset_cache;
 pub use encyclopedia::{
     draw_encyclopedia, draw_encyclopedia_index_catalog, draw_encyclopedia_index_shell,
-    draw_encyclopedia_topic, open_original_encyclopedia_at,
-    original_encyclopedia_object,
-    EncyclopediaState, EncyclopediaTab, OriginalEncyclopediaCatalog, OriginalEncyclopediaEntry,
-    OriginalEncyclopediaTopic, ENCYCLOPEDIA_INDEX_HEIGHT, ENCYCLOPEDIA_INDEX_WIDTH, encyclopedia_origin,
+    draw_encyclopedia_topic, encyclopedia_origin, open_original_encyclopedia_at,
+    original_encyclopedia_object, EncyclopediaState, EncyclopediaTab, OriginalEncyclopediaCatalog,
+    OriginalEncyclopediaEntry, OriginalEncyclopediaTopic, ENCYCLOPEDIA_INDEX_HEIGHT,
+    ENCYCLOPEDIA_INDEX_WIDTH,
 };
 #[cfg(feature = "interface-test-fixtures")]
 pub use encyclopedia::{
@@ -574,7 +574,11 @@ pub fn sector_item_rect(
     };
     let (left, top) = corner(sector.x, sector.y);
     let (mut right, mut bottom) = (left, top);
-    for system in sector.systems.iter().filter_map(|&key| world.systems.get(key)) {
+    for system in sector
+        .systems
+        .iter()
+        .filter_map(|&key| world.systems.get(key))
+    {
         let (x, y) = corner(system.x, system.y);
         right = right.max(x);
         bottom = bottom.max(y);
@@ -595,7 +599,10 @@ pub fn hovered_sector(
     world.sectors.iter().find_map(|(key, sector)| {
         let rect = sector_item_rect(world, cam, sector);
         // PtInRect: the right and bottom edges are outside.
-        (point.x >= rect.min.x && point.y >= rect.min.y && point.x < rect.max.x && point.y < rect.max.y)
+        (point.x >= rect.min.x
+            && point.y >= rect.min.y
+            && point.x < rect.max.x
+            && point.y < rect.max.y)
             .then_some(key)
     })
 }
@@ -1267,9 +1274,7 @@ fn gid_metric(
                     GidMode::Shipyards | GidMode::IdleShipyards => {
                         facility.is_shipyard || family == 0x28
                     }
-                    GidMode::TrainingFacilities | GidMode::IdleTrainingFacilities => {
-                        family == 0x29
-                    }
+                    GidMode::TrainingFacilities | GidMode::IdleTrainingFacilities => family == 0x29,
                     GidMode::ConstructionYards | GidMode::IdleConstructionYards => {
                         matches!(family, 0x20 | 0x2a)
                     }
@@ -1668,7 +1673,11 @@ mod interaction_tests {
         add(260, 230);
         add(240, 300);
         // The aperture as the viewport: the canvas origin is the screen's.
-        let cam = galaxy_camera(cockpit::galaxy_aperture(CockpitFaction::Alliance), 1.0, CockpitFaction::Alliance);
+        let cam = galaxy_camera(
+            cockpit::galaxy_aperture(CockpitFaction::Alliance),
+            1.0,
+            CockpitFaction::Alliance,
+        );
         let rect = sector_item_rect(&world, cam, &world.sectors[sector]);
         // (0x15, 0x19) plus floor(x * 607 / 1024), floor(y * 437 / 1024):
         // the sector's (118, 85); the farthest systems' x 154 (260) and
@@ -1678,11 +1687,22 @@ mod interaction_tests {
         assert_eq!(hovered_sector(&world, cam, (140.0, 111.0)), Some(sector));
         assert_eq!(hovered_sector(&world, cam, (rect.max.x, 120.0)), None);
         assert_eq!(hovered_sector(&world, cam, (138.0, 120.0)), None);
-        assert_eq!(hovered_sector(&world, cam, (150.0, rect.max.y)), None, "the bottom edge");
-        assert_eq!(hovered_sector(&world, cam, (150.0, rect.max.y - 1.0)), Some(sector));
+        assert_eq!(
+            hovered_sector(&world, cam, (150.0, rect.max.y)),
+            None,
+            "the bottom edge"
+        );
+        assert_eq!(
+            hovered_sector(&world, cam, (150.0, rect.max.y - 1.0)),
+            Some(sector)
+        );
         // At twice the size every length doubles from the canvas origin.
         let (ax, ay, aw, ah) = cockpit::galaxy_aperture(CockpitFaction::Alliance);
-        let cam2 = galaxy_camera((ax * 2.0, ay * 2.0, aw * 2.0, ah * 2.0), 2.0, CockpitFaction::Alliance);
+        let cam2 = galaxy_camera(
+            (ax * 2.0, ay * 2.0, aw * 2.0, ah * 2.0),
+            2.0,
+            CockpitFaction::Alliance,
+        );
         let rect2 = sector_item_rect(&world, cam2, &world.sectors[sector]);
         assert_eq!(rect2.min, egui::pos2(rect.min.x * 2.0, rect.min.y * 2.0));
         assert_eq!(rect2.max, egui::pos2(rect.max.x * 2.0, rect.max.y * 2.0));
@@ -1922,8 +1942,7 @@ mod interaction_tests {
             CockpitFaction::Alliance,
         );
         let text = |faction| {
-            gid_caption(camera, faction, GidMode::OwnLoyalSystems, None)
-                .map(|caption| caption.text)
+            gid_caption(camera, faction, GidMode::OwnLoyalSystems, None).map(|caption| caption.text)
         };
         assert_eq!(
             text(CockpitFaction::Alliance).as_deref(),
@@ -2331,14 +2350,24 @@ mod interaction_tests {
         for (is_alliance, class, count) in [(false, imperial_class, 2), (true, rebel_class, 5)] {
             let fleet = world.fleets.insert(rebellion_core::world::Fleet {
                 location: key,
-                fighters: vec![rebellion_core::world::FighterEntry { class, count, carrier: None, damage: None }],
+                fighters: vec![rebellion_core::world::FighterEntry {
+                    class,
+                    count,
+                    carrier: None,
+                    damage: None,
+                }],
                 is_alliance,
                 ..Default::default()
             });
             world.systems[key].fleets.push(fleet);
             world.systems[key]
                 .fighters
-                .push(rebellion_core::world::FighterEntry { class, count: 1, carrier: None, damage: None });
+                .push(rebellion_core::world::FighterEntry {
+                    class,
+                    count: 1,
+                    carrier: None,
+                    damage: None,
+                });
         }
         // FUN_00503550 walks the system's direct children only
         // (object-state-flags.md, "Child-list walk"): the planet's
@@ -2594,7 +2623,10 @@ mod interaction_tests {
         );
         assert_eq!(gid_headquarters_burst(&system, art::GID_UNEXPLORED), None);
         system.is_headquarters = false;
-        assert_eq!(gid_headquarters_burst(&system, art::GID_ALLIANCE_LARGEST), None);
+        assert_eq!(
+            gid_headquarters_burst(&system, art::GID_ALLIANCE_LARGEST),
+            None
+        );
     }
 
     #[test]
@@ -3302,7 +3334,14 @@ mod interaction_tests {
             fog: &rebellion_core::fog::FogState::new(Faction::Alliance),
         };
         let metric = |viewer_is_alliance, mode| {
-            gid_metric(&world, key, &world.systems[key], viewer_is_alliance, mode, &gid)
+            gid_metric(
+                &world,
+                key,
+                &world.systems[key],
+                viewer_is_alliance,
+                mode,
+                &gid,
+            )
         };
         assert_eq!(metric(true, GidMode::Mines), 1);
         assert_eq!(metric(true, GidMode::Shipyards), 1);

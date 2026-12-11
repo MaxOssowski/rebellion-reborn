@@ -407,7 +407,8 @@ pub(crate) fn occupy_system(
 ) {
     // The galaxy's part, shared with the replay
     // (rebellion_data::player_command::occupy_after_landing).
-    if let Some(winner) = rebellion_data::player_command::occupy_after_landing(world, system, tick) {
+    if let Some(winner) = rebellion_data::player_command::occupy_after_landing(world, system, tick)
+    {
         occupation_message(world, system, winner, tick, log);
     }
 }
@@ -851,18 +852,22 @@ mod tests {
         // port: each squadron the abstract battle fielded, by its fleet and
         // class in the battle's order; one it did not field is lost.
         let (mut world, system, attacker, defender) = opposing_empty_fleets();
-        let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-            dat_id: DatId::new(0x1c00_0001),
-            is_alliance: true,
-            squadron_size: 12,
-            ..Default::default()
-        });
-        world.fleets[attacker].fighters.push(rebellion_core::world::FighterEntry {
-            class: wing,
-            count: 4,
-            carrier: None,
-            damage: None,
-        });
+        let wing = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass {
+                dat_id: DatId::new(0x1c00_0001),
+                is_alliance: true,
+                squadron_size: 12,
+                ..Default::default()
+            });
+        world.fleets[attacker]
+            .fighters
+            .push(rebellion_core::world::FighterEntry {
+                class: wing,
+                count: 4,
+                carrier: None,
+                damage: None,
+            });
         let mut tactical = TacticalState::default();
         begin_player_battle(
             &world,
@@ -916,10 +921,22 @@ mod tests {
 
     #[test]
     fn the_winning_side_is_named_by_the_attacker_s_side() {
-        assert_eq!(session_winner(Some(Faction::Alliance), true), CombatWinner::Attacker);
-        assert_eq!(session_winner(Some(Faction::Empire), true), CombatWinner::Defender);
-        assert_eq!(session_winner(Some(Faction::Alliance), false), CombatWinner::Defender);
-        assert_eq!(session_winner(Some(Faction::Empire), false), CombatWinner::Attacker);
+        assert_eq!(
+            session_winner(Some(Faction::Alliance), true),
+            CombatWinner::Attacker
+        );
+        assert_eq!(
+            session_winner(Some(Faction::Empire), true),
+            CombatWinner::Defender
+        );
+        assert_eq!(
+            session_winner(Some(Faction::Alliance), false),
+            CombatWinner::Defender
+        );
+        assert_eq!(
+            session_winner(Some(Faction::Empire), false),
+            CombatWinner::Attacker
+        );
         assert_eq!(session_winner(None, true), CombatWinner::Draw);
     }
 
@@ -1069,7 +1086,10 @@ mod tests {
         assert_eq!(world.fleets[defender].characters, [officers[1]]);
         let officer = &world.characters[officers[0]];
         assert!(officer.adrift);
-        assert_eq!((officer.current_fleet, officer.current_system), (None, Some(system)));
+        assert_eq!(
+            (officer.current_fleet, officer.current_system),
+            (None, Some(system))
+        );
         assert!(!world.characters[officers[1]].adrift);
     }
 
@@ -1141,12 +1161,14 @@ mod tests {
             fighter_capacity: 2,
             ..Default::default()
         });
-        let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-            dat_id: DatId::new(0x1c00_0001),
-            is_alliance: true,
-            squadron_size: 12,
-            ..Default::default()
-        });
+        let wing = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass {
+                dat_id: DatId::new(0x1c00_0001),
+                is_alliance: true,
+                squadron_size: 12,
+                ..Default::default()
+            });
         world.fleets[attacker]
             .capital_ships
             .push(ShipInstance::new(carrier, 100, true));
@@ -1182,7 +1204,10 @@ mod tests {
             .any(|entry| entry.carrier == Some(id) && entry.damage.is_none() && entry.count == 1));
         assert!(fighters.iter().any(|entry| entry.carrier == Some(id)
             && entry.damage
-                == Some(rebellion_core::world::SquadronDamage { lost: 5, repair: None })));
+                == Some(rebellion_core::world::SquadronDamage {
+                    lost: 5,
+                    repair: None
+                })));
     }
 
     #[test]
@@ -1201,20 +1226,24 @@ mod tests {
             fighter_capacity: 2,
             ..Default::default()
         });
-        let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-            dat_id: DatId::new(0x1c00_0001),
-            is_alliance: true,
-            squadron_size: 12,
-            sub_light_engine: 10,
-            ..Default::default()
-        });
-        let other = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-            dat_id: DatId::new(0x1c00_0002),
-            is_alliance: true,
-            squadron_size: 12,
-            sub_light_engine: 10,
-            ..Default::default()
-        });
+        let wing = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass {
+                dat_id: DatId::new(0x1c00_0001),
+                is_alliance: true,
+                squadron_size: 12,
+                sub_light_engine: 10,
+                ..Default::default()
+            });
+        let other = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass {
+                dat_id: DatId::new(0x1c00_0002),
+                is_alliance: true,
+                squadron_size: 12,
+                sub_light_engine: 10,
+                ..Default::default()
+            });
         for _ in 0..2 {
             world.fleets[attacker]
                 .capital_ships
@@ -1227,12 +1256,14 @@ mod tests {
         let id = world.fleets[attacker].capital_ships[0].id;
         let kept = world.fleets[attacker].capital_ships[1].id;
         for (class, count, carrier) in [(wing, 2, id), (other, 1, id), (wing, 1, kept)] {
-            world.fleets[attacker].fighters.push(rebellion_core::world::FighterEntry {
-                class,
-                count,
-                carrier: Some(carrier),
-                damage: None,
-            });
+            world.fleets[attacker]
+                .fighters
+                .push(rebellion_core::world::FighterEntry {
+                    class,
+                    count,
+                    carrier: Some(carrier),
+                    damage: None,
+                });
         }
         let mut session =
             BattleSession::new(&world, system, attacker, defender, true, 23, 0x1111_0009);
@@ -1390,5 +1421,4 @@ mod tests {
         assert_eq!(officer.current_system, Some(system));
         assert_eq!(officer.current_fleet, None);
     }
-
 }

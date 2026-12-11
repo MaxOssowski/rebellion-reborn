@@ -24,8 +24,8 @@ use crate::defenses_window::title_resource;
 use crate::fleet_window::{
     faction_side, mini_marks, paint_key_pixel, paint_native, KeyPixel, MiniObject,
 };
-use crate::mission_dialog::{kind_icon, kind_name};
 use crate::minis::capital_ship_mini_id;
+use crate::mission_dialog::{kind_icon, kind_name};
 use crate::quadrant_icons::{mission_keys, missions_side, visible_members};
 use crate::sector_window::planet_resource_id;
 use crate::system_window::{
@@ -266,7 +266,11 @@ impl MissionsWindowState {
             return true;
         }
         self.created = true;
-        if let Some(index) = self.hidden.iter().position(|window| window.system == system) {
+        if let Some(index) = self
+            .hidden
+            .iter()
+            .position(|window| window.system == system)
+        {
             let mut window = self.hidden.remove(index);
             window.moving = None;
             self.windows.push(window);
@@ -639,7 +643,10 @@ fn mission_rows(
         .into_iter()
         .filter_map(|(id, side)| {
             let kind = mission(missions, id).map(|value| value.kind).or_else(|| {
-                copied.iter().find(|copy| copy.id == id).map(|copy| copy.kind)
+                copied
+                    .iter()
+                    .find(|copy| copy.id == id)
+                    .map(|copy| copy.kind)
             })?;
             kind.record_id()?;
             Some(MissionRow {
@@ -894,8 +901,7 @@ fn target_view(world: &GameWorld, target: Target) -> Option<(DllSource, Option<u
             let class = world.fighter_classes.get(class)?;
             Some((
                 DllSource::Gokres,
-                crate::minis::fighter_mini_id(class.dat_id)
-                    .map(|mini| mini - MISSION_MINI_BASE),
+                crate::minis::fighter_mini_id(class.dat_id).map(|mini| mini - MISSION_MINI_BASE),
                 class.name.clone(),
             ))
         }

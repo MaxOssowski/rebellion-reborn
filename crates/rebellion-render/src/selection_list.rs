@@ -93,7 +93,9 @@ pub(crate) fn draw(
     mut paint_item: impl FnMut(&egui::Painter, &mut BmpCache, usize, egui::Rect),
 ) -> Outcome {
     let ctx = ui.ctx().clone();
-    let at = |x: f32, y: f32, w: f32, h: f32| crate::system_window::logical_rect(frame, scale, x, y, w, h);
+    let at = |x: f32, y: f32, w: f32, h: f32| {
+        crate::system_window::logical_rect(frame, scale, x, y, w, h)
+    };
     let height = drop.height();
     let popup = at(drop.x, drop.top, drop.width, height);
     let list = drop.list();
@@ -111,8 +113,12 @@ pub(crate) fn draw(
         at(drop.x, drop.top, drop.width.min(TILE.0), height)
     };
     painter.rect_filled(ground, 0.0, egui::Color32::BLACK);
-    let inside =
-        painter.with_clip_rect(painter.clip_rect().intersect(at(drop.x, drop.top, drop.width - 1.0, height - 1.0)));
+    let inside = painter.with_clip_rect(painter.clip_rect().intersect(at(
+        drop.x,
+        drop.top,
+        drop.width - 1.0,
+        height - 1.0,
+    )));
     let tiles = if drop.black_edge {
         inside.clone()
     } else {
@@ -164,7 +170,12 @@ pub(crate) fn draw(
         if top + drop.item_height <= list.1 || top >= list.1 + list.3 {
             continue;
         }
-        paint_item(&items, cache, index, at(list.0, top, drop.width, drop.item_height));
+        paint_item(
+            &items,
+            cache,
+            index,
+            at(list.0, top, drop.width, drop.item_height),
+        );
     }
     if bar.visible() {
         *scroll = crate::list_scroll_bar::ui_bar_paged(

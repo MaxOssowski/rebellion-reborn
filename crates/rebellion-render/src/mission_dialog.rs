@@ -734,7 +734,12 @@ pub(crate) fn galaxy_centered_rect(layout: CockpitLayout, width: f32, height: f3
     egui::Rect::from_min_size(
         egui::pos2(
             place(layout.galaxy.x, layout.galaxy.width, layout.canvas.x, width),
-            place(layout.galaxy.y, layout.galaxy.height, layout.canvas.y, height),
+            place(
+                layout.galaxy.y,
+                layout.galaxy.height,
+                layout.canvas.y,
+                height,
+            ),
         ),
         size,
     )
@@ -1095,7 +1100,16 @@ pub fn draw_mission_dialog(
                         } else {
                             LIST_KIND_TEXT
                         };
-                        paint_kind(items, ctx, cache, kinds[index], faction, rect, scale, colour);
+                        paint_kind(
+                            items,
+                            ctx,
+                            cache,
+                            kinds[index],
+                            faction,
+                            rect,
+                            scale,
+                            colour,
+                        );
                     },
                 );
                 dialog.list_scroll = scroll;

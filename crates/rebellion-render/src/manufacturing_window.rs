@@ -163,12 +163,13 @@ pub fn band(
     // An idle band names the manager's DeploymentKey, its TargetKey
     // (FUN_0052ac40, FUN_004591b0): a fleet when the Destination is one.
     // A0 2026-11-21-build-dest-16/34: a ship Destination names the ship.
-    let target_fleet = manufacturing
-        .destination_target(system, area)
-        .and_then(|target| match target.ship {
-            Some(ship) => rebellion_core::products::ship_name(world, target.fleet, ship),
-            None => world.fleet_name(target.fleet),
-        });
+    let target_fleet =
+        manufacturing
+            .destination_target(system, area)
+            .and_then(|target| match target.ship {
+                Some(ship) => rebellion_core::products::ship_name(world, target.fleet, ship),
+                None => world.fleet_name(target.fleet),
+            });
     let destination = format!(
         "Destination: {}",
         target_fleet.unwrap_or_else(|| world
@@ -495,7 +496,9 @@ pub fn page_cells(
     let travelling = world
         .products
         .travelling()
-        .filter(|(product, _)| product.container == rebellion_core::products::Container::System(system))
+        .filter(|(product, _)| {
+            product.container == rebellion_core::products::Container::System(system)
+        })
         .map(|(product, day)| (product.kind, Some(day)));
     let queued = pending_units(manufacturing, system)
         .map(|kind| (kind, None))
@@ -1343,17 +1346,26 @@ mod tests {
         production(&mut world, system, 0x2c00_0001);
         production(&mut world, system, 0x2d00_0002);
         let id = world.systems[system].dat_id;
-        let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
+        let copy =
+            rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
         world.object_views.empire_systems.insert(id, copy);
         world.systems[system].production_facilities.clear();
         let manufacturing = ManufacturingState::new();
         let deliveries = DeliveryState::new();
         let fog = FogState::new(Faction::Empire);
         let shown = |world: &GameWorld, page| {
-            shown_page_cells(world, &fog, Faction::Empire, &manufacturing, &deliveries, system, page)
-                .into_iter()
-                .map(|cell| cell.item)
-                .collect::<Vec<_>>()
+            shown_page_cells(
+                world,
+                &fog,
+                Faction::Empire,
+                &manufacturing,
+                &deliveries,
+                system,
+                page,
+            )
+            .into_iter()
+            .map(|cell| cell.item)
+            .collect::<Vec<_>>()
         };
         let mine = crate::viewed_contents::ViewedUnit::Facility {
             class: DatId::new(0x2c00_0001),
@@ -1366,17 +1378,27 @@ mod tests {
         assert_eq!(
             shown(&world, FacilityPage::Mines),
             [
-                FacilityItem::Viewed { index: 0, unit: mine },
+                FacilityItem::Viewed {
+                    index: 0,
+                    unit: mine
+                },
                 FacilityItem::Deposit(1),
                 FacilityItem::Deposit(2)
             ]
         );
         assert_eq!(
             shown(&world, FacilityPage::Refineries),
-            [FacilityItem::Viewed { index: 0, unit: refinery }]
+            [FacilityItem::Viewed {
+                index: 0,
+                unit: refinery
+            }]
         );
         assert_eq!(
-            FacilityItem::Viewed { index: 0, unit: mine }.menu_object(system),
+            FacilityItem::Viewed {
+                index: 0,
+                unit: mine
+            }
+            .menu_object(system),
             Some(crate::object_menu::MenuObject::ViewedUnit { system, unit: mine })
         );
         let cells = shown_page_cells(
@@ -1403,10 +1425,11 @@ mod tests {
         )));
         // A copy that is unexplored lists nothing (its +0x88 bit 1).
         world.object_views.empire_systems.get_mut(&id).unwrap().live = false;
-        world.object_views.system_bits.empire.insert(
-            id,
-            rebellion_core::object_views::SystemCopyBits::default(),
-        );
+        world
+            .object_views
+            .system_bits
+            .empire
+            .insert(id, rebellion_core::object_views::SystemCopyBits::default());
         assert!(shown(&world, FacilityPage::Mines).is_empty());
         world.object_views.system_bits.empire.clear();
         // No copy and no fog: nothing.

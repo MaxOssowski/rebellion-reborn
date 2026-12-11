@@ -1797,7 +1797,12 @@ mod tests {
         fx.world.systems[at].fighters = classes
             .iter()
             .zip(count)
-            .map(|(&class, count)| FighterEntry { class, count, carrier: None, damage: None })
+            .map(|(&class, count)| FighterEntry {
+                class,
+                count,
+                carrier: None,
+                damage: None,
+            })
             .collect();
         classes
     }
@@ -1863,9 +1868,12 @@ mod tests {
         };
         fx.world.capital_ship_classes[class].fighter_capacity = 5;
         let at = fx.systems[0];
-        fx.world.systems[at]
-            .fighters
-            .push(FighterEntry { class: a, count: 3, carrier: None, damage: None });
+        fx.world.systems[at].fighters.push(FighterEntry {
+            class: a,
+            count: 3,
+            carrier: None,
+            damage: None,
+        });
         rebuild(&mut fx);
         p.base = Some(at);
         p.plan_state = 4;

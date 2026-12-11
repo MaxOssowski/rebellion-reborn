@@ -14,9 +14,9 @@
 use serde::{Deserialize, Serialize};
 
 use crate::player_command::{CommandIdError, PlayerCommand};
-use rebellion_core::ids::DatId;
 use crate::replay::{CampaignDayRunner, ReplayActor, ReplayCommand};
 use crate::save::SaveState;
+use rebellion_core::ids::DatId;
 
 /// Where in the game's time a command was given.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -208,7 +208,11 @@ impl SessionLog {
     ///
     /// # Errors
     /// No start, or a command that does not apply.
-    pub fn replay(&self, end_tick: u64, end_moment: OrderMoment) -> anyhow::Result<CampaignDayRunner> {
+    pub fn replay(
+        &self,
+        end_tick: u64,
+        end_moment: OrderMoment,
+    ) -> anyhow::Result<CampaignDayRunner> {
         let start = self
             .start
             .clone()
@@ -471,10 +475,22 @@ mod tests {
         let mut log = SessionLog::default();
         assert!(!log.has_start());
         log.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Fast);
-        log.record_order(0, OrderMoment::BetweenDays, true, Err(CommandIdError::Unnamed));
+        log.record_order(
+            0,
+            OrderMoment::BetweenDays,
+            true,
+            Err(CommandIdError::Unnamed),
+        );
         log.mark_unrecorded();
         log.record_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, false);
-        log.record_tactical_battle(0, Some(DatId(1)), 0, OrderMoment::BetweenDays, true, Some(outcome()));
+        log.record_tactical_battle(
+            0,
+            Some(DatId(1)),
+            0,
+            OrderMoment::BetweenDays,
+            true,
+            Some(outcome()),
+        );
         assert!(log.entries().is_empty());
         assert_eq!(log.unrecorded(), 0);
         assert!(log.replay(0, OrderMoment::BetweenDays).is_err(), "no start");
@@ -482,7 +498,12 @@ mod tests {
         log.restart(seed42());
         assert!(log.has_start());
         log.record_speed(0, OrderMoment::BetweenDays, false, GameSpeed::Fast);
-        log.record_order(0, OrderMoment::BetweenDays, true, Err(CommandIdError::Unnamed));
+        log.record_order(
+            0,
+            OrderMoment::BetweenDays,
+            true,
+            Err(CommandIdError::Unnamed),
+        );
         log.mark_unrecorded();
         log.mark_unrecorded();
         // A battle at a system with no id cannot be replayed.
@@ -496,12 +517,21 @@ mod tests {
                 tick: 0,
                 moment: OrderMoment::BetweenDays,
                 actor: ReplayActor::Empire,
-                command: ReplayCommand::SetSpeed { speed: GameSpeed::Fast },
+                command: ReplayCommand::SetSpeed {
+                    speed: GameSpeed::Fast
+                },
             }]
         );
         assert_eq!(log.unrecorded(), 6);
         assert!(log.battles.is_empty());
-        log.record_tactical_battle(3, Some(DatId(1)), 4, OrderMoment::BetweenDays, true, Some(outcome()));
+        log.record_tactical_battle(
+            3,
+            Some(DatId(1)),
+            4,
+            OrderMoment::BetweenDays,
+            true,
+            Some(outcome()),
+        );
         assert_eq!(log.battles, [(3, DatId(1))]);
         assert_eq!(
             log.entries()[1],
@@ -509,7 +539,10 @@ mod tests {
                 tick: 4,
                 moment: OrderMoment::BetweenDays,
                 actor: ReplayActor::Alliance,
-                command: ReplayCommand::PlayerTacticalBattle { system: DatId(1), outcome: outcome() },
+                command: ReplayCommand::PlayerTacticalBattle {
+                    system: DatId(1),
+                    outcome: outcome()
+                },
             }
         );
         log.clear();
@@ -521,10 +554,20 @@ mod tests {
     /// An "app" run without presentation: spread passes, a fleet move
     /// given after `pass` passes of day `day` (or after it closed when
     /// `pass` is `None`), logged with its moment.
-    fn run_with_order(initial: &SaveState, days: u64, day: u64, pass: Option<u32>) -> (u64, SessionLog) {
+    fn run_with_order(
+        initial: &SaveState,
+        days: u64,
+        day: u64,
+        pass: Option<u32>,
+    ) -> (u64, SessionLog) {
         let mut log = SessionLog::default();
         log.restart(initial.clone());
-        log.record_speed(initial.clock.tick, OrderMoment::BetweenDays, true, GameSpeed::Medium);
+        log.record_speed(
+            initial.clock.tick,
+            OrderMoment::BetweenDays,
+            true,
+            GameSpeed::Medium,
+        );
         let mut fleets: Vec<FleetKey> = initial
             .world
             .fleets
@@ -533,8 +576,12 @@ mod tests {
             .map(|(k, _)| k)
             .collect();
         fleets.sort_by_key(|&f| initial.world.fleet_serial(f));
-        let mut systems: Vec<(u32, SystemKey)> =
-            initial.world.systems.iter().map(|(k, s)| (s.dat_id.0, k)).collect();
+        let mut systems: Vec<(u32, SystemKey)> = initial
+            .world
+            .systems
+            .iter()
+            .map(|(k, s)| (s.dat_id.0, k))
+            .collect();
         systems.sort_unstable();
         let mut today = 0u64;
         let fingerprint = crate::replay::drive_days(
@@ -551,13 +598,27 @@ mod tests {
                         .iter()
                         .flat_map(|&f| systems.iter().map(move |&(_, s)| (f, s)))
                         .find(|&(f, s)| {
-                            rebellion_core::movement::validate_fleet_dispatch(&sim.movement, world, f, s, true)
-                                .is_ok()
+                            rebellion_core::movement::validate_fleet_dispatch(
+                                &sim.movement,
+                                world,
+                                f,
+                                s,
+                                true,
+                            )
+                            .is_ok()
                         })
                         .unwrap();
                     let command = dispatch_fleet_command(world, fleet, to, &[]);
-                    dispatch_fleet(world, &mut sim.movement, &mut sim.troop_transport, fleet, to, &[], true)
-                        .unwrap();
+                    dispatch_fleet(
+                        world,
+                        &mut sim.movement,
+                        &mut sim.troop_transport,
+                        fleet,
+                        to,
+                        &[],
+                        true,
+                    )
+                    .unwrap();
                     after_order(world, &sim.manufacturing, &sim.troop_transport);
                     log.record_order(sim.clock.tick, moment, true, command);
                 };
@@ -573,7 +634,13 @@ mod tests {
                     }
                 }
                 let cursor = sim.ai_day.roll_cursor as usize;
-                close_simulation_day(world, sim, &mut SliceRolls::at(rolls, cursor), &mut integrator, &mut NoPresentation);
+                close_simulation_day(
+                    world,
+                    sim,
+                    &mut SliceRolls::at(rolls, cursor),
+                    &mut integrator,
+                    &mut NoPresentation,
+                );
                 if today == day && pass.is_none() {
                     order(world, sim, OrderMoment::BetweenDays);
                 }
@@ -600,7 +667,12 @@ mod tests {
 
         let mut by_hand = CampaignDayRunner::new(initial.clone());
         by_hand
-            .apply_as(ReplayActor::Alliance, &ReplayCommand::SetSpeed { speed: GameSpeed::Medium })
+            .apply_as(
+                ReplayActor::Alliance,
+                &ReplayCommand::SetSpeed {
+                    speed: GameSpeed::Medium,
+                },
+            )
             .unwrap();
         by_hand.run_day_with_orders(&[], None).unwrap();
         by_hand.run_day_with_orders(&[], None).unwrap();
@@ -608,13 +680,19 @@ mod tests {
         assert_eq!(by_hand.tick(), 4);
         by_hand.run_day_with_orders(&[], None).unwrap();
         by_hand.run_day_with_orders(&[], None).unwrap();
-        assert_eq!(together.fingerprint().unwrap(), by_hand.fingerprint().unwrap());
+        assert_eq!(
+            together.fingerprint().unwrap(),
+            by_hand.fingerprint().unwrap()
+        );
 
         let mut apart = SessionLog::default();
         apart.restart(initial);
         apart.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
         let apart = apart.replay(6, OrderMoment::BetweenDays).unwrap();
-        assert_ne!(together.fingerprint().unwrap(), apart.fingerprint().unwrap());
+        assert_ne!(
+            together.fingerprint().unwrap(),
+            apart.fingerprint().unwrap()
+        );
     }
 
     #[test]
@@ -626,26 +704,39 @@ mod tests {
             let (app, log) = run_with_order(&initial, days, 2, pass);
             assert_eq!(log.entries().len(), 2);
             let replayed = log.replay(days, OrderMoment::BetweenDays).unwrap();
-            assert_eq!(replayed.fingerprint().unwrap().value, app, "order at {pass:?}");
+            assert_eq!(
+                replayed.fingerprint().unwrap().value,
+                app,
+                "order at {pass:?}"
+            );
             assert_eq!(replayed.tick(), days);
         }
         // Stopped in the open last day, after its second pass.
         let (_, log) = run_with_order(&initial, days, 2, Some(2));
-        let open = log.replay(days, OrderMoment::InDay { passes_done: 2 }).unwrap();
+        let open = log
+            .replay(days, OrderMoment::InDay { passes_done: 2 })
+            .unwrap();
         let closed = log.replay(days, OrderMoment::BetweenDays).unwrap();
         assert_eq!(open.tick(), days);
         // Only the last day stops: the days before close as in the full run.
         let mut by_hand = log.replay(days - 1, OrderMoment::BetweenDays).unwrap();
         by_hand.run_day_with_orders(&[], Some(2)).unwrap();
         assert_eq!(open.fingerprint().unwrap(), by_hand.fingerprint().unwrap());
-        assert_ne!(open.fingerprint().unwrap(), closed.fingerprint().unwrap(), "the day stays open");
+        assert_ne!(
+            open.fingerprint().unwrap(),
+            closed.fingerprint().unwrap(),
+            "the day stays open"
+        );
     }
 
     /// The app's `take_battle` (`day_presentation.rs`): the first battle
     /// with a fleet of each side, its cooldown, its sorties kept.
     /// The app's presentation for the test: it takes the day's first
     /// battle and advances the other side's fog (DayStep::FogAdvanced).
-    struct FirstBattle(Option<crate::player_battle::PendingBattle>, rebellion_core::fog::FogState);
+    struct FirstBattle(
+        Option<crate::player_battle::PendingBattle>,
+        rebellion_core::fog::FogState,
+    );
 
     impl crate::simulation::DayPresentation for FirstBattle {
         fn step(
@@ -657,7 +748,10 @@ mod tests {
         ) {
             if matches!(
                 (step, phase),
-                (crate::simulation::DayStep::FogAdvanced, crate::simulation::StepPhase::After)
+                (
+                    crate::simulation::DayStep::FogAdvanced,
+                    crate::simulation::StepPhase::After
+                )
             ) {
                 rebellion_core::fog::FogSystem::advance(&mut self.1, world, &states.movement);
             }
@@ -706,7 +800,9 @@ mod tests {
             let mut log = SessionLog::default();
             log.restart(initial.clone());
             let mut app = CampaignDayRunner::new(initial.clone());
-            let speed = ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
+            let speed = ReplayCommand::SetSpeed {
+                speed: GameSpeed::Medium,
+            };
             app.apply_as(ReplayActor::Alliance, &speed).unwrap();
             log.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
             // Every Alliance fleet that can go to a system an Empire fleet
@@ -728,14 +824,28 @@ mod tests {
             targets.sort_unstable();
             for fleet in fleets {
                 let Some(&(_, to)) = targets.iter().find(|&&(_, s)| {
-                    rebellion_core::movement::validate_fleet_dispatch(&sim.movement, world, fleet, s, true)
-                        .is_ok()
+                    rebellion_core::movement::validate_fleet_dispatch(
+                        &sim.movement,
+                        world,
+                        fleet,
+                        s,
+                        true,
+                    )
+                    .is_ok()
                 }) else {
                     continue;
                 };
                 let command = dispatch_fleet_command(world, fleet, to, &[]);
-                dispatch_fleet(world, &mut sim.movement, &mut sim.troop_transport, fleet, to, &[], true)
-                    .unwrap();
+                dispatch_fleet(
+                    world,
+                    &mut sim.movement,
+                    &mut sim.troop_transport,
+                    fleet,
+                    to,
+                    &[],
+                    true,
+                )
+                .unwrap();
                 after_order(world, &sim.manufacturing, &sim.troop_transport);
                 log.record_order(0, OrderMoment::BetweenDays, true, command);
             }
@@ -747,12 +857,25 @@ mod tests {
                 app.run_day_with(&mut |world, sim, ticks, rolls| {
                     let mut integrator =
                         crate::integrator::PerceptionIntegrator::new(ticks[0].tick, 0);
-                    begin_simulation_day_with(world, sim, ticks, rolls, &mut integrator, &mut taker);
+                    begin_simulation_day_with(
+                        world,
+                        sim,
+                        ticks,
+                        rolls,
+                        &mut integrator,
+                        &mut taker,
+                    );
                     for upto in 1..=sim.ai_day.passes {
                         run_ai_passes(world, sim, &mut integrator, &mut NoPresentation, upto);
                     }
                     let cursor = sim.ai_day.roll_cursor as usize;
-                    close_simulation_day(world, sim, &mut SliceRolls::at(rolls, cursor), &mut integrator, &mut NoPresentation);
+                    close_simulation_day(
+                        world,
+                        sim,
+                        &mut SliceRolls::at(rolls, cursor),
+                        &mut integrator,
+                        &mut NoPresentation,
+                    );
                 });
                 last = app.tick();
                 *app.other_fog_mut() = taker.1;
@@ -837,7 +960,9 @@ mod tests {
             // Before its answer the replay holds the battle the app took:
             // the Alliance's first fleet attacks the Empire's.
             let (taken, attacker, defender) = first_taken.unwrap();
-            let open = log.replay(taken, OrderMoment::InDay { passes_done: 0 }).unwrap();
+            let open = log
+                .replay(taken, OrderMoment::InDay { passes_done: 0 })
+                .unwrap();
             let pending = open.pending_battle().expect("the replay took the battle");
             assert_eq!(pending.start_tick, taken);
             assert_eq!(open.world().fleet_serial(pending.attacker_fleet), attacker);

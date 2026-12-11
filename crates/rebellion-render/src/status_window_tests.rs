@@ -129,7 +129,9 @@ fn a_commander_commands_its_system_or_the_fleet_it_is_aboard() {
     let (mut world, key, yavin, _) = world_with_luke();
     world.characters[key].command = CommandKind::General;
     let commanding = |world: &GameWorld| {
-        pairs(&character_rows(world, &[], &[], key).expect("rows"))[0].1.to_owned()
+        pairs(&character_rows(world, &[], &[], key).expect("rows"))[0]
+            .1
+            .to_owned()
     };
     assert_eq!(commanding(&world), "Yavin");
 
@@ -335,7 +337,9 @@ fn a_characters_picture_is_its_portrait_its_mini_less_0x4000() {
     // FUN_0042c3b0(.., 1, 1): class +0x30 & 0xfff. Luke's TEXTSTRA id
     // is 0x2842, so his mini is 18498 and his portrait 2114.
     let (world, key, _, _) = world_with_luke();
-    let view = Empty::new().view(&world, StatusObject::Character(key)).unwrap();
+    let view = Empty::new()
+        .view(&world, StatusObject::Character(key))
+        .unwrap();
     assert_eq!(view.picture, Some((DllSource::Gokres, 2_114)));
     assert_eq!(view.title, "Character Status");
 }
@@ -555,9 +559,7 @@ fn the_window_paints_its_background_and_takes_the_pointer_only_over_itself() {
     );
     assert!(state.contains_screen_point(layout(), (rect.min.x, rect.min.y)));
     assert!(!state.contains_screen_point(layout(), (rect.min.x - 1.0, rect.min.y)));
-    assert!(
-        !StatusWindowState::default().contains_screen_point(layout(), (rect.min.x, rect.min.y))
-    );
+    assert!(!StatusWindowState::default().contains_screen_point(layout(), (rect.min.x, rect.min.y)));
 }
 
 #[test]
@@ -623,7 +625,14 @@ fn a_click_on_the_bars_down_arrow_scrolls_the_list_ten_pixels() {
     let mut state = StatusWindowState::default();
     state.open(StatusObject::Objectives);
     let arrow = (220.0, 246.0);
-    let _ = drive_with(&world, &mut state, arrow, vec![vec![press_at(arrow, true)], vec![press_at(arrow, false)]], six_rows(), layout());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        arrow,
+        vec![vec![press_at(arrow, true)], vec![press_at(arrow, false)]],
+        six_rows(),
+        layout(),
+    );
     assert_eq!(state.window.as_ref().unwrap().scroll, 10.0);
     // Its pieces: the track, then the up and down arrows.
     let origin = window_rect(layout()).min;
@@ -648,12 +657,26 @@ fn a_held_arrow_draws_pressed_only_while_the_pointer_stays_on_it() {
             .find(|(id, _)| matches!(id, 10_662 | 10_664))
             .map(|(id, _)| *id)
     };
-    let _ = drive_with(&world, &mut state, arrow, vec![vec![press_at(arrow, true)], vec![]], six_rows(), layout());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        arrow,
+        vec![vec![press_at(arrow, true)], vec![]],
+        six_rows(),
+        layout(),
+    );
     assert_eq!(last_arrow(), Some(10_664));
     // Moved off it, the arrow is drawn up again.
     let mut state = StatusWindowState::default();
     state.open(StatusObject::Objectives);
-    let _ = drive_with(&world, &mut state, (100.0, 100.0), vec![vec![press_at(arrow, true)], vec![]], six_rows(), layout());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        (100.0, 100.0),
+        vec![vec![press_at(arrow, true)], vec![]],
+        six_rows(),
+        layout(),
+    );
     assert_eq!(last_arrow(), Some(10_662));
 }
 
@@ -664,14 +687,31 @@ fn at_scale_two_the_bar_reads_the_pointer_in_window_pixels() {
     state.open(StatusObject::Objectives);
     let arrow = (220.0, 246.0);
     let press = |pressed| {
-        super::tests::press(window_rect(scaled()).min + egui::vec2(arrow.0, arrow.1) * 2.0, pressed)
+        super::tests::press(
+            window_rect(scaled()).min + egui::vec2(arrow.0, arrow.1) * 2.0,
+            pressed,
+        )
     };
-    let _ = drive_with(&world, &mut state, arrow, vec![vec![press(true)], vec![press(false)]], six_rows(), scaled());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        arrow,
+        vec![vec![press(true)], vec![press(false)]],
+        six_rows(),
+        scaled(),
+    );
     assert_eq!(state.window.as_ref().unwrap().scroll, 10.0);
     // Held there, the arrow draws pressed.
     let mut state = StatusWindowState::default();
     state.open(StatusObject::Objectives);
-    let _ = drive_with(&world, &mut state, arrow, vec![vec![press(true)], vec![]], six_rows(), scaled());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        arrow,
+        vec![vec![press(true)], vec![]],
+        six_rows(),
+        scaled(),
+    );
     let last = painted()
         .iter()
         .rev()
@@ -684,9 +724,19 @@ fn at_scale_two_the_bar_reads_the_pointer_in_window_pixels() {
     state.open(StatusObject::Objectives);
     let track = (220.0, 237.0);
     let page = |pressed| {
-        super::tests::press(window_rect(scaled()).min + egui::vec2(track.0, track.1) * 2.0, pressed)
+        super::tests::press(
+            window_rect(scaled()).min + egui::vec2(track.0, track.1) * 2.0,
+            pressed,
+        )
     };
-    let _ = drive_with(&world, &mut state, track, vec![vec![page(true)], vec![page(false)]], six_rows(), scaled());
+    let _ = drive_with(
+        &world,
+        &mut state,
+        track,
+        vec![vec![page(true)], vec![page(false)]],
+        six_rows(),
+        scaled(),
+    );
     assert_eq!(state.window.as_ref().unwrap().scroll, 11.0);
     // The thumb is the same at any scale: its bottom cap at window
     // (214, 56 + 176 - 6).
@@ -742,10 +792,7 @@ type Text = (String, egui::Pos2, egui::Vec2, f32);
 
 /// Two frames at scale 2; the last frame's text shapes as (text,
 /// top-left, size, font size), and the bitmaps painted.
-fn render(
-    world: &GameWorld,
-    state: &mut StatusWindowState,
-) -> (Vec<Text>, Vec<(u32, egui::Pos2)>) {
+fn render(world: &GameWorld, state: &mut StatusWindowState) -> (Vec<Text>, Vec<(u32, egui::Pos2)>) {
     render_with(world, state, crate::status_rows::ObjectiveSource::default())
 }
 
@@ -857,7 +904,14 @@ fn staged_portrait() -> std::path::PathBuf {
     // The Objectives' icons: the 37 by 37 planet and 25 by 25 portraits.
     let strategy = root.join("strategy-dll/BMP");
     std::fs::create_dir_all(&strategy).unwrap();
-    for (id, side) in [(10_234, 37), (11_013, 25), (11_055, 25), (904, 37), (11_028, 25), (11_032, 25)] {
+    for (id, side) in [
+        (10_234, 37),
+        (11_013, 25),
+        (11_055, 25),
+        (904, 37),
+        (11_028, 25),
+        (11_032, 25),
+    ] {
         std::fs::write(strategy.join(format!("{id}.bmp")), indexed_bmp(side, side)).unwrap();
     }
     // A regiment's 61 by 25 list mini.
@@ -1072,7 +1126,10 @@ fn the_objectives_rows_stack_35_apart_with_centred_icons_and_text_at_40() {
     assert!(painted.contains(&(10_234, at(19.0, 44.0))), "{painted:?}");
     assert!(painted.contains(&(11_013, at(25.0, 85.0))), "{painted:?}");
     assert!(painted.contains(&(11_032, at(25.0, 225.0))), "{painted:?}");
-    for (index, text) in ["Control Coruscant", "Capture Palpatine"].iter().enumerate() {
+    for (index, text) in ["Control Coruscant", "Capture Palpatine"]
+        .iter()
+        .enumerate()
+    {
         let (_, pos, _, font) = find(&texts, text);
         // The picture list's font 4 (FUN_00600290): DT_VCENTER on the
         // 35-pixel row, (35 - 16) / 2 = 9 down, then tmAscent 13.
@@ -1123,7 +1180,10 @@ fn the_overview_rows_put_the_mini_at_the_cells_corner_and_centre_the_text() {
     let (_, pos, ..) = find(&texts, "001  0001");
     let (_, width) = crate::theme::gdi_pen_positions(4, "001  0001").unwrap();
     assert!(
-        near(*pos, at(19.0 + ((205.0 - width) / 2.0).floor(), 47.0 + 13.0)),
+        near(
+            *pos,
+            at(19.0 + ((205.0 - width) / 2.0).floor(), 47.0 + 13.0)
+        ),
         "{pos:?}"
     );
     let (_, pos, ..) = find(&texts, "Galaxy Overview");

@@ -456,10 +456,8 @@ pub fn day_head(
     // stale save/index state before economy and manufacturing inspect orbits.
     reconcile_fleet_orbits(&states.movement, world);
 
-
     // The galaxy the day's loyalty shifts compare against (step 13e).
-    let loyalty_before =
-        rebellion_core::loyalty::watch(world, Some(states.victory.alliance_hq));
+    let loyalty_before = rebellion_core::loyalty::watch(world, Some(states.victory.alliance_hq));
 
     // ── 0. Economy (runs BEFORE manufacturing — affects production) ──────
     let economy_events = EconomySystem::advance_with_uprisings(
@@ -544,11 +542,23 @@ pub fn day_head(
     for arrival in &arrivals {
         states.combat_cooldowns.remove(&arrival.system);
     }
-    present(presentation, world, states, &DayStep::FleetArrivals(&arrivals), StepPhase::After);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::FleetArrivals(&arrivals),
+        StepPhase::After,
+    );
     // Regiments travelling on their own (FUN_00556430, event 0x387).
     let regiments = states.troop_transport.advance_transit(world, current_tick);
     integrator.apply_regiment_arrivals(world, &regiments);
-    present(presentation, world, states, &DayStep::RegimentsArrived(&regiments), StepPhase::After);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::RegimentsArrived(&regiments),
+        StepPhase::After,
+    );
     // Squadrons travelling on their own (squadrons::SquadronTransits).
     let (squadrons_arrived, squadrons_lost) = states
         .troop_transport
@@ -683,7 +693,13 @@ pub fn day_head(
     // ── 4. Fog of war ────────────────────────────────────────────────────
     let reveals = FogSystem::advance(&mut states.fog, world, &states.movement);
     integrator.emit_fog_reveals(&reveals, world);
-    present(presentation, world, states, &DayStep::FogAdvanced, StepPhase::After);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::FogAdvanced,
+        StepPhase::After,
+    );
 
     run_day_missions(world, states, tick_events, rolls, integrator, presentation);
     Some((loyalty_before, running_regiments))
@@ -792,7 +808,13 @@ pub fn run_day_missions(
         if let Some(tick) = tick_events.last().map(|event| event.tick) {
             integrator.record_seat_of_power(held, tick);
         }
-        present(presentation, world, states, &DayStep::SeatOfPower(held), StepPhase::After);
+        present(
+            presentation,
+            world,
+            states,
+            &DayStep::SeatOfPower(held),
+            StepPhase::After,
+        );
     }
     states.ai.free_mission_members(&mission_advance.effects);
     if let Some(ref mut ai2) = states.ai2 {
@@ -960,7 +982,6 @@ pub fn run_day_missions(
         let step = DayStep::EventFired(fired, &effects);
         present(presentation, world, states, &step, StepPhase::After);
     }
-
 }
 
 /// The start of a day: every system up to and including the day's timers,
@@ -1201,7 +1222,13 @@ pub fn run_day_timers(
 
     // ── 13d. The yards' own research: each side's timer 0x381 ───────────
     let tally_rolls = rolls.take(2);
-    present(presentation, world, states, &DayStep::ResearchTally(&[]), StepPhase::Before);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::ResearchTally(&[]),
+        StepPhase::Before,
+    );
     let tallies = rebellion_core::research::ResearchSystem::advance_tally(
         &mut states.research,
         world,
@@ -1210,7 +1237,13 @@ pub fn run_day_timers(
         &tally_rolls,
     );
     integrator.record_research_tallies(&tallies);
-    present(presentation, world, states, &DayStep::ResearchTally(&tallies), StepPhase::After);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::ResearchTally(&tallies),
+        StepPhase::After,
+    );
 
     // ── 8b. The regiments that set out since the last day run a blockade
     // (FUN_00504990). port: their rolls come before the day's AI passes, so
@@ -1218,9 +1251,14 @@ pub fn run_day_timers(
     // roll owed across them.
     let running_rolls = rolls.take(running.len());
     let running = BlockadeSystem::resolve_running(running, &running_rolls, current_tick);
-    present(presentation, world, states, &DayStep::RunningRegiments(&running), StepPhase::Before);
+    present(
+        presentation,
+        world,
+        states,
+        &DayStep::RunningRegiments(&running),
+        StepPhase::Before,
+    );
     integrator.apply_blockade_events(world, &mut states.troop_transport, &running);
-
 }
 
 /// The day's AI begins (`ai_schedule::AiDay::begin`) for each of
@@ -1268,7 +1306,6 @@ pub fn start_ai_day(
         }
     }
 }
-
 
 /// Where a day's rolls come from: uniform values in `0..1`, taken in the
 /// order the day's systems ask for them.
@@ -1386,7 +1423,11 @@ pub trait DayPresentation {
     fn pass_settled(&mut self) {}
 
     /// Blockade events about to be applied.
-    fn blockade(&mut self, _world: &GameWorld, _events: &[rebellion_core::blockade::BlockadeEvent]) {
+    fn blockade(
+        &mut self,
+        _world: &GameWorld,
+        _events: &[rebellion_core::blockade::BlockadeEvent],
+    ) {
     }
 
     /// The victory conditions word changed from `old` to `new` (`0x128`).
@@ -2135,7 +2176,8 @@ mod tests {
 
     impl DayPresentation for PassLog {
         fn ai_actions(&mut self, _world: &GameWorld, orders: &AiOrders<'_>) {
-            self.0.push(format!("orders {:?} {:?}", orders.side, orders.applied));
+            self.0
+                .push(format!("orders {:?} {:?}", orders.side, orders.applied));
         }
         fn pass_settling(
             &mut self,
@@ -2281,7 +2323,11 @@ mod tests {
         let (system, cooled) = fought(&mut taker);
         assert_eq!(taker.taken, [system]);
         assert!(!cooled);
-        assert!(!taker.steps.0.iter().any(|step| step == "BattleFought After"));
+        assert!(!taker
+            .steps
+            .0
+            .iter()
+            .any(|step| step == "BattleFought After"));
     }
 
     #[test]

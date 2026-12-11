@@ -369,9 +369,7 @@ fn rename_is_enabled_for_a_fleet_or_ship_its_rule_allows() {
     });
     for selection in [fleet, ship] {
         assert!(enabled(&object_menu_rows(selection, gates)).contains(&"Rename"));
-        assert!(
-            !enabled(&object_menu_rows(selection, OrderGates::default())).contains(&"Rename")
-        );
+        assert!(!enabled(&object_menu_rows(selection, OrderGates::default())).contains(&"Rename"));
     }
     let character = Some(MenuObject::Character(CharacterKey::default()));
     assert!(!enabled(&object_menu_rows(character, gates)).contains(&"Rename"));
@@ -412,7 +410,14 @@ fn the_end_of_the_game_greys_every_order() {
     };
     assert_eq!(
         enabled(&object_menu_rows(band, open)),
-        ["Build", "Stop", "Destination", "Encyclopedia", "Status", "Reserved"]
+        [
+            "Build",
+            "Stop",
+            "Destination",
+            "Encyclopedia",
+            "Status",
+            "Reserved"
+        ]
     );
     let stopped = OrderGates {
         orders_stopped: true,
@@ -428,25 +433,27 @@ fn the_end_of_the_game_greys_every_order() {
         bombard: [true; 4],
         ..OrderGates::default()
     };
-    assert!(object_submenu_rows(fleet, bombard).iter().all(|row| row.enabled));
-    assert!(
-        object_submenu_rows(
-            fleet,
-            OrderGates {
-                orders_stopped: true,
-                ..bombard
-            }
-        )
+    assert!(object_submenu_rows(fleet, bombard)
         .iter()
-        .all(|row| !row.enabled)
-    );
+        .all(|row| row.enabled));
+    assert!(object_submenu_rows(
+        fleet,
+        OrderGates {
+            orders_stopped: true,
+            ..bombard
+        }
+    )
+    .iter()
+    .all(|row| !row.enabled));
     let character = Some(MenuObject::Character(CharacterKey::default()));
     let command = OrderGates {
         command: [true; 4],
         orders_stopped: true,
         ..OrderGates::default()
     };
-    assert!(object_submenu_rows(character, command).iter().all(|row| !row.enabled));
+    assert!(object_submenu_rows(character, command)
+        .iter()
+        .all(|row| !row.enabled));
 }
 
 #[test]
@@ -629,9 +636,9 @@ fn a_right_release_on_a_finder_opens_encyclopedia_and_status_disabled() {
                 ..Default::default()
             };
             let _ = ctx.run(input, |ctx| {
-                opened = opened.take().or_else(|| {
-                    ObjectMenuState::for_finder(ctx, layout, |(x, _)| x < 300.0)
-                });
+                opened = opened
+                    .take()
+                    .or_else(|| ObjectMenuState::for_finder(ctx, layout, |(x, _)| x < 300.0));
             });
         }
         opened
@@ -789,9 +796,11 @@ fn a_menu_for_several_ships_keeps_the_team_orders_and_greys_encyclopedia_and_sta
         ship_move: true,
         ..OrderGates::default()
     };
-    let menu = ObjectMenuState::new(Some(ship(0)), gates, (0, 0))
-        .with_team(vec![ship(0), ship(2)]);
-    assert_eq!(enabled(&menu.rows), ["Move", "Confirmed Move", "Create Fleet"]);
+    let menu = ObjectMenuState::new(Some(ship(0)), gates, (0, 0)).with_team(vec![ship(0), ship(2)]);
+    assert_eq!(
+        enabled(&menu.rows),
+        ["Move", "Confirmed Move", "Create Fleet"]
+    );
     assert_eq!(menu.team(), [ship(0), ship(2)]);
     // Characters together keep Mission (one team, FUN_00487c50).
     let mut world = rebellion_core::world::GameWorld::default();
@@ -801,12 +810,22 @@ fn a_menu_for_several_ships_keeps_the_team_orders_and_greys_encyclopedia_and_sta
     );
     let both = ObjectMenuState::new(Some(MenuObject::Character(a)), MISSION_GATE, (0, 0))
         .with_team(vec![MenuObject::Character(a), MenuObject::Character(b)]);
-    assert!(enabled(&both.rows).contains(&"Mission"), "{:?}", enabled(&both.rows));
+    assert!(
+        enabled(&both.rows).contains(&"Mission"),
+        "{:?}",
+        enabled(&both.rows)
+    );
     // One object keeps its single menu.
     let one = ObjectMenuState::new(Some(ship(0)), gates, (0, 0)).with_team(vec![ship(0)]);
     assert_eq!(
         enabled(&one.rows),
-        ["Move", "Confirmed Move", "Create Fleet", "Encyclopedia", "Status"]
+        [
+            "Move",
+            "Confirmed Move",
+            "Create Fleet",
+            "Encyclopedia",
+            "Status"
+        ]
     );
 }
 
@@ -825,9 +844,13 @@ fn a_team_menu_enables_scrap_and_a_member_teams_retire_by_the_teams_gates() {
         scrap: true,
         ..OrderGates::default()
     };
-    let ships = ObjectMenuState::new(Some(ship(0)), gates, (0, 0))
-        .with_team(vec![ship(0), ship(2)]);
-    assert!(enabled(&ships.rows).contains(&"Scrap"), "{:?}", enabled(&ships.rows));
+    let ships =
+        ObjectMenuState::new(Some(ship(0)), gates, (0, 0)).with_team(vec![ship(0), ship(2)]);
+    assert!(
+        enabled(&ships.rows).contains(&"Scrap"),
+        "{:?}",
+        enabled(&ships.rows)
+    );
     let refused = ObjectMenuState::new(
         Some(ship(0)),
         OrderGates {
@@ -849,7 +872,11 @@ fn a_team_menu_enables_scrap_and_a_member_teams_retire_by_the_teams_gates() {
     };
     let both = ObjectMenuState::new(Some(MenuObject::Character(a)), retire, (0, 0))
         .with_team(vec![MenuObject::Character(a), MenuObject::Character(b)]);
-    assert!(enabled(&both.rows).contains(&"Retire"), "{:?}", enabled(&both.rows));
+    assert!(
+        enabled(&both.rows).contains(&"Retire"),
+        "{:?}",
+        enabled(&both.rows)
+    );
     // The Command orders take one object (FUN_00580db0).
     assert!(both.submenu.is_empty());
 }
@@ -870,7 +897,13 @@ fn a_capital_ships_move_and_create_fleet_follow_its_fleets_move_rule() {
     };
     assert_eq!(
         enabled(&object_menu_rows(ship, gates)),
-        ["Move", "Confirmed Move", "Create Fleet", "Encyclopedia", "Status"]
+        [
+            "Move",
+            "Confirmed Move",
+            "Create Fleet",
+            "Encyclopedia",
+            "Status"
+        ]
     );
     assert_eq!(
         enabled(&object_menu_rows(ship, OrderGates::default())),
@@ -1334,8 +1367,7 @@ fn a_scrap_row_follows_its_gate_for_the_units_it_names() {
             "{selection:?}"
         );
         assert!(
-            !enabled(&object_menu_rows(Some(selection), OrderGates::default()))
-                .contains(&"Scrap"),
+            !enabled(&object_menu_rows(Some(selection), OrderGates::default())).contains(&"Scrap"),
             "{selection:?}"
         );
     }
@@ -1351,8 +1383,7 @@ fn a_scrap_row_follows_its_gate_for_the_units_it_names() {
             quadrant,
         };
         assert!(enabled(&object_menu_rows(Some(icon), gates)).contains(&"Scrap"));
-        assert!(!enabled(&object_menu_rows(Some(icon), OrderGates::default()))
-            .contains(&"Scrap"));
+        assert!(!enabled(&object_menu_rows(Some(icon), OrderGates::default())).contains(&"Scrap"));
     }
 }
 
@@ -1385,12 +1416,11 @@ fn an_icons_scrap_team_is_its_kinds_objects_and_another_selection_its_own() {
     );
     world.systems[system].manufacturing_facilities.push(yard);
     let team = |quadrant| {
-        MenuObject::SystemIcon { system, quadrant }
-            .scrap_team(
-                &rebellion_core::movement::MovementState::new(),
-                &world,
-                rebellion_core::dat::Faction::Alliance,
-            )
+        MenuObject::SystemIcon { system, quadrant }.scrap_team(
+            &rebellion_core::movement::MovementState::new(),
+            &world,
+            rebellion_core::dat::Faction::Alliance,
+        )
     };
     assert_eq!(team(Quadrant::Defenses), [ScrapTarget::Troop(troop)]);
     assert_eq!(
@@ -1403,16 +1433,13 @@ fn an_icons_scrap_team_is_its_kinds_objects_and_another_selection_its_own() {
     assert!(team(Quadrant::Missions).is_empty());
     assert_eq!(
         MenuObject::Troop(troop).scrap_team(
-                &rebellion_core::movement::MovementState::new(),
-                &world,
-                rebellion_core::dat::Faction::Alliance,
-            ),
+            &rebellion_core::movement::MovementState::new(),
+            &world,
+            rebellion_core::dat::Faction::Alliance,
+        ),
         [ScrapTarget::Troop(troop)]
     );
-    assert_eq!(
-        Quadrant::ALL.map(Quadrant::kind),
-        [4, 8, 0x10, 0x40]
-    );
+    assert_eq!(Quadrant::ALL.map(Quadrant::kind), [4, 8, 0x10, 0x40]);
 }
 
 #[test]
@@ -1436,7 +1463,10 @@ fn a_spare_holding_only_an_unfinished_ship_takes_no_scrap() {
         .capital_ship_classes
         .insert(rebellion_core::world::CapitalShipClass::default());
     let mut manufacturing = ManufacturingState::new();
-    manufacturing.enqueue(system, QueueItem::new(BuildableKind::CapitalShip(carrack), 5));
+    manufacturing.enqueue(
+        system,
+        QueueItem::new(BuildableKind::CapitalShip(carrack), 5),
+    );
     rebellion_core::products::reconcile(&mut world, &manufacturing);
     let spare = world.fleets.keys().next().unwrap();
     let movement = rebellion_core::movement::MovementState::new();
@@ -1472,8 +1502,7 @@ fn a_submenu_parent_is_enabled_only_while_one_of_its_rows_is() {
     };
     for index in 0..4 {
         assert!(
-            enabled(&object_menu_rows(fleet, bombard(index)))
-                .contains(&"Planetary Bombardment"),
+            enabled(&object_menu_rows(fleet, bombard(index))).contains(&"Planetary Bombardment"),
             "{index}"
         );
     }
@@ -1748,8 +1777,7 @@ fn a_fleets_bombardment_submenu_lists_the_four_targets_by_their_gates() {
     }
     // An open fleet menu finds each target's row; the parent is not in
     // the submenu, and the submenu waits for the highlight.
-    let menu =
-        ObjectMenuState::new(Some(MenuObject::Fleet(FleetKey::default())), gates, (0, 0));
+    let menu = ObjectMenuState::new(Some(MenuObject::Fleet(FleetKey::default())), gates, (0, 0));
     assert_eq!(
         menu.submenu_row_of(ObjectMenuCommand::BombardmentTarget(0x222)),
         Some(2)
@@ -1762,7 +1790,9 @@ fn a_fleets_bombardment_submenu_lists_the_four_targets_by_their_gates() {
     assert_eq!(menu.submenu_row_count(), 4);
     // Each row keeps its gate; past the last row nothing is enabled.
     assert_eq!(
-        (0..5).map(|row| menu.submenu_row_enabled(row)).collect::<Vec<_>>(),
+        (0..5)
+            .map(|row| menu.submenu_row_enabled(row))
+            .collect::<Vec<_>>(),
         [true, false, true, false, false]
     );
     assert!(!menu.submenu_shown());

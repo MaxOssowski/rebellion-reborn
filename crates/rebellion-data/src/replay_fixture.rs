@@ -188,7 +188,8 @@ pub fn campaign_initial_state(world: GameWorld, seed: u64) -> anyhow::Result<Sav
     // (ghidra/notes/fog-of-war.md).
     let mut world = world;
     // The regiments the seeding put aboard (FUN_0051bf30).
-    let troop_transport = rebellion_core::troop_transport::TroopTransportState::take_seeded_cargo(&mut world);
+    let troop_transport =
+        rebellion_core::troop_transport::TroopTransportState::take_seeded_cargo(&mut world);
     rebellion_core::object_views::start(
         &mut world,
         &MovementState::new(),

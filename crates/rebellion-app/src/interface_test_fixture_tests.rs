@@ -186,7 +186,10 @@ fn the_new_game_fixture_s_empire_copy_of_yavin_lists_its_heroes_regiments_and_sq
         .fighters
         .iter()
         .flat_map(|entry| {
-            std::iter::repeat_n(world.fighter_classes[entry.class].name.clone(), entry.count as usize)
+            std::iter::repeat_n(
+                world.fighter_classes[entry.class].name.clone(),
+                entry.count as usize,
+            )
         })
         .collect();
     let mut sorted = squadrons.clone();
@@ -195,7 +198,10 @@ fn the_new_game_fixture_s_empire_copy_of_yavin_lists_its_heroes_regiments_and_sq
     held_sorted.sort();
     assert_eq!(sorted, held_sorted, "{squadrons:?}");
     for name in ["X-wing", "Y-wing"] {
-        assert!(squadrons.iter().any(|row| row == name), "{name}: {squadrons:?}");
+        assert!(
+            squadrons.iter().any(|row| row == name),
+            "{name}: {squadrons:?}"
+        );
     }
     assert!(page(DefensesPage::Shields).rows.is_empty());
     assert!(page(DefensesPage::Batteries).rows.is_empty());
@@ -263,7 +269,11 @@ fn the_new_game_fixture_s_drall_is_the_empire_s_and_its_fleets_squadrons_ride_th
         .fighters
         .iter()
         .all(|entry| entry.carrier.is_none()));
-    for fleet in world.fleets.values().filter(|fleet| fleet.location == drall) {
+    for fleet in world
+        .fleets
+        .values()
+        .filter(|fleet| fleet.location == drall)
+    {
         for entry in &fleet.fighters {
             let carrier = entry.carrier.expect("a squadron aboard a ship");
             assert!(fleet.capital_ships.iter().any(|ship| ship.id == carrier));
@@ -5088,18 +5098,24 @@ fn the_fleet_load_scenarios_regiment_is_of_the_players_troop_class() {
 #[test]
 fn the_alliance_fleet_load_regiment_is_an_army_regiment_when_the_side_has_one() {
     // A0 assault-clean's second row: an Alliance Army Regiment (TROOPSD 2).
-    let applied = apply_to_loading_world_with(request(Scenario::FleetLoad, CockpitFaction::Alliance), |world| {
-        for raw in [0x1000_0020, 0x1000_0002] {
-            world.troops.insert(TroopUnit {
-                class_dat_id: rebellion_core::ids::DatId::new(raw),
-                is_alliance: true,
-                regiment_strength: 100,
-            });
-        }
-    });
+    let applied = apply_to_loading_world_with(
+        request(Scenario::FleetLoad, CockpitFaction::Alliance),
+        |world| {
+            for raw in [0x1000_0020, 0x1000_0002] {
+                world.troops.insert(TroopUnit {
+                    class_dat_id: rebellion_core::ids::DatId::new(raw),
+                    is_alliance: true,
+                    regiment_strength: 100,
+                });
+            }
+        },
+    );
     let here = applied.world.systems.keys().next().unwrap();
     let regiment = loading_regiment(&applied.world, here).unwrap();
-    assert_eq!(applied.world.troops[regiment].class_dat_id.raw(), 0x1000_0002);
+    assert_eq!(
+        applied.world.troops[regiment].class_dat_id.raw(),
+        0x1000_0002
+    );
 }
 
 #[test]

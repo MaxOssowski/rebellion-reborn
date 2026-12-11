@@ -42,12 +42,7 @@ fn world(control: ControlKind) -> (GameWorld, SystemKey) {
     (world, system)
 }
 
-fn character(
-    world: &mut GameWorld,
-    system: SystemKey,
-    name: &str,
-    alliance: bool,
-) -> CharacterKey {
+fn character(world: &mut GameWorld, system: SystemKey, name: &str, alliance: bool) -> CharacterKey {
     world.characters.insert(Character {
         dat_id: DatId::new(832),
         name: name.into(),
@@ -427,7 +422,15 @@ fn a_minimized_window_comes_back_with_its_selected_mission_and_tab() {
     let fog = unseen();
     let mut state = MissionsWindowState::default();
     let open = |state: &mut MissionsWindowState, at| {
-        state.open(&world, &fog, &missions, system, at, CockpitFaction::Alliance, scaled())
+        state.open(
+            &world,
+            &fog,
+            &missions,
+            system,
+            at,
+            CockpitFaction::Alliance,
+            scaled(),
+        )
     };
     assert!(open(&mut state, (20, 30)));
     assert!(state.show_member(&missions, system, MissionMember::Character(spy)));
@@ -465,9 +468,8 @@ fn the_details_name_the_own_targets_and_only_the_other_sides_system_missions() {
     );
     let fog = unseen();
     let rows = mission_rows(&world, &fog, &missions, Faction::Alliance, system);
-    let name = |row: &MissionRow| {
-        target_name(&world, target(&missions, Faction::Alliance, system, row))
-    };
+    let name =
+        |row: &MissionRow| target_name(&world, target(&missions, Faction::Alliance, system, row));
     assert_eq!(
         rows.iter().map(name).collect::<Vec<_>>(),
         ["Sluis Van", "Sluis Van", "Target Unknown"]
@@ -505,13 +507,12 @@ fn an_objects_target_picture_is_its_portrait_a_mini_less_0x4000() {
     // FUN_0042c3b0(.., 1, 1): class +0x30 & 0xfff, against the mini's
     // + 0x4000; GOKRES 1600 is the KDY-150's 122 by 50 portrait.
     let (mut world, _) = world(ControlKind::Uncontrolled);
-    let battery =
-        world
-            .defense_facilities
-            .insert(rebellion_core::world::DefenseFacilityInstance {
-                class_dat_id: DatId::new(0x2200_0001),
-                side: rebellion_core::dat::Faction::Empire,
-            });
+    let battery = world
+        .defense_facilities
+        .insert(rebellion_core::world::DefenseFacilityInstance {
+            class_dat_id: DatId::new(0x2200_0001),
+            side: rebellion_core::dat::Faction::Empire,
+        });
     assert_eq!(
         target_view(
             &world,
@@ -649,11 +650,7 @@ fn at(x: f32, y: f32) -> egui::Pos2 {
     )
 }
 
-fn opened(
-    world: &GameWorld,
-    missions: &MissionState,
-    system: SystemKey,
-) -> MissionsWindowState {
+fn opened(world: &GameWorld, missions: &MissionState, system: SystemKey) -> MissionsWindowState {
     let mut state = MissionsWindowState::default();
     assert!(state.open(
         world,
@@ -1140,7 +1137,15 @@ fn a_frozen_copy_lists_the_other_sides_missions_as_seen_with_their_members() {
     let agent = character(&mut world, system, "Agent", false);
     world.characters[agent].dat_id = DatId::new(833);
     let mut missions = MissionState::new();
-    let id = send(&mut missions, MissionKind::Diplomacy, false, &[agent], &[], system, None);
+    let id = send(
+        &mut missions,
+        MissionKind::Diplomacy,
+        false,
+        &[agent],
+        &[],
+        system,
+        None,
+    );
     let movement = rebellion_core::movement::MovementState::default();
     let transport = rebellion_core::troop_transport::TroopTransportState::default();
     let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
@@ -1157,15 +1162,48 @@ fn a_frozen_copy_lists_the_other_sides_missions_as_seen_with_their_members() {
     let unseen = FogState::new(Faction::Alliance);
     let ended = MissionState::new();
     let rows = mission_rows(&world, &unseen, &ended, Faction::Alliance, system);
-    assert_eq!(rows.iter().map(|row| (row.mission, row.side)).collect::<Vec<_>>(), [(id, 2)]);
+    assert_eq!(
+        rows.iter()
+            .map(|row| (row.mission, row.side))
+            .collect::<Vec<_>>(),
+        [(id, 2)]
+    );
     assert_eq!(rows[0].label, kind_name(MissionKind::Diplomacy));
-    let members = member_rows(&world, &unseen, &ended, Faction::Alliance, system, id, MissionsTab::Agents);
-    assert_eq!(members.iter().map(|row| row.label.as_str()).collect::<Vec<_>>(), ["Agent"]);
-    assert!(member_rows(&world, &unseen, &ended, Faction::Alliance, system, id, MissionsTab::Decoys)
-        .is_empty());
+    let members = member_rows(
+        &world,
+        &unseen,
+        &ended,
+        Faction::Alliance,
+        system,
+        id,
+        MissionsTab::Agents,
+    );
+    assert_eq!(
+        members
+            .iter()
+            .map(|row| row.label.as_str())
+            .collect::<Vec<_>>(),
+        ["Agent"]
+    );
+    assert!(member_rows(
+        &world,
+        &unseen,
+        &ended,
+        Faction::Alliance,
+        system,
+        id,
+        MissionsTab::Decoys
+    )
+    .is_empty());
     // The Empire's own view holds no copy of its own mission.
-    assert!(mission_rows(&world, &FogState::new(Faction::Empire), &missions, Faction::Empire, system)
-        .is_empty());
+    assert!(mission_rows(
+        &world,
+        &FogState::new(Faction::Empire),
+        &missions,
+        Faction::Empire,
+        system
+    )
+    .is_empty());
     world.object_views.alliance_details.clear();
     assert!(mission_rows(&world, &unseen, &ended, Faction::Alliance, system).is_empty());
 }

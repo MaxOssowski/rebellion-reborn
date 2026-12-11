@@ -217,10 +217,7 @@ impl DeliveryState {
                 .get(delivery.destination)
                 .is_none_or(|s| s.is_destroyed)
             {
-                let from = world
-                    .systems
-                    .get(delivery.destination)
-                    .map(|s| (s.x, s.y));
+                let from = world.systems.get(delivery.destination).map(|s| (s.x, s.y));
                 let place = from.and_then(|(x, y)| {
                     crate::missions::nearest_place(
                         world,

@@ -286,11 +286,9 @@ mod tests {
         // The kind-7 advice post from the last node back (FUN_00439f20).
         assert_eq!(numbers(&posted), [9, 8, 7, 6, 5, 4, 3, 2, 1, 18]);
         assert_eq!(advice.last, 12);
-        assert!(
-            advice
-                .window_opened(AdviceWindow::Fleet, 13, &records)
-                .is_empty()
-        );
+        assert!(advice
+            .window_opened(AdviceWindow::Fleet, 13, &records)
+            .is_empty());
         assert_eq!(advice.last, 12);
         // Sector (1) is kind 6: 16; System (2) kind 2: 23; Defenses (8)
         // kind 5: 27; Missions (0x10) kind 4: none.
@@ -306,11 +304,9 @@ mod tests {
             numbers(&advice.window_opened(AdviceWindow::Defenses, 16, &records)),
             [27]
         );
-        assert!(
-            advice
-                .window_opened(AdviceWindow::Missions, 17, &records)
-                .is_empty()
-        );
+        assert!(advice
+            .window_opened(AdviceWindow::Missions, 17, &records)
+            .is_empty());
         assert_eq!(advice.last, 16);
     }
 

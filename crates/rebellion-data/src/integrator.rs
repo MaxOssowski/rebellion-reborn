@@ -10,7 +10,6 @@
 //! All 17 simulation sections route through `PerceptionIntegrator` methods for both
 //! world mutation and telemetry emission. simulation.rs is a thin tick orchestrator (~449 LOC).
 
-
 use rebellion_core::ai::{AIAction, AIState, AiFaction};
 use rebellion_core::blockade::BlockadeEvent;
 use rebellion_core::bombardment::BombardEnv;
@@ -20,25 +19,24 @@ use rebellion_core::economy::{EconomyEvent, EconomyState};
 use rebellion_core::events::{EventAction, FiredEvent, SkillField, SystemTag};
 use rebellion_core::fog::RevealEvent;
 use rebellion_core::game_events::{
-    GameEventRecord, EVT_AI_ACTION, EVT_BLOCKADE_ENDED, EVT_BLOCKADE_STARTED,
-    EVT_BLOCKADE_SUPPORT, EVT_BLOCKADE_TROOP_DESTROYED, EVT_BOMBARDMENT, EVT_BUILD_COMPLETE,
-    EVT_CAMPAIGN_SNAPSHOT,
-    EVT_RELEASED, EVT_CHARACTER_HEALTH, EVT_CHARACTER_KILLED, EVT_COLLECTION_RATE,
-    EVT_COMBAT_GROUND, EVT_COMBAT_SPACE, EVT_CONTROL_CHANGED, EVT_DS_FIRED,
-    EVT_DS_STATUS, EVT_ECONOMY_TICK, EVT_ESCAPE, EVT_EVENT_FIRED, EVT_FLEET_ARRIVED,
-    EVT_CONFRONTATION, EVT_FOG_REVEALED, EVT_FORCE_DISCOVERED, EVT_FORCE_ENCOUNTER,
-    EVT_FORCE_EXPERIENCE, EVT_STORY_FINAL_BATTLE, EVT_STORY_JABBA, EVT_STORY_SEAT_OF_POWER, EVT_VICTORY_CONDITIONS,
-    EVT_GARRISON_REQUIRED, EVT_HERITAGE_LEARNED, EVT_HQ_CAPTURED, EVT_INFORMANT_INTEL,
-    EVT_LUKE_DAGOBAH,
+    GameEventRecord, EVT_ADRIFT_ORDERED, EVT_AI_ACTION, EVT_AUTOROUTING_ORDERED,
+    EVT_BLOCKADE_ENDED, EVT_BLOCKADE_STARTED, EVT_BLOCKADE_SUPPORT, EVT_BLOCKADE_TROOP_DESTROYED,
+    EVT_BOMBARDMENT, EVT_BUILD_COMPLETE, EVT_CAMPAIGN_SNAPSHOT, EVT_CHARACTER_HEALTH,
+    EVT_CHARACTER_KILLED, EVT_COLLECTION_RATE, EVT_COMBAT_GROUND, EVT_COMBAT_SPACE,
+    EVT_CONFRONTATION, EVT_CONTROL_CHANGED, EVT_DESTROYED_ON_ARRIVAL, EVT_DS_FIRED, EVT_DS_STATUS,
+    EVT_ECONOMY_TICK, EVT_ESCAPE, EVT_EVENT_FIRED, EVT_FLEET_ARRIVED, EVT_FOG_REVEALED,
+    EVT_FORCE_DISCOVERED, EVT_FORCE_ENCOUNTER, EVT_FORCE_EXPERIENCE, EVT_GARRISON_REQUIRED,
+    EVT_HERITAGE_LEARNED, EVT_HQ_CAPTURED, EVT_INFORMANT_INTEL, EVT_LUKE_DAGOBAH,
     EVT_MAINTENANCE_SHORTFALL, EVT_MANUFACTURING_IDLE, EVT_MISSION_DISPATCHED,
-    EVT_ADRIFT_ORDERED, EVT_AUTOROUTING_ORDERED, EVT_MISSION_RESOLVED, EVT_NATURAL_DISASTER, EVT_RETURN_ORDERED, EVT_RESEARCH_UNLOCKED, EVT_RESOURCE_DISCOVERY,
-    EVT_SABOTEUR_DETECTED, EVT_SHIP_REPAIRED, EVT_SHIP_REPAIR_STARTED, EVT_SQUADRON_REPAIRED,
-    EVT_SMUGGLING_PERCENT, EVT_TRAITOR_REVEALED, EVT_SQUADRONS_AUTOROUTED, EVT_TROOP_MOVED,
-    EVT_DESTROYED_ON_ARRIVAL, EVT_UNITS_DEPLOYED, EVT_UPRISING_BEGAN, EVT_UPRISING_CHECK, EVT_UPRISING_ENDED,
-    EVT_UPRISING_SUPPORT,
-    EVT_UPRISING_INCIDENT, EVT_VICTORY, EVT_VICTORY_CHECK, SYS_AI, SYS_BLOCKADE,
-    SYS_COMBAT, SYS_DEATH_STAR, SYS_ECONOMY, SYS_EVENTS, SYS_FOG, SYS_JEDI, SYS_MANUFACTURING,
-    SYS_MISSIONS, SYS_MOVEMENT, SYS_REPAIR, SYS_RESEARCH, SYS_STORY, SYS_UPRISING, SYS_VICTORY,
+    EVT_MISSION_RESOLVED, EVT_NATURAL_DISASTER, EVT_RELEASED, EVT_RESEARCH_UNLOCKED,
+    EVT_RESOURCE_DISCOVERY, EVT_RETURN_ORDERED, EVT_SABOTEUR_DETECTED, EVT_SHIP_REPAIRED,
+    EVT_SHIP_REPAIR_STARTED, EVT_SMUGGLING_PERCENT, EVT_SQUADRONS_AUTOROUTED,
+    EVT_SQUADRON_REPAIRED, EVT_STORY_FINAL_BATTLE, EVT_STORY_JABBA, EVT_STORY_SEAT_OF_POWER,
+    EVT_TRAITOR_REVEALED, EVT_TROOP_MOVED, EVT_UNITS_DEPLOYED, EVT_UPRISING_BEGAN,
+    EVT_UPRISING_CHECK, EVT_UPRISING_ENDED, EVT_UPRISING_INCIDENT, EVT_UPRISING_SUPPORT,
+    EVT_VICTORY, EVT_VICTORY_CHECK, EVT_VICTORY_CONDITIONS, SYS_AI, SYS_BLOCKADE, SYS_COMBAT,
+    SYS_DEATH_STAR, SYS_ECONOMY, SYS_EVENTS, SYS_FOG, SYS_JEDI, SYS_MANUFACTURING, SYS_MISSIONS,
+    SYS_MOVEMENT, SYS_REPAIR, SYS_RESEARCH, SYS_STORY, SYS_UPRISING, SYS_VICTORY,
 };
 use rebellion_core::ids::DatId;
 use rebellion_core::ids::{CharacterKey, FleetKey, SystemKey, TroopKey};
@@ -303,7 +301,11 @@ pub fn ai_action_json(action: &AIAction, world: &GameWorld) -> serde_json::Value
                 "destination": sys_name(world, *destination),
             })
         }
-        AIAction::SetFleetDestination { system, area, fleet } => {
+        AIAction::SetFleetDestination {
+            system,
+            area,
+            fleet,
+        } => {
             serde_json::json!({
                 "type": "SetFleetDestination",
                 "system": sys_name(world, *system),
@@ -754,7 +756,11 @@ impl PerceptionIntegrator {
         tick: u64,
         event_of: impl Fn(MissionKind) -> Option<&'static str>,
     ) {
-        for order in missions.missions().iter().filter(|m| m.ordered_tick == tick) {
+        for order in missions
+            .missions()
+            .iter()
+            .filter(|m| m.ordered_tick == tick)
+        {
             let Some(event) = event_of(order.kind) else {
                 continue;
             };
@@ -1274,7 +1280,6 @@ impl PerceptionIntegrator {
 
     // ── Step 4: Combat ────────────────────────────────────────────────────
 
-
     /// Emit one summary event after a complete system-level space engagement.
     pub fn emit_system_space_combat(
         &mut self,
@@ -1328,7 +1333,12 @@ impl PerceptionIntegrator {
             .arrived
             .iter()
             .map(|transit| (transit, "arrived"))
-            .chain(ended.lost.iter().map(|transit| (transit, "lost_on_arrival")));
+            .chain(
+                ended
+                    .lost
+                    .iter()
+                    .map(|transit| (transit, "lost_on_arrival")),
+            );
         for (transit, status) in records {
             let destination = match transit.leg {
                 RegimentLeg::Surface(system) => sys_name(world, system),
@@ -1620,11 +1630,17 @@ impl PerceptionIntegrator {
                 MissionEffect::MemberBoarded { .. } | MissionEffect::MemberSeated { .. }
             ) {
                 // A Pickup's prisoner lands aboard Vader's ship.
-                rebellion_core::missions::apply_advance_effects(world, std::slice::from_ref(effect));
+                rebellion_core::missions::apply_advance_effects(
+                    world,
+                    std::slice::from_ref(effect),
+                );
             } else if matches!(effect, MissionEffect::MemberOnMission { .. }) {
                 // An escapee or a side change's traveller sets out on an
                 // Autorouting order (FUN_00547740).
-                rebellion_core::missions::apply_advance_effects(world, std::slice::from_ref(effect));
+                rebellion_core::missions::apply_advance_effects(
+                    world,
+                    std::slice::from_ref(effect),
+                );
             } else if let MissionEffect::CharacterRescued {
                 character,
                 returned_to,
@@ -2128,9 +2144,7 @@ fn apply_mission_effects_inner(
                 // (object_views::side_explored, ghidra/notes/fog-of-war.md);
                 // Event319_Handle (FUN_0050d5a0): the side's copies of the
                 // system's objects take their state.
-                world
-                    .object_views
-                    .queue_push((*faction).into(), *system);
+                world.object_views.queue_push((*faction).into(), *system);
             }
             MissionEffect::CharacterRecruited {
                 character,
@@ -2886,11 +2900,15 @@ fn apply_ai_actions_inner(
                 mfg_state.set_destination(*system, *area, *destination);
                 true
             }
-            AIAction::SetFleetDestination { system, area, fleet } => {
-                world.fleets.get(*fleet).map(|f| f.location).is_some_and(|at| {
-                    mfg_state.set_fleet_destination(*system, *area, *fleet, at)
-                })
-            }
+            AIAction::SetFleetDestination {
+                system,
+                area,
+                fleet,
+            } => world
+                .fleets
+                .get(*fleet)
+                .map(|f| f.location)
+                .is_some_and(|at| mfg_state.set_fleet_destination(*system, *area, *fleet, at)),
             AIAction::RenameShip { fleet, ship, name } => world
                 .fleets
                 .get(*fleet)
@@ -2960,7 +2978,6 @@ mod tests {
     use rebellion_core::dat::{ExplorationStatus, Faction, SectorGroup};
     use rebellion_core::missions::MissionOutcome;
     use rebellion_core::world::{CapitalShipClass, Sector, System};
-
 
     #[test]
     fn each_loyalty_shift_is_recorded_with_its_side_and_amount() {
@@ -3767,15 +3784,20 @@ mod tests {
                 },
             );
         }
-        let yard = world.manufacturing_facilities.insert(ManufacturingFacilityInstance {
-            class_dat_id: DatId(0x2900_0001),
-            side: Faction::Empire,
-            is_shipyard: false,
-        });
-        let defense = world.defense_facilities.insert(rebellion_core::world::DefenseFacilityInstance {
-            class_dat_id: DatId(0x2200_0001),
-            side: Faction::Empire,
-        });
+        let yard = world
+            .manufacturing_facilities
+            .insert(ManufacturingFacilityInstance {
+                class_dat_id: DatId(0x2900_0001),
+                side: Faction::Empire,
+                is_shipyard: false,
+            });
+        let defense =
+            world
+                .defense_facilities
+                .insert(rebellion_core::world::DefenseFacilityInstance {
+                    class_dat_id: DatId(0x2200_0001),
+                    side: Faction::Empire,
+                });
         world.systems[system].manufacturing_facilities.push(yard);
         world.systems[system].defense_facilities.push(defense);
         system
@@ -3783,7 +3805,10 @@ mod tests {
 
     fn assert_alliance_took_over(world: &GameWorld, system: SystemKey) {
         let held = &world.systems[system];
-        assert!(held.defense_facilities.is_empty(), "the Empire-only defense is removed");
+        assert!(
+            held.defense_facilities.is_empty(),
+            "the Empire-only defense is removed"
+        );
         let sides: Vec<Faction> = held
             .manufacturing_facilities
             .iter()
@@ -5137,14 +5162,13 @@ mod tests {
     fn a_refused_ai_mission_reports_nothing() {
         let mut world = GameWorld::default();
         let target = add_system(&mut world, "Target");
-        let rebel = MissionMember::Character(world.characters.insert(
-            rebellion_core::world::Character {
+        let rebel =
+            MissionMember::Character(world.characters.insert(rebellion_core::world::Character {
                 name: "Rebel".into(),
                 is_alliance: true,
                 current_system: Some(target),
                 ..Default::default()
-            },
-        ));
+            }));
 
         let events = empire_ai_events(
             &mut world,
@@ -5320,7 +5344,13 @@ mod tests {
         fleet(true, 4);
         let mut movement = MovementState::new();
         for moving in [empire_moving, alliance_moving] {
-            assert!(begin_fleet_transit(&mut movement, &mut world, moving, destination, 10));
+            assert!(begin_fleet_transit(
+                &mut movement,
+                &mut world,
+                moving,
+                destination,
+                10
+            ));
         }
 
         let mut integrator = PerceptionIntegrator::new(1, 0);
@@ -5494,7 +5524,9 @@ mod tests {
             fighter_capacity: 2,
             ..Default::default()
         });
-        let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass::default());
+        let wing = world
+            .fighter_classes
+            .insert(rebellion_core::world::FighterClass::default());
         let fleet = world.insert_fleet(Fleet {
             location: here,
             capital_ships: vec![ShipInstance::new(carrier, 100, false)],
@@ -5516,7 +5548,10 @@ mod tests {
         let entries = &world.fleets[fleet].fighters;
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].count, 1);
-        assert_eq!(entries[0].carrier, Some(world.fleets[fleet].capital_ships[0].id));
+        assert_eq!(
+            entries[0].carrier,
+            Some(world.fleets[fleet].capital_ships[0].id)
+        );
     }
 
     #[test]
@@ -6061,7 +6096,10 @@ mod combat_application_tests {
                 class: FighterKey::default(),
                 count: 1,
                 carrier: None,
-                damage: Some(SquadronDamage { lost: 2, repair: None }),
+                damage: Some(SquadronDamage {
+                    lost: 2,
+                    repair: None,
+                }),
             }],
             is_alliance: true,
             ..Default::default()
@@ -6074,24 +6112,29 @@ mod combat_application_tests {
         let mut integrator = PerceptionIntegrator::new(1, 0);
         integrator.apply_repair_events(
             &mut world,
-            &[RepairEvent::SquadronRepaired { place, index: 0, lost_before: 2, damage: armed }],
+            &[RepairEvent::SquadronRepaired {
+                place,
+                index: 0,
+                lost_before: 2,
+                damage: armed,
+            }],
         );
         assert_eq!(world.fleets[fleet].fighters[0].damage, armed);
         assert!(integrator.events.is_empty());
         integrator.apply_repair_events(
             &mut world,
-            &[RepairEvent::SquadronRepaired { place, index: 0, lost_before: 2, damage: None }],
+            &[RepairEvent::SquadronRepaired {
+                place,
+                index: 0,
+                lost_before: 2,
+                damage: None,
+            }],
         );
         assert_eq!(world.fleets[fleet].fighters[0].damage, None);
         assert_eq!(integrator.events.len(), 1);
         assert_eq!(integrator.events[0].event_type, EVT_SQUADRON_REPAIRED);
         assert_eq!(integrator.events[0].details["lost_after"], 0);
     }
-
-
-
-
-
 
     // FUN_00501c50: a repair fire's hull and subsystem counters reach the
     // ship.
@@ -6117,7 +6160,6 @@ mod combat_application_tests {
         assert_eq!((ship.hull_current, ship.subsystem_hits), (60, 0x10));
     }
 
-
     // FUN_0040a050 state 8: the engagement is one abstract battle that runs
     // until a side is beaten (FUN_005ae9c0).
     #[test]
@@ -6127,13 +6169,8 @@ mod combat_application_tests {
         let attacker = add_ship_fleet(&mut world, system, true, 100, 30);
         let defender = add_ship_fleet(&mut world, system, false, 100, 1);
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            10,
-            [false, false],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 10, [false, false]);
 
         assert_eq!(result.winner, CombatSide::Attacker);
         assert_eq!(result.winner_fleet, Some(attacker));
@@ -6155,13 +6192,8 @@ mod combat_application_tests {
         world.capital_ship_classes[class].hyperdrive = 1;
         world.capital_ship_classes[class].sub_light_engine = 1;
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            10,
-            [false, true],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 10, [false, true]);
 
         assert_eq!(result.winner, CombatSide::Attacker);
         assert_eq!(result.winner_fleet, Some(attacker));
@@ -6177,13 +6209,8 @@ mod combat_application_tests {
             let mut world = GameWorld::default();
             let system = add_combat_system(&mut world);
             let fleet = add_ship_fleet(&mut world, system, is_alliance, 100, 1);
-            let result = resolve_system_space_combat(
-                &mut world,
-                system,
-                &[0.5; 256],
-                10,
-                [false, false],
-            );
+            let result =
+                resolve_system_space_combat(&mut world, system, &[0.5; 256], 10, [false, false]);
             let side = if is_alliance {
                 CombatSide::Attacker
             } else {
@@ -6204,13 +6231,8 @@ mod combat_application_tests {
         let first_empire = add_ship_fleet(&mut world, system, false, 30, 1);
         let second_empire = add_ship_fleet(&mut world, system, false, 30, 1);
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            11,
-            [false, false],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 11, [false, false]);
 
         assert_eq!(result.alliance_fleets, 2);
         assert_eq!(result.empire_fleets, 2);
@@ -6236,13 +6258,8 @@ mod combat_application_tests {
         let system = add_combat_system(&mut world);
         let fleet = add_ship_fleet(&mut world, system, true, 100, 5);
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            14,
-            [false, false],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 14, [false, false]);
 
         assert_eq!(result.rounds, 0);
         assert_eq!(result.winner, CombatSide::Attacker);
@@ -6295,13 +6312,8 @@ mod combat_application_tests {
             world.fleets[defender].capital_ships.push(extra.clone());
         }
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            13,
-            [false, false],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 13, [false, false]);
 
         assert_eq!(result.winner, CombatSide::Attacker);
         assert_eq!(result.empire_before.capital_ships, 5);
@@ -6319,13 +6331,8 @@ mod combat_application_tests {
         add_ship_fleet(&mut world, system, true, 100, 0);
         add_ship_fleet(&mut world, system, false, 100, 0);
 
-        let result = resolve_system_space_combat(
-            &mut world,
-            system,
-            &[0.5; 256],
-            12,
-            [false, false],
-        );
+        let result =
+            resolve_system_space_combat(&mut world, system, &[0.5; 256], 12, [false, false]);
 
         assert_eq!(result.winner, CombatSide::Draw);
         assert_eq!(result.rounds, 1);

@@ -252,7 +252,10 @@ mod tests {
             ),
             Some(90)
         );
-        assert_eq!(crate::character_command::leadership(&world, Some(general)), 90);
+        assert_eq!(
+            crate::character_command::leadership(&world, Some(general)),
+            90
+        );
     }
 
     #[test]

@@ -1551,7 +1551,12 @@ mod tests {
         };
         assert_eq!(
             members.iter().map(|&m| rank(m)).collect::<Vec<_>>(),
-            [Some(0), Some(0x400_0000), Some(0x100_0000), Some(0x200_0000)]
+            [
+                Some(0),
+                Some(0x400_0000),
+                Some(0x100_0000),
+                Some(0x200_0000)
+            ]
         );
         // The officers' better diplomacy does not put them on the team.
         let mut world = world.clone();

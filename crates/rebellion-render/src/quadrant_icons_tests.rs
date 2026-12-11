@@ -280,17 +280,21 @@ fn each_kind_in_a_frozen_copy_lights_the_defenses_icon_alone() {
     let imperial = || world(ControlKind::Controlled(Faction::Empire));
 
     let (mut world, system) = imperial();
-    let tie = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(0x1c00_0005),
-        is_alliance: false,
-        ..Default::default()
-    });
-    world.systems[system].fighters.push(rebellion_core::world::FighterEntry {
-        class: tie,
-        count: 1,
-        carrier: None,
-        damage: None,
-    });
+    let tie = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            is_alliance: false,
+            ..Default::default()
+        });
+    world.systems[system]
+        .fighters
+        .push(rebellion_core::world::FighterEntry {
+            class: tie,
+            count: 1,
+            carrier: None,
+            damage: None,
+        });
     frozen(&mut world, system);
     empty(&mut world, system);
     assert_eq!(alliance_side(&world, system, Quadrant::Defenses), Some(2));
@@ -393,7 +397,13 @@ fn a_frozen_copys_other_side_mission_lights_the_missions_icon_as_seen() {
     world.object_views.alliance_extras.insert(id, extras);
     world.characters[agent].current_system = None;
     let side = |world: &GameWorld, missions: &MissionState| {
-        missions_side(world, &FogState::new(Faction::Alliance), missions, Faction::Alliance, system)
+        missions_side(
+            world,
+            &FogState::new(Faction::Alliance),
+            missions,
+            Faction::Alliance,
+            system,
+        )
     };
     assert_eq!(side(&world, &missions), 2);
     assert_eq!(side(&world, &MissionState::new()), 2);
@@ -415,7 +425,10 @@ fn a_frozen_copy_lights_the_icons_as_it_was_seen() {
     });
     world.systems[system].defense_facilities.push(shield);
     let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
-    world.object_views.alliance_systems.insert(world.systems[system].dat_id, copy);
+    world
+        .object_views
+        .alliance_systems
+        .insert(world.systems[system].dat_id, copy);
     world.systems[system].production_facilities.clear();
     world.systems[system].defense_facilities.clear();
     world.systems[system].control = ControlKind::Uncontrolled;
@@ -598,13 +611,25 @@ fn a_member_on_its_way_aboard_a_fleet_counts_for_the_fleet_not_the_system() {
         defenses_move_team(&world, missions, Faction::Alliance, system).members
     };
     assert_eq!(
-        side(&world, &missions, Faction::Alliance, system, Quadrant::Defenses),
+        side(
+            &world,
+            &missions,
+            Faction::Alliance,
+            system,
+            Quadrant::Defenses
+        ),
         Some(1)
     );
     assert_eq!(team(&missions), [MissionMember::Character(rider)]);
     assert!(missions.set_target_fleet(id, rebellion_core::ids::FleetKey::default()));
     assert_eq!(
-        side(&world, &missions, Faction::Alliance, system, Quadrant::Defenses),
+        side(
+            &world,
+            &missions,
+            Faction::Alliance,
+            system,
+            Quadrant::Defenses
+        ),
         None
     );
     assert!(team(&missions).is_empty());
@@ -684,8 +709,7 @@ fn a_defenses_icons_move_team_is_its_sides_regiments_squadrons_and_personnel() {
     assert!(!team.is_empty());
     let (empty, elsewhere) = alliance_world();
     assert!(
-        defenses_move_team(&empty, &MissionState::new(), Faction::Alliance, elsewhere)
-            .is_empty()
+        defenses_move_team(&empty, &MissionState::new(), Faction::Alliance, elsewhere).is_empty()
     );
 }
 
@@ -766,7 +790,10 @@ fn a_mission_whose_team_is_on_its_way_lights_its_targets_icon() {
     send_on_mission(&mut missions, agent, system);
     world.characters[agent].current_system = None;
     let player = Faction::Alliance;
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Missions), None);
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Missions),
+        None
+    );
 
     missions.push_transit(rebellion_core::missions::MemberTransit {
         member: MissionMember::Character(agent),
@@ -775,9 +802,15 @@ fn a_mission_whose_team_is_on_its_way_lights_its_targets_icon() {
         arrival: 9,
         abode: None,
     });
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Missions), Some(1));
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Missions),
+        Some(1)
+    );
     let fog = FogState::new(player);
-    assert_eq!(own_visible_missions(&world, &fog, &missions, player, system), [1]);
+    assert_eq!(
+        own_visible_missions(&world, &fog, &missions, player, system),
+        [1]
+    );
     // On its way, an agent off any mission is idle personnel there.
     let walker = add_character(&mut world, system, true);
     world.characters[walker].current_system = None;
@@ -788,7 +821,10 @@ fn a_mission_whose_team_is_on_its_way_lights_its_targets_icon() {
         arrival: 9,
         abode: None,
     });
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Defenses), Some(1));
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Defenses),
+        Some(1)
+    );
 }
 
 #[test]
@@ -884,11 +920,20 @@ fn a_special_force_on_a_move_counts_as_personnel_at_its_target_not_a_mission() {
         abode: None,
     });
     let player = Faction::Alliance;
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Missions), None);
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Defenses), Some(1));
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Missions),
+        None
+    );
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Defenses),
+        Some(1)
+    );
     // On a visible mission it is a mission, not personnel.
     world.special_forces[unit].on_hidden_mission = false;
-    assert_eq!(side(&world, &missions, player, system, Quadrant::Missions), Some(1));
+    assert_eq!(
+        side(&world, &missions, player, system, Quadrant::Missions),
+        Some(1)
+    );
 }
 
 #[test]
@@ -903,8 +948,14 @@ fn a_member_moving_away_counts_at_its_target_and_not_where_it_left() {
     let walker = add_character(&mut world, source, true);
     let player = Faction::Alliance;
     let mut missions = MissionState::new();
-    assert_eq!(side(&world, &missions, player, source, Quadrant::Defenses), Some(1));
-    assert_eq!(side(&world, &missions, player, target, Quadrant::Defenses), None);
+    assert_eq!(
+        side(&world, &missions, player, source, Quadrant::Defenses),
+        Some(1)
+    );
+    assert_eq!(
+        side(&world, &missions, player, target, Quadrant::Defenses),
+        None
+    );
 
     // Phase 4 (MissionState::depart) takes it off the map into a transit.
     world.characters[walker].current_system = None;
@@ -915,8 +966,14 @@ fn a_member_moving_away_counts_at_its_target_and_not_where_it_left() {
         arrival: 9,
         abode: None,
     });
-    assert_eq!(side(&world, &missions, player, source, Quadrant::Defenses), None);
-    assert_eq!(side(&world, &missions, player, target, Quadrant::Defenses), Some(1));
+    assert_eq!(
+        side(&world, &missions, player, source, Quadrant::Defenses),
+        None
+    );
+    assert_eq!(
+        side(&world, &missions, player, target, Quadrant::Defenses),
+        Some(1)
+    );
 }
 
 #[test]

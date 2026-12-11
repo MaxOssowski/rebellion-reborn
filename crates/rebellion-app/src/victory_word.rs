@@ -65,7 +65,9 @@ pub(super) fn victory_word_movies(
     tick: u64,
 ) {
     macroquad::logging::info!("[victory] word={:#x} day={}", new, tick);
-    for movie in rebellion_render::story_messages::victory_conditions_movies(old, new, message_texts) {
+    for movie in
+        rebellion_render::story_messages::victory_conditions_movies(old, new, message_texts)
+    {
         msg_log.queue_story_movie(movie);
     }
 }
@@ -165,7 +167,9 @@ pub(super) fn drop_left_ending(pending_ending: &mut Option<u32>) {
     *pending_ending = None;
 }
 
-pub(super) fn victory_winner_is_alliance(outcome: &rebellion_core::victory::VictoryOutcome) -> bool {
+pub(super) fn victory_winner_is_alliance(
+    outcome: &rebellion_core::victory::VictoryOutcome,
+) -> bool {
     match outcome {
         rebellion_core::victory::VictoryOutcome::HqCaptured { winner, .. }
         | rebellion_core::victory::VictoryOutcome::HqDestroyed { winner, .. } => {

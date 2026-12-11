@@ -431,12 +431,12 @@ impl<'a> SystemContents<'a> {
             .iter()
             .filter_map(|id| crate::viewed_contents::character_key(self.world, *id))
             .filter(|key| {
-                let side = match rebellion_core::missions::character_side(&self.world.characters[*key])
-                {
-                    Some(Faction::Alliance) => 1,
-                    Some(Faction::Empire) => 2,
-                    _ => 0,
-                };
+                let side =
+                    match rebellion_core::missions::character_side(&self.world.characters[*key]) {
+                        Some(Faction::Alliance) => 1,
+                        Some(Faction::Empire) => 2,
+                        _ => 0,
+                    };
                 other(side)
             })
             .count();

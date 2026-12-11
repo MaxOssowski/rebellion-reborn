@@ -174,8 +174,12 @@ pub enum ReplayActor {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ReplayCommand {
-    AdvanceTicks { count: u64 },
-    SetSpeed { speed: GameSpeed },
+    AdvanceTicks {
+        count: u64,
+    },
+    SetSpeed {
+        speed: GameSpeed,
+    },
     ToggleDualAi,
     RevealAllSystems,
     ForceVictoryCheck,
@@ -1073,8 +1077,16 @@ impl CampaignDayRunner {
     /// answers outside the day draw from (a battle's Simulate Results).
     pub fn parts_with_rng_mut(
         &mut self,
-    ) -> (&mut GameWorld, &mut SimulationStates, &mut rand_xoshiro::Xoshiro256PlusPlus) {
-        (&mut self.runtime.world, &mut self.runtime.states, &mut self.runtime.sim_rng)
+    ) -> (
+        &mut GameWorld,
+        &mut SimulationStates,
+        &mut rand_xoshiro::Xoshiro256PlusPlus,
+    ) {
+        (
+            &mut self.runtime.world,
+            &mut self.runtime.states,
+            &mut self.runtime.sim_rng,
+        )
     }
 
     /// The whole state reached, as a save holds it.
@@ -2218,8 +2230,7 @@ mod tests {
         // day (FUN_0051dea0); with no input between sub-ticks, the order
         // the headless runner's burst gives must be the same
         // (ghidra/notes/ai-scheduling.md, stage 3).
-        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../data/base");
+        let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/base");
         let world = crate::load_game_data_with_options(
             &data,
             &crate::replay_fixture::seed42_seed_options(),

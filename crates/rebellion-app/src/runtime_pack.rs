@@ -305,7 +305,13 @@ mod tests {
             .iter()
             .map(|key| (KIND_ADVISOR_FRAME, key.as_str(), b"f".as_slice()))
             .collect();
-        assert_eq!(parse_runtime_pack(&pack(&entries)).unwrap().advisor_frames.len(), 15_100);
+        assert_eq!(
+            parse_runtime_pack(&pack(&entries))
+                .unwrap()
+                .advisor_frames
+                .len(),
+            15_100
+        );
 
         let mut absurd = pack(&[]);
         absurd[8..12].copy_from_slice(&(MAX_ENTRIES as u32 + 1).to_le_bytes());

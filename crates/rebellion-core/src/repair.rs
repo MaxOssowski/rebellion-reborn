@@ -512,8 +512,9 @@ mod tests {
                     hull_after,
                     ..
                 } => Some((*hull_before, *hull_after)),
-                RepairEvent::RepairCheckPerformed { .. }
-                | RepairEvent::SquadronRepaired { .. } => None,
+                RepairEvent::RepairCheckPerformed { .. } | RepairEvent::SquadronRepaired { .. } => {
+                    None
+                }
             })
             .collect()
     }
@@ -531,7 +532,10 @@ mod tests {
         let mut draws = FireDraws::new(0, 0);
         assert_eq!([draws.draw(7), draws.draw(7), draws.draw(7)], [2, 1, 2]);
         assert_eq!(FireDraws::new(0, 0).draw(0), 0);
-        assert_eq!(FireDraws::new(2, 5).0, 2u64.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 5);
+        assert_eq!(
+            FireDraws::new(2, 5).0,
+            2u64.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 5
+        );
     }
 
     // FUN_00501c50: with n hits, a roll of 0..99 under damage_control draws
@@ -622,7 +626,13 @@ mod tests {
             RepairEvent::RepairCheckPerformed { fleet: f, ships_checked: 1, .. } if *f == fleet
         )));
         let id = world.fleets[fleet].capital_ships[0].id;
-        assert_eq!(state.timer(id), Some(RepairTimer { due: 12, fast: true }));
+        assert_eq!(
+            state.timer(id),
+            Some(RepairTimer {
+                due: 12,
+                fast: true
+            })
+        );
         assert!(repaired(&RepairSystem::advance(&mut state, &world, &day(11))).is_empty());
         assert_eq!(
             repaired(&RepairSystem::advance(&mut state, &world, &day(12))),
@@ -645,7 +655,13 @@ mod tests {
         let mut state = RepairState::default();
         RepairSystem::advance(&mut state, &world, &day(1));
         let id = world.fleets[fleet].capital_ships[0].id;
-        assert_eq!(state.timer(id), Some(RepairTimer { due: 31, fast: false }));
+        assert_eq!(
+            state.timer(id),
+            Some(RepairTimer {
+                due: 31,
+                fast: false
+            })
+        );
         assert!(repaired(&RepairSystem::advance(&mut state, &world, &day(30))).is_empty());
         assert_eq!(
             repaired(&RepairSystem::advance(&mut state, &world, &day(31))),
@@ -681,7 +697,13 @@ mod tests {
         // An enemy-held system gives no FastRepair.
         world.systems[sys].control = ControlKind::Controlled(Faction::Alliance);
         RepairSystem::advance(&mut state, &world, &day(6));
-        assert_eq!(state.timer(id), Some(RepairTimer { due: 36, fast: false }));
+        assert_eq!(
+            state.timer(id),
+            Some(RepairTimer {
+                due: 36,
+                fast: false
+            })
+        );
         // In hyperspace (out of every system's list) the timer drops.
         world.systems[sys].fleets.clear();
         RepairSystem::advance(&mut state, &world, &day(7));
@@ -878,14 +900,21 @@ mod tests {
         damaged_squadron(&mut world, SquadronPlace::Fleet(fleet), 2);
         run_squadrons(&mut world, 1..=1);
         assert_eq!(
-            world.fleets[fleet].fighters[0].damage.and_then(|d| d.repair),
-            Some(RepairTimer { due: 31, fast: false })
+            world.fleets[fleet].fighters[0]
+                .damage
+                .and_then(|d| d.repair),
+            Some(RepairTimer {
+                due: 31,
+                fast: false
+            })
         );
-        let yard = world.manufacturing_facilities.insert(ManufacturingFacilityInstance {
-            class_dat_id: DatId::new(0x2800_0001),
-            side: Faction::Empire,
-            is_shipyard: true,
-        });
+        let yard = world
+            .manufacturing_facilities
+            .insert(ManufacturingFacilityInstance {
+                class_dat_id: DatId::new(0x2800_0001),
+                side: Faction::Empire,
+                is_shipyard: true,
+            });
         world.systems[sys].manufacturing_facilities.push(yard);
         let events = run_squadrons(&mut world, 5..=7);
         assert_eq!(regained(&events), [(7, 1)]);
@@ -894,7 +923,10 @@ mod tests {
         run_squadrons(&mut world, 8..=8);
         assert_eq!(
             world.fleets[fleet].fighters[0].damage,
-            Some(SquadronDamage { lost: 1, repair: None })
+            Some(SquadronDamage {
+                lost: 1,
+                repair: None
+            })
         );
     }
 
@@ -912,7 +944,10 @@ mod tests {
         let class = world.fleets[fleet].fighters[0].class;
         crate::squadrons::add(&mut world.fleets[fleet].fighters, class, 2);
         run_squadrons(&mut world, 1..=1);
-        assert!(world.fleets[fleet].fighters[0].damage.and_then(|d| d.repair).is_some());
+        assert!(world.fleets[fleet].fighters[0]
+            .damage
+            .and_then(|d| d.repair)
+            .is_some());
         assert_eq!(world.fleets[fleet].fighters[1].damage, None);
 
         world.systems[sys].fleets.clear();
@@ -920,7 +955,10 @@ mod tests {
         assert!(regained(&events).is_empty());
         assert_eq!(
             world.fleets[fleet].fighters[0].damage,
-            Some(SquadronDamage { lost: 1, repair: None })
+            Some(SquadronDamage {
+                lost: 1,
+                repair: None
+            })
         );
     }
 }

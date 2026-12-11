@@ -586,8 +586,12 @@ mod tests {
         assert_eq!(window.text(), "Transit time in days\nLuke Skywalker:  7");
         window.blockaded = true;
         assert_eq!(window.picture(), 1031);
-        assert!(window.text().starts_with("Units evacuating from worlds under blockade"));
-        assert!(window.text().ends_with("Transit time in days\nLuke Skywalker:  7"));
+        assert!(window
+            .text()
+            .starts_with("Units evacuating from worlds under blockade"));
+        assert!(window
+            .text()
+            .ends_with("Transit time in days\nLuke Skywalker:  7"));
         window.faction = MissionFaction::Empire;
         assert_eq!(window.picture(), 1030);
     }
@@ -718,7 +722,7 @@ mod tests {
                 special_forces: Vec::new(),
                 troops: Vec::new(),
                 squadrons: Vec::new(),
-            ships: None,
+                ships: None,
                 products: Vec::new(),
                 destination: SystemKey::default(),
                 join: None,

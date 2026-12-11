@@ -238,7 +238,13 @@ fn facility_items_land_in_their_familys_list() {
     // manufacture, 0x22..0x25 defend, an unknown family is skipped.
     let mut world = GameWorld::default();
     let system = bare_system(&mut world, ControlKind::Uncontrolled);
-    for item in [0x2000_0001, 0x2800_0001, 0x2900_0001, 0x2200_0001, 0x3000_0001] {
+    for item in [
+        0x2000_0001,
+        0x2800_0001,
+        0x2900_0001,
+        0x2200_0001,
+        0x3000_0001,
+    ] {
         dispatch_facility_item(item, system, false, &mut world);
     }
 
@@ -253,7 +259,11 @@ fn facility_items_land_in_their_familys_list() {
         .collect();
     assert_eq!(
         yards,
-        vec![(0x2000_0001, false), (0x2800_0001, true), (0x2900_0001, false)]
+        vec![
+            (0x2000_0001, false),
+            (0x2800_0001, true),
+            (0x2900_0001, false)
+        ]
     );
     assert_eq!(here.defense_facilities.len(), 1);
     assert!(here.production_facilities.is_empty());
@@ -315,7 +325,10 @@ fn a_new_game_lands_the_garrison_tables_fighter_squadrons_on_their_planets() {
     let at_least = |seq: u32, garrison: &[(&str, u32)]| {
         let held = planet(seq);
         for &(class, count) in garrison {
-            let found = held.iter().find(|(name, _)| *name == class).map_or(0, |&(_, n)| n);
+            let found = held
+                .iter()
+                .find(|(name, _)| *name == class)
+                .map_or(0, |&(_, n)| n);
             assert!(found >= count, "{class}: {found} < {count} at {seq:#x}");
         }
     };
@@ -456,13 +469,23 @@ fn the_fixed_fleet_tables_seed_only_the_special_systems() {
     let mut fixed: Vec<(u64, u32, bool)> = world
         .fleets
         .iter()
-        .map(|(key, fleet)| (world.fleet_serial(key), world.systems[fleet.location].dat_id.raw(), fleet.is_alliance))
+        .map(|(key, fleet)| {
+            (
+                world.fleet_serial(key),
+                world.systems[fleet.location].dat_id.raw(),
+                fleet.is_alliance,
+            )
+        })
         .filter(|&(serial, ..)| serial <= 3)
         .collect();
     fixed.sort_unstable();
     assert_eq!(
         fixed,
-        vec![(1, CORUSCANT_SEQ_ID, false), (2, YAVIN_SEQ_ID, true), (3, hq, true)]
+        vec![
+            (1, CORUSCANT_SEQ_ID, false),
+            (2, YAVIN_SEQ_ID, true),
+            (3, hq, true)
+        ]
     );
 }
 
@@ -1018,7 +1041,8 @@ fn support_ranges_match_original_rules() {
                     assert!(
                         sys.popularity_alliance >= 0.40 && sys.popularity_alliance <= 0.60,
                         "Neutral core system '{}' popularity_alliance={} should be in [0.40, 0.60]",
-                        sys.name, sys.popularity_alliance
+                        sys.name,
+                        sys.popularity_alliance
                     );
                 }
             }
@@ -1614,7 +1638,11 @@ fn cmunaltb_thresholds() -> SeedTableFile {
                 entry_bis: threshold,
                 field4: 1,
                 field5: 1,
-                items: vec![SeedItem { field1: 1, field2: 0, item_id: index as u32 + 1 }],
+                items: vec![SeedItem {
+                    field1: 1,
+                    field2: 0,
+                    item_id: index as u32 + 1,
+                }],
             })
             .collect(),
     }
@@ -1627,7 +1655,10 @@ fn a_seed_roll_draws_the_group_whose_threshold_it_reached_last() {
     // threshold, the last group.
     let table = cmunaltb_thresholds();
     let drawn = |roll| rolled_group(&table, roll).unwrap().entry;
-    assert_eq!([drawn(1), drawn(8), drawn(9), drawn(12), drawn(13)], [1, 1, 2, 2, 3]);
+    assert_eq!(
+        [drawn(1), drawn(8), drawn(9), drawn(12), drawn(13)],
+        [1, 1, 2, 2, 3]
+    );
     assert_eq!([drawn(57), drawn(58), drawn(88), drawn(89)], [7, 8, 8, 9]);
     assert_eq!([drawn(96), drawn(97), drawn(100)], [11, 12, 12]);
     assert_eq!(drawn(0), 1, "below every threshold, the first group");
@@ -1636,24 +1667,37 @@ fn a_seed_roll_draws_the_group_whose_threshold_it_reached_last() {
 /// A world with one Alliance system, a capital ship class (sequence 0x44,
 /// upkeep 7), a fighter class (sequence 3, upkeep 2) and the regiment class
 /// 0x10000002 (upkeep 1), and a seed group of the given items.
-fn group_world(items: &[u32]) -> (GameWorld, SystemKey, dat_dumper::types::seed_table::SeedGroup) {
+fn group_world(
+    items: &[u32],
+) -> (
+    GameWorld,
+    SystemKey,
+    dat_dumper::types::seed_table::SeedGroup,
+) {
     use dat_dumper::types::seed_table::{SeedGroup, SeedItem};
     let mut world = GameWorld::default();
     let system = bare_system(&mut world, ControlKind::Controlled(Faction::Alliance));
-    world.capital_ship_classes.insert(rebellion_core::world::CapitalShipClass {
-        dat_id: DatId::new(0x44),
-        maintenance_cost: 7,
-        hull: 50,
-        ..Default::default()
-    });
-    world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(3),
-        maintenance_cost: 2,
-        ..Default::default()
-    });
+    world
+        .capital_ship_classes
+        .insert(rebellion_core::world::CapitalShipClass {
+            dat_id: DatId::new(0x44),
+            maintenance_cost: 7,
+            hull: 50,
+            ..Default::default()
+        });
+    world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(3),
+            maintenance_cost: 2,
+            ..Default::default()
+        });
     world.buildable_classes.insert(
         DatId::new(0x1000_0002),
-        rebellion_core::world::BuildableClass { maintenance_cost: 1, ..Default::default() },
+        rebellion_core::world::BuildableClass {
+            maintenance_cost: 1,
+            ..Default::default()
+        },
     );
     let group = SeedGroup {
         entry: 1,
@@ -1661,7 +1705,14 @@ fn group_world(items: &[u32]) -> (GameWorld, SystemKey, dat_dumper::types::seed_
         entry_bis: 1,
         field4: 1,
         field5: 1,
-        items: items.iter().map(|&item_id| SeedItem { field1: 1, field2: 0, item_id }).collect(),
+        items: items
+            .iter()
+            .map(|&item_id| SeedItem {
+                field1: 1,
+                field2: 0,
+                item_id,
+            })
+            .collect(),
     };
     (world, system, group)
 }
@@ -1680,8 +1731,13 @@ fn a_groups_cost_sums_its_items_classes_upkeep() {
 fn a_ship_led_group_carries_its_squadrons_and_regiments_aboard() {
     // FUN_0051bf30: the first item in the container, every later item
     // inside it (FUN_004f7cf0).
-    let (mut world, system, group) =
-        group_world(&[0x1400_0044, 0x1C00_0003, 0x1C00_0003, 0x1000_0002, 0x3C00_0001]);
+    let (mut world, system, group) = group_world(&[
+        0x1400_0044,
+        0x1C00_0003,
+        0x1C00_0003,
+        0x1000_0002,
+        0x3C00_0001,
+    ]);
     world.last_ship_id = 10;
     let fleet = new_seed_fleet(system, true, &mut world);
     create_group(&group, SeedContainer::Fleet(fleet), true, &mut world);
@@ -1691,7 +1747,10 @@ fn a_ship_led_group_carries_its_squadrons_and_regiments_aboard() {
     assert_eq!(world.last_ship_id, 11);
     assert_eq!(value.capital_ships[0].hull_current, 50);
     assert_eq!(value.fighters.len(), 1);
-    assert_eq!((value.fighters[0].count, value.fighters[0].carrier), (2, Some(11)));
+    assert_eq!(
+        (value.fighters[0].count, value.fighters[0].carrier),
+        (2, Some(11))
+    );
     assert_eq!(world.seeded_cargo.len(), 1);
     assert_eq!(world.seeded_cargo[0].0, fleet);
     assert!(world.systems[system].ground_units.is_empty());
@@ -1701,7 +1760,11 @@ fn a_ship_led_group_carries_its_squadrons_and_regiments_aboard() {
     assert!(world.systems[system].special_forces.is_empty());
     // A second group joining the fleet seats its squadron on its own ship.
     create_group(&group, SeedContainer::Fleet(fleet), true, &mut world);
-    let carriers: Vec<_> = world.fleets[fleet].fighters.iter().map(|entry| (entry.carrier, entry.count)).collect();
+    let carriers: Vec<_> = world.fleets[fleet]
+        .fighters
+        .iter()
+        .map(|entry| (entry.carrier, entry.count))
+        .collect();
     assert_eq!(carriers, vec![(Some(11), 2), (Some(12), 2)]);
 }
 
@@ -1726,7 +1789,10 @@ fn the_army_budget_is_a_percentage_and_ends_at_the_first_overdraw() {
     let mut budget = 10;
     assert!(pay(&mut budget, 4));
     assert_eq!(budget, 6);
-    assert!(pay(&mut budget, 6), "spending to exactly zero still creates");
+    assert!(
+        pay(&mut budget, 6),
+        "spending to exactly zero still creates"
+    );
     assert!(!pay(&mut budget, 1));
     assert_eq!(budget, -1);
 }
@@ -1761,7 +1827,10 @@ fn seeded_worlds() -> Vec<GameWorld> {
     [1u64, 2, 3, 42]
         .into_iter()
         .map(|seed| {
-            let options = SeedOptions { rng_seed: Some(seed), ..SeedOptions::default() };
+            let options = SeedOptions {
+                rng_seed: Some(seed),
+                ..SeedOptions::default()
+            };
             crate::load_game_data_with_options(&gdata_path(), &options).expect("load")
         })
         .collect()
@@ -1776,16 +1845,25 @@ fn a_new_game_has_no_fleet_without_a_ship_and_every_fleet_squadron_rides_one_of_
     // passes the system), so no seed makes a fleet of squadrons alone.
     for world in seeded_worlds() {
         for fleet in world.fleets.values() {
-            assert!(!fleet.capital_ships.is_empty(), "a fleet without a capital ship");
+            assert!(
+                !fleet.capital_ships.is_empty(),
+                "a fleet without a capital ship"
+            );
             for entry in &fleet.fighters {
                 let carrier = entry.carrier.expect("a squadron with no carrier");
-                assert!(fleet.capital_ships.iter().any(|ship| ship.id == carrier), "carrier not in its fleet");
+                assert!(
+                    fleet.capital_ships.iter().any(|ship| ship.id == carrier),
+                    "carrier not in its fleet"
+                );
             }
         }
         for &(fleet, troop) in &world.seeded_cargo {
             assert!(world.fleets.contains_key(fleet) && world.troops.contains_key(troop));
             assert!(
-                world.systems.values().all(|system| !system.ground_units.contains(&troop)),
+                world
+                    .systems
+                    .values()
+                    .all(|system| !system.ground_units.contains(&troop)),
                 "a regiment aboard also stands on a planet"
             );
         }
@@ -1802,16 +1880,31 @@ fn the_army_seeds_spend_each_sides_budget_on_ships_across_its_own_systems() {
     // seed gives each side further ships, all in systems it controls.
     for world in seeded_worlds() {
         for (alliance, fixed) in [(true, 2), (false, 1)] {
-            let side = if alliance { Faction::Alliance } else { Faction::Empire };
-            let fleets: Vec<_> = world.fleets.values().filter(|fleet| fleet.is_alliance == alliance).collect();
+            let side = if alliance {
+                Faction::Alliance
+            } else {
+                Faction::Empire
+            };
+            let fleets: Vec<_> = world
+                .fleets
+                .values()
+                .filter(|fleet| fleet.is_alliance == alliance)
+                .collect();
             let ships: usize = fleets.iter().map(|fleet| fleet.capital_ships.len()).sum();
             assert!(ships > fixed, "{side:?} has only {ships} ships");
             for fleet in fleets {
-                assert!(world.systems[fleet.location].control.is_controlled_by(side), "{side:?} fleet off its systems");
+                assert!(
+                    world.systems[fleet.location].control.is_controlled_by(side),
+                    "{side:?} fleet off its systems"
+                );
             }
         }
         // CMUNAFTB's second group carries two regiments aboard its ship.
-        let aboard = world.seeded_cargo.iter().filter(|(fleet, _)| world.fleets[*fleet].is_alliance).count();
+        let aboard = world
+            .seeded_cargo
+            .iter()
+            .filter(|(fleet, _)| world.fleets[*fleet].is_alliance)
+            .count();
         assert!(aboard >= 2, "{aboard} Alliance regiments aboard");
     }
 }

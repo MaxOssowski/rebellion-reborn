@@ -13,7 +13,8 @@ pub(super) struct AppDayPresentation<'a> {
     pub(super) battled: &'a mut std::collections::HashSet<rebellion_core::ids::SystemKey>,
     pub(super) message_texts: &'a std::collections::HashMap<u16, String>,
     pub(super) cockpit_faction: CockpitFaction,
-    pub(super) advisor_schedule: Option<&'a mut rebellion_render::advisor_schedule::AdvisorSchedule>,
+    pub(super) advisor_schedule:
+        Option<&'a mut rebellion_render::advisor_schedule::AdvisorSchedule>,
     pub(super) advisor_now: u32,
     pub(super) pending_ending: &'a mut Option<u32>,
     pub(super) player_faction: MissionFaction,
@@ -68,7 +69,11 @@ impl AppDayPresentation<'_> {
         clippy::too_many_lines,
         reason = "each uprising event has its own text, picture, sound and rail"
     )]
-    fn uprising_message(&mut self, world: &GameWorld, evt: &rebellion_core::uprising::UprisingEvent) {
+    fn uprising_message(
+        &mut self,
+        world: &GameWorld,
+        evt: &rebellion_core::uprising::UprisingEvent,
+    ) {
         use rebellion_core::uprising::UprisingEvent;
         let message_texts = self.message_texts;
         // Timer 0x384 only sets the support (FUN_0050c9f0); it posts no
@@ -236,7 +241,8 @@ impl AppDayPresentation<'_> {
         if let Some(title) = title {
             message = message.with_title(title);
         }
-        self.log.push(filed(message, uprising_message_rail(evt), audience));
+        self.log
+            .push(filed(message, uprising_message_rail(evt), audience));
     }
 }
 
@@ -266,7 +272,9 @@ impl AppDayPresentation<'_> {
             self.log,
             message_texts,
             #[cfg(not(target_arch = "wasm32"))]
-            self.audio.as_mut().map(|(engine, vol)| (&mut **engine, *vol)),
+            self.audio
+                .as_mut()
+                .map(|(engine, vol)| (&mut **engine, *vol)),
         );
         let world = &world;
         // Notification 0x212 (FUN_0048fa00), after Han's capture;
@@ -317,9 +325,10 @@ impl AppDayPresentation<'_> {
                     .map(|s| s.name.clone())
                     .unwrap_or_default();
                 // FUN_0048d470: a story movie, MDATA.104.
-                if let Some(movie) =
-                    rebellion_render::story_messages::death_star_sabotaged_movie(&name, message_texts)
-                {
+                if let Some(movie) = rebellion_render::story_messages::death_star_sabotaged_movie(
+                    &name,
+                    message_texts,
+                ) {
                     self.log.queue_story_movie(movie);
                 }
             }
@@ -380,28 +389,25 @@ impl AppDayPresentation<'_> {
             .systems
             .get(system)
             .map_or_else(|| "unknown".into(), |s| s.name.clone());
-        macroquad::logging::info!(
-            "[interface] uprising_subdued system={} tick={}",
-            name,
-            tick
-        );
+        macroquad::logging::info!("[interface] uprising_subdued system={} tick={}", name, tick);
         let holder = world.systems.get(system).and_then(|s| s.control.faction());
-        let (title, text, audience) =
-            match rebellion_render::story_messages::uprising_texts(
-                &name,
-                holder,
-                false,
-                self.message_texts,
-            ) {
-                Some((title, body)) => (Some(title), body, Some(RailAudience::Both)),
-                None => (
-                    None,
-                    format!("Uprising subdued at {name}"),
-                    system_audience(world, system),
-                ),
-            };
+        let (title, text, audience) = match rebellion_render::story_messages::uprising_texts(
+            &name,
+            holder,
+            false,
+            self.message_texts,
+        ) {
+            Some((title, body)) => (Some(title), body, Some(RailAudience::Both)),
+            None => (
+                None,
+                format!("Uprising subdued at {name}"),
+                system_audience(world, system),
+            ),
+        };
         let mut message = GameMessage::at_system(tick, text, MessageCategory::Diplomacy, system)
-            .with_picture_if(pictures::uprising_ends(pictures::system_side(world, system)))
+            .with_picture_if(pictures::uprising_ends(pictures::system_side(
+                world, system,
+            )))
             .with_sounds(MessageSounds::uprising(false))
             .with_advisor_events(
                 uprising_event(holder, Faction::Alliance, false),
@@ -410,7 +416,8 @@ impl AppDayPresentation<'_> {
         if let Some(title) = title {
             message = message.with_title(title);
         }
-        self.log.push(filed(message, MessageRail::PopularSupport, audience));
+        self.log
+            .push(filed(message, MessageRail::PopularSupport, audience));
     }
 }
 
@@ -438,9 +445,10 @@ impl AppDayPresentation<'_> {
                 aboard,
                 message_texts,
             )
-            .map_or((None, format!("Construction complete at {sys_name}")), |(t, b)| {
-                (Some(t), b)
-            });
+            .map_or(
+                (None, format!("Construction complete at {sys_name}")),
+                |(t, b)| (Some(t), b),
+            );
             let mut message = GameMessage::at_system(
                 completion.tick,
                 text,
@@ -567,7 +575,9 @@ impl AppDayPresentation<'_> {
             },
             system_audience(world, completion.system) != Some(RailAudience::Empire),
         ))
-        .with_advisor_event(rebellion_render::story_messages::arrival_event(completion.kind));
+        .with_advisor_event(rebellion_render::story_messages::arrival_event(
+            completion.kind,
+        ));
         if let Some(title) = title {
             message = message.with_title(title);
         }
@@ -614,8 +624,12 @@ impl AppDayPresentation<'_> {
                 Some((title, body)) => (Some(title), body),
                 None => (None, format!("Regiment arrived at {name}")),
             };
-            let mut message =
-                GameMessage::at_system(transit.arrival_tick, text, MessageCategory::Mission, system);
+            let mut message = GameMessage::at_system(
+                transit.arrival_tick,
+                text,
+                MessageCategory::Mission,
+                system,
+            );
             if let Some(title) = title {
                 message = message.with_title(title);
             }
@@ -678,8 +692,12 @@ impl AppDayPresentation<'_> {
                 Some((title, body)) => (Some(title), body),
                 None => (None, format!("Squadron arrived at {name}")),
             };
-            let mut message =
-                GameMessage::at_system(transit.arrival_tick, text, MessageCategory::Mission, system);
+            let mut message = GameMessage::at_system(
+                transit.arrival_tick,
+                text,
+                MessageCategory::Mission,
+                system,
+            );
             if let Some(title) = title {
                 message = message.with_title(title);
             }
@@ -726,7 +744,10 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
         let player_is_alliance = self.player_faction == MissionFaction::Alliance;
         let message_texts = self.message_texts;
         match (step, phase) {
-            (DayStep::DawnBlockade(events) | DayStep::RunningRegiments(events), StepPhase::Before) => {
+            (
+                DayStep::DawnBlockade(events) | DayStep::RunningRegiments(events),
+                StepPhase::Before,
+            ) => {
                 blockade_messages(
                     world,
                     self.log,
@@ -753,7 +774,11 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                         .map(move |tech| (alliance, tech))
                     })
                     .map(|(alliance, tech)| {
-                        (alliance, tech, states.research.progress(alliance, tech).done)
+                        (
+                            alliance,
+                            tech,
+                            states.research.progress(alliance, tech).done,
+                        )
                     })
                     .collect();
             }
@@ -825,9 +850,9 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                 self.stash.ships_damaged = events
                     .iter()
                     .map(|evt| match evt {
-                        RepairEvent::ShipRepaired { fleet, ship_index, .. } => {
-                            ship_damaged(world, *fleet, *ship_index)
-                        }
+                        RepairEvent::ShipRepaired {
+                            fleet, ship_index, ..
+                        } => ship_damaged(world, *fleet, *ship_index),
                         _ => None,
                     })
                     .collect();
@@ -839,7 +864,9 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                     match evt {
                         // The damage flag clearing posts 0x106: Capital
                         // Ship Repaired (FUN_00499de0).
-                        RepairEvent::ShipRepaired { fleet, ship_index, .. } => {
+                        RepairEvent::ShipRepaired {
+                            fleet, ship_index, ..
+                        } => {
                             if was_damaged == Some(true)
                                 && ship_damaged(world, *fleet, *ship_index) == Some(false)
                             {
@@ -952,9 +979,10 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                 // traitor.
                 for effect in &advance.effects {
                     if let MissionEffect::TraitorIdentified { character, traitor } = effect {
-                        if let (Some(discoverer), Some(traitor)) =
-                            (world.characters.get(*character), world.characters.get(*traitor))
-                        {
+                        if let (Some(discoverer), Some(traitor)) = (
+                            world.characters.get(*character),
+                            world.characters.get(*traitor),
+                        ) {
                             if let Some(message) =
                                 rebellion_render::story_messages::discovers_traitor_message(
                                     discoverer,
@@ -972,9 +1000,11 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                 push_personnel_arrivals(self.log, world, &advance.arrivals, message_texts);
                 // The encounter class (vtable 0x65b408): Force detection and
                 // the confrontation's 0x360 and Luke's 0x211.
-                for message in
-                    rebellion_render::story_messages::EncounterNotes::gather(world, &advance.effects)
-                        .messages(world, &states.missions, current_tick, message_texts)
+                for message in rebellion_render::story_messages::EncounterNotes::gather(
+                    world,
+                    &advance.effects,
+                )
+                .messages(world, &states.missions, current_tick, message_texts)
                 {
                     self.log.push(message);
                 }
@@ -1078,16 +1108,17 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                         GameEffect::StoryMessageDisplayed { text, .. } => {
                             // A story event is a message the player reads in
                             // the Message window (DEV-UI-019 retired).
-                            self.log.push(rebellion_render::story_messages::story_message(
-                                world,
-                                fired.event_id,
-                                &fired.actions,
-                                text.clone(),
-                                current_tick,
-                                self.cockpit_faction,
-                                message_texts,
-                                MessageCategory::Event,
-                            ));
+                            self.log
+                                .push(rebellion_render::story_messages::story_message(
+                                    world,
+                                    fired.event_id,
+                                    &fired.actions,
+                                    text.clone(),
+                                    current_tick,
+                                    self.cockpit_faction,
+                                    message_texts,
+                                    MessageCategory::Event,
+                                ));
                         }
                         GameEffect::SpecialForceSpawned {
                             at_system,
@@ -1201,9 +1232,11 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                                         message_texts,
                                     )
                                 {
-                                    self.log.push(message.with_picture_if(
-                                        holder.and_then(pictures::near_uprising),
-                                    ));
+                                    self.log.push(
+                                        message.with_picture_if(
+                                            holder.and_then(pictures::near_uprising),
+                                        ),
+                                    );
                                 }
                             }
                         }
@@ -1462,7 +1495,10 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                     kind,
                     target_system,
                     ..
-                } => Some((format!("{side} dispatched {kind:?} mission"), *target_system)),
+                } => Some((
+                    format!("{side} dispatched {kind:?} mission"),
+                    *target_system,
+                )),
                 AIAction::JoinFleet { into, .. } => world
                     .fleets
                     .get(*into)
@@ -1495,13 +1531,20 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
                     } else {
                         format!(" with {} regiment(s)", troops.len())
                     };
-                    Some((format!("{side} fleet moving to system ({reason}){cargo}"), *to_system))
+                    Some((
+                        format!("{side} fleet moving to system ({reason}){cargo}"),
+                        *to_system,
+                    ))
                 }
                 _ => None,
             };
             if let Some((text, system)) = line {
-                self.log
-                    .push(GameMessage::at_system(tick, text, MessageCategory::Ai, system));
+                self.log.push(GameMessage::at_system(
+                    tick,
+                    text,
+                    MessageCategory::Ai,
+                    system,
+                ));
             }
         }
     }
@@ -1545,7 +1588,8 @@ impl rebellion_data::simulation::DayPresentation for AppDayPresentation<'_> {
         destroyed: &[rebellion_core::death_star::DeathStarEvent],
     ) {
         for event in destroyed {
-            let rebellion_core::death_star::DeathStarEvent::PlanetDestroyed { system, tick } = event;
+            let rebellion_core::death_star::DeathStarEvent::PlanetDestroyed { system, tick } =
+                event;
             let Some((_, name, holder, killed)) =
                 self.stash.destroyed.iter().find(|(key, ..)| key == system)
             else {

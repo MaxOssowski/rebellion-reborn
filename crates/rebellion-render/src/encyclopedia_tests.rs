@@ -28,8 +28,8 @@ fn each_control_has_its_tooltip_string() {
     assert_eq!(
         tips,
         [
-            0x1954, 0x1860, 0x1859, 0x1850, 0x1855, 0x1854, 0x1852, 0x1851, 0x1856, 0x1853,
-            0x1858, 0x1857
+            0x1954, 0x1860, 0x1859, 0x1850, 0x1855, 0x1854, 0x1852, 0x1851, 0x1856, 0x1853, 0x1858,
+            0x1857
         ]
         .map(Some)
     );
@@ -274,15 +274,25 @@ fn a_category_keeps_its_object_or_chooses_its_first_row() {
     // the box still "Adar Tallon".
     let catalog = original_catalog_fixture();
     let entries = |command| -> Vec<u32> {
-        catalog.entries_for(command).iter().map(|entry| entry.object_id).collect()
+        catalog
+            .entries_for(command)
+            .iter()
+            .map(|entry| entry.object_id)
+            .collect()
     };
     let mut state = EncyclopediaState::default();
     choose_category_row(&mut state, &catalog);
-    assert_eq!(state.original_selected_object_id, None, "All Databases chooses nothing");
+    assert_eq!(
+        state.original_selected_object_id, None,
+        "All Databases chooses nothing"
+    );
 
     state.original_category_command = 0x70;
     choose_category_row(&mut state, &catalog);
-    assert_eq!(state.original_selected_object_id, entries(0x70).first().copied());
+    assert_eq!(
+        state.original_selected_object_id,
+        entries(0x70).first().copied()
+    );
     assert_eq!(state.original_topic_text.as_deref(), Some(""));
 
     let ship = entries(0x71)[0];
@@ -292,12 +302,19 @@ fn a_category_keeps_its_object_or_chooses_its_first_row() {
         ..EncyclopediaState::default()
     };
     choose_category_row(&mut state, &catalog);
-    assert_eq!(state.original_selected_object_id, Some(ship), "the category holds it");
+    assert_eq!(
+        state.original_selected_object_id,
+        Some(ship),
+        "the category holds it"
+    );
     assert_eq!(state.original_topic_text, None);
 
     state.original_category_command = 0x70;
     choose_category_row(&mut state, &catalog);
-    assert_eq!(state.original_selected_object_id, entries(0x70).first().copied());
+    assert_eq!(
+        state.original_selected_object_id,
+        entries(0x70).first().copied()
+    );
     let name = catalog
         .entries_for(0x6f)
         .into_iter()
@@ -377,7 +394,10 @@ fn a_category_keeps_the_lists_place_while_its_row_shows() {
     change_category(&mut state, &catalog, 0x6f);
     assert_eq!(state.original_scroll, 150);
     change_category(&mut state, &catalog, 0x67);
-    assert_eq!((state.original_category_command, state.original_scroll), (0x6f, 150));
+    assert_eq!(
+        (state.original_category_command, state.original_scroll),
+        (0x6f, 150)
+    );
 }
 
 #[test]
@@ -417,7 +437,11 @@ fn the_index_lists_only_the_games_systems_once_they_are_set() {
         ],
     );
     let ids = |catalog: &OriginalEncyclopediaCatalog, command| -> Vec<u32> {
-        catalog.entries_for(command).iter().map(|entry| entry.object_id).collect()
+        catalog
+            .entries_for(command)
+            .iter()
+            .map(|entry| entry.object_id)
+            .collect()
     };
     assert_eq!(ids(&catalog, 0x70), [0x9000_0001, 0x9000_0002]);
     catalog.set_galaxy_systems([0x9000_0002]);
@@ -478,7 +502,13 @@ fn the_fleet_topic_steps_through_all_databases_by_its_name() {
         .collect();
     assert_eq!(
         ids,
-        [0x3000_0001, 0x1000_0001, 0x0800_0004, 0x1400_0001, 0x9000_0001]
+        [
+            0x3000_0001,
+            0x1000_0001,
+            0x0800_0004,
+            0x1400_0001,
+            0x9000_0001
+        ]
     );
     assert!(!catalog
         .entries_for(0x71)
@@ -766,15 +796,12 @@ fn the_topics_keys_step_through_the_category() {
         original_topic_mode: true,
         ..EncyclopediaState::default()
     };
-    let (activated, _, _) =
-        run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowLeft)]);
+    let (activated, _, _) = run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowLeft)]);
     assert_eq!(activated, None);
-    let (activated, _, _) =
-        run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowRight)]);
+    let (activated, _, _) = run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowRight)]);
     assert_eq!(activated, Some(0x84));
     assert_eq!(state.original_selected_object_id, Some(0x1000_0001));
-    let (activated, _, _) =
-        run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowLeft)]);
+    let (activated, _, _) = run_topic(&mut state, &catalog, 1.0, vec![key(egui::Key::ArrowLeft)]);
     assert_eq!(activated, Some(0x83));
     assert_eq!(state.original_selected_object_id, Some(0x3000_0001));
     // No window at a zero scale.
@@ -808,7 +835,10 @@ fn run_index(
     catalog: &OriginalEncyclopediaCatalog,
     pointer: (f32, f32),
     frames: Vec<Vec<egui::Event>>,
-) -> (Vec<(String, egui::Pos2, egui::Vec2)>, Vec<(u32, egui::Pos2)>) {
+) -> (
+    Vec<(String, egui::Pos2, egui::Vec2)>,
+    Vec<(u32, egui::Pos2)>,
+) {
     run_index_at(state, catalog, pointer, frames, 1.0)
 }
 
@@ -819,7 +849,10 @@ fn run_index_at(
     pointer: (f32, f32),
     frames: Vec<Vec<egui::Event>>,
     scale: f32,
-) -> (Vec<(String, egui::Pos2, egui::Vec2)>, Vec<(u32, egui::Pos2)>) {
+) -> (
+    Vec<(String, egui::Pos2, egui::Vec2)>,
+    Vec<(u32, egui::Pos2)>,
+) {
     let ctx = egui::Context::default();
     crate::theme::load_fonts(&ctx);
     let mut cache = BmpCache::new();
@@ -883,7 +916,13 @@ fn at_scale_two_the_down_arrow_still_steps_ten_and_a_wheel_notch_a_row() {
         modifiers: egui::Modifiers::NONE,
     };
     let mut state = EncyclopediaState::default();
-    let _ = run_index_at(&mut state, &catalog, arrow, vec![vec![press(true)], vec![press(false)]], 2.0);
+    let _ = run_index_at(
+        &mut state,
+        &catalog,
+        arrow,
+        vec![vec![press(true)], vec![press(false)]],
+        2.0,
+    );
     assert_eq!(state.original_scroll, 10);
 
     let wheel = egui::Event::MouseWheel {
@@ -892,7 +931,12 @@ fn at_scale_two_the_down_arrow_still_steps_ten_and_a_wheel_notch_a_row() {
         modifiers: egui::Modifiers::NONE,
     };
     let mut state = EncyclopediaState::default();
-    let _ = run_index(&mut state, &catalog, (200.0, 200.0), vec![vec![wheel.clone()]]);
+    let _ = run_index(
+        &mut state,
+        &catalog,
+        (200.0, 200.0),
+        vec![vec![wheel.clone()]],
+    );
     assert_eq!(state.original_scroll, 20);
     // Outside the list the wheel does nothing.
     let mut state = EncyclopediaState::default();
@@ -1010,16 +1054,30 @@ fn the_index_bar_sits_right_of_the_list_and_its_down_arrow_steps_ten() {
     assert!(painted.contains(&(10_656, at(374.0, 146.0))), "{painted:?}");
     // Held on the arrow, it draws pressed; off it, not.
     let mut state = EncyclopediaState::default();
-    let (_, painted) = run_index(&mut state, &catalog, arrow, vec![vec![button(arrow, true)], vec![]]);
+    let (_, painted) = run_index(
+        &mut state,
+        &catalog,
+        arrow,
+        vec![vec![button(arrow, true)], vec![]],
+    );
     assert!(painted.iter().any(|(id, _)| *id == 10_688), "{painted:?}");
     let mut state = EncyclopediaState::default();
-    let (_, painted) =
-        run_index(&mut state, &catalog, (100.0, 100.0), vec![vec![button(arrow, true)], vec![]]);
+    let (_, painted) = run_index(
+        &mut state,
+        &catalog,
+        (100.0, 100.0),
+        vec![vec![button(arrow, true)], vec![]],
+    );
     assert!(!painted.iter().any(|(id, _)| *id == 10_688), "{painted:?}");
     // A row clicked under the bar's column is not selected.
     let mut state = EncyclopediaState::default();
     let row = (378.0, 150.0);
-    let _ = run_index(&mut state, &catalog, row, vec![vec![button(row, true)], vec![button(row, false)]]);
+    let _ = run_index(
+        &mut state,
+        &catalog,
+        row,
+        vec![vec![button(row, true)], vec![button(row, false)]],
+    );
     assert_eq!(state.original_selected_object_id, None);
 }
 
@@ -1308,7 +1366,10 @@ fn eight_twenty_pixel_rows_fill_the_native_list() {
         assert_eq!(rect.height(), 20.0);
     }
     assert_eq!(ORIGINAL_INDEX_VISIBLE_ROWS, 8);
-    assert_eq!(original_index_row_rect(parent, 1.0, 277.0).max.y, list.max.y);
+    assert_eq!(
+        original_index_row_rect(parent, 1.0, 277.0).max.y,
+        list.max.y
+    );
     // A row scrolled half out is clipped to the list.
     assert_eq!(original_index_row_rect(parent, 1.0, 127.0).height(), 10.0);
 }

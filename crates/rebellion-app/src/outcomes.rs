@@ -186,7 +186,10 @@ pub(super) fn apply_mission_result(
                 // (FUN_0048abc0): the tree was just marked Done.
                 if !was_done && research_state.progress(is_alliance, *tech).done {
                     if let Some((title, text)) =
-                        rebellion_render::story_messages::research_exhausted_texts(*tech, message_texts)
+                        rebellion_render::story_messages::research_exhausted_texts(
+                            *tech,
+                            message_texts,
+                        )
                     {
                         log.push(filed(
                             GameMessage::new(result.tick, text, MessageCategory::Event)
@@ -210,9 +213,7 @@ pub(super) fn apply_mission_result(
                 // (object_views::side_explored, ghidra/notes/fog-of-war.md);
                 // Event319_Handle (FUN_0050d5a0): the side's copies of the
                 // system's objects take their state.
-                world
-                    .object_views
-                    .queue_push((*faction).into(), *system);
+                world.object_views.queue_push((*faction).into(), *system);
             }
             MissionEffect::CharacterRecruited {
                 character,
@@ -232,11 +233,13 @@ pub(super) fn apply_mission_result(
                     *pool_emptied,
                 );
                 if done {
-                    if let Some(message) = rebellion_render::story_messages::recruitment_done_message(
-                        side == Faction::Alliance,
-                        result.tick,
-                        message_texts,
-                    ) {
+                    if let Some(message) =
+                        rebellion_render::story_messages::recruitment_done_message(
+                            side == Faction::Alliance,
+                            result.tick,
+                            message_texts,
+                        )
+                    {
                         log.push(message);
                     }
                 }
@@ -353,7 +356,10 @@ pub(super) fn apply_mission_result(
             | MissionEffect::MemberSeated { .. }
             | MissionEffect::AdriftSettled { .. }
             | MissionEffect::DiedOfInjury { .. } => {
-                rebellion_core::missions::apply_advance_effects(world, std::slice::from_ref(effect));
+                rebellion_core::missions::apply_advance_effects(
+                    world,
+                    std::slice::from_ref(effect),
+                );
             }
             // Notifications 0x212 and 0x231: their messages are posted
             // with the result; a pickup's prisoners leave as the mission
@@ -458,7 +464,6 @@ pub(super) fn apply_mission_result(
     let mut report = GameMessage::at_system(result.tick, text, category, result.target_system)
         .with_picture(picture)
         .with_sounds(sounds)
-
         .with_mission(result.mission_id);
     if let Some(title) = title {
         report = report.with_title(title);

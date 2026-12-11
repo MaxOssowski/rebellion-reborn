@@ -493,7 +493,14 @@ mod own {
             if unsafe { open_rebellion_own_movie_request(stem.as_ptr(), stem.len()) } == 0 {
                 return None;
             }
-            Some(OwnMovie { stem: stem.to_owned(), volume, playing: None, loading: true, failed: false, finished: false })
+            Some(OwnMovie {
+                stem: stem.to_owned(),
+                volume,
+                playing: None,
+                loading: true,
+                failed: false,
+                finished: false,
+            })
         }
 
         fn start(&mut self) -> Result<(), String> {
@@ -506,7 +513,9 @@ mod own {
             self.loading = false;
             let mut bytes = vec![0u8; size as usize];
             unsafe { open_rebellion_own_movie_take(bytes.as_mut_ptr(), bytes.len()) };
-            let opener = MOVIE_OPENER.with(std::cell::Cell::get).ok_or("no movie decoder")?;
+            let opener = MOVIE_OPENER
+                .with(std::cell::Cell::get)
+                .ok_or("no movie decoder")?;
             let mut decoder = opener(bytes)?;
             let (width, height) = decoder.size();
             let mut rgba = Vec::new();
@@ -521,8 +530,18 @@ mod own {
                 Some(Ok(wav)) => {
                     let ctx = AudioContext::new();
                     let sound = Sound::load(&ctx, &wav);
-                    let playback = sound.play(&ctx, quad_snd::PlaySoundParams { looped: false, volume: self.volume });
-                    Some(Sounding { ctx, playback, _sound: sound })
+                    let playback = sound.play(
+                        &ctx,
+                        quad_snd::PlaySoundParams {
+                            looped: false,
+                            volume: self.volume,
+                        },
+                    );
+                    Some(Sounding {
+                        ctx,
+                        playback,
+                        _sound: sound,
+                    })
                 }
                 Some(Err(error)) => {
                     macroquad::logging::warn!("[cutscene] own movie sound: {error}");
@@ -537,7 +556,14 @@ mod own {
                 decoder.frame_duration_us(),
                 sound.is_some()
             );
-            self.playing = Some(Playing { decoder, texture, rgba, frame_seconds, accumulated: 0.0, sound });
+            self.playing = Some(Playing {
+                decoder,
+                texture,
+                rgba,
+                frame_seconds,
+                accumulated: 0.0,
+                sound,
+            });
             Ok(())
         }
 
@@ -553,7 +579,9 @@ mod own {
                 }
                 return;
             }
-            let Some(playing) = self.playing.as_mut() else { return };
+            let Some(playing) = self.playing.as_mut() else {
+                return;
+            };
             playing.accumulated += dt.max(0.0);
             let mut shown = false;
             while playing.accumulated >= playing.frame_seconds {
@@ -573,7 +601,9 @@ mod own {
             }
             if shown {
                 let (width, height) = playing.decoder.size();
-                playing.texture.update_from_bytes(width, height, &playing.rgba);
+                playing
+                    .texture
+                    .update_from_bytes(width, height, &playing.rgba);
             }
         }
 
@@ -587,7 +617,11 @@ mod own {
 
         pub fn stop(&mut self) {
             self.finished = true;
-            if let Some(sound) = self.playing.as_mut().and_then(|playing| playing.sound.take()) {
+            if let Some(sound) = self
+                .playing
+                .as_mut()
+                .and_then(|playing| playing.sound.take())
+            {
                 sound.playback.stop(&sound.ctx);
             }
         }
@@ -636,12 +670,18 @@ mod web {
                     message: "missing file stem".to_string(),
                 })?;
             if let Some(own) = super::own::OwnMovie::request(stem, volume) {
-                return Ok(VideoPlayer { finished: false, own: Some(own) });
+                return Ok(VideoPlayer {
+                    finished: false,
+                    own: Some(own),
+                });
             }
             let started =
                 unsafe { open_rebellion_video_play(stem.as_ptr(), stem.len(), volume) } != 0;
             if started {
-                Ok(VideoPlayer { finished: false, own: None })
+                Ok(VideoPlayer {
+                    finished: false,
+                    own: None,
+                })
             } else {
                 Err(VideoError::NotDecoded {
                     path: PathBuf::from(format!("data/video/{stem}.webm")),
@@ -663,7 +703,9 @@ mod web {
 
         /// The page draws its `<video>` itself; an own movie is drawn here.
         pub fn current_frame(&self) -> Option<&Texture2D> {
-            self.own.as_ref().and_then(super::own::OwnMovie::current_frame)
+            self.own
+                .as_ref()
+                .and_then(super::own::OwnMovie::current_frame)
         }
 
         pub fn is_finished(&self) -> bool {

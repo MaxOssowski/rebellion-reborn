@@ -14,8 +14,8 @@ use egui_macroquad::egui;
 
 use crate::bmp_cache::{BmpCache, DllSource};
 use crate::cockpit::{
-    CockpitFaction, CockpitLayout, CockpitViewport, STRATEGIC_LOGICAL_HEIGHT,
-    STRATEGIC_LOGICAL_WIDTH, paint_gid_frame_border,
+    paint_gid_frame_border, CockpitFaction, CockpitLayout, CockpitViewport,
+    STRATEGIC_LOGICAL_HEIGHT, STRATEGIC_LOGICAL_WIDTH,
 };
 
 /// The Game Menu Window's text font: the application default

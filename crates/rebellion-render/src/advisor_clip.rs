@@ -449,16 +449,17 @@ impl ClipPlayer {
                     // (FUN_0041c680 finds no resource, FUN_0041c8f0 left it
                     // 0 by 0), which FUN_0041c7a0 refuses for its size: the
                     // picture holds for that tick and the clip plays on.
-                    let applied = advisor_resource(
-                        &self.asset_root,
-                        directory,
-                        AdvisorResource::Frame,
-                        id,
-                    )
-                    .is_some_and(|bytes| {
-                        add_type302_deltas(&bytes, base.width, base.height, &mut base.indices)
-                            .is_ok()
-                    });
+                    let applied =
+                        advisor_resource(&self.asset_root, directory, AdvisorResource::Frame, id)
+                            .is_some_and(|bytes| {
+                                add_type302_deltas(
+                                    &bytes,
+                                    base.width,
+                                    base.height,
+                                    &mut base.indices,
+                                )
+                                .is_ok()
+                            });
                     if applied {
                         self.show(base);
                     }
@@ -620,8 +621,8 @@ mod tests {
         fn new() -> Self {
             static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
             let serial = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            let path = std::env::temp_dir()
-                .join(format!("advisor-clip-{}-{serial}", std::process::id()));
+            let path =
+                std::env::temp_dir().join(format!("advisor-clip-{}-{serial}", std::process::id()));
             std::fs::create_dir_all(&path).unwrap();
             Self(path)
         }
@@ -689,10 +690,22 @@ mod tests {
     fn slots_nine_and_thirteen_are_the_sides_sprite_and_briefing_dlls() {
         // FUN_0042d650 loads alsprite/emsprite into slot 9 and
         // albrief/embrief into slot 0xd.
-        assert_eq!(slot_directory(9, AdvisorFaction::Alliance), Some("alsprite-dll"));
-        assert_eq!(slot_directory(9, AdvisorFaction::Empire), Some("emsprite-dll"));
-        assert_eq!(slot_directory(0xd, AdvisorFaction::Alliance), Some("albrief-dll"));
-        assert_eq!(slot_directory(0xd, AdvisorFaction::Empire), Some("embrief-dll"));
+        assert_eq!(
+            slot_directory(9, AdvisorFaction::Alliance),
+            Some("alsprite-dll")
+        );
+        assert_eq!(
+            slot_directory(9, AdvisorFaction::Empire),
+            Some("emsprite-dll")
+        );
+        assert_eq!(
+            slot_directory(0xd, AdvisorFaction::Alliance),
+            Some("albrief-dll")
+        );
+        assert_eq!(
+            slot_directory(0xd, AdvisorFaction::Empire),
+            Some("embrief-dll")
+        );
         assert_eq!(slot_directory(2, AdvisorFaction::Alliance), None);
     }
 
@@ -955,7 +968,10 @@ mod tests {
                 )
                 .unwrap();
                 let mut player = ClipPlayer::new(faction, &root);
-                let action = ClipAction { kind: 2, code: u32::from(entry) };
+                let action = ClipAction {
+                    kind: 2,
+                    code: u32::from(entry),
+                };
                 player.queue(QueuedClip {
                     op,
                     slot: BRIEFING_SLOT,
@@ -994,16 +1010,20 @@ mod tests {
         // The quips' entries (C3POACT 0x50..0x55, IMP22ACT 0x4e..0x53) are
         // [0x13, definition] records in the sprite DLL (slot 9).
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/base/ui");
-        for (faction, first_entry) in
-            [(AdvisorFaction::Alliance, 10301_u16), (AdvisorFaction::Empire, 11301)]
-        {
+        for (faction, first_entry) in [
+            (AdvisorFaction::Alliance, 10301_u16),
+            (AdvisorFaction::Empire, 11301),
+        ] {
             let directory = slot_directory(SPRITE_SLOT, faction).unwrap();
             for entry in first_entry..first_entry + 6 {
                 let mut player = ClipPlayer::new(faction, &root);
                 player.queue_entry(SPRITE_SLOT, entry, 0, 0);
                 let words = advisor_resource(&root, directory, AdvisorResource::Record, entry)
                     .unwrap_or_else(|| panic!("{directory} record {entry}"));
-                assert_eq!(u16::from_le_bytes([words[0], words[1]]), OP_UNSTOPPED_DEFINITION);
+                assert_eq!(
+                    u16::from_le_bytes([words[0], words[1]]),
+                    OP_UNSTOPPED_DEFINITION
+                );
                 let record = u16::from_le_bytes([words[2], words[3]]);
                 let definition = ClipDefinition::parse(
                     &advisor_resource(&root, directory, AdvisorResource::Record, record).unwrap(),
@@ -1011,7 +1031,10 @@ mod tests {
                 .unwrap();
                 let mut serials = Vec::new();
                 let mut events = Vec::new();
-                while !events.iter().any(|event| matches!(event, ClipEvent::Finished(_))) {
+                while !events
+                    .iter()
+                    .any(|event| matches!(event, ClipEvent::Finished(_)))
+                {
                     events.extend(player.update(CLIP_TICK_SECONDS + 1e-4));
                     if let Some((_, serial)) = player.frame() {
                         serials.push(serial);
@@ -1081,7 +1104,9 @@ mod tests {
                     }
                 }
                 assert!(
-                    events.iter().any(|event| matches!(event, ClipEvent::Finished(_))),
+                    events
+                        .iter()
+                        .any(|event| matches!(event, ClipEvent::Finished(_))),
                     "{faction:?} {entry} never ends"
                 );
                 assert!(

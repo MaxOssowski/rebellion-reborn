@@ -154,7 +154,12 @@ pub fn character_rows(
                 let seat = character
                     .ship
                     .and_then(|id| {
-                        world.fleets.get(fleet)?.capital_ships.iter().position(|ship| ship.id == id)
+                        world
+                            .fleets
+                            .get(fleet)?
+                            .capital_ships
+                            .iter()
+                            .position(|ship| ship.id == id)
                     })
                     .or_else(|| crate::fleet_window::first_seat(world, fleet));
                 crate::fleet_window::aboard_label(world, fleet, seat)
@@ -270,7 +275,10 @@ pub(crate) fn transit_container(
             fleet,
             crate::fleet_window::first_seat(world, fleet),
         ),
-        None => world.systems.get(transit.to).map(|system| system.name.clone()),
+        None => world
+            .systems
+            .get(transit.to)
+            .map(|system| system.name.clone()),
     }
 }
 
@@ -411,7 +419,10 @@ fn picture_origin(width: usize, height: usize) -> (f32, f32) {
 /// ([`crate::list_scroll_bar::max_first`]). port: the original has no
 /// wheel.
 fn scrolled(scroll: f32, delta: f32, scale: f32, height: f32) -> f32 {
-    (scroll - delta / scale).clamp(0.0, crate::list_scroll_bar::max_first(height / scale, LIST.3))
+    (scroll - delta / scale).clamp(
+        0.0,
+        crate::list_scroll_bar::max_first(height / scale, LIST.3),
+    )
 }
 
 /// The list's scroll bar for rows `content` window pixels high.
@@ -562,7 +573,10 @@ pub fn draw_status_window(
                 )
             });
             let pointer_at = pointer.map_or((-1.0, -1.0), |point| {
-                ((point.x - frame.min.x) / scale, (point.y - frame.min.y) / scale)
+                (
+                    (point.x - frame.min.x) / scale,
+                    (point.y - frame.min.y) / scale,
+                )
             });
             let bar = list_bar(height / scale, open.scroll);
             open.scroll = crate::list_scroll_bar::update(
@@ -581,10 +595,7 @@ pub fn draw_status_window(
             let list_painter = painter.with_clip_rect(list);
             let top = list.min.y - open.scroll * scale;
             for (index, row) in view.icon_rows.iter().enumerate() {
-                #[expect(
-                    clippy::cast_precision_loss,
-                    reason = "A handful of rows."
-                )]
+                #[expect(clippy::cast_precision_loss, reason = "A handful of rows.")]
                 let top = LIST.1 - open.scroll + index as f32 * ICON_ROW_HEIGHT;
                 let overview = view.icon_layout == IconRowLayout::Overview;
                 if let Some([width, height]) = cache.original_resource_size(row.source, row.icon) {
@@ -644,7 +655,8 @@ pub fn draw_status_window(
                     && bar.part_at(pointer_at) == Some(*part)
             });
             let (bar_x, bar_y, bar_w, bar_h) = bar.rect();
-            let bar_painter = painter.with_clip_rect(logical_rect(frame, scale, bar_x, bar_y, bar_w, bar_h));
+            let bar_painter =
+                painter.with_clip_rect(logical_rect(frame, scale, bar_x, bar_y, bar_w, bar_h));
             for piece in bar.pieces(held) {
                 paint_native(
                     &bar_painter,

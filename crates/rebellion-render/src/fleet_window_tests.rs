@@ -66,12 +66,7 @@ fn world(control: ControlKind) -> (GameWorld, SystemKey) {
     (world, system)
 }
 
-fn add_fleet(
-    world: &mut GameWorld,
-    system: SystemKey,
-    is_alliance: bool,
-    troops: u32,
-) -> FleetKey {
+fn add_fleet(world: &mut GameWorld, system: SystemKey, is_alliance: bool, troops: u32) -> FleetKey {
     let class = world.capital_ship_classes.insert(CapitalShipClass {
         name: "Transport".into(),
         is_alliance,
@@ -301,17 +296,21 @@ fn a_selected_ship_lists_and_counts_what_it_carries() {
     let second = world.fleets[fleet].capital_ships[0].clone();
     world.fleets[fleet].capital_ships.push(second);
     world.number_ships();
-    let fighter = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        name: "X-wing".into(),
-        is_alliance: true,
-        ..Default::default()
-    });
-    world.fleets[fleet].fighters.push(rebellion_core::world::FighterEntry {
-        class: fighter,
-        count: 3,
-        carrier: None,
-        damage: None,
-    });
+    let fighter = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            name: "X-wing".into(),
+            is_alliance: true,
+            ..Default::default()
+        });
+    world.fleets[fleet]
+        .fighters
+        .push(rebellion_core::world::FighterEntry {
+            class: fighter,
+            count: 3,
+            carrier: None,
+            damage: None,
+        });
     let troops: Vec<_> = (0..3).map(|_| add_troop(&mut world, system)).collect();
     let mut transport = TroopTransportState::default();
     transport.embark(&mut world, fleet, &troops).unwrap();
@@ -325,11 +324,20 @@ fn a_selected_ship_lists_and_counts_what_it_carries() {
 
     assert_eq!(labels(0, FleetWindowTab::Fighters), ["X-wing", "X-wing"]);
     assert_eq!(labels(1, FleetWindowTab::Fighters), ["X-wing"]);
-    assert_eq!(tab_counts(&world, &transport, ship(0), FleetWindowTab::Fighters), Some((2, 2)));
-    assert_eq!(tab_counts(&world, &transport, ship(1), FleetWindowTab::Fighters), Some((1, 2)));
+    assert_eq!(
+        tab_counts(&world, &transport, ship(0), FleetWindowTab::Fighters),
+        Some((2, 2))
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, ship(1), FleetWindowTab::Fighters),
+        Some((1, 2))
+    );
     assert_eq!(labels(0, FleetWindowTab::Troops).len(), 2);
     assert_eq!(labels(1, FleetWindowTab::Troops).len(), 1);
-    assert_eq!(tab_counts(&world, &transport, ship(0), FleetWindowTab::Troops), Some((2, 2)));
+    assert_eq!(
+        tab_counts(&world, &transport, ship(0), FleetWindowTab::Troops),
+        Some((2, 2))
+    );
     assert!(labels(0, FleetWindowTab::CapitalShips).is_empty());
 
     // A character lists under the ship it is seated on; a special force
@@ -341,19 +349,27 @@ fn a_selected_ship_lists_and_counts_what_it_carries() {
         ..Default::default()
     });
     world.fleets[fleet].characters.push(officer);
-    let unit = world.special_forces.insert(rebellion_core::world::SpecialForceUnit {
-        class_dat_id: DatId::new(0x3c00_0002),
-        is_alliance: true,
-        skills: [0; 8],
-        on_mission: false,
-        on_hidden_mission: false,
-    });
+    let unit = world
+        .special_forces
+        .insert(rebellion_core::world::SpecialForceUnit {
+            class_dat_id: DatId::new(0x3c00_0002),
+            is_alliance: true,
+            skills: [0; 8],
+            on_mission: false,
+            on_hidden_mission: false,
+        });
     world.fleets[fleet].special_forces.push(unit);
     let objects = |index| {
-        right_items(&world, &transport, &[], ship(index), FleetWindowTab::Personnel)
-            .into_iter()
-            .map(|item| item.object)
-            .collect::<Vec<_>>()
+        right_items(
+            &world,
+            &transport,
+            &[],
+            ship(index),
+            FleetWindowTab::Personnel,
+        )
+        .into_iter()
+        .map(|item| item.object)
+        .collect::<Vec<_>>()
     };
     assert_eq!(objects(1), [Some(ItemObject::Character(officer))]);
     assert_eq!(objects(0), [Some(ItemObject::SpecialForce(unit))]);
@@ -377,13 +393,15 @@ fn a_killed_or_other_sides_member_bound_for_a_fleet_is_not_aboard() {
     };
     let killed = traveller(&mut world, true, false, true);
     let imperial = traveller(&mut world, false, true, false);
-    let unit = world.special_forces.insert(rebellion_core::world::SpecialForceUnit {
-        class_dat_id: DatId::new(0x3c00_0001),
-        is_alliance: false,
-        skills: [0; 8],
-        on_mission: true,
-        on_hidden_mission: false,
-    });
+    let unit = world
+        .special_forces
+        .insert(rebellion_core::world::SpecialForceUnit {
+            class_dat_id: DatId::new(0x3c00_0001),
+            is_alliance: false,
+            skills: [0; 8],
+            on_mission: true,
+            on_hidden_mission: false,
+        });
     let arrivals = [
         (MissionMember::Character(killed), fleet),
         (MissionMember::Character(imperial), fleet),
@@ -391,13 +409,32 @@ fn a_killed_or_other_sides_member_bound_for_a_fleet_is_not_aboard() {
     ];
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
-    assert!(!tab_enabled(&world, &transport, &arrivals, selected, FleetWindowTab::Personnel));
-    assert!(right_items(&world, &transport, &arrivals, selected, FleetWindowTab::Personnel).is_empty());
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &arrivals,
+        selected,
+        FleetWindowTab::Personnel
+    ));
+    assert!(right_items(
+        &world,
+        &transport,
+        &arrivals,
+        selected,
+        FleetWindowTab::Personnel
+    )
+    .is_empty());
     assert!(travelling_member_item(&world, MissionMember::Character(killed)).is_none());
     // A living member of the fleet's side is aboard.
     let own = traveller(&mut world, true, false, false);
     let arrivals = [(MissionMember::Character(own), fleet)];
-    assert!(tab_enabled(&world, &transport, &arrivals, selected, FleetWindowTab::Personnel));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &arrivals,
+        selected,
+        FleetWindowTab::Personnel
+    ));
 }
 
 #[test]
@@ -494,8 +531,14 @@ fn units_on_their_way_aboard_are_listed_with_the_en_route_mark_and_light_their_t
     // list's walk (mode 3, CapShip_vt23c / CapShip_vt240), so the
     // travellers count as aboard: the fleet's one Transport (troop
     // capacity 2, no hangar) reads 1 of 2 regiments, 1 of 0 squadrons.
-    assert_eq!(tab_counts(&world, &transport, selected, FleetWindowTab::Troops), Some((1, 2)));
-    assert_eq!(tab_counts(&world, &transport, selected, FleetWindowTab::Fighters), Some((1, 0)));
+    assert_eq!(
+        tab_counts(&world, &transport, selected, FleetWindowTab::Troops),
+        Some((1, 2))
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, selected, FleetWindowTab::Fighters),
+        Some((1, 0))
+    );
     let [member] = &listed(FleetWindowTab::Personnel)[..] else {
         panic!("{:?}", listed(FleetWindowTab::Personnel));
     };
@@ -505,7 +548,11 @@ fn units_on_their_way_aboard_are_listed_with_the_en_route_mark_and_light_their_t
     assert!(!member.damaged);
     let mut hurt = world.clone();
     hurt.characters[character].injury = 3;
-    assert!(travelling_member_item(&hurt, MissionMember::Character(character)).unwrap().damaged);
+    assert!(
+        travelling_member_item(&hurt, MissionMember::Character(character))
+            .unwrap()
+            .damaged
+    );
     // The other fleet lists only its own squadron, and no member.
     let theirs = Some(FleetWindowEntry::Fleet(other));
     assert_eq!(
@@ -542,7 +589,14 @@ fn units_on_their_way_aboard_are_listed_with_the_en_route_mark_and_light_their_t
         last,
         FleetWindowTab::Fighters
     ));
-    assert!(right_items(&world, &transport, &arrivals, last, FleetWindowTab::Fighters).is_empty());
+    assert!(right_items(
+        &world,
+        &transport,
+        &arrivals,
+        last,
+        FleetWindowTab::Fighters
+    )
+    .is_empty());
     // The window reads the arrivals the frame hands it.
     let mut state = opened(&world, system);
     assert!(state.select(system, FleetWindowEntry::Fleet(fleet)));
@@ -637,7 +691,10 @@ fn a_unit_seated_on_no_ship_names_the_first_living_ship_else_the_fleet() {
     world.fleets[fleet].capital_ships[1].name = Some("Second".into());
     assert_eq!(aboard_label(&world, fleet, None).as_deref(), Some("Second"));
     world.fleets[fleet].capital_ships[1].alive = false;
-    assert_eq!(aboard_label(&world, fleet, None), fleet_label(&world, fleet));
+    assert_eq!(
+        aboard_label(&world, fleet, None),
+        fleet_label(&world, fleet)
+    );
 }
 
 #[test]
@@ -652,7 +709,9 @@ fn the_fleets_left_count_follows_a_regiment_boarding_and_leaving() {
     let fleet_regiment = add_troop(&mut world, system);
     let army = add_troop(&mut world, system);
     let mut transport = TroopTransportState::default();
-    transport.embark(&mut world, fleet, &[fleet_regiment]).unwrap();
+    transport
+        .embark(&mut world, fleet, &[fleet_regiment])
+        .unwrap();
     let counts = |world: &GameWorld, transport: &TroopTransportState| {
         tab_counts(
             world,
@@ -666,7 +725,9 @@ fn the_fleets_left_count_follows_a_regiment_boarding_and_leaving() {
     transport.embark(&mut world, fleet, &[army]).unwrap();
     assert_eq!(counts(&world, &transport), Some((2, 2)));
 
-    transport.disembark_selected(&mut world, fleet, system, &[army]).unwrap();
+    transport
+        .disembark_selected(&mut world, fleet, system, &[army])
+        .unwrap();
     assert_eq!(counts(&world, &transport), Some((1, 2)));
 }
 
@@ -811,7 +872,15 @@ fn a_drop_on_the_right_list_of_several_entries_targets_the_listed_ships_fleet() 
     open.expanded = vec![one, two];
     let ship = |fleet| FleetWindowEntry::Ship { fleet, index: 0 };
     let mut selection = ListSelection::only(ship(one));
-    selection.press(Some(ship(two)), (0.0, 0.0), Modifiers { ctrl: true, shift: false }, &[]);
+    selection.press(
+        Some(ship(two)),
+        (0.0, 0.0),
+        Modifiers {
+            ctrl: true,
+            shift: false,
+        },
+        &[],
+    );
     open.selected = selection;
     let entries = left_entries(
         &world,
@@ -821,10 +890,22 @@ fn a_drop_on_the_right_list_of_several_entries_targets_the_listed_ships_fleet() 
         &open,
     );
     let target = |open: &OpenFleetWindow, row: f32| {
-        drop_target(&world, Faction::Alliance, open, &entries, (150.0, 140.0 + 50.0 * row))
+        drop_target(
+            &world,
+            Faction::Alliance,
+            open,
+            &entries,
+            (150.0, 140.0 + 50.0 * row),
+        )
     };
-    assert_eq!(target(&open, 0.0), Some(ReleaseTarget::Fleet { fleet: one, system }));
-    assert_eq!(target(&open, 1.0), Some(ReleaseTarget::Fleet { fleet: two, system }));
+    assert_eq!(
+        target(&open, 0.0),
+        Some(ReleaseTarget::Fleet { fleet: one, system })
+    );
+    assert_eq!(
+        target(&open, 1.0),
+        Some(ReleaseTarget::Fleet { fleet: two, system })
+    );
     // Below them, no one own fleet is selected: no target.
     assert_eq!(target(&open, 2.0), None);
     // One ship alone lists no ships.
@@ -840,7 +921,14 @@ fn several_selected_ships_list_themselves_and_light_the_tabs_any_of_them_lights(
     let (world, transport, _, [one, two], _) = two_fleet_window();
     let ship = |fleet| FleetWindowEntry::Ship { fleet, index: 0 };
     let both = [ship(one), ship(two)];
-    let items = selection_items(&world, &MovementState::default(), &transport, &[], &both, FleetWindowTab::CapitalShips);
+    let items = selection_items(
+        &world,
+        &MovementState::default(),
+        &transport,
+        &[],
+        &both,
+        FleetWindowTab::CapitalShips,
+    );
     assert_eq!(
         items.iter().map(|item| item.object).collect::<Vec<_>>(),
         [one, two].map(|fleet| Some(ItemObject::Ship {
@@ -850,7 +938,14 @@ fn several_selected_ships_list_themselves_and_light_the_tabs_any_of_them_lights(
         }))
     );
     let enabled = |selected: &[FleetWindowEntry], tab| {
-        selection_tab_enabled(&world, &MovementState::default(), &transport, &[], selected, tab)
+        selection_tab_enabled(
+            &world,
+            &MovementState::default(),
+            &transport,
+            &[],
+            selected,
+            tab,
+        )
     };
     assert!(!enabled(&[], FleetWindowTab::CapitalShips));
     assert!(!enabled(&[ship(one)], FleetWindowTab::CapitalShips));
@@ -970,7 +1065,11 @@ fn a_minimized_window_comes_back_with_its_selection_and_tab() {
     assert!(state.open(&world, system, (0, 0), CockpitFaction::Alliance, layout()));
     let window = &state.windows[0];
     assert_eq!(
-        (window.selected.single(), window.tab, window.logical_position),
+        (
+            window.selected.single(),
+            window.tab,
+            window.logical_position
+        ),
         (Some(ship), FleetWindowTab::Fighters, at)
     );
     assert!(state.hidden.is_empty());
@@ -1089,14 +1188,13 @@ fn run_moving(
     let ctx = egui::Context::default();
     crate::theme::load_fonts(&ctx);
     let mut cache = BmpCache::new();
-    let fog =
-        world
-            .systems
-            .keys()
-            .fold(FogState::new(cockpit_faction(faction)), |mut fog, key| {
-                fog.reveal(key);
-                fog
-            });
+    let fog = world
+        .systems
+        .keys()
+        .fold(FogState::new(cockpit_faction(faction)), |mut fog, key| {
+            fog.reveal(key);
+            fog
+        });
     let mut result = Run::default();
     for (index, events) in frames.into_iter().enumerate() {
         // The keys held come with the frame's button event.
@@ -1592,7 +1690,11 @@ fn a_drop_carries_its_own_fleets_ships_and_squadrons_and_every_member() {
     );
     let fighter = |fleet, index| ItemObject::Fighter { fleet, index };
     assert_eq!(
-        right_drop(&[fighter(one, 0), fighter(two, 1), fighter(one, 3)], point, false),
+        right_drop(
+            &[fighter(one, 0), fighter(two, 1), fighter(one, 3)],
+            point,
+            false
+        ),
         [
             FleetWindowAction::DragSquadron {
                 fleet: one,
@@ -1609,16 +1711,21 @@ fn a_drop_carries_its_own_fleets_ships_and_squadrons_and_every_member() {
         ]
     );
     let person = world.characters.insert(Default::default());
-    let unit = world.special_forces.insert(rebellion_core::world::SpecialForceUnit {
-        class_dat_id: DatId::new(0x3c00_0001),
-        is_alliance: true,
-        skills: [0; 8],
-        on_mission: false,
-        on_hidden_mission: false,
-    });
+    let unit = world
+        .special_forces
+        .insert(rebellion_core::world::SpecialForceUnit {
+            class_dat_id: DatId::new(0x3c00_0001),
+            is_alliance: true,
+            skills: [0; 8],
+            on_mission: false,
+            on_hidden_mission: false,
+        });
     assert_eq!(
         right_drop(
-            &[ItemObject::Character(person), ItemObject::SpecialForce(unit)],
+            &[
+                ItemObject::Character(person),
+                ItemObject::SpecialForce(unit)
+            ],
             point,
             false
         ),
@@ -1678,7 +1785,13 @@ fn a_held_right_list_drag_paints_the_selected_items_where_the_pointer_moved() {
         vec![press(start, true)],
         vec![egui::Event::PointerMoved(at(140.0, 170.0))],
     ]);
-    let held = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let held = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     let frame = side_art(RIGHT_ITEM_SELECTED, 1);
     assert!(held.painted.contains(&(frame, at(102.0, 128.0))));
     assert!(held.painted.contains(&(frame, at(82.0, 148.0))));
@@ -1697,10 +1810,20 @@ fn a_held_left_list_drag_paints_the_selected_entry_where_the_pointer_moved() {
         vec![press(start, true)],
         vec![egui::Event::PointerMoved(at(60.0, 70.0))],
     ]);
-    let held = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let held = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     let frame = side_art(FLEET_SELECTED, 1);
     // The entry's image, 20 by 30 on from its place at the list's (4, 29).
-    assert!(held.painted.contains(&(frame, at(24.0, 59.0))), "{:?}", held.painted);
+    assert!(
+        held.painted.contains(&(frame, at(24.0, 59.0))),
+        "{:?}",
+        held.painted
+    );
 }
 
 /// Two Alliance fleets of one transport each at an Alliance system, a
@@ -1730,8 +1853,17 @@ fn click_entry(
     row: usize,
     modifiers: egui::Modifiers,
 ) -> Run {
-    let point = state.entry_screen_rect(scaled(), system, row).unwrap().center();
-    run(world, transport, state, CockpitFaction::Alliance, click_with(point, modifiers))
+    let point = state
+        .entry_screen_rect(scaled(), system, row)
+        .unwrap()
+        .center();
+    run(
+        world,
+        transport,
+        state,
+        CockpitFaction::Alliance,
+        click_with(point, modifiers),
+    )
 }
 
 #[test]
@@ -1744,13 +1876,36 @@ fn ctrl_clicks_select_several_fleets_and_the_right_pane_shows_them_all() {
     let (world, transport, system, [one, two], mut state) = two_fleet_window();
     let report = |state: &FleetWindowState| {
         state
-            .report(&world, &MovementState::default(), &fog(system), &transport, system)
+            .report(
+                &world,
+                &MovementState::default(),
+                &fog(system),
+                &transport,
+                system,
+            )
             .unwrap()
     };
-    let _ = click_entry(&world, &transport, &mut state, system, 0, egui::Modifiers::NONE);
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        0,
+        egui::Modifiers::NONE,
+    );
     assert_eq!(report(&state).items.len(), 1);
-    assert!(!report(&state).enabled[2], "the first fleet carries no regiment");
-    let _ = click_entry(&world, &transport, &mut state, system, 1, egui::Modifiers::CTRL);
+    assert!(
+        !report(&state).enabled[2],
+        "the first fleet carries no regiment"
+    );
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        1,
+        egui::Modifiers::CTRL,
+    );
     let both = report(&state);
     assert_eq!(both.selected_rows, [0, 1]);
     assert_eq!(both.selected, None);
@@ -1760,7 +1915,14 @@ fn ctrl_clicks_select_several_fleets_and_the_right_pane_shows_them_all() {
     assert_eq!(report(&state).counts, Some((1, 4)));
     assert_eq!(report(&state).items.len(), 1);
     // Ctrl on a selected entry takes it out on the release.
-    let _ = click_entry(&world, &transport, &mut state, system, 0, egui::Modifiers::CTRL);
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        0,
+        egui::Modifiers::CTRL,
+    );
     assert_eq!(report(&state).selected_rows, [1]);
     assert_eq!(report(&state).selected, Some(FleetWindowEntry::Fleet(two)));
     let _ = one;
@@ -1775,7 +1937,13 @@ fn selecting_an_own_fleet_drops_the_other_sides_from_the_selection() {
     let mut state = opened(&world, system);
     let rows = |state: &FleetWindowState| {
         state
-            .report(&world, &MovementState::default(), &fog(system), &transport, system)
+            .report(
+                &world,
+                &MovementState::default(),
+                &fog(system),
+                &transport,
+                system,
+            )
             .unwrap()
     };
     let enemy_row = rows(&state)
@@ -1790,9 +1958,23 @@ fn selecting_an_own_fleet_drops_the_other_sides_from_the_selection() {
         .find(|(fleet, _)| *fleet == one)
         .unwrap()
         .1;
-    let _ = click_entry(&world, &transport, &mut state, system, enemy_row, egui::Modifiers::NONE);
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        enemy_row,
+        egui::Modifiers::NONE,
+    );
     assert_eq!(rows(&state).selected, Some(FleetWindowEntry::Fleet(enemy)));
-    let _ = click_entry(&world, &transport, &mut state, system, own_row, egui::Modifiers::CTRL);
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        own_row,
+        egui::Modifiers::CTRL,
+    );
     assert_eq!(rows(&state).selected, Some(FleetWindowEntry::Fleet(one)));
 }
 
@@ -1802,9 +1984,26 @@ fn a_drag_and_a_menu_from_a_selected_fleet_take_every_selected_fleet() {
     // drop (0x29a) carries the selection (FUN_00422ce0 reads slot
     // +0x58), as the menu does (FUN_004ac5c0).
     let (world, transport, system, [one, two], mut state) = two_fleet_window();
-    let _ = click_entry(&world, &transport, &mut state, system, 0, egui::Modifiers::NONE);
-    let _ = click_entry(&world, &transport, &mut state, system, 1, egui::Modifiers::CTRL);
-    let start = state.entry_screen_rect(scaled(), system, 1).unwrap().center();
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        0,
+        egui::Modifiers::NONE,
+    );
+    let _ = click_entry(
+        &world,
+        &transport,
+        &mut state,
+        system,
+        1,
+        egui::Modifiers::CTRL,
+    );
+    let start = state
+        .entry_screen_rect(scaled(), system, 1)
+        .unwrap()
+        .center();
     let end = at(300.0, 200.0);
     let mut frames = hover(start);
     frames.extend([
@@ -1812,7 +2011,13 @@ fn a_drag_and_a_menu_from_a_selected_fleet_take_every_selected_fleet() {
         vec![egui::Event::PointerMoved(end)],
         vec![egui::Event::PointerMoved(end), press(end, false)],
     ]);
-    let dropped = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let dropped = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     assert!(
         dropped.actions.contains(&FleetWindowAction::DragFleet {
             fleets: vec![one, two],
@@ -1822,7 +2027,10 @@ fn a_drag_and_a_menu_from_a_selected_fleet_take_every_selected_fleet() {
         "{:?}",
         dropped.actions
     );
-    let point = state.entry_screen_rect(scaled(), system, 1).unwrap().center();
+    let point = state
+        .entry_screen_rect(scaled(), system, 1)
+        .unwrap()
+        .center();
     let teams: Vec<Vec<MenuObject>> = right_click(&world, &transport, &mut state, point)
         .into_iter()
         .filter_map(|action| match action {
@@ -1830,7 +2038,10 @@ fn a_drag_and_a_menu_from_a_selected_fleet_take_every_selected_fleet() {
             _ => None,
         })
         .collect();
-    assert_eq!(teams, [vec![MenuObject::Fleet(two), MenuObject::Fleet(one)]]);
+    assert_eq!(
+        teams,
+        [vec![MenuObject::Fleet(two), MenuObject::Fleet(one)]]
+    );
 }
 
 #[test]
@@ -1847,15 +2058,27 @@ fn a_left_drag_image_holds_only_the_pressed_entry() {
     let fleet = image(Some(ItemObject::Fleet(one)));
     assert!(fleet.holds(FleetWindowEntry::Fleet(one)));
     assert!(!fleet.holds(FleetWindowEntry::Fleet(two)));
-    assert!(!fleet.holds(FleetWindowEntry::Ship { fleet: one, index: 0 }));
+    assert!(!fleet.holds(FleetWindowEntry::Ship {
+        fleet: one,
+        index: 0
+    }));
     let ship = image(Some(ItemObject::Ship {
         fleet: one,
         index: 1,
         roster: 0,
     }));
-    assert!(ship.holds(FleetWindowEntry::Ship { fleet: one, index: 1 }));
-    assert!(!ship.holds(FleetWindowEntry::Ship { fleet: one, index: 0 }));
-    assert!(!ship.holds(FleetWindowEntry::Ship { fleet: two, index: 1 }));
+    assert!(ship.holds(FleetWindowEntry::Ship {
+        fleet: one,
+        index: 1
+    }));
+    assert!(!ship.holds(FleetWindowEntry::Ship {
+        fleet: one,
+        index: 0
+    }));
+    assert!(!ship.holds(FleetWindowEntry::Ship {
+        fleet: two,
+        index: 1
+    }));
     assert!(!image(None).holds(FleetWindowEntry::Fleet(one)));
 }
 
@@ -1887,14 +2110,20 @@ fn a_drag_from_a_selected_ship_carries_every_selected_ship() {
         vec![egui::Event::PointerMoved(end)],
         vec![egui::Event::PointerMoved(end), press(end, false)],
     ]);
-    let dropped = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let dropped = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     let ships: Vec<_> = dropped
         .actions
         .iter()
         .filter_map(|action| match action {
-            FleetWindowAction::DragShip { fleet: of, ships, .. } if *of == fleet => {
-                Some(ships.clone())
-            }
+            FleetWindowAction::DragShip {
+                fleet: of, ships, ..
+            } if *of == fleet => Some(ships.clone()),
             _ => None,
         })
         .collect();
@@ -1939,7 +2168,10 @@ fn show_tab_switches_an_open_window_and_refuses_a_closed_one() {
     assert!(state.show_tab(system, FleetWindowTab::Personnel));
     assert_eq!(
         state.selection(system),
-        Some((Some(FleetWindowEntry::Fleet(fleet)), FleetWindowTab::Personnel))
+        Some((
+            Some(FleetWindowEntry::Fleet(fleet)),
+            FleetWindowTab::Personnel
+        ))
     );
     assert!(!state.show_tab(SystemKey::default(), FleetWindowTab::Troops));
 }
@@ -1973,7 +2205,9 @@ fn a_character_dragged_out_of_the_personnel_tab_drops_where_the_button_comes_up(
     let drops: Vec<_> = actions
         .iter()
         .filter_map(|action| match action {
-            FleetWindowAction::DragMembers { members, point, .. } => Some((members.clone(), *point)),
+            FleetWindowAction::DragMembers { members, point, .. } => {
+                Some((members.clone(), *point))
+            }
             _ => None,
         })
         .collect();
@@ -2298,7 +2532,10 @@ fn a_click_on_a_scrolled_left_list_selects_the_entry_shown_and_the_bar_selects_n
         click(at(40.0, 260.0)),
     );
     assert_eq!(
-        (state.windows[0].selected.single(), state.windows[0].left_scroll),
+        (
+            state.windows[0].selected.single(),
+            state.windows[0].left_scroll
+        ),
         (Some(FleetWindowEntry::Fleet(fleets[6])), 89.0)
     );
 }
@@ -2319,7 +2556,13 @@ fn a_left_list_press_selects_its_entry_before_the_release() {
     let mut frames = hover(point);
     frames.push(vec![press(point, true)]);
     frames.push(vec![]);
-    run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     assert_eq!(
         state.windows[0].selected.items(),
         [FleetWindowEntry::Fleet(fleets[1])]
@@ -2553,7 +2796,14 @@ fn a_drop_released_with_ctrl_is_a_confirmed_move_from_either_list() {
             vec![egui::Event::PointerMoved(end)],
             vec![egui::Event::PointerMoved(end), button(end, false)],
         ]);
-        run(&world, &transport, &mut state, CockpitFaction::Alliance, frames).actions
+        run(
+            &world,
+            &transport,
+            &mut state,
+            CockpitFaction::Alliance,
+            frames,
+        )
+        .actions
     };
     for (modifiers, confirmed) in [
         (egui::Modifiers::NONE, false),
@@ -2736,16 +2986,25 @@ fn a_selected_regiment_stays_selected_when_one_listed_above_it_leaves() {
         window.tab = FleetWindowTab::Troops;
     }
     let listed = |world: &GameWorld, transport: &TroopTransportState| -> Vec<TroopKey> {
-        right_items(world, transport, &[], Some(FleetWindowEntry::Fleet(fleet)), FleetWindowTab::Troops)
-            .into_iter()
-            .filter_map(|item| match item.object {
-                Some(ItemObject::Regiment(troop)) => Some(troop),
-                _ => None,
-            })
-            .collect()
+        right_items(
+            world,
+            transport,
+            &[],
+            Some(FleetWindowEntry::Fleet(fleet)),
+            FleetWindowTab::Troops,
+        )
+        .into_iter()
+        .filter_map(|item| match item.object {
+            Some(ItemObject::Regiment(troop)) => Some(troop),
+            _ => None,
+        })
+        .collect()
     };
     let order = listed(&world, &transport);
-    let point = state.item_screen_rect(scaled(), system, 1).unwrap().center();
+    let point = state
+        .item_screen_rect(scaled(), system, 1)
+        .unwrap()
+        .center();
     let _ = run(
         &world,
         &transport,
@@ -2757,9 +3016,21 @@ fn a_selected_regiment_stays_selected_when_one_listed_above_it_leaves() {
     transport
         .disembark_selected(&mut world, fleet, system, &[order[0]])
         .unwrap();
-    let _ = run(&world, &transport, &mut state, CockpitFaction::Alliance, hover(point));
+    let _ = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        hover(point),
+    );
     let report = state
-        .report(&world, &MovementState::default(), &fog(system), &transport, system)
+        .report(
+            &world,
+            &MovementState::default(),
+            &fog(system),
+            &transport,
+            system,
+        )
         .unwrap();
     assert_eq!(listed(&world, &transport)[0], order[1]);
     assert_eq!(report.selected_items, [0]);
@@ -2790,7 +3061,10 @@ fn a_menu_on_one_of_several_selected_squadrons_of_a_class_takes_them_all() {
         (1, egui::Modifiers::CTRL),
         (2, egui::Modifiers::CTRL),
     ] {
-        let point = state.item_screen_rect(scaled(), system, row).unwrap().center();
+        let point = state
+            .item_screen_rect(scaled(), system, row)
+            .unwrap()
+            .center();
         let _ = run(
             &world,
             &transport,
@@ -2799,7 +3073,10 @@ fn a_menu_on_one_of_several_selected_squadrons_of_a_class_takes_them_all() {
             click_with(point, modifiers),
         );
     }
-    let point = state.item_screen_rect(scaled(), system, 1).unwrap().center();
+    let point = state
+        .item_screen_rect(scaled(), system, 1)
+        .unwrap()
+        .center();
     let teams: Vec<Vec<MenuObject>> = right_click(&world, &transport, &mut state, point)
         .into_iter()
         .filter_map(|action| match action {
@@ -3015,23 +3292,62 @@ fn a_disabled_tab_takes_the_click_and_shows_its_empty_list_selected() {
     let transport = TroopTransportState::default();
     let mut state = opened(&world, system);
     let tabs = |state: &mut FleetWindowState, x: f32| {
-        run(&world, &transport, state, CockpitFaction::Alliance, click(at(x, 110.0)));
+        run(
+            &world,
+            &transport,
+            state,
+            CockpitFaction::Alliance,
+            click(at(x, 110.0)),
+        );
         state.selection(system).unwrap().1
     };
-    run(&world, &transport, &mut state, CockpitFaction::Alliance, click(at(40.0, 50.0)));
-    assert_eq!(state.selection(system).unwrap().0, Some(FleetWindowEntry::Fleet(fleet)));
-    assert!(!tab_enabled(&world, &transport, &[], Some(FleetWindowEntry::Fleet(fleet)), FleetWindowTab::Fighters));
+    run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        click(at(40.0, 50.0)),
+    );
+    assert_eq!(
+        state.selection(system).unwrap().0,
+        Some(FleetWindowEntry::Fleet(fleet))
+    );
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        Some(FleetWindowEntry::Fleet(fleet)),
+        FleetWindowTab::Fighters
+    ));
     assert_eq!(tabs(&mut state, 147.0), FleetWindowTab::Fighters);
     let report = state
-        .report(&world, &rebellion_core::movement::MovementState::default(), &fog(system), &transport, system)
+        .report(
+            &world,
+            &rebellion_core::movement::MovementState::default(),
+            &fog(system),
+            &transport,
+            system,
+        )
         .unwrap();
     assert!(report.items.is_empty(), "{:?}", report.items);
     assert_eq!(report.counts, Some((0, 0)));
     assert_eq!(tabs(&mut state, 211.0), FleetWindowTab::Personnel);
-    assert_eq!(tab_resource(10409, FleetWindowTab::Fighters, true, false), 10417);
-    assert_eq!(tab_resource(10409, FleetWindowTab::Personnel, true, false), 10419);
-    assert_eq!(tab_resource(10409, FleetWindowTab::Fighters, false, false), 10413);
-    assert_eq!(tab_resource(10409, FleetWindowTab::CapitalShips, false, true), 10409);
+    assert_eq!(
+        tab_resource(10409, FleetWindowTab::Fighters, true, false),
+        10417
+    );
+    assert_eq!(
+        tab_resource(10409, FleetWindowTab::Personnel, true, false),
+        10419
+    );
+    assert_eq!(
+        tab_resource(10409, FleetWindowTab::Fighters, false, false),
+        10413
+    );
+    assert_eq!(
+        tab_resource(10409, FleetWindowTab::CapitalShips, false, true),
+        10409
+    );
 }
 
 #[test]
@@ -3043,10 +3359,13 @@ fn a_ship_s_indicators_mark_the_regiments_it_holds_by_capacity_in_fleet_order() 
     let (mut world, system) = world(ControlKind::Controlled(Faction::Alliance));
     let fleet = add_fleet(&mut world, system, true, 3);
     let ship = world.fleets[fleet].capital_ships[0].clone();
-    world.fleets[fleet].capital_ships.extend([ship.clone(), ship]);
+    world.fleets[fleet]
+        .capital_ships
+        .extend([ship.clone(), ship]);
     let capacities = [0, 2, 2];
     for (index, capacity) in capacities.into_iter().enumerate() {
-        let mut class = world.capital_ship_classes[world.fleets[fleet].capital_ships[index].class].clone();
+        let mut class =
+            world.capital_ship_classes[world.fleets[fleet].capital_ships[index].class].clone();
         class.troop_capacity = capacity;
         class.fighter_capacity = 0;
         let key = world.capital_ship_classes.insert(class);
@@ -3057,7 +3376,10 @@ fn a_ship_s_indicators_mark_the_regiments_it_holds_by_capacity_in_fleet_order() 
     let troops: Vec<_> = (0..3).map(|_| add_troop(&mut world, system)).collect();
     transport.embark(&mut world, fleet, &troops[..2]).unwrap();
     // Two fill the second ship and leave none for the third.
-    assert_eq!(ship_contents(&world, &transport, &[], fleet), [0, CONTENT_REGIMENTS, 0]);
+    assert_eq!(
+        ship_contents(&world, &transport, &[], fleet),
+        [0, CONTENT_REGIMENTS, 0]
+    );
     transport.embark(&mut world, fleet, &troops[2..]).unwrap();
     // The third goes to the third.
     assert_eq!(
@@ -3065,7 +3387,10 @@ fn a_ship_s_indicators_mark_the_regiments_it_holds_by_capacity_in_fleet_order() 
         [0, CONTENT_REGIMENTS, CONTENT_REGIMENTS]
     );
     world.fleets[fleet].capital_ships[1].alive = false;
-    assert_eq!(ship_contents(&world, &transport, &[], fleet), [0, 0, CONTENT_REGIMENTS]);
+    assert_eq!(
+        ship_contents(&world, &transport, &[], fleet),
+        [0, 0, CONTENT_REGIMENTS]
+    );
 }
 
 #[test]
@@ -3103,27 +3428,68 @@ fn ships_on_their_way_to_join_a_fleet_are_its_members_in_hyperspace() {
         left_entries(&world, &movement, &fog(system), Faction::Alliance, &open),
         [
             FleetWindowEntry::Fleet(target),
-            FleetWindowEntry::Ship { fleet: target, index: 0 },
-            FleetWindowEntry::Ship { fleet: mover, index: 0 },
+            FleetWindowEntry::Ship {
+                fleet: target,
+                index: 0
+            },
+            FleetWindowEntry::Ship {
+                fleet: mover,
+                index: 0
+            },
             FleetWindowEntry::Fleet(passer),
         ]
     );
     let selected = open.selected.single();
-    let ships = window_items(&world, &movement, &transport, &[], selected, FleetWindowTab::CapitalShips);
+    let ships = window_items(
+        &world,
+        &movement,
+        &transport,
+        &[],
+        selected,
+        FleetWindowTab::CapitalShips,
+    );
     assert_eq!(
         ships.iter().map(|item| item.en_route).collect::<Vec<_>>(),
         [false, true]
     );
-    assert!(matches!(ships[1].object, Some(ItemObject::Ship { fleet, index: 0, .. }) if fleet == mover));
-    let troops = window_items(&world, &movement, &transport, &[], selected, FleetWindowTab::Troops);
+    assert!(
+        matches!(ships[1].object, Some(ItemObject::Ship { fleet, index: 0, .. }) if fleet == mover)
+    );
+    let troops = window_items(
+        &world,
+        &movement,
+        &transport,
+        &[],
+        selected,
+        FleetWindowTab::Troops,
+    );
     assert_eq!(troops.len(), 1);
     assert_eq!(troops[0].object, Some(ItemObject::Regiment(troop)));
     assert!(troops[0].en_route);
-    assert!(!tab_enabled(&world, &transport, &[], selected, FleetWindowTab::Troops));
-    assert!(window_tab_enabled(&world, &movement, &transport, &[], selected, FleetWindowTab::Troops));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        selected,
+        FleetWindowTab::Troops
+    ));
+    assert!(window_tab_enabled(
+        &world,
+        &movement,
+        &transport,
+        &[],
+        selected,
+        FleetWindowTab::Troops
+    ));
     // Transport capacities 2 and 1, one regiment aboard the mover.
     assert_eq!(
-        window_tab_counts(&world, &movement, &transport, selected, FleetWindowTab::Troops),
+        window_tab_counts(
+            &world,
+            &movement,
+            &transport,
+            selected,
+            FleetWindowTab::Troops
+        ),
         Some((1, 3))
     );
 
@@ -3132,9 +3498,20 @@ fn ships_on_their_way_to_join_a_fleet_are_its_members_in_hyperspace() {
     assert!(movement.order(target, system, elsewhere, 5));
     open.expanded.push(mover);
     let entries = left_entries(&world, &movement, &fog(system), Faction::Alliance, &open);
-    assert!(entries.contains(&FleetWindowEntry::Fleet(mover)), "{entries:?}");
+    assert!(
+        entries.contains(&FleetWindowEntry::Fleet(mover)),
+        "{entries:?}"
+    );
     assert_eq!(
-        window_items(&world, &movement, &transport, &[], selected, FleetWindowTab::CapitalShips).len(),
+        window_items(
+            &world,
+            &movement,
+            &transport,
+            &[],
+            selected,
+            FleetWindowTab::CapitalShips
+        )
+        .len(),
         1
     );
 }
@@ -3152,7 +3529,9 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
     let (mut world, system) = world(ControlKind::Controlled(Faction::Alliance));
     let fleet = add_fleet(&mut world, system, true, 0);
     let ship = world.fleets[fleet].capital_ships[0].clone();
-    world.fleets[fleet].capital_ships.extend([ship.clone(), ship]);
+    world.fleets[fleet]
+        .capital_ships
+        .extend([ship.clone(), ship]);
     for (index, (troops, hangar)) in [(2, 0), (2, 1), (1, 2)].into_iter().enumerate() {
         let mut class =
             world.capital_ship_classes[world.fleets[fleet].capital_ships[index].class].clone();
@@ -3213,7 +3592,10 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
     assert!(load[2].regiments.is_empty());
     // Hangars 0, 1, 2: the first squadron takes the third ship, the
     // second the first of equals, the second ship.
-    let seats: Vec<_> = load.iter().map(|each| each.incoming_squadrons.clone()).collect();
+    let seats: Vec<_> = load
+        .iter()
+        .map(|each| each.incoming_squadrons.clone())
+        .collect();
     assert_eq!(seats, [vec![], vec![1], vec![0]]);
     assert_eq!(load[0].characters, [character]);
     assert_eq!(
@@ -3225,14 +3607,22 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
         ]
     );
     // The battle's seating keeps only what is aboard.
-    assert!(ship_cargo(&world, &transport, fleet)[1].regiments.is_empty());
+    assert!(ship_cargo(&world, &transport, fleet)[1]
+        .regiments
+        .is_empty());
 
     let ship = |index| Some(FleetWindowEntry::Ship { fleet, index });
     let regiments = |index| {
-        right_items(&world, &transport, &arrivals, ship(index), FleetWindowTab::Troops)
-            .into_iter()
-            .map(|item| (item.object, item.en_route))
-            .collect::<Vec<_>>()
+        right_items(
+            &world,
+            &transport,
+            &arrivals,
+            ship(index),
+            FleetWindowTab::Troops,
+        )
+        .into_iter()
+        .map(|item| (item.object, item.en_route))
+        .collect::<Vec<_>>()
     };
     assert_eq!(
         regiments(0),
@@ -3241,18 +3631,52 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
             (Some(ItemObject::Regiment(incoming[1])), true)
         ]
     );
-    assert_eq!(regiments(1), [(Some(ItemObject::Regiment(incoming[0])), true)]);
-    assert_eq!(tab_counts(&world, &transport, ship(0), FleetWindowTab::Troops), Some((2, 2)));
-    assert_eq!(tab_counts(&world, &transport, ship(2), FleetWindowTab::Fighters), Some((1, 2)));
+    assert_eq!(
+        regiments(1),
+        [(Some(ItemObject::Regiment(incoming[0])), true)]
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, ship(0), FleetWindowTab::Troops),
+        Some((2, 2))
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, ship(2), FleetWindowTab::Fighters),
+        Some((1, 2))
+    );
     let squadrons = |index| {
-        right_items(&world, &transport, &arrivals, ship(index), FleetWindowTab::Fighters).len()
+        right_items(
+            &world,
+            &transport,
+            &arrivals,
+            ship(index),
+            FleetWindowTab::Fighters,
+        )
+        .len()
     };
     assert_eq!([squadrons(0), squadrons(1), squadrons(2)], [0, 1, 1]);
-    let personnel = right_items(&world, &transport, &arrivals, ship(0), FleetWindowTab::Personnel);
+    let personnel = right_items(
+        &world,
+        &transport,
+        &arrivals,
+        ship(0),
+        FleetWindowTab::Personnel,
+    );
     assert_eq!(personnel.len(), 1);
     assert!(personnel[0].en_route);
-    assert!(tab_enabled(&world, &transport, &arrivals, ship(2), FleetWindowTab::Fighters));
-    assert!(!tab_enabled(&world, &transport, &arrivals, ship(2), FleetWindowTab::Troops));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &arrivals,
+        ship(2),
+        FleetWindowTab::Fighters
+    ));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &arrivals,
+        ship(2),
+        FleetWindowTab::Troops
+    ));
     // A destroyed first ship is not usable (mode 1): the member boards
     // the next.
     world.fleets[fleet].capital_ships[0].alive = false;
@@ -3268,7 +3692,9 @@ fn squadrons_fill_the_ships_fighter_capacities_in_fleet_order() {
     let (mut world, system) = world(ControlKind::Controlled(Faction::Alliance));
     let fleet = add_fleet(&mut world, system, true, 3);
     let ship = world.fleets[fleet].capital_ships[0].clone();
-    world.fleets[fleet].capital_ships.extend([ship.clone(), ship]);
+    world.fleets[fleet]
+        .capital_ships
+        .extend([ship.clone(), ship]);
     for index in 0..3 {
         let mut class =
             world.capital_ship_classes[world.fleets[fleet].capital_ships[index].class].clone();
@@ -3307,7 +3733,9 @@ fn a_character_marks_the_ship_it_rides_on_and_an_unseated_one_the_first() {
     let (mut world, system) = world(ControlKind::Controlled(Faction::Alliance));
     let fleet = add_fleet(&mut world, system, true, 0);
     let ship = world.fleets[fleet].capital_ships[0].clone();
-    world.fleets[fleet].capital_ships.extend([ship.clone(), ship]);
+    world.fleets[fleet]
+        .capital_ships
+        .extend([ship.clone(), ship]);
     for (index, ship) in world.fleets[fleet].capital_ships.iter_mut().enumerate() {
         ship.id = index as u64 + 1;
     }
@@ -3318,7 +3746,10 @@ fn a_character_marks_the_ship_it_rides_on_and_an_unseated_one_the_first() {
         ..Default::default()
     });
     world.fleets[fleet].characters.push(rider);
-    assert_eq!(ship_contents(&world, &transport, &[], fleet), [0, 0, CONTENT_PERSONNEL]);
+    assert_eq!(
+        ship_contents(&world, &transport, &[], fleet),
+        [0, 0, CONTENT_PERSONNEL]
+    );
     let unseated = world.characters.insert(rebellion_core::world::Character {
         name: "Mothma".into(),
         ..Default::default()
@@ -3592,32 +4023,76 @@ fn a_selected_ship_is_framed_named_and_shows_three_tabs_lit_by_its_own_cargo() {
     class.name = "Medium Transport".into();
     class.troop_capacity = 2;
     let carrier = world.capital_ship_classes.insert(class);
-    world.fleets[fleet].capital_ships.push(ShipInstance::new(carrier, 100, true));
+    world.fleets[fleet]
+        .capital_ships
+        .push(ShipInstance::new(carrier, 100, true));
     let mut transport = TroopTransportState::default();
     let troops: Vec<_> = (0..2).map(|_| add_troop(&mut world, system)).collect();
     transport.embark(&mut world, fleet, &troops).unwrap();
     let ship = |index| Some(FleetWindowEntry::Ship { fleet, index });
     let ships = |index| [FleetWindowEntry::Ship { fleet, index }];
-    assert!(!tab_enabled(&world, &transport, &[], ship(0), FleetWindowTab::Troops));
-    assert!(tab_enabled(&world, &transport, &[], ship(1), FleetWindowTab::Troops));
-    assert!(!tab_enabled(&world, &transport, &[], ship(1), FleetWindowTab::Personnel));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(0),
+        FleetWindowTab::Troops
+    ));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(1),
+        FleetWindowTab::Troops
+    ));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(1),
+        FleetWindowTab::Personnel
+    ));
     assert_eq!(
         shown_tabs(&ships(1)).collect::<Vec<_>>(),
-        [FleetWindowTab::Fighters, FleetWindowTab::Troops, FleetWindowTab::Personnel]
+        [
+            FleetWindowTab::Fighters,
+            FleetWindowTab::Troops,
+            FleetWindowTab::Personnel
+        ]
     );
     assert_eq!(shown_tabs(&[FleetWindowEntry::Fleet(fleet)]).count(), 4);
     // Squadrons fill the fighter capacity of the ship that has it.
     let squadron = world.fighter_classes.insert(Default::default());
-    world.fleets[fleet].fighters.push(rebellion_core::world::FighterEntry {
-        class: squadron,
-        count: 1,
-        carrier: None,
-        damage: None,
-    });
-    assert!(!tab_enabled(&world, &transport, &[], ship(1), FleetWindowTab::Fighters));
+    world.fleets[fleet]
+        .fighters
+        .push(rebellion_core::world::FighterEntry {
+            class: squadron,
+            count: 1,
+            carrier: None,
+            damage: None,
+        });
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(1),
+        FleetWindowTab::Fighters
+    ));
     world.capital_ship_classes[carrier].fighter_capacity = 1;
-    assert!(tab_enabled(&world, &transport, &[], ship(1), FleetWindowTab::Fighters));
-    assert!(!tab_enabled(&world, &transport, &[], ship(0), FleetWindowTab::Fighters));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(1),
+        FleetWindowTab::Fighters
+    ));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        ship(0),
+        FleetWindowTab::Fighters
+    ));
 
     let mut state = opened(&world, system);
     state.select(system, ship(1).unwrap());
@@ -3632,17 +4107,26 @@ fn a_selected_ship_is_framed_named_and_shows_three_tabs_lit_by_its_own_cargo() {
     assert!(output.painted.contains(&(FLEET_SELECTED, at(4.0, 129.0))));
     assert!(!output.painted.contains(&(FLEET_SELECTED, at(4.0, 29.0))));
     // No art where Capital Ships' tab stands (TAB_STRIP + TAB_X[0]).
-    assert!(!output.painted.iter().any(|&(_, point)| point == at(100.0, 96.0)));
-    assert!(output.painted.iter().any(|&(_, point)| point == at(132.0, 96.0)));
+    assert!(!output
+        .painted
+        .iter()
+        .any(|&(_, point)| point == at(100.0, 96.0)));
+    assert!(output
+        .painted
+        .iter()
+        .any(|&(_, point)| point == at(132.0, 96.0)));
     let font5 = crate::theme::gdi_font(5, 2.0).size;
     // Clipped to its box: A0 fleet-aboard/10 cuts a long name at x 228.
     let clip = egui::Rect::from_min_max(at(100.0, 29.0), at(228.0, 54.0));
     assert!(
-        output.texts.iter().any(|text| text.text == "Medium Transport"
-            && text.set_in((100.0, 29.0, 128.0, 25.0), 5, crate::theme::GdiAlign::Left)
-            && text.size == font5
-            && text.color == label_color(1)
-            && text.clip == clip),
+        output
+            .texts
+            .iter()
+            .any(|text| text.text == "Medium Transport"
+                && text.set_in((100.0, 29.0, 128.0, 25.0), 5, crate::theme::GdiAlign::Left)
+                && text.size == font5
+                && text.color == label_color(1)
+                && text.clip == clip),
         "{:?}",
         output.texts
     );
@@ -3766,10 +4250,16 @@ fn a_fleet_carrying_regiments_shows_10405_under_its_entry_its_ship_and_its_item(
     )
     .painted;
     for (x, y) in [(45.0, 62.0), (45.0, 112.0), (142.0, 150.0)] {
-        assert!(painted.contains(&(10405, at(x, y))), "({x}, {y}) in {painted:?}");
+        assert!(
+            painted.contains(&(10405, at(x, y))),
+            "({x}, {y}) in {painted:?}"
+        );
     }
     assert_eq!(painted.iter().filter(|(id, _)| *id == 10405).count(), 3);
-    assert!(!painted.iter().any(|(id, _)| *id == 10404 || *id == 10406), "{painted:?}");
+    assert!(
+        !painted.iter().any(|(id, _)| *id == 10404 || *id == 10406),
+        "{painted:?}"
+    );
 }
 
 #[test]
@@ -3885,8 +4375,7 @@ fn a_damaged_ship_shows_its_damage_mark_under_its_mini_and_portrait() {
     };
     let whole = paint(&world, &mut state);
     assert!(!whole.iter().any(|(id, _)| *id == mini + 0x2000));
-    world.fleets[fleet].capital_ships[0]
-        .set_hits(rebellion_core::world::Subsystem::Tractor, 1);
+    world.fleets[fleet].capital_ships[0].set_hits(rebellion_core::world::Subsystem::Tractor, 1);
     let hit = paint(&world, &mut state);
     let order = |painted: &[(u32, egui::Pos2)], id, at: egui::Pos2| {
         painted.iter().position(|entry| *entry == (id, at))
@@ -3986,7 +4475,12 @@ fn the_marks_of_a_mini_stack_en_route_then_damaged() {
         [(DllSource::Strategy, 11_500), (DllSource::Strategy, 11_502)]
     );
     assert_eq!(
-        mini_marks(MiniObject::Regiment(DatId::new(0x1000_0001)), 17_473, true, false),
+        mini_marks(
+            MiniObject::Regiment(DatId::new(0x1000_0001)),
+            17_473,
+            true,
+            false
+        ),
         [(DllSource::Strategy, 11_513), (DllSource::Strategy, 11_515)]
     );
     assert_eq!(
@@ -4104,7 +4598,13 @@ fn a_ship_of_the_selected_fleet_is_renamed_in_the_right_list() {
     frames.push(vec![egui::Event::Text("Rogue".into())]);
     frames.push(vec![key(egui::Key::Enter)]);
     frames.push(vec![]);
-    let run = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let run = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     assert_eq!(renames(&run.actions), [(ship, "Rogue".to_owned())]);
 
     // With the ship itself chosen on the left, the field stays there.
@@ -4120,20 +4620,27 @@ fn a_squadron_with_losses_lists_with_the_damaged_mark() {
     // bit 0x200); FUN_0042c3b0(.., 0, 1) marks its mini.
     let (mut world, system) = world(ControlKind::Controlled(Faction::Alliance));
     let fleet = add_fleet(&mut world, system, true, 1);
-    let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(0x1c00_0001),
-        name: "X-wing".into(),
-        is_alliance: true,
-        squadron_size: 12,
-        ..Default::default()
-    });
+    let wing = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0001),
+            name: "X-wing".into(),
+            is_alliance: true,
+            squadron_size: 12,
+            ..Default::default()
+        });
     rebellion_core::squadrons::add(&mut world.fleets[fleet].fighters, wing, 1);
-    world.fleets[fleet].fighters.push(rebellion_core::world::FighterEntry {
-        class: wing,
-        count: 1,
-        carrier: None,
-        damage: Some(rebellion_core::world::SquadronDamage { lost: 2, repair: None }),
-    });
+    world.fleets[fleet]
+        .fighters
+        .push(rebellion_core::world::FighterEntry {
+            class: wing,
+            count: 1,
+            carrier: None,
+            damage: Some(rebellion_core::world::SquadronDamage {
+                lost: 2,
+                repair: None,
+            }),
+        });
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
     let fighters = right_items(&world, &transport, &[], selected, FleetWindowTab::Fighters);
@@ -4163,29 +4670,49 @@ fn an_unfinished_regiment_or_squadron_aboard_lists_in_its_tab_and_drags() {
             ..Default::default()
         },
     );
-    let wing = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(0x1c00_0001),
-        name: "X-wing".into(),
-        is_alliance: true,
-        ..Default::default()
-    });
+    let wing = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0001),
+            name: "X-wing".into(),
+            is_alliance: true,
+            ..Default::default()
+        });
     let mut manufacturing = ManufacturingState::new();
     manufacturing.enqueue(system, QueueItem::new(BuildableKind::Troop(army), 5));
     manufacturing.enqueue(system, QueueItem::new(BuildableKind::Fighter(wing), 5));
     rebellion_core::products::reconcile(&mut world, &manufacturing);
     let id_of = |world: &GameWorld, kind| {
-        world.products.all().iter().find(|p| p.kind == kind).unwrap().id
+        world
+            .products
+            .all()
+            .iter()
+            .find(|p| p.kind == kind)
+            .unwrap()
+            .id
     };
     let ids = vec![
         id_of(&world, BuildableKind::Troop(army)),
         id_of(&world, BuildableKind::Fighter(wing)),
     ];
     for &id in &ids {
-        assert!(rebellion_core::products::move_to_target(&mut world, id, system, Some(fleet), 0));
+        assert!(rebellion_core::products::move_to_target(
+            &mut world,
+            id,
+            system,
+            Some(fleet),
+            0
+        ));
     }
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
-    assert!(tab_enabled(&world, &transport, &[], selected, FleetWindowTab::Troops));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &[],
+        selected,
+        FleetWindowTab::Troops
+    ));
     let troops = right_items(&world, &transport, &[], selected, FleetWindowTab::Troops);
     let regiment = ItemObject::ProductTroop {
         product: ids[0],
@@ -4268,7 +4795,13 @@ fn an_unfinished_ships_rename_opens_on_its_tree_entry_and_names_it() {
     frames.push(vec![egui::Event::Text("Rogue".into())]);
     frames.push(vec![key(egui::Key::Enter)]);
     frames.push(vec![]);
-    let run = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let run = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     let issued = renames(&run.actions);
     assert_eq!(issued.len(), 1);
     assert_eq!(issued[0].0, entry);
@@ -4324,7 +4857,13 @@ fn the_rename_field_shows_the_selected_name_black_where_the_name_was() {
     // The third ship: row 2 of the right list.
     let ship = FleetWindowEntry::Ship { fleet, index: 2 };
     let mut state = open_on(ship);
-    let shown = run(&world, &transport, &mut state, CockpitFaction::Alliance, hover(at(-50.0, 0.0)));
+    let shown = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        hover(at(-50.0, 0.0)),
+    );
     let named = |colour| -> Vec<egui::Pos2> {
         shown
             .texts
@@ -4340,8 +4879,14 @@ fn the_rename_field_shows_the_selected_name_black_where_the_name_was() {
     // The first two rows keep their labels; the edited third has none.
     assert_eq!(labels.len(), 2, "{labels:?}");
     let pitch = RIGHT_ITEM_HEIGHT * 2.0;
-    assert!((labels[1].y - labels[0].y - pitch).abs() < 1.0, "{labels:?}");
-    assert!((field.y - labels[0].y - 2.0 * pitch).abs() < 4.0, "{field:?} {labels:?}");
+    assert!(
+        (labels[1].y - labels[0].y - pitch).abs() < 1.0,
+        "{labels:?}"
+    );
+    assert!(
+        (field.y - labels[0].y - 2.0 * pitch).abs() < 4.0,
+        "{field:?} {labels:?}"
+    );
     let end = shown
         .texts
         .iter()
@@ -4349,13 +4894,22 @@ fn the_rename_field_shows_the_selected_name_black_where_the_name_was() {
         .unwrap()
         .end;
     let centre = at(RIGHT_LIST.0 + 62.5, 0.0).x;
-    assert!(((field.x + end) / 2.0 - centre).abs() < 4.0, "{field:?} {end} {centre}");
+    assert!(
+        ((field.x + end) / 2.0 - centre).abs() < 4.0,
+        "{field:?} {end} {centre}"
+    );
 
     let mut state = open_on(ship);
     let mut frames = hover(at(-50.0, 0.0));
     frames.push(vec![egui::Event::Text("Ro".into())]);
     frames.push(vec![]);
-    let typed = run(&world, &transport, &mut state, CockpitFaction::Alliance, frames);
+    let typed = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        frames,
+    );
     let ro = typed.texts.iter().find(|text| text.text == "Ro").unwrap();
     assert_eq!(ro.color, egui::Color32::WHITE);
 
@@ -4363,7 +4917,13 @@ fn the_rename_field_shows_the_selected_name_black_where_the_name_was() {
     // label's line, from its left.
     let mut state = opened(&world, system);
     assert!(state.begin_rename(&world, system, FleetWindowEntry::Fleet(third)));
-    let shown = run(&world, &transport, &mut state, CockpitFaction::Alliance, hover(at(-50.0, 0.0)));
+    let shown = run(
+        &world,
+        &transport,
+        &mut state,
+        CockpitFaction::Alliance,
+        hover(at(-50.0, 0.0)),
+    );
     let name = world.fleet_name(third).unwrap().to_owned();
     let find = |colour| {
         shown
@@ -4375,9 +4935,15 @@ fn the_rename_field_shows_the_selected_name_black_where_the_name_was() {
     };
     let (field, label) = (find(egui::Color32::BLACK), find(egui::Color32::WHITE));
     assert!((field.y - label.y).abs() < 4.0, "{field:?} {label:?}");
-    let entry = at(LEFT_LIST.0 + 4.0, LEFT_LIST.1 + 2.0 * LEFT_ITEM_HEIGHT + 3.0);
+    let entry = at(
+        LEFT_LIST.0 + 4.0,
+        LEFT_LIST.1 + 2.0 * LEFT_ITEM_HEIGHT + 3.0,
+    );
     // The field's text starts just inside it (egui's margin).
-    assert!(field.x >= entry.x && field.x - entry.x < 6.0, "{field:?} {entry:?}");
+    assert!(
+        field.x >= entry.x && field.x - entry.x < 6.0,
+        "{field:?} {entry:?}"
+    );
     assert!(field.y > entry.y, "{field:?} {entry:?}");
 }
 
@@ -4481,7 +5047,6 @@ fn a_press_on_a_lists_scroll_bar_ends_the_rename_unissued() {
     assert!(!state.renaming());
     assert!(state.is_open(system));
 }
-
 
 #[test]
 fn an_empty_rename_keeps_its_field_and_escape_drops_it_unissued() {
@@ -4614,12 +5179,21 @@ fn a_ship_selected_over_capital_ships_shows_fighters_and_its_fleet_keeps_them() 
     let fleet = add_fleet(&mut world, system, true, 0);
     let mut state = opened(&world, system);
     assert!(state.select(system, FleetWindowEntry::Ship { fleet, index: 0 }));
-    assert_eq!(state.window_mut(system).unwrap().tab, FleetWindowTab::Fighters);
+    assert_eq!(
+        state.window_mut(system).unwrap().tab,
+        FleetWindowTab::Fighters
+    );
     assert!(state.select(system, FleetWindowEntry::Fleet(fleet)));
-    assert_eq!(state.window_mut(system).unwrap().tab, FleetWindowTab::Fighters);
+    assert_eq!(
+        state.window_mut(system).unwrap().tab,
+        FleetWindowTab::Fighters
+    );
     state.show_tab(system, FleetWindowTab::Personnel);
     assert!(state.select(system, FleetWindowEntry::Ship { fleet, index: 0 }));
-    assert_eq!(state.window_mut(system).unwrap().tab, FleetWindowTab::Personnel);
+    assert_eq!(
+        state.window_mut(system).unwrap().tab,
+        FleetWindowTab::Personnel
+    );
 }
 
 #[test]
@@ -4632,11 +5206,20 @@ fn the_selection_drops_when_its_fleet_gains_or_loses_a_ship() {
     let mut state = opened(&world, system);
     state.select(system, FleetWindowEntry::Fleet(fleet));
     let frame = |world: &GameWorld, state: &mut FleetWindowState| {
-        run(world, &transport, state, CockpitFaction::Alliance, hover(at(-50.0, 0.0)));
+        run(
+            world,
+            &transport,
+            state,
+            CockpitFaction::Alliance,
+            hover(at(-50.0, 0.0)),
+        );
     };
     frame(&world, &mut state);
     frame(&world, &mut state);
-    assert_eq!(state.window_mut(system).unwrap().selected.single(), Some(FleetWindowEntry::Fleet(fleet)));
+    assert_eq!(
+        state.window_mut(system).unwrap().selected.single(),
+        Some(FleetWindowEntry::Fleet(fleet))
+    );
     let ship = world.fleets[fleet].capital_ships[0].clone();
     world.fleets[fleet].capital_ships.push(ship);
     frame(&world, &mut state);
@@ -4645,7 +5228,10 @@ fn the_selection_drops_when_its_fleet_gains_or_loses_a_ship() {
     state.select(system, FleetWindowEntry::Fleet(fleet));
     frame(&world, &mut state);
     frame(&world, &mut state);
-    assert_eq!(state.window_mut(system).unwrap().selected.single(), Some(FleetWindowEntry::Fleet(fleet)));
+    assert_eq!(
+        state.window_mut(system).unwrap().selected.single(),
+        Some(FleetWindowEntry::Fleet(fleet))
+    );
 }
 
 #[test]
@@ -4798,10 +5384,16 @@ fn a_renamed_ship_is_listed_by_its_own_name() {
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
     let labels = |world: &GameWorld| {
-        right_items(world, &transport, &[], selected, FleetWindowTab::CapitalShips)
-            .into_iter()
-            .map(|item| item.label)
-            .collect::<Vec<_>>()
+        right_items(
+            world,
+            &transport,
+            &[],
+            selected,
+            FleetWindowTab::CapitalShips,
+        )
+        .into_iter()
+        .map(|item| item.label)
+        .collect::<Vec<_>>()
     };
     let class = world.fleets[fleet].capital_ships[0].class;
     assert_eq!(
@@ -4840,7 +5432,10 @@ fn an_unfinished_ship_lists_after_its_fleets_ships_on_the_sides_grid() {
     );
     assert_eq!(items.len(), 2);
     assert_eq!(items[1].object, Some(ItemObject::Product(product)));
-    assert_eq!(items[1].label, world.products.all()[0].name.clone().unwrap());
+    assert_eq!(
+        items[1].label,
+        world.products.all()[0].name.clone().unwrap()
+    );
     assert_eq!(items[1].mini, items[0].mini);
     assert_eq!(
         ItemObject::Product(product).menu_object(),
@@ -4886,10 +5481,16 @@ fn a_ship_without_a_hyperdrive_carries_the_indicator() {
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
     let flags = |world: &GameWorld| {
-        right_items(world, &transport, &[], selected, FleetWindowTab::CapitalShips)
-            .iter()
-            .map(|item| item.no_hyperdrive)
-            .collect::<Vec<_>>()
+        right_items(
+            world,
+            &transport,
+            &[],
+            selected,
+            FleetWindowTab::CapitalShips,
+        )
+        .iter()
+        .map(|item| item.no_hyperdrive)
+        .collect::<Vec<_>>()
     };
     assert_eq!(flags(&world), [false]);
     let class = world.fleets[fleet].capital_ships[0].class;
@@ -4911,10 +5512,16 @@ fn a_ship_whose_hyperdrives_are_both_hit_carries_the_indicator_and_so_does_its_f
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
     let flags = |world: &GameWorld| {
-        right_items(world, &transport, &[], selected, FleetWindowTab::CapitalShips)
-            .iter()
-            .map(|item| item.no_hyperdrive)
-            .collect::<Vec<_>>()
+        right_items(
+            world,
+            &transport,
+            &[],
+            selected,
+            FleetWindowTab::CapitalShips,
+        )
+        .iter()
+        .map(|item| item.no_hyperdrive)
+        .collect::<Vec<_>>()
     };
     world.fleets[fleet].capital_ships[0].set_hits(Subsystem::PrimaryHyperdrive, 1);
     assert_eq!(flags(&world), [false]);
@@ -5050,17 +5657,21 @@ fn a_frozen_copy_lists_the_other_sides_fleets_as_seen_after_they_have_died() {
     // right list, after it has died.
     let (mut world, system) = world(ControlKind::Controlled(Faction::Empire));
     let imperial = add_fleet(&mut world, system, false, 0);
-    let tie = world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(0x1c00_0005),
-        name: "TIE Fighter".into(),
-        ..Default::default()
-    });
-    world.fleets[imperial].fighters.push(rebellion_core::world::FighterEntry {
-        class: tie,
-        count: 2,
-        carrier: None,
-        damage: None,
-    });
+    let tie = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            name: "TIE Fighter".into(),
+            ..Default::default()
+        });
+    world.fleets[imperial]
+        .fighters
+        .push(rebellion_core::world::FighterEntry {
+            class: tie,
+            count: 2,
+            carrier: None,
+            damage: None,
+        });
     world.fleets[imperial].capital_ships[0].hull_current = 40;
     // A second ship at full hull is not damaged (100 of 100).
     let full = world.fleets[imperial].capital_ships[0].class;
@@ -5094,22 +5705,67 @@ fn a_frozen_copy_lists_the_other_sides_fleets_as_seen_after_they_have_died() {
     assert_eq!(entries, [copied]);
     assert_eq!(copied.copy(&world).unwrap().name, name);
     assert_eq!(copied.fleet(), FleetKey::default());
-    assert_eq!(icon_side(&world, &movement, &unseen, Faction::Alliance, system), (2, 1));
-    let ships = right_items(&world, &transport, &[], Some(copied), FleetWindowTab::CapitalShips);
+    assert_eq!(
+        icon_side(&world, &movement, &unseen, Faction::Alliance, system),
+        (2, 1)
+    );
+    let ships = right_items(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::CapitalShips,
+    );
     assert_eq!(ships.len(), 2);
     assert!(ships[0].damaged);
     assert!(!ships[1].damaged);
-    let fighters = right_items(&world, &transport, &[], Some(copied), FleetWindowTab::Fighters);
+    let fighters = right_items(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::Fighters,
+    );
     assert_eq!(
-        fighters.iter().map(|item| item.label.as_str()).collect::<Vec<_>>(),
+        fighters
+            .iter()
+            .map(|item| item.label.as_str())
+            .collect::<Vec<_>>(),
         ["TIE Fighter", "TIE Fighter"]
     );
-    assert!(tab_enabled(&world, &transport, &[], Some(copied), FleetWindowTab::CapitalShips));
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::CapitalShips
+    ));
     // The copy's squadrons against its ships' room (2 of 2 x 4).
-    assert_eq!(tab_counts(&world, &transport, Some(copied), FleetWindowTab::Fighters), Some((2, 8)));
-    assert!(tab_enabled(&world, &transport, &[], Some(copied), FleetWindowTab::Fighters));
-    assert!(!tab_enabled(&world, &transport, &[], Some(copied), FleetWindowTab::Troops));
-    assert!(!tab_enabled(&world, &transport, &[], Some(copied), FleetWindowTab::Personnel));
+    assert_eq!(
+        tab_counts(&world, &transport, Some(copied), FleetWindowTab::Fighters),
+        Some((2, 8))
+    );
+    assert!(tab_enabled(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::Fighters
+    ));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::Troops
+    ));
+    assert!(!tab_enabled(
+        &world,
+        &transport,
+        &[],
+        Some(copied),
+        FleetWindowTab::Personnel
+    ));
     // The Fleet Finder's ships view lists the copied ship by class.
     let ship_rows = crate::fleet_finder::rows(
         &world,
@@ -5120,7 +5776,10 @@ fn a_frozen_copy_lists_the_other_sides_fleets_as_seen_after_they_have_died() {
         crate::fleet_finder::FinderTab::Imperial,
     );
     assert_eq!(
-        ship_rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(),
+        ship_rows
+            .iter()
+            .map(|row| row.name.as_str())
+            .collect::<Vec<_>>(),
         ["Transport", "Transport"]
     );
     let rows = crate::fleet_finder::rows(
@@ -5131,7 +5790,10 @@ fn a_frozen_copy_lists_the_other_sides_fleets_as_seen_after_they_have_died() {
         crate::fleet_finder::FinderMode::Fleets,
         crate::fleet_finder::FinderTab::Imperial,
     );
-    assert_eq!(rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(), [name.as_str()]);
+    assert_eq!(
+        rows.iter().map(|row| row.name.as_str()).collect::<Vec<_>>(),
+        [name.as_str()]
+    );
     // Without the copy, nothing of the Empire's.
     world.object_views.alliance_details.clear();
     assert!(copy_entries(&world, &unseen, Faction::Alliance, system).is_empty());
@@ -5159,7 +5821,10 @@ fn a_fleet_copied_with_its_name_only_opens_four_lit_empty_tabs() {
         id,
         rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false),
     );
-    world.object_views.alliance_extras.insert(id, Default::default());
+    world
+        .object_views
+        .alliance_extras
+        .insert(id, Default::default());
     world.object_views.alliance_details.insert(
         id,
         rebellion_core::object_views::SystemDetails {
@@ -5192,7 +5857,16 @@ fn a_fleet_copied_with_its_name_only_opens_four_lit_empty_tabs() {
         assert!(tab_enabled(&world, &transport, &[], Some(copied), tab));
     }
     // The Fighters and Troops tabs print 0 and 0.
-    assert_eq!(tab_counts(&world, &transport, Some(copied), FleetWindowTab::Fighters), Some((0, 0)));
-    assert_eq!(tab_counts(&world, &transport, Some(copied), FleetWindowTab::Troops), Some((0, 0)));
-    assert_eq!(tab_counts(&world, &transport, Some(copied), FleetWindowTab::Personnel), None);
+    assert_eq!(
+        tab_counts(&world, &transport, Some(copied), FleetWindowTab::Fighters),
+        Some((0, 0))
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, Some(copied), FleetWindowTab::Troops),
+        Some((0, 0))
+    );
+    assert_eq!(
+        tab_counts(&world, &transport, Some(copied), FleetWindowTab::Personnel),
+        None
+    );
 }

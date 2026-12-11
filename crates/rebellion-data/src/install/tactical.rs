@@ -51,7 +51,11 @@ impl Vec3 {
     }
 
     fn sub(self, o: Self) -> Self {
-        Self { x: self.x - o.x, y: self.y - o.y, z: self.z - o.z }
+        Self {
+            x: self.x - o.x,
+            y: self.y - o.y,
+            z: self.z - o.z,
+        }
     }
 
     fn cross(self, o: Self) -> Self {
@@ -126,20 +130,29 @@ struct XReader<'a> {
 
 impl XReader<'_> {
     fn u16(&mut self) -> Result<u16, BuildError> {
-        let b = self.data.get(self.at..self.at + 2).ok_or_else(|| bad(format!("binary X ends at byte {}", self.at)))?;
+        let b = self
+            .data
+            .get(self.at..self.at + 2)
+            .ok_or_else(|| bad(format!("binary X ends at byte {}", self.at)))?;
         self.at += 2;
         Ok(u16::from_le_bytes([b[0], b[1]]))
     }
 
     fn u32(&mut self) -> Result<u32, BuildError> {
-        let b = self.data.get(self.at..self.at + 4).ok_or_else(|| bad(format!("binary X ends at byte {}", self.at)))?;
+        let b = self
+            .data
+            .get(self.at..self.at + 4)
+            .ok_or_else(|| bad(format!("binary X ends at byte {}", self.at)))?;
         self.at += 4;
         Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     }
 
     fn next(&mut self) -> Result<Token, BuildError> {
         let kind = self.u16()?;
-        let mut token = Token { kind, ..Token::default() };
+        let mut token = Token {
+            kind,
+            ..Token::default()
+        };
         match kind {
             TOKEN_NAME | TOKEN_STRING => {
                 let len = self.u32()?;
@@ -149,7 +162,9 @@ impl XReader<'_> {
                 let text = &self.data[self.at..self.at + len as usize];
                 self.at += len as usize;
                 if text.iter().any(|&b| !(0x20..0x7f).contains(&b)) {
-                    return Err(bad("binary X string contains non-ASCII or control data".into()));
+                    return Err(bad(
+                        "binary X string contains non-ASCII or control data".into()
+                    ));
                 }
                 token.text = String::from_utf8_lossy(text).into_owned();
                 if kind == TOKEN_STRING {
@@ -168,7 +183,9 @@ impl XReader<'_> {
             }
             TOKEN_INTEGER_LIST | TOKEN_FLOAT_LIST => {
                 let count = self.u32()?;
-                if u64::from(count) > MAX_X_CORNERS || u64::from(count) * 4 > (self.data.len() - self.at) as u64 {
+                if u64::from(count) > MAX_X_CORNERS
+                    || u64::from(count) * 4 > (self.data.len() - self.at) as u64
+                {
                     return Err(bad(format!("invalid binary X list count {count}")));
                 }
                 for _ in 0..count {
@@ -181,7 +198,12 @@ impl XReader<'_> {
                 }
             }
             TOKEN_OPEN | TOKEN_CLOSE => {}
-            other => return Err(bad(format!("unsupported binary X token {other} at byte {}", self.at - 2))),
+            other => {
+                return Err(bad(format!(
+                    "unsupported binary X token {other} at byte {}",
+                    self.at - 2
+                )))
+            }
         }
         Ok(token)
     }
@@ -191,14 +213,20 @@ impl XReader<'_> {
         if token.kind == kind {
             Ok(())
         } else {
-            Err(bad(format!("expected token {kind}, got {} {:?}", token.kind, token.text)))
+            Err(bad(format!(
+                "expected token {kind}, got {} {:?}",
+                token.kind, token.text
+            )))
         }
     }
 
     fn expect_object(&mut self, name: &str) -> Result<(), BuildError> {
         let token = self.next()?;
         if token.kind != TOKEN_NAME || token.text != name {
-            return Err(bad(format!("expected {name} object, got {} {:?}", token.kind, token.text)));
+            return Err(bad(format!(
+                "expected {name} object, got {} {:?}",
+                token.kind, token.text
+            )));
         }
         self.expect(TOKEN_OPEN)
     }
@@ -208,7 +236,10 @@ impl XReader<'_> {
         if token.kind == TOKEN_INTEGER_LIST || token.kind == TOKEN_INTEGER {
             Ok(token.ints)
         } else {
-            Err(bad(format!("expected integer data, got token {}", token.kind)))
+            Err(bad(format!(
+                "expected integer data, got token {}",
+                token.kind
+            )))
         }
     }
 
@@ -217,7 +248,10 @@ impl XReader<'_> {
         if token.kind == TOKEN_FLOAT_LIST {
             Ok(token.floats)
         } else {
-            Err(bad(format!("expected float list, got token {}", token.kind)))
+            Err(bad(format!(
+                "expected float list, got token {}",
+                token.kind
+            )))
         }
     }
 }
@@ -229,15 +263,27 @@ fn vec3s(values: &[f32], what: &str) -> Result<Vec<Vec3>, BuildError> {
         .iter()
         .enumerate()
         .map(|(i, c)| {
-            let v = Vec3 { x: c[0], y: c[1], z: c[2] };
-            if v.finite() { Ok(v) } else { Err(bad(format!("{what} {i} is not finite"))) }
+            let v = Vec3 {
+                x: c[0],
+                y: c[1],
+                z: c[2],
+            };
+            if v.finite() {
+                Ok(v)
+            } else {
+                Err(bad(format!("{what} {i} is not finite")))
+            }
         })
         .collect()
 }
 
 /// A face list: a count, then each face's corner count and corners
 /// (`decodeTacticalFaces`).
-fn decode_faces(values: &[u32], vertex_count: u32, label: &str) -> Result<Vec<Vec<u32>>, BuildError> {
+fn decode_faces(
+    values: &[u32],
+    vertex_count: u32,
+    label: &str,
+) -> Result<Vec<Vec<u32>>, BuildError> {
     let Some(&count) = values.first().filter(|&&c| c != 0 && c <= MAX_X_FACES) else {
         return Err(bad(format!("{label}: invalid face count")));
     };
@@ -245,10 +291,15 @@ fn decode_faces(values: &[u32], vertex_count: u32, label: &str) -> Result<Vec<Ve
     let mut at = 1;
     let mut corners_total = 0u64;
     for face in 0..count {
-        let corners = *values.get(at).ok_or_else(|| bad(format!("{label}: face {face} is missing its corner count")))? as usize;
+        let corners = *values
+            .get(at)
+            .ok_or_else(|| bad(format!("{label}: face {face} is missing its corner count")))?
+            as usize;
         at += 1;
         if corners < 3 || corners > values.len() - at {
-            return Err(bad(format!("{label}: face {face} has invalid corner count {corners}")));
+            return Err(bad(format!(
+                "{label}: face {face} has invalid corner count {corners}"
+            )));
         }
         corners_total += corners as u64;
         if corners_total > MAX_X_CORNERS {
@@ -256,13 +307,18 @@ fn decode_faces(values: &[u32], vertex_count: u32, label: &str) -> Result<Vec<Ve
         }
         let list = values[at..at + corners].to_vec();
         if list.iter().any(|&i| i >= vertex_count) {
-            return Err(bad(format!("{label}: face {face} indexes past {vertex_count} vertices")));
+            return Err(bad(format!(
+                "{label}: face {face} indexes past {vertex_count} vertices"
+            )));
         }
         faces.push(list);
         at += corners;
     }
     if at != values.len() {
-        return Err(bad(format!("{label}: {} unused face-list values", values.len() - at)));
+        return Err(bad(format!(
+            "{label}: {} unused face-list values",
+            values.len() - at
+        )));
     }
     Ok(faces)
 }
@@ -274,15 +330,21 @@ fn decode_materials(reader: &mut XReader<'_>, mesh: &mut Mesh) -> Result<(), Bui
         return Err(bad(format!("MeshMaterialList: invalid header {values:?}")));
     }
     let (materials, face_materials) = (values[0] as usize, values[1] as usize);
-    if values.len() != 2 + face_materials || (face_materials != 1 && face_materials != mesh.faces.len()) {
-        return Err(bad("MeshMaterialList: face-material indices do not match the faces".into()));
+    if values.len() != 2 + face_materials
+        || (face_materials != 1 && face_materials != mesh.faces.len())
+    {
+        return Err(bad(
+            "MeshMaterialList: face-material indices do not match the faces".into(),
+        ));
     }
     mesh.face_materials = values[2..].to_vec();
     if face_materials == 1 {
         mesh.face_materials.resize(mesh.faces.len(), values[2]);
     }
     if mesh.face_materials.iter().any(|&m| m as usize >= materials) {
-        return Err(bad("MeshMaterialList: a face references a missing material".into()));
+        return Err(bad(
+            "MeshMaterialList: a face references a missing material".into(),
+        ));
     }
     for index in 0..materials {
         reader.expect_object("Material")?;
@@ -298,10 +360,15 @@ fn decode_materials(reader: &mut XReader<'_>, mesh: &mut Mesh) -> Result<(), Bui
             texture: String::new(),
         };
         let mut next = reader.next()?;
-        if next.kind == TOKEN_NAME && (next.text == "TextureFilename" || next.text == "TextureFileName") {
+        if next.kind == TOKEN_NAME
+            && (next.text == "TextureFilename" || next.text == "TextureFileName")
+        {
             reader.expect(TOKEN_OPEN)?;
             let texture = reader.next()?;
-            if texture.kind != TOKEN_STRING || matches!(texture.text.as_str(), "." | "..") || texture.text.contains(['/', '\\']) {
+            if texture.kind != TOKEN_STRING
+                || matches!(texture.text.as_str(), "." | "..")
+                || texture.text.contains(['/', '\\'])
+            {
                 return Err(bad(format!("Material {index}: invalid TextureFilename")));
             }
             material.texture = texture.text;
@@ -309,7 +376,10 @@ fn decode_materials(reader: &mut XReader<'_>, mesh: &mut Mesh) -> Result<(), Bui
             next = reader.next()?;
         }
         if next.kind != TOKEN_CLOSE {
-            return Err(bad(format!("Material {index}: expected closing brace, got token {}", next.kind)));
+            return Err(bad(format!(
+                "Material {index}: expected closing brace, got token {}",
+                next.kind
+            )));
         }
         mesh.materials.push(material);
     }
@@ -318,9 +388,14 @@ fn decode_materials(reader: &mut XReader<'_>, mesh: &mut Mesh) -> Result<(), Bui
 
 /// A binary DirectX mesh (`decodeTacticalBinaryX`).
 fn decode_mesh(data: &[u8]) -> Result<Mesh, BuildError> {
-    let header = data.get(..16).ok_or_else(|| bad("binary X file is shorter than its header".into()))?;
+    let header = data
+        .get(..16)
+        .ok_or_else(|| bad("binary X file is shorter than its header".into()))?;
     if header != b"xof 0302bin 0032" && header != b"xof 0303bin 0032" {
-        return Err(bad(format!("unsupported binary X header {:?}", String::from_utf8_lossy(header))));
+        return Err(bad(format!(
+            "unsupported binary X header {:?}",
+            String::from_utf8_lossy(header)
+        )));
     }
     let mut reader = XReader { data, at: 16 };
     reader.expect_object("Header")?;
@@ -336,14 +411,27 @@ fn decode_mesh(data: &[u8]) -> Result<Mesh, BuildError> {
     };
     let positions = reader.floats()?;
     if positions.len() != vertex_count * 3 {
-        return Err(bad("Mesh: position count does not match the vertices".into()));
+        return Err(bad(
+            "Mesh: position count does not match the vertices".into()
+        ));
     }
-    let mut mesh = Mesh { positions: vec3s(&positions, "position")?, ..Mesh::default() };
+    let mut mesh = Mesh {
+        positions: vec3s(&positions, "position")?,
+        ..Mesh::default()
+    };
     let (mut lo, mut hi) = (mesh.positions[0], mesh.positions[0]);
     for p in &mesh.positions[1..] {
         // Go's min/max on floats.
-        lo = Vec3 { x: lo.x.min(p.x), y: lo.y.min(p.y), z: lo.z.min(p.z) };
-        hi = Vec3 { x: hi.x.max(p.x), y: hi.y.max(p.y), z: hi.z.max(p.z) };
+        lo = Vec3 {
+            x: lo.x.min(p.x),
+            y: lo.y.min(p.y),
+            z: lo.z.min(p.z),
+        };
+        hi = Vec3 {
+            x: hi.x.max(p.x),
+            y: hi.y.max(p.y),
+            z: hi.z.max(p.z),
+        };
     }
     (mesh.bounds_min, mesh.bounds_max) = (lo, hi);
     let faces = reader.integers()?;
@@ -365,7 +453,11 @@ fn decode_mesh(data: &[u8]) -> Result<Mesh, BuildError> {
         let normal_faces = reader.integers()?;
         mesh.normal_faces = decode_faces(&normal_faces, normal_count as u32, "MeshNormals")?;
         if mesh.normal_faces.len() != mesh.faces.len()
-            || mesh.normal_faces.iter().zip(&mesh.faces).any(|(n, f)| n.len() != f.len())
+            || mesh
+                .normal_faces
+                .iter()
+                .zip(&mesh.faces)
+                .any(|(n, f)| n.len() != f.len())
         {
             return Err(bad("MeshNormals: faces do not match the mesh's".into()));
         }
@@ -373,11 +465,16 @@ fn decode_mesh(data: &[u8]) -> Result<Mesh, BuildError> {
         next = reader.next()?;
     }
     if next.kind != TOKEN_NAME || next.text != "MeshTextureCoords" {
-        return Err(bad(format!("expected MeshTextureCoords, got token {}", next.kind)));
+        return Err(bad(format!(
+            "expected MeshTextureCoords, got token {}",
+            next.kind
+        )));
     }
     reader.expect(TOKEN_OPEN)?;
     if reader.integers()? != [vertex_count as u32] {
-        return Err(bad("MeshTextureCoords: count does not match the vertices".into()));
+        return Err(bad(
+            "MeshTextureCoords: count does not match the vertices".into()
+        ));
     }
     let uvs = reader.floats()?;
     if uvs.len() != vertex_count * 2 || uvs.iter().any(|v| !v.is_finite()) {
@@ -387,7 +484,10 @@ fn decode_mesh(data: &[u8]) -> Result<Mesh, BuildError> {
     reader.expect(TOKEN_CLOSE)?;
     reader.expect(TOKEN_CLOSE)?;
     if reader.at != data.len() {
-        return Err(bad(format!("binary X file has {} trailing bytes", data.len() - reader.at)));
+        return Err(bad(format!(
+            "binary X file has {} trailing bytes",
+            data.len() - reader.at
+        )));
     }
     Ok(mesh)
 }
@@ -403,7 +503,11 @@ fn face_normal(positions: &[Vec3], face: &[u32]) -> Option<Vec3> {
         let length = f64::from(n.x * n.x + n.y * n.y + n.z * n.z).sqrt();
         if length > 1e-12 && length.is_finite() {
             let scale = (1.0 / length) as f32;
-            return Some(Vec3 { x: n.x * scale, y: n.y * scale, z: n.z * scale });
+            return Some(Vec3 {
+                x: n.x * scale,
+                y: n.y * scale,
+                z: n.z * scale,
+            });
         }
     }
     None
@@ -417,14 +521,19 @@ fn build_chunks(mesh: &Mesh) -> Result<Vec<Chunk>, BuildError> {
         let material = mesh.face_materials[face_index];
         let face_normal = face_normal(&mesh.positions, face);
         if face_normal.is_none() && mesh.normals.is_empty() {
-            return Err(bad(format!("face {face_index}: degenerate face has no usable normal")));
+            return Err(bad(format!(
+                "face {face_index}: degenerate face has no usable normal"
+            )));
         }
         for corner in 1..face.len() - 1 {
-            let start_new = chunks
-                .last()
-                .is_none_or(|c| c.material != material || c.vertices.len() + 3 > usize::from(u16::MAX) + 1);
+            let start_new = chunks.last().is_none_or(|c| {
+                c.material != material || c.vertices.len() + 3 > usize::from(u16::MAX) + 1
+            });
             if start_new {
-                chunks.push(Chunk { material, ..Chunk::default() });
+                chunks.push(Chunk {
+                    material,
+                    ..Chunk::default()
+                });
             }
             let chunk = chunks.last_mut().expect("a chunk was just ensured");
             for face_corner in [0, corner, corner + 1] {
@@ -434,7 +543,11 @@ fn build_chunks(mesh: &Mesh) -> Result<Vec<Chunk>, BuildError> {
                 } else {
                     mesh.normals[mesh.normal_faces[face_index][face_corner] as usize]
                 };
-                chunk.vertices.push(Vertex { position: mesh.positions[position], normal, uv: mesh.uvs[position] });
+                chunk.vertices.push(Vertex {
+                    position: mesh.positions[position],
+                    normal,
+                    uv: mesh.uvs[position],
+                });
                 chunk.indices.push((chunk.vertices.len() - 1) as u16);
             }
         }
@@ -468,7 +581,13 @@ fn encode_mesh(mesh: &Mesh, chunks: &[Chunk]) -> Vec<u8> {
         put_f32(&mut out, value);
     }
     for material in &mesh.materials {
-        for &value in material.diffuse.iter().chain([&material.specular_exponent]).chain(&material.specular).chain(&material.emissive) {
+        for &value in material
+            .diffuse
+            .iter()
+            .chain([&material.specular_exponent])
+            .chain(&material.specular)
+            .chain(&material.emissive)
+        {
             put_f32(&mut out, value);
         }
         put_u32(&mut out, material.texture.len() as u32);
@@ -479,7 +598,16 @@ fn encode_mesh(mesh: &Mesh, chunks: &[Chunk]) -> Vec<u8> {
         put_u32(&mut out, chunk.vertices.len() as u32);
         put_u32(&mut out, chunk.indices.len() as u32);
         for v in &chunk.vertices {
-            for value in [v.position.x, v.position.y, v.position.z, v.normal.x, v.normal.y, v.normal.z, v.uv[0], v.uv[1]] {
+            for value in [
+                v.position.x,
+                v.position.y,
+                v.position.z,
+                v.normal.x,
+                v.normal.y,
+                v.normal.z,
+                v.uv[0],
+                v.uv[1],
+            ] {
                 put_f32(&mut out, value);
             }
         }
@@ -493,20 +621,32 @@ fn encode_mesh(mesh: &Mesh, chunks: &[Chunk]) -> Vec<u8> {
 /// A type-303 image: width, height, then (run, colour) pairs, a run of 0
 /// meaning 256; any bytes after the last pixel are kept
 /// (`decodeTacticalIndexedImage`, `encodeTacticalIndexObject`).
-fn encode_image(data: &[u8], palette_id: u32, palette_rule: u32, tail_allowed: bool) -> Result<Vec<u8>, BuildError> {
+fn encode_image(
+    data: &[u8],
+    palette_id: u32,
+    palette_rule: u32,
+    tail_allowed: bool,
+) -> Result<Vec<u8>, BuildError> {
     if data.len() < 10 {
-        return Err(bad("type-303 image is shorter than its header and first run".into()));
+        return Err(bad(
+            "type-303 image is shorter than its header and first run".into(),
+        ));
     }
     let width = u32::from_le_bytes(data[0..4].try_into().expect("four bytes"));
     let height = u32::from_le_bytes(data[4..8].try_into().expect("four bytes"));
     if width == 0 || height == 0 || u64::from(width) * u64::from(height) > MAX_PIXELS {
-        return Err(bad(format!("type-303 image has invalid dimensions {width}x{height}")));
+        return Err(bad(format!(
+            "type-303 image has invalid dimensions {width}x{height}"
+        )));
     }
     let count = (width * height) as usize;
     let mut pixels = Vec::with_capacity(count);
     let mut at = 8;
     while pixels.len() < count {
-        let [run, colour] = data.get(at..at + 2).map(|b| [b[0], b[1]]).ok_or_else(|| bad("type-303 image ends early".into()))?;
+        let [run, colour] = data
+            .get(at..at + 2)
+            .map(|b| [b[0], b[1]])
+            .ok_or_else(|| bad("type-303 image ends early".into()))?;
         at += 2;
         let run = if run == 0 { 256 } else { usize::from(run) };
         if run > count - pixels.len() {
@@ -516,10 +656,21 @@ fn encode_image(data: &[u8], palette_id: u32, palette_rule: u32, tail_allowed: b
     }
     let tail = &data[at..];
     if !tail.is_empty() && !tail_allowed {
-        return Err(bad(format!("type-303 image has {} unsupported trailing bytes", tail.len())));
+        return Err(bad(format!(
+            "type-303 image has {} unsupported trailing bytes",
+            tail.len()
+        )));
     }
     let mut out = b"ORTINDEX".to_vec();
-    for value in [1, width, height, palette_id, palette_rule, pixels.len() as u32, tail.len() as u32] {
+    for value in [
+        1,
+        width,
+        height,
+        palette_id,
+        palette_rule,
+        pixels.len() as u32,
+        tail.len() as u32,
+    ] {
         put_u32(&mut out, value);
     }
     out.extend_from_slice(&pixels);
@@ -534,8 +685,13 @@ fn encode_image(data: &[u8], palette_id: u32, palette_rule: u32, tail_allowed: b
 /// A missing or unreadable TACTICAL.DLL, counts other than the original
 /// release's, or a resource the converter refuses.
 pub fn tactical_entries(install: &InstallFiles, out: &mut Vec<Entry>) -> Result<(), BuildError> {
-    let dll = install.get("TACTICAL.DLL").ok_or_else(|| BuildError::Missing("TACTICAL.DLL".into()))?;
-    let resources = pe::resources(dll).map_err(|error| BuildError::Pe { file: "TACTICAL.DLL".into(), error })?;
+    let dll = install
+        .get("TACTICAL.DLL")
+        .ok_or_else(|| BuildError::Missing("TACTICAL.DLL".into()))?;
+    let resources = pe::resources(dll).map_err(|error| BuildError::Pe {
+        file: "TACTICAL.DLL".into(),
+        error,
+    })?;
     let (mut meshes, mut textures) = (0, 0);
     for resource in &resources {
         let language = resource.language;
@@ -547,19 +703,29 @@ pub fn tactical_entries(install: &InstallFiles, out: &mut Vec<Entry>) -> Result<
                 let ResId::Id(id) = resource.name else {
                     return Err(bad("a type-301 mesh must use a numeric id".into()));
                 };
-                let mesh = decode_mesh(resource.data).map_err(|e| bad(format!("type-301 mesh {id}: {e}")))?;
+                let mesh = decode_mesh(resource.data)
+                    .map_err(|e| bad(format!("type-301 mesh {id}: {e}")))?;
                 if mesh.normals.is_empty() && id != MESH_WITHOUT_NORMALS {
-                    return Err(bad(format!("type-301 mesh {id} has unsupported missing normals")));
+                    return Err(bad(format!(
+                        "type-301 mesh {id} has unsupported missing normals"
+                    )));
                 }
                 let chunks = build_chunks(&mesh)?;
-                out.push(Entry { kind: KIND_TACTICAL_MESH, key: format!("{id}/{language}"), data: encode_mesh(&mesh, &chunks) });
+                out.push(Entry {
+                    kind: KIND_TACTICAL_MESH,
+                    key: format!("{id}/{language}"),
+                    data: encode_mesh(&mesh, &chunks),
+                });
                 meshes += 1;
             }
             ResId::Id(TEXTURE_TYPE) => {
                 let (identifier, data) = match &resource.name {
                     ResId::Id(id) if PALETTES.contains(id) => {
                         if resource.data.len() != 768 {
-                            return Err(bad(format!("type-303 palette {id} has {} bytes, expected 768", resource.data.len())));
+                            return Err(bad(format!(
+                                "type-303 palette {id} has {} bytes, expected 768",
+                                resource.data.len()
+                            )));
                         }
                         let mut data = b"ORTPAL00".to_vec();
                         put_u32(&mut data, 1);
@@ -570,18 +736,34 @@ pub fn tactical_entries(install: &InstallFiles, out: &mut Vec<Entry>) -> Result<
                     ResId::Id(id) => {
                         // Planet images take their pair's palette; the rest
                         // the battle's active one (rule codes 2 and 1).
-                        let (palette, rule) = if PLANET_IMAGES.contains(id) { (id + 30, 2) } else { (0, 1) };
+                        let (palette, rule) = if PLANET_IMAGES.contains(id) {
+                            (id + 30, 2)
+                        } else {
+                            (0, 1)
+                        };
                         let tail = IMAGES_WITH_TAILS.contains(id) && language == 1033;
-                        (id.to_string(), encode_image(resource.data, palette, rule, tail)?)
+                        (
+                            id.to_string(),
+                            encode_image(resource.data, palette, rule, tail)?,
+                        )
                     }
                     ResId::Name(name) => {
-                        if name.is_empty() || name == "." || name == ".." || name.contains(['/', '\\']) || name.chars().any(char::is_control) {
+                        if name.is_empty()
+                            || name == "."
+                            || name == ".."
+                            || name.contains(['/', '\\'])
+                            || name.chars().any(char::is_control)
+                        {
                             return Err(bad(format!("unsafe tactical resource name {name:?}")));
                         }
                         (name.clone(), encode_image(resource.data, 0, 1, false)?)
                     }
                 };
-                out.push(Entry { kind: KIND_TACTICAL_TEXTURE, key: format!("{identifier}/{language}"), data });
+                out.push(Entry {
+                    kind: KIND_TACTICAL_TEXTURE,
+                    key: format!("{identifier}/{language}"),
+                    data,
+                });
                 textures += 1;
             }
             _ => {}
@@ -619,17 +801,33 @@ mod tests {
         let name = x(&[&word(TOKEN_NAME), &dword(4), b"Mesh"]);
         assert_eq!(read(&name).unwrap().text, "Mesh");
         assert!(read(&x(&[&word(TOKEN_NAME), &dword(0)])).is_err(), "empty");
-        assert!(read(&x(&[&word(TOKEN_NAME), &dword(5), b"Mesh"])).is_err(), "longer than the data");
-        assert!(read(&x(&[&word(TOKEN_NAME), &dword(4), b"Me\x01h"])).is_err(), "control byte");
+        assert!(
+            read(&x(&[&word(TOKEN_NAME), &dword(5), b"Mesh"])).is_err(),
+            "longer than the data"
+        );
+        assert!(
+            read(&x(&[&word(TOKEN_NAME), &dword(4), b"Me\x01h"])).is_err(),
+            "control byte"
+        );
         let long = vec![b'a'; MAX_X_STRING as usize + 1];
-        assert!(read(&x(&[&word(TOKEN_NAME), &dword(MAX_X_STRING + 1), &long])).is_err(), "over the cap");
+        assert!(
+            read(&x(&[&word(TOKEN_NAME), &dword(MAX_X_STRING + 1), &long])).is_err(),
+            "over the cap"
+        );
         let most = vec![b'a'; MAX_X_STRING as usize];
-        assert!(read(&x(&[&word(TOKEN_NAME), &dword(MAX_X_STRING), &most])).is_ok(), "at the cap");
+        assert!(
+            read(&x(&[&word(TOKEN_NAME), &dword(MAX_X_STRING), &most])).is_ok(),
+            "at the cap"
+        );
     }
 
     #[test]
     fn a_string_token_ends_with_a_semicolon_or_a_comma() {
-        for (end, ok) in [(TOKEN_SEMICOLON, true), (TOKEN_COMMA, true), (TOKEN_OPEN, false)] {
+        for (end, ok) in [
+            (TOKEN_SEMICOLON, true),
+            (TOKEN_COMMA, true),
+            (TOKEN_OPEN, false),
+        ] {
             let data = x(&[&word(TOKEN_STRING), &dword(2), b"ab", &word(end)]);
             assert_eq!(read(&data).is_ok(), ok, "terminator {end}");
         }
@@ -643,7 +841,10 @@ mod tests {
         assert_eq!(reader.at, 18);
         assert_eq!(reader.next().unwrap().kind, TOKEN_OPEN);
         assert!(read(&x(&[&word(TOKEN_GUID), &[7; 15]])).is_err());
-        assert!(read(&x(&[&word(TOKEN_GUID), &[7; 16]])).is_ok(), "a GUID ending the data");
+        assert!(
+            read(&x(&[&word(TOKEN_GUID), &[7; 16]])).is_ok(),
+            "a GUID ending the data"
+        );
     }
 
     #[test]
@@ -651,10 +852,24 @@ mod tests {
         let ints = x(&[&word(TOKEN_INTEGER_LIST), &dword(2), &dword(5), &dword(9)]);
         assert_eq!(read(&ints).unwrap().ints, vec![5, 9]);
         let trailing = x(&[&ints, &word(TOKEN_CLOSE)]);
-        assert_eq!(read(&trailing).unwrap().ints, vec![5, 9], "data left after the list");
-        let floats = x(&[&word(TOKEN_FLOAT_LIST), &dword(1), &1.5f32.to_bits().to_le_bytes()]);
+        assert_eq!(
+            read(&trailing).unwrap().ints,
+            vec![5, 9],
+            "data left after the list"
+        );
+        let floats = x(&[
+            &word(TOKEN_FLOAT_LIST),
+            &dword(1),
+            &1.5f32.to_bits().to_le_bytes(),
+        ]);
         assert_eq!(read(&floats).unwrap().floats, vec![1.5]);
-        assert!(read(&x(&[&word(TOKEN_INTEGER_LIST), &dword(3), &dword(5), &dword(9)])).is_err());
+        assert!(read(&x(&[
+            &word(TOKEN_INTEGER_LIST),
+            &dword(3),
+            &dword(5),
+            &dword(9)
+        ]))
+        .is_err());
         let over = u32::try_from(MAX_X_CORNERS + 1).unwrap();
         assert!(read(&x(&[&word(TOKEN_INTEGER_LIST), &dword(over)])).is_err());
         assert!(read(&x(&[&word(TOKEN_INTEGER), &dword(4)])).unwrap().ints == vec![4]);
@@ -664,29 +879,90 @@ mod tests {
     #[test]
     fn objects_and_integers_are_checked_by_kind() {
         let object = x(&[&word(TOKEN_NAME), &dword(4), b"Mesh", &word(TOKEN_OPEN)]);
-        assert!(XReader { data: &object, at: 0 }.expect_object("Mesh").is_ok());
-        assert!(XReader { data: &object, at: 0 }.expect_object("Frame").is_err());
-        let string = x(&[&word(TOKEN_STRING), &dword(4), b"Mesh", &word(TOKEN_COMMA), &word(TOKEN_OPEN)]);
-        assert!(XReader { data: &string, at: 0 }.expect_object("Mesh").is_err(), "a string is not a name");
+        assert!(XReader {
+            data: &object,
+            at: 0
+        }
+        .expect_object("Mesh")
+        .is_ok());
+        assert!(XReader {
+            data: &object,
+            at: 0
+        }
+        .expect_object("Frame")
+        .is_err());
+        let string = x(&[
+            &word(TOKEN_STRING),
+            &dword(4),
+            b"Mesh",
+            &word(TOKEN_COMMA),
+            &word(TOKEN_OPEN),
+        ]);
+        assert!(
+            XReader {
+                data: &string,
+                at: 0
+            }
+            .expect_object("Mesh")
+            .is_err(),
+            "a string is not a name"
+        );
         let one = x(&[&word(TOKEN_INTEGER), &dword(4)]);
         assert_eq!(XReader { data: &one, at: 0 }.integers().unwrap(), vec![4]);
         let list = x(&[&word(TOKEN_INTEGER_LIST), &dword(1), &dword(6)]);
         assert_eq!(XReader { data: &list, at: 0 }.integers().unwrap(), vec![6]);
-        let floats = x(&[&word(TOKEN_FLOAT_LIST), &dword(2), &2.5f32.to_bits().to_le_bytes(), &(-1.0f32).to_bits().to_le_bytes()]);
-        assert!(XReader { data: &floats, at: 0 }.integers().is_err());
-        assert_eq!(XReader { data: &floats, at: 0 }.floats().unwrap(), vec![2.5, -1.0]);
+        let floats = x(&[
+            &word(TOKEN_FLOAT_LIST),
+            &dword(2),
+            &2.5f32.to_bits().to_le_bytes(),
+            &(-1.0f32).to_bits().to_le_bytes(),
+        ]);
+        assert!(XReader {
+            data: &floats,
+            at: 0
+        }
+        .integers()
+        .is_err());
+        assert_eq!(
+            XReader {
+                data: &floats,
+                at: 0
+            }
+            .floats()
+            .unwrap(),
+            vec![2.5, -1.0]
+        );
         assert!(XReader { data: &list, at: 0 }.floats().is_err());
         let close = word(TOKEN_CLOSE);
-        assert!(XReader { data: &close, at: 0 }.expect(TOKEN_CLOSE).is_ok());
-        assert!(XReader { data: &close, at: 0 }.expect(TOKEN_OPEN).is_err());
+        assert!(XReader {
+            data: &close,
+            at: 0
+        }
+        .expect(TOKEN_CLOSE)
+        .is_ok());
+        assert!(XReader {
+            data: &close,
+            at: 0
+        }
+        .expect(TOKEN_OPEN)
+        .is_err());
     }
 
     fn name(text: &str) -> Vec<u8> {
-        x(&[&word(TOKEN_NAME), &dword(text.len() as u32), text.as_bytes()])
+        x(&[
+            &word(TOKEN_NAME),
+            &dword(text.len() as u32),
+            text.as_bytes(),
+        ])
     }
 
     fn string(text: &str) -> Vec<u8> {
-        x(&[&word(TOKEN_STRING), &dword(text.len() as u32), text.as_bytes(), &word(TOKEN_SEMICOLON)])
+        x(&[
+            &word(TOKEN_STRING),
+            &dword(text.len() as u32),
+            text.as_bytes(),
+            &word(TOKEN_SEMICOLON),
+        ])
     }
 
     fn ints(values: &[u32]) -> Vec<u8> {
@@ -711,14 +987,28 @@ mod tests {
 
     /// A Material object: 11 values and, when given, a texture token.
     fn material(values: &[f32], texture: Option<Vec<u8>>) -> Vec<u8> {
-        let texture = texture.map(|t| x(&[&name("TextureFilename"), &open(), &t, &close()])).unwrap_or_default();
-        x(&[&name("Material"), &open(), &floats(values), &texture, &close()])
+        let texture = texture
+            .map(|t| x(&[&name("TextureFilename"), &open(), &t, &close()]))
+            .unwrap_or_default();
+        x(&[
+            &name("Material"),
+            &open(),
+            &floats(values),
+            &texture,
+            &close(),
+        ])
     }
 
     const PLAIN: [f32; 11] = [1.0; 11];
 
     fn material_list(header: &[u32], materials: &[Vec<u8>]) -> Vec<u8> {
-        x(&[&name("MeshMaterialList"), &open(), &ints(header), &materials.concat(), &close()])
+        x(&[
+            &name("MeshMaterialList"),
+            &open(),
+            &ints(header),
+            &materials.concat(),
+            &close(),
+        ])
     }
 
     /// A why of a refusal.
@@ -730,7 +1020,10 @@ mod tests {
     }
 
     fn materials_for(faces: usize, data: &[u8]) -> Result<Mesh, BuildError> {
-        let mut mesh = Mesh { faces: vec![vec![0, 1, 2]; faces], ..Mesh::default() };
+        let mut mesh = Mesh {
+            faces: vec![vec![0, 1, 2]; faces],
+            ..Mesh::default()
+        };
         decode_materials(&mut XReader { data, at: 0 }, &mut mesh)?;
         Ok(mesh)
     }
@@ -738,17 +1031,43 @@ mod tests {
     #[test]
     fn a_material_list_names_one_to_256_materials_and_its_faces_ones() {
         let one = vec![material(&PLAIN, None)];
-        assert_eq!(materials_for(2, &material_list(&[1, 1, 0], &one)).unwrap().face_materials, [0, 0], "one for all");
-        assert_eq!(materials_for(2, &material_list(&[1, 2, 0, 0], &one)).unwrap().face_materials, [0, 0]);
+        assert_eq!(
+            materials_for(2, &material_list(&[1, 1, 0], &one))
+                .unwrap()
+                .face_materials,
+            [0, 0],
+            "one for all"
+        );
+        assert_eq!(
+            materials_for(2, &material_list(&[1, 2, 0, 0], &one))
+                .unwrap()
+                .face_materials,
+            [0, 0]
+        );
         for header in [&[1, 1][..], &[0, 1, 0], &[257, 1, 0], &[1, 0, 0]] {
-            assert!(why(materials_for(1, &material_list(header, &one))).contains("invalid header"), "{header:?}");
+            assert!(
+                why(materials_for(1, &material_list(header, &one))).contains("invalid header"),
+                "{header:?}"
+            );
         }
         let all = vec![material(&PLAIN, None); 256];
-        assert_eq!(materials_for(1, &material_list(&[256, 1, 255], &all)).unwrap().materials.len(), 256);
+        assert_eq!(
+            materials_for(1, &material_list(&[256, 1, 255], &all))
+                .unwrap()
+                .materials
+                .len(),
+            256
+        );
         for header in [&[1, 2, 0, 0][..], &[1, 1, 0, 0]] {
-            assert!(why(materials_for(3, &material_list(header, &one))).contains("do not match the faces"), "{header:?}");
+            assert!(
+                why(materials_for(3, &material_list(header, &one)))
+                    .contains("do not match the faces"),
+                "{header:?}"
+            );
         }
-        assert!(why(materials_for(1, &material_list(&[1, 1, 1], &one))).contains("missing material"));
+        assert!(
+            why(materials_for(1, &material_list(&[1, 1, 1], &one))).contains("missing material")
+        );
     }
 
     #[test]
@@ -758,49 +1077,141 @@ mod tests {
         let mut nan = PLAIN;
         nan[4] = f32::NAN;
         assert!(why(list(material(&nan, None))).contains("11 finite values"));
-        assert_eq!(list(material(&PLAIN, Some(string("a.bmp")))).unwrap().materials[0].texture, "a.bmp");
-        let other = x(&[&name("Material"), &open(), &floats(&PLAIN), &name("TextureFileName"), &open(), &string("b.bmp"),
-            &close(), &close()]);
-        assert_eq!(list(other).unwrap().materials[0].texture, "b.bmp", "either spelling");
-        for texture in [name("a.bmp"), string("."), string(".."), string("a/b"), string("a\\b")] {
+        assert_eq!(
+            list(material(&PLAIN, Some(string("a.bmp"))))
+                .unwrap()
+                .materials[0]
+                .texture,
+            "a.bmp"
+        );
+        let other = x(&[
+            &name("Material"),
+            &open(),
+            &floats(&PLAIN),
+            &name("TextureFileName"),
+            &open(),
+            &string("b.bmp"),
+            &close(),
+            &close(),
+        ]);
+        assert_eq!(
+            list(other).unwrap().materials[0].texture,
+            "b.bmp",
+            "either spelling"
+        );
+        for texture in [
+            name("a.bmp"),
+            string("."),
+            string(".."),
+            string("a/b"),
+            string("a\\b"),
+        ] {
             assert!(why(list(material(&PLAIN, Some(texture)))).contains("invalid TextureFilename"));
         }
         // A string that reads TextureFilename is not the texture object.
-        let string_token = x(&[&name("Material"), &open(), &floats(&PLAIN), &string("TextureFilename"), &open(),
-            &string("c.bmp"), &close(), &close()]);
+        let string_token = x(&[
+            &name("Material"),
+            &open(),
+            &floats(&PLAIN),
+            &string("TextureFilename"),
+            &open(),
+            &string("c.bmp"),
+            &close(),
+            &close(),
+        ]);
         assert!(why(list(string_token)).contains("expected closing brace"));
     }
 
     /// A one-triangle binary X mesh with `normals` and `coords` objects.
     fn mesh_file(count: &[u32], positions: &[f32], normals: &[u8], coords: &[u8]) -> Vec<u8> {
-        x(&[b"xof 0302bin 0032", &name("Header"), &open(), &ints(&[1, 0, 0]), &close(), &name("Mesh"), &open(),
-            &ints(count), &floats(positions), &ints(&[1, 3, 0, 1, 2]),
-            &material_list(&[1, 1, 0], &[material(&PLAIN, None)]), normals, coords, &close()])
+        x(&[
+            b"xof 0302bin 0032",
+            &name("Header"),
+            &open(),
+            &ints(&[1, 0, 0]),
+            &close(),
+            &name("Mesh"),
+            &open(),
+            &ints(count),
+            &floats(positions),
+            &ints(&[1, 3, 0, 1, 2]),
+            &material_list(&[1, 1, 0], &[material(&PLAIN, None)]),
+            normals,
+            coords,
+            &close(),
+        ])
     }
 
     const TRIANGLE: [f32; 9] = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
 
     fn coords(values: &[f32]) -> Vec<u8> {
-        x(&[&name("MeshTextureCoords"), &open(), &ints(&[3]), &floats(values), &close()])
+        x(&[
+            &name("MeshTextureCoords"),
+            &open(),
+            &ints(&[3]),
+            &floats(values),
+            &close(),
+        ])
     }
 
     fn normals(count: u32, faces: &[u32]) -> Vec<u8> {
-        x(&[&name("MeshNormals"), &open(), &ints(&[count]), &floats(&vec![0.0; count as usize * 3]), &ints(faces), &close()])
+        x(&[
+            &name("MeshNormals"),
+            &open(),
+            &ints(&[count]),
+            &floats(&vec![0.0; count as usize * 3]),
+            &ints(faces),
+            &close(),
+        ])
     }
 
     #[test]
     fn a_mesh_reads_its_vertices_faces_normals_and_coordinates() {
         let uv = coords(&[0.0; 6]);
-        let mesh = decode_mesh(&mesh_file(&[3], &TRIANGLE, &normals(1, &[1, 3, 0, 0, 0]), &uv)).unwrap();
-        assert_eq!((mesh.positions.len(), mesh.faces.len(), mesh.normals.len()), (3, 1, 1));
-        assert_eq!(mesh.bounds_max, Vec3 { x: 1.0, y: 1.0, z: 0.0 });
-        assert!(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &uv)).unwrap().normals.is_empty());
+        let mesh = decode_mesh(&mesh_file(
+            &[3],
+            &TRIANGLE,
+            &normals(1, &[1, 3, 0, 0, 0]),
+            &uv,
+        ))
+        .unwrap();
+        assert_eq!(
+            (mesh.positions.len(), mesh.faces.len(), mesh.normals.len()),
+            (3, 1, 1)
+        );
+        assert_eq!(
+            mesh.bounds_max,
+            Vec3 {
+                x: 1.0,
+                y: 1.0,
+                z: 0.0
+            }
+        );
+        assert!(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &uv))
+            .unwrap()
+            .normals
+            .is_empty());
         for count in [0, MAX_X_VERTICES + 1] {
-            assert!(why(decode_mesh(&mesh_file(&[count], &TRIANGLE, &[], &uv))).contains("invalid vertex count"), "{count}");
+            assert!(
+                why(decode_mesh(&mesh_file(&[count], &TRIANGLE, &[], &uv)))
+                    .contains("invalid vertex count"),
+                "{count}"
+            );
         }
         for count in [0, MAX_X_VERTICES + 1] {
-            let odd = x(&[&name("MeshNormals"), &open(), &ints(&[count]), &floats(&[0.0; 3]), &ints(&[1, 3, 0, 0, 0]), &close()]);
-            assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &odd, &uv))).contains("MeshNormals: invalid count"), "{count}");
+            let odd = x(&[
+                &name("MeshNormals"),
+                &open(),
+                &ints(&[count]),
+                &floats(&[0.0; 3]),
+                &ints(&[1, 3, 0, 0, 0]),
+                &close(),
+            ]);
+            assert!(
+                why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &odd, &uv)))
+                    .contains("MeshNormals: invalid count"),
+                "{count}"
+            );
         }
     }
 
@@ -808,17 +1219,48 @@ mod tests {
     fn a_mesh_s_normal_faces_and_coordinates_must_match_its_own() {
         let uv = coords(&[0.0; 6]);
         let quad_normals = normals(1, &[1, 4, 0, 0, 0, 0]);
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &quad_normals, &uv))).contains("faces do not match"));
+        assert!(
+            why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &quad_normals, &uv)))
+                .contains("faces do not match")
+        );
         let two_faces = normals(1, &[2, 3, 0, 0, 0, 3, 0, 0, 0]);
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &two_faces, &uv))).contains("faces do not match"));
-        let renamed = x(&[&name("MeshTextureCoordz"), &open(), &ints(&[3]), &floats(&[0.0; 6]), &close()]);
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &renamed))).contains("expected MeshTextureCoords"));
-        let as_string = x(&[&string("MeshTextureCoords"), &open(), &ints(&[3]), &floats(&[0.0; 6]), &close()]);
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &as_string))).contains("expected MeshTextureCoords"));
+        assert!(
+            why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &two_faces, &uv)))
+                .contains("faces do not match")
+        );
+        let renamed = x(&[
+            &name("MeshTextureCoordz"),
+            &open(),
+            &ints(&[3]),
+            &floats(&[0.0; 6]),
+            &close(),
+        ]);
+        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &renamed)))
+            .contains("expected MeshTextureCoords"));
+        let as_string = x(&[
+            &string("MeshTextureCoords"),
+            &open(),
+            &ints(&[3]),
+            &floats(&[0.0; 6]),
+            &close(),
+        ]);
+        assert!(
+            why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &as_string)))
+                .contains("expected MeshTextureCoords")
+        );
         let mut nan = [0.0; 6];
         nan[3] = f32::NAN;
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &coords(&nan)))).contains("invalid coordinates"));
-        assert!(why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &coords(&[0.0; 4])))).contains("invalid coordinates"));
+        assert!(
+            why(decode_mesh(&mesh_file(&[3], &TRIANGLE, &[], &coords(&nan))))
+                .contains("invalid coordinates")
+        );
+        assert!(why(decode_mesh(&mesh_file(
+            &[3],
+            &TRIANGLE,
+            &[],
+            &coords(&[0.0; 4])
+        )))
+        .contains("invalid coordinates"));
     }
 
     #[test]
@@ -834,13 +1276,18 @@ mod tests {
     #[test]
     fn a_face_list_counts_one_to_a_million_faces_and_corners_to_its_limit() {
         assert!(why(decode_faces(&[0], 3, "t")).contains("invalid face count"));
-        assert!(why(decode_faces(&[MAX_X_FACES + 1, 3, 0, 1, 2], 3, "t")).contains("invalid face count"));
+        assert!(why(decode_faces(&[MAX_X_FACES + 1, 3, 0, 1, 2], 3, "t"))
+            .contains("invalid face count"));
         assert!(why(decode_faces(&[1, 4, 0, 1, 2], 3, "t")).contains("invalid corner count 4"));
         // Two faces: the second's corners push the total past the limit.
         let big = MAX_X_CORNERS as u32 - 3;
         let mut values = vec![2, 3, 0, 1, 2, big];
         values.resize(values.len() + big as usize, 0);
-        assert_eq!(decode_faces(&values, 3, "t").unwrap().len(), 2, "at the limit, 2^24 corners");
+        assert_eq!(
+            decode_faces(&values, 3, "t").unwrap().len(),
+            2,
+            "at the limit, 2^24 corners"
+        );
         let mut over = vec![2, 3, 0, 1, 2, big + 1];
         over.resize(over.len() + big as usize + 1, 0);
         assert!(why(decode_faces(&over, 3, "t")).contains("exceed the limit"));
@@ -849,7 +1296,12 @@ mod tests {
     #[test]
     fn a_degenerate_face_has_no_normal_and_the_fan_tries_the_next_corner() {
         let p = |x, y, z| Vec3 { x, y, z };
-        let flat = [p(0.0, 0.0, 0.0), p(1.0, 0.0, 0.0), p(2.0, 0.0, 0.0), p(0.0, 1.0, 0.0)];
+        let flat = [
+            p(0.0, 0.0, 0.0),
+            p(1.0, 0.0, 0.0),
+            p(2.0, 0.0, 0.0),
+            p(0.0, 1.0, 0.0),
+        ];
         assert_eq!(face_normal(&flat, &[0, 1, 2]), None, "collinear");
         assert_eq!(face_normal(&flat, &[0, 1, 2, 3]), Some(p(0.0, 0.0, 1.0)));
         let huge = [p(0.0, 0.0, 0.0), p(1e30, 0.0, 0.0), p(0.0, 1e30, 0.0)];
@@ -861,7 +1313,9 @@ mod tests {
         let p = |x: f32, y: f32| Vec3 { x, y, z: 0.0 };
         // A fan of 21,846 triangles: 21,845 fill 65,535 vertices.
         let corners = 21_848;
-        let positions: Vec<_> = (0..corners).map(|i| p((i as f32).cos(), (i as f32).sin())).collect();
+        let positions: Vec<_> = (0..corners)
+            .map(|i| p((i as f32).cos(), (i as f32).sin()))
+            .collect();
         let mesh = Mesh {
             uvs: vec![[0.0; 2]; corners],
             faces: vec![(0..corners as u32).collect()],
@@ -873,7 +1327,10 @@ mod tests {
             ..Mesh::default()
         };
         let chunks = build_chunks(&mesh).unwrap();
-        assert_eq!(chunks.iter().map(|c| c.vertices.len()).collect::<Vec<_>>(), [65_535, 3]);
+        assert_eq!(
+            chunks.iter().map(|c| c.vertices.len()).collect::<Vec<_>>(),
+            [65_535, 3]
+        );
         assert!(chunks.iter().all(|c| c.material == 1));
         let two = Mesh {
             positions: vec![p(0.0, 0.0), p(1.0, 0.0), p(0.0, 1.0)],
@@ -884,19 +1341,37 @@ mod tests {
             ..Mesh::default()
         };
         let chunks = build_chunks(&two).unwrap();
-        assert_eq!(chunks.iter().map(|c| (c.material, c.vertices.len())).collect::<Vec<_>>(), [(0, 3), (1, 6)]);
+        assert_eq!(
+            chunks
+                .iter()
+                .map(|c| (c.material, c.vertices.len()))
+                .collect::<Vec<_>>(),
+            [(0, 3), (1, 6)]
+        );
     }
 
     #[test]
     fn a_type_303_image_is_at_most_4096_square_and_its_runs_stay_inside_it() {
         let image = |w: u32, h: u32, runs: &[u8]| x(&[&dword(w), &dword(h), runs]);
         for (w, h) in [(0, 1), (1, 0), (4097, 4096)] {
-            assert!(why(encode_image(&image(w, h, &[1, 0]), 0, 1, false)).contains("invalid dimensions"), "{w}x{h}");
+            assert!(
+                why(encode_image(&image(w, h, &[1, 0]), 0, 1, false))
+                    .contains("invalid dimensions"),
+                "{w}x{h}"
+            );
         }
         let full: Vec<u8> = [0u8, 3].repeat(65_536);
-        assert_eq!(encode_image(&image(4096, 4096, &full), 0, 1, false).unwrap().len(), 36 + 4096 * 4096);
+        assert_eq!(
+            encode_image(&image(4096, 4096, &full), 0, 1, false)
+                .unwrap()
+                .len(),
+            36 + 4096 * 4096
+        );
         assert!(why(encode_image(&image(2, 1, &[3, 0]), 0, 1, false)).contains("run exceeds"));
-        assert_eq!(encode_image(&image(2, 1, &[1, 5, 1, 6]), 0, 1, false).unwrap()[36..], [5, 6]);
+        assert_eq!(
+            encode_image(&image(2, 1, &[1, 5, 1, 6]), 0, 1, false).unwrap()[36..],
+            [5, 6]
+        );
     }
 
     #[test]
@@ -909,15 +1384,24 @@ mod tests {
         assert!(object[36..].iter().all(|&p| p == 7));
         data.extend_from_slice(&[1, 2, 3, 4]);
         assert!(encode_image(&data, 0, 1, false).is_err());
-        assert_eq!(encode_image(&data, 0, 1, true).unwrap().len(), 8 + 7 * 4 + 256 + 4);
+        assert_eq!(
+            encode_image(&data, 0, 1, true).unwrap().len(),
+            8 + 7 * 4 + 256 + 4
+        );
     }
 
     #[test]
     fn a_face_list_needs_three_corners_inside_the_vertices() {
-        assert_eq!(decode_faces(&[1, 3, 0, 1, 2], 3, "t").unwrap(), vec![vec![0, 1, 2]]);
+        assert_eq!(
+            decode_faces(&[1, 3, 0, 1, 2], 3, "t").unwrap(),
+            vec![vec![0, 1, 2]]
+        );
         assert!(decode_faces(&[1, 2, 0, 1], 3, "t").is_err());
         assert!(decode_faces(&[1, 3, 0, 1, 3], 3, "t").is_err());
-        assert!(decode_faces(&[1, 3, 0, 1, 2, 9], 3, "t").is_err(), "unused values");
+        assert!(
+            decode_faces(&[1, 3, 0, 1, 2, 9], 3, "t").is_err(),
+            "unused values"
+        );
     }
 
     #[test]
@@ -935,6 +1419,13 @@ mod tests {
         assert_eq!(chunks.len(), 1);
         assert_eq!(chunks[0].indices, [0, 1, 2, 3, 4, 5]);
         assert_eq!(chunks[0].vertices[4].position, p(1.0, 1.0));
-        assert_eq!(chunks[0].vertices[0].normal, Vec3 { x: 0.0, y: 0.0, z: 1.0 });
+        assert_eq!(
+            chunks[0].vertices[0].normal,
+            Vec3 {
+                x: 0.0,
+                y: 0.0,
+                z: 1.0
+            }
+        );
     }
 }

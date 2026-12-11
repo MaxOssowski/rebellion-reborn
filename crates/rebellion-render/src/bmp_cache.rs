@@ -2982,7 +2982,9 @@ pub(crate) mod tests {
         // A0 message-rail/easy-index-open and -closed: each Alliance rail
         // control differs from its bitmap only where its first pixel's
         // colour lies; FUN_00427270 makes the Empire's the same buttons.
-        for id in [10_030, 10_038, 10_040, 10_048, 10_050, 10_058, 10_060, 10_068] {
+        for id in [
+            10_030, 10_038, 10_040, 10_048, 10_050, 10_058, 10_060, 10_068,
+        ] {
             assert!(uses_first_pixel_key(DllSource::Strategy, id), "{id}");
         }
         for id in [10_029, 10_039, 10_049, 10_059, 10_069] {
@@ -3312,7 +3314,10 @@ pub(crate) mod tests {
             (DllSource::Gokres, 0x7840),
             (DllSource::Gokres, 0x7a9b),
         ] {
-            assert!(uses_blue_screen_transparency(source, resource_id), "{resource_id}");
+            assert!(
+                uses_blue_screen_transparency(source, resource_id),
+                "{resource_id}"
+            );
         }
         for (source, resource_id) in [
             (DllSource::Strategy, 11_499),
@@ -3323,7 +3328,10 @@ pub(crate) mod tests {
             (DllSource::Gokres, 0x663f),
             (DllSource::Gokres, 0x6790),
         ] {
-            assert!(!uses_blue_screen_transparency(source, resource_id), "{resource_id}");
+            assert!(
+                !uses_blue_screen_transparency(source, resource_id),
+                "{resource_id}"
+            );
         }
     }
 
@@ -3520,9 +3528,7 @@ pub(crate) mod tests {
         }
         // 10380 keys too: A0 encyclopedia/index-empire-day143 shows the
         // Empire's 0x67 rail button's blue corners keyed at (426, 89).
-        for opaque in [
-            10869, 10876, 10877, 10879, 10954, 10958, 10963, 11553,
-        ] {
+        for opaque in [10869, 10876, 10877, 10879, 10954, 10958, 10963, 11553] {
             assert_eq!(alpha(opaque), 255, "{opaque}");
         }
     }

@@ -1297,12 +1297,19 @@ fn display_message<'a>(
 
 /// The viewed message's open question and the mission it names, in mode 2.
 #[must_use]
-pub fn viewed_question(rows: &[&GameMessage], state: &MessageIndexState) -> Option<(MessageId, u64)> {
+pub fn viewed_question(
+    rows: &[&GameMessage],
+    state: &MessageIndexState,
+) -> Option<(MessageId, u64)> {
     if state.mode != IndexMode::SingleMessage {
         return None;
     }
-    let message = rows.iter().find(|message| state.viewing == Some(message.id))?;
-    message.continue_question.map(|mission| (message.id, mission))
+    let message = rows
+        .iter()
+        .find(|message| state.viewing == Some(message.id))?;
+    message
+        .continue_question
+        .map(|mission| (message.id, mission))
 }
 
 /// Whether the category posts silently, which the toggle's art shows

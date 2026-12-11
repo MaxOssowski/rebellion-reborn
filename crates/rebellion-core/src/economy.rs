@@ -1826,8 +1826,6 @@ mod tests {
     // Phase 3b: Resource capacity enforcement tests
     // -----------------------------------------------------------------------
 
-
-
     #[test]
     fn energy_overcap_emits_event() {
         let mut world = GameWorld {
@@ -1989,20 +1987,20 @@ mod tests {
             systems: vec![],
         });
         let side = crate::dat::Faction::Empire;
-        let shipyard = world.manufacturing_facilities.insert(
-            crate::world::ManufacturingFacilityInstance {
-                class_dat_id: DatId(0x2800_0001),
-                side,
-                is_shipyard: true,
-            },
-        );
-        let shield =
+        let shipyard =
             world
-                .defense_facilities
-                .insert(crate::world::DefenseFacilityInstance {
-                    class_dat_id: DatId(0x2400_0001),
+                .manufacturing_facilities
+                .insert(crate::world::ManufacturingFacilityInstance {
+                    class_dat_id: DatId(0x2800_0001),
                     side,
+                    is_shipyard: true,
                 });
+        let shield = world
+            .defense_facilities
+            .insert(crate::world::DefenseFacilityInstance {
+                class_dat_id: DatId(0x2400_0001),
+                side,
+            });
         let mine = world
             .production_facilities
             .insert(crate::world::ProductionFacilityInstance {
@@ -2037,10 +2035,7 @@ mod tests {
         EconomySystem::advance(&mut state, &world, &[TickEvent { tick: 1 }], 2);
 
         let eco = state.per_system.get(&sys_key).unwrap();
-        assert_eq!(
-            (eco.energy_allocated, eco.raw_material_allocated),
-            (4, 1)
-        );
+        assert_eq!((eco.energy_allocated, eco.raw_material_allocated), (4, 1));
     }
 
     #[test]

@@ -1469,7 +1469,10 @@ pub enum TacticalTurnEvent {
     /// `0x28`, `FUN_005b2630`: with both ships in the fight, the source
     /// holds the target in its tractor beam (slot `+0x40`, `FUN_005b23e0`,
     /// `FUN_005b2570`).
-    TractorOn { source: usize, target: TacticalUnitRef },
+    TractorOn {
+        source: usize,
+        target: TacticalUnitRef,
+    },
     /// `0x2c`, `FUN_005b1e10`: a reserved squadron (state 1) heads for its
     /// carrier (state 2, `+0x164`).
     FighterReserved { fighter: usize, carrier: usize },
@@ -1486,10 +1489,17 @@ pub enum TacticalTurnEvent {
     /// `0x16`, `FUN_005b2340`, posted by an ion hit through the shields
     /// (`FUN_005b5b60`): the engines' stun grows (`+0x3b4`), and each
     /// flagged arc is emptied (`FUN_005b6980`) and queued (`FUN_005b64e0`).
-    IonDisable { ship: usize, engine_stun: f32, arcs: [bool; 4] },
+    IonDisable {
+        ship: usize,
+        engine_stun: f32,
+        arcs: [bool; 4],
+    },
     /// `0x29`, `FUN_005b26a0`: the source lets its target go (slot `+0x48`,
     /// `FUN_005b2440`, `FUN_005b25d0`).
-    TractorOff { source: usize, target: TacticalUnitRef },
+    TractorOff {
+        source: usize,
+        target: TacticalUnitRef,
+    },
     /// `0x44`, `0x005ba520`: the superlaser's beam starts (`0x005c12d0`).
     DeathStarBeam { target: usize },
     /// Type 3 from the Death Star, `0x005b2b60`: the target dies.
@@ -1517,7 +1527,10 @@ pub enum TacticalTurnEvent {
     /// `0x1e`..`0x22` (`0x005b28d0`, `0x005b28a0`, `0x005b2870`,
     /// `0x005b2840`, `0x005b2900`): the ship's slot `+0xa0` with the
     /// subsystem 0..4 (shields, weapons, tractor, engines, hyperdrive).
-    SubsystemHit { ship: usize, kind: TacticalSubsystemKind },
+    SubsystemHit {
+        ship: usize,
+        kind: TacticalSubsystemKind,
+    },
     /// `0xa`, posted by the task force's `SetOrder` (`0x005ca530`, at
     /// `0x005ca688`) with the order it was given; its handler
     /// (`0x005caba0`) calls slot `+0x48`, `FUN_005ca6d0`, which installs
@@ -3511,7 +3524,10 @@ pub fn original_height_band_step(
         if 2.0 * own.half_height > band.ceiling - band.floor {
             return (y, true);
         }
-        return (y + ((band.ceiling - band.floor) * 0.5 - y).clamp(-step, step), false);
+        return (
+            y + ((band.ceiling - band.floor) * 0.5 - y).clamp(-step, step),
+            false,
+        );
     }
     if band.inside_ceiling {
         return (y - (band.ceiling - y).abs().min(step), false);
@@ -3745,7 +3761,11 @@ pub fn turn_original_fighter(
     let f = forward.normalized();
     let h = heading.normalized();
     let level = pm::acos((f.x * h.x + f.z * h.z).clamp(-1.0, 1.0)) * q;
-    let level = if h.z * f.x - h.x * f.z < 0.0 { -level } else { level };
+    let level = if h.z * f.x - h.x * f.z < 0.0 {
+        -level
+    } else {
+        level
+    };
     let (sin, cos) = pm::sin_cos(level);
     TacticalWorldVector {
         x: f.x * cos - sin * f.z,
@@ -4862,7 +4882,11 @@ impl BattleSession {
             let key = self.force_key(members[0]);
             let (speed, turn_rate) = self.force_mover_rates(&members);
             self.update_force_detours(key, &members);
-            let Some(mover) = self.force_movers.iter_mut().find(|mover| mover.force == key) else {
+            let Some(mover) = self
+                .force_movers
+                .iter_mut()
+                .find(|mover| mover.force == key)
+            else {
                 continue;
             };
             mover.speed = speed;
@@ -4934,8 +4958,10 @@ impl BattleSession {
             .iter()
             .map(|members| self.force_key(members[0]))
             .collect::<Vec<_>>();
-        self.force_movers.retain(|mover| keys.contains(&mover.force));
-        self.force_detours.retain(|detour| keys.contains(&detour.force));
+        self.force_movers
+            .retain(|mover| keys.contains(&mover.force));
+        self.force_detours
+            .retain(|detour| keys.contains(&detour.force));
         for (members, key) in forces.iter().zip(keys) {
             let leader = members[0];
             let tactic = self.force_tactic(leader);
@@ -5213,7 +5239,9 @@ impl BattleSession {
             if (ship.source_position.x - own.source_position.x).abs() > both {
                 return false;
             }
-            let half = ship.source_collision_envelope.map_or(0.0, |e| e.vertical_radius);
+            let half = ship
+                .source_collision_envelope
+                .map_or(0.0, |e| e.vertical_radius);
             if (ship.source_position.y - own.source_position.y).abs()
                 <= half + own_envelope.vertical_radius + ORIGINAL_NEIGHBOUR_VERTICAL_SLACK * travel
                 && (ship.source_position.z - own.source_position.z).abs() <= both
@@ -5287,9 +5315,9 @@ impl BattleSession {
             self.nearby_capitals(index, reach)
         };
         let overlaps = |session: &Self| {
-            nearby
-                .iter()
-                .any(|&other| original_tactical_objects_overlap(&session.ships[index], &session.ships[other]))
+            nearby.iter().any(|&other| {
+                original_tactical_objects_overlap(&session.ships[index], &session.ships[other])
+            })
         };
         let before_vertical = self.ships[index].source_position;
         if delta != TacticalWorldVector::ZERO {
@@ -5301,7 +5329,10 @@ impl BattleSession {
                     .map_or(0.0, |envelope| envelope.vertical_radius),
                 id: other,
             };
-            let neighbours = nearby.iter().map(|&other| height(other)).collect::<Vec<_>>();
+            let neighbours = nearby
+                .iter()
+                .map(|&other| height(other))
+                .collect::<Vec<_>>();
             let (y, held) = original_height_band_step(height(index), &neighbours, delta.y, climb);
             self.ships[index].source_position.y = y;
             let mut blocked = held;
@@ -5400,7 +5431,6 @@ impl BattleSession {
         }
     }
 
-
     /// Apply `FUN_005cd460`'s current-to-desired turn, `FUN_005b2f30`'s
     /// velocity contract, and `FUN_005cd640`'s millisecond position integrator.
     pub fn advance_original_tactical_movement(&mut self, delta_milliseconds: f32) {
@@ -5424,7 +5454,10 @@ impl BattleSession {
         for members in &forces {
             let leader = members[0];
             let key = self.force_key(leader);
-            let Some(mover_index) = self.force_movers.iter().position(|mover| mover.force == key)
+            let Some(mover_index) = self
+                .force_movers
+                .iter()
+                .position(|mover| mover.force == key)
             else {
                 continue;
             };
@@ -5454,7 +5487,10 @@ impl BattleSession {
                 self.force_movers[mover_index].velocity = TacticalWorldVector::ZERO;
                 for (ordinal, &index) in members.iter().enumerate() {
                     let mover = &self.force_movers[mover_index];
-                    places[index] = Some((mover_index, self.force_member_place(mover, members, ordinal)));
+                    places[index] = Some((
+                        mover_index,
+                        self.force_member_place(mover, members, ordinal),
+                    ));
                 }
                 continue;
             };
@@ -5491,7 +5527,11 @@ impl BattleSession {
             if turn != 0.0 {
                 let force = self.force_movers[mover_index].force;
                 let (sin, cos) = pm::sin_cos(turn);
-                for detour in self.force_detours.iter_mut().filter(|detour| detour.force == force) {
+                for detour in self
+                    .force_detours
+                    .iter_mut()
+                    .filter(|detour| detour.force == force)
+                {
                     let offset = detour.offset;
                     detour.offset = TacticalWorldVector {
                         x: offset.x * cos - sin * offset.z,
@@ -5505,13 +5545,16 @@ impl BattleSession {
             }
             for (ordinal, &index) in members.iter().enumerate() {
                 let mover = &self.force_movers[mover_index];
-                places[index] = Some((mover_index, self.force_member_place(mover, members, ordinal)));
+                places[index] = Some((
+                    mover_index,
+                    self.force_member_place(mover, members, ordinal),
+                ));
             }
         }
         for (index, own_speed) in engine_power.into_iter().enumerate() {
-            let Some((mover_index, place)) = places[index].filter(|_| {
-                self.ships[index].alive && self.ships[index].retreat_progress <= 0.0
-            }) else {
+            let Some((mover_index, place)) = places[index]
+                .filter(|_| self.ships[index].alive && self.ships[index].retreat_progress <= 0.0)
+            else {
                 self.ships[index].source_velocity = TacticalWorldVector::ZERO;
                 continue;
             };
@@ -5606,18 +5649,18 @@ impl BattleSession {
                     source_delta(self.carrier_underside(carrier), fighter.source_position)
                 }
                 // In state 0 a member with a home carrier flies to it.
-                TacticalFighterRecoveryState::AwaitingCarrier => match fighter
-                    .home_carrier
-                    .filter(|&carrier| {
-                        self.ships
-                            .get(carrier)
-                            .is_some_and(|ship| ship.alive && ship.is_attacker == fighter.is_attacker)
+                TacticalFighterRecoveryState::AwaitingCarrier => {
+                    match fighter.home_carrier.filter(|&carrier| {
+                        self.ships.get(carrier).is_some_and(|ship| {
+                            ship.alive && ship.is_attacker == fighter.is_attacker
+                        })
                     }) {
-                    Some(carrier) => {
-                        source_delta(self.carrier_underside(carrier), fighter.source_position)
+                        Some(carrier) => {
+                            source_delta(self.carrier_underside(carrier), fighter.source_position)
+                        }
+                        None => self.fighter_place_delta(&mover, index),
                     }
-                    None => self.fighter_place_delta(&mover, index),
-                },
+                }
                 TacticalFighterRecoveryState::Recovered => continue,
             };
             self.fly_fighter_squadron(index, delta, None, mover.forward, delta_milliseconds);
@@ -5641,7 +5684,10 @@ impl BattleSession {
         });
         if attacker == player_is_attacker && !group_left && usize::from(group) < 4 {
             self.pending_voice_cues
-                .push(TacticalVoiceCue::fighter_recovery_complete(player_faction, group));
+                .push(TacticalVoiceCue::fighter_recovery_complete(
+                    player_faction,
+                    group,
+                ));
         }
     }
 
@@ -5730,10 +5776,11 @@ impl BattleSession {
                 if !self.recovery_executors[at].voiced {
                     self.recovery_executors[at].voiced = true;
                     if executor.attacker == player_is_attacker && executor.group < 4 {
-                        self.pending_voice_cues.push(TacticalVoiceCue::fighter_recovery_capacity(
-                            player_faction,
-                            executor.group,
-                        ));
+                        self.pending_voice_cues
+                            .push(TacticalVoiceCue::fighter_recovery_capacity(
+                                player_faction,
+                                executor.group,
+                            ));
                     }
                 }
                 // Every ship it tried was full (`FUN_005b8480`; a ship with
@@ -5750,7 +5797,10 @@ impl BattleSession {
                             if self.fighters[other].recovery_state
                                 == TacticalFighterRecoveryState::AwaitingCarrier
                             {
-                                self.post_turn_event(stamp, TacticalTurnEvent::FighterLeftBehind(other));
+                                self.post_turn_event(
+                                    stamp,
+                                    TacticalTurnEvent::FighterLeftBehind(other),
+                                );
                             }
                         }
                     } else {
@@ -6045,11 +6095,16 @@ impl BattleSession {
     /// (`+0x18`, `DAT_0066c68c`).
     fn start_hangar_timers(&mut self) {
         for index in 0..self.fighters.len() {
-            let Some(carrier) = self.fighters[index].home_carrier.filter(|_| self.fighters[index].in_hangar) else {
+            let Some(carrier) = self.fighters[index]
+                .home_carrier
+                .filter(|_| self.fighters[index].in_hangar)
+            else {
                 continue;
             };
             if self.ships[carrier].hangar_launch_stamp == 0.0 {
-                let draw = self.tactical_rng.inclusive(0, ORIGINAL_HANGAR_LAUNCH_DRAW_MAX);
+                let draw = self
+                    .tactical_rng
+                    .inclusive(0, ORIGINAL_HANGAR_LAUNCH_DRAW_MAX);
                 self.ships[carrier].hangar_launch_stamp = ORIGINAL_TACTICAL_EVENT_LEAD_TURNS as f32
                     + draw as f32
                     + ORIGINAL_HANGAR_LAUNCH_INTERVAL;
@@ -6106,7 +6161,9 @@ impl BattleSession {
             return;
         }
         let underside = self.carrier_underside(carrier);
-        self.ships[carrier].hangar.retain(|&inside| inside != fighter);
+        self.ships[carrier]
+            .hangar
+            .retain(|&inside| inside != fighter);
         let squadron = &mut self.fighters[fighter];
         squadron.in_hangar = false;
         squadron.alive = true;
@@ -6645,7 +6702,10 @@ impl BattleSession {
     /// is one less.
     pub(crate) fn step_event_stamp(&self) -> u32 {
         let stamp = self.command_event_stamp();
-        if self.combat_tick.is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS) {
+        if self
+            .combat_tick
+            .is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS)
+        {
             stamp - 1
         } else {
             stamp
@@ -6664,7 +6724,9 @@ impl BattleSession {
     /// reached `+0x8ac`, the events stamped `+0x878 - 1` run in order,
     /// older ones are dropped and newer ones kept.
     fn run_turn_events(&mut self) {
-        if !self.combat_tick.is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS)
+        if !self
+            .combat_tick
+            .is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS)
             || self.event_turn() < ORIGINAL_TACTICAL_EVENT_LEAD_TURNS
         {
             return;
@@ -6706,7 +6768,8 @@ impl BattleSession {
                 self.launch_fighter(carrier, fighter);
             }
             TacticalTurnEvent::FighterLeftBehind(index) => {
-                if let Some(fighter) = self.fighters.get_mut(index).filter(|fighter| fighter.alive) {
+                if let Some(fighter) = self.fighters.get_mut(index).filter(|fighter| fighter.alive)
+                {
                     fighter.hull_current = 0.0;
                     fighter.refresh_craft_count();
                     fighter.alive = false;
@@ -6718,7 +6781,11 @@ impl BattleSession {
                     self.dock_fighter(fighter);
                 }
             }
-            TacticalTurnEvent::IonDisable { ship, engine_stun, arcs } => {
+            TacticalTurnEvent::IonDisable {
+                ship,
+                engine_stun,
+                arcs,
+            } => {
                 if let Some(ship) = self.ships.get_mut(ship) {
                     ship.ion_engine_stun += engine_stun;
                     for (index, knocked) in arcs.into_iter().enumerate() {
@@ -6781,7 +6848,8 @@ impl BattleSession {
                 for unit in units {
                     match unit {
                         TacticalUnitRef::Ship(index) => {
-                            if let Some(ship) = self.ships.get_mut(index).filter(|ship| ship.alive) {
+                            if let Some(ship) = self.ships.get_mut(index).filter(|ship| ship.alive)
+                            {
                                 ship.attack_target = Some(target);
                             }
                         }
@@ -6961,7 +7029,11 @@ impl BattleSession {
             }
         }
         let position = self.ships.get(target).map(|ship| ship.source_position);
-        let Some(beam) = self.death_star_beam.as_mut().filter(|beam| beam.target == target) else {
+        let Some(beam) = self
+            .death_star_beam
+            .as_mut()
+            .filter(|beam| beam.target == target)
+        else {
             return;
         };
         beam.fired = true;
@@ -6979,7 +7051,9 @@ impl BattleSession {
         self.death_star_beam = None;
         // The Death Star must still be there, and the target still in the
         // fight (`FUN_005ad870`).
-        let death_star_present = self.death_star.is_some_and(|death_star| !death_star.destroyed);
+        let death_star_present = self
+            .death_star
+            .is_some_and(|death_star| !death_star.destroyed);
         if let Some(ship) = self
             .ships
             .get_mut(target)
@@ -7097,7 +7171,12 @@ impl BattleSession {
     /// `FUN_005ba720`: the Death Star's owner fires its full superlaser at
     /// an enemy capital ship; event `0x44` at `stamp`, the kill a turn
     /// later.
-    fn commit_death_star_shot_by(&mut self, owner_is_attacker: bool, target: usize, stamp: u32) -> bool {
+    fn commit_death_star_shot_by(
+        &mut self,
+        owner_is_attacker: bool,
+        target: usize,
+        stamp: u32,
+    ) -> bool {
         if self.death_star_beam.is_some()
             || self
                 .ships
@@ -7146,7 +7225,9 @@ impl BattleSession {
         self.subsystem_repairs.clear();
         // A turn's first step runs its events, then its updates
         // (`0x005bec3c`, `0x005bed12`).
-        let turn_step = self.combat_tick.is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS);
+        let turn_step = self
+            .combat_tick
+            .is_multiple_of(ORIGINAL_TACTICAL_TURN_STEPS);
         // The end wait loses a turn at each turn's end, before the next
         // turn's events (`0x005bebb6`-`0x005bebcf`).
         if let Some(wait) = self.end_wait_ms.as_mut().filter(|_| turn_step) {
@@ -7244,7 +7325,11 @@ impl BattleSession {
             position.y = position.y.clamp(-limit, limit);
             position.z = position.z.clamp(-limit, limit);
         };
-        for ship in self.ships.iter_mut().filter(|ship| ship.alive && !ship.jumping()) {
+        for ship in self
+            .ships
+            .iter_mut()
+            .filter(|ship| ship.alive && !ship.jumping())
+        {
             keep(&mut ship.source_position);
         }
         for fighter in self
@@ -7318,7 +7403,8 @@ impl BattleSession {
             // the turn's 1000 ms × 0.001 (`DAT_0066c48c`), not below 0.
             let ship = &mut self.ships[ship_index];
             if ship.ion_engine_stun > 0.0 {
-                ship.ion_engine_stun = (ship.ion_engine_stun - ORIGINAL_TACTICAL_TURN_SECONDS).max(0.0);
+                ship.ion_engine_stun =
+                    (ship.ion_engine_stun - ORIGINAL_TACTICAL_TURN_SECONDS).max(0.0);
             }
             if repair_turn && self.ships[ship_index].subsystem_damage.total_hits() > 0 {
                 let hits = self.ships[ship_index].subsystem_damage.total_hits();
@@ -7395,7 +7481,11 @@ impl BattleSession {
             return false;
         }
         self.weapon_draws = self.weapon_draws.wrapping_add(1);
-        if self.tactical_rng.inclusive(0, ORIGINAL_WEAPON_TURN_DRAW_MAX) != 0 {
+        if self
+            .tactical_rng
+            .inclusive(0, ORIGINAL_WEAPON_TURN_DRAW_MAX)
+            != 0
+        {
             return false;
         }
         order != TacticalOrder::Escort
@@ -7426,7 +7516,9 @@ impl BattleSession {
         let mut outcome = OriginalDirectFire::OutOfRange;
         let target = self.force_target(unit);
         if let Some(target) = target {
-            if !self.unit_has_weapons_against(unit, matches!(target, OriginalFighterTarget::Fighter(_))) {
+            if !self
+                .unit_has_weapons_against(unit, matches!(target, OriginalFighterTarget::Fighter(_)))
+            {
                 return;
             }
             outcome = self.direct_fire(unit, target, shots);
@@ -7556,7 +7648,10 @@ impl BattleSession {
         };
         let event = match (target, held) {
             (None, None) => return,
-            (None, Some(held)) => TacticalTurnEvent::TractorOff { source, target: held },
+            (None, Some(held)) => TacticalTurnEvent::TractorOff {
+                source,
+                target: held,
+            },
             (Some(target), held) => {
                 let powered = original_effective_tractor_power(ship) != 0.0;
                 let delta = source_delta(self.unit_position(target), ship.source_position);
@@ -7564,12 +7659,16 @@ impl BattleSession {
                     pm::hypot(pm::hypot(delta.x, delta.y), delta.z) <= ship.tractor_beam_range;
                 match held {
                     Some(held) if held == target => {
-                        if self.unit_in_the_fight(Self::fire_target_of(target)) && powered && within {
+                        if self.unit_in_the_fight(Self::fire_target_of(target)) && powered && within
+                        {
                             return;
                         }
                         TacticalTurnEvent::TractorOff { source, target }
                     }
-                    Some(held) => TacticalTurnEvent::TractorOff { source, target: held },
+                    Some(held) => TacticalTurnEvent::TractorOff {
+                        source,
+                        target: held,
+                    },
                     None if powered && within => TacticalTurnEvent::TractorOn { source, target },
                     None => return,
                 }
@@ -7586,7 +7685,13 @@ impl BattleSession {
         if let Some(held) = self.tractor_target_of(source) {
             self.ships[source].tractor_request_pending = true;
             let stamp = self.step_event_stamp();
-            self.post_turn_event(stamp, TacticalTurnEvent::TractorOff { source, target: held });
+            self.post_turn_event(
+                stamp,
+                TacticalTurnEvent::TractorOff {
+                    source,
+                    target: held,
+                },
+            );
         }
     }
 
@@ -7647,7 +7752,9 @@ impl BattleSession {
 
     /// `FUN_005b7ce0`: some arc carries laser cannons.
     fn unit_has_lasers(&self, unit: TacticalUnitRef) -> bool {
-        self.unit_arcs(unit).iter().any(|arc| arc.laser_cannons != 0)
+        self.unit_arcs(unit)
+            .iter()
+            .any(|arc| arc.laser_cannons != 0)
     }
 
     /// Slot `+0x84` (`FUN_005b4c60`) is not 4: some arc can hurt the class.
@@ -7663,9 +7770,10 @@ impl BattleSession {
             OriginalFighterTarget::Capital(index) => {
                 self.ships.get(index).map(|ship| ship.source_position)
             }
-            OriginalFighterTarget::Fighter(index) => {
-                self.fighters.get(index).map(|fighter| fighter.source_position)
-            }
+            OriginalFighterTarget::Fighter(index) => self
+                .fighters
+                .get(index)
+                .map(|fighter| fighter.source_position),
             OriginalFighterTarget::DeathStar => {
                 self.death_star.map(|death_star| death_star.source_position)
             }
@@ -7695,7 +7803,10 @@ impl BattleSession {
 
     /// The force's first member and its mover's anchor (`+0x54` + `0x3c`);
     /// a unit with no mover stands for its own force.
-    fn force_lead_and_anchor(&self, unit: TacticalUnitRef) -> (TacticalUnitRef, TacticalWorldPosition) {
+    fn force_lead_and_anchor(
+        &self,
+        unit: TacticalUnitRef,
+    ) -> (TacticalUnitRef, TacticalWorldPosition) {
         match unit {
             TacticalUnitRef::Ship(index) => {
                 let lead = self
@@ -7769,10 +7880,17 @@ impl BattleSession {
     /// hull scale: the arc's count times its coefficient and the class's
     /// modifier (`FUN_005d2360`, `FUN_005d2490`, `FUN_005d24e0`,
     /// `FUN_005d2530`).
-    fn family_strength(&self, unit: TacticalUnitRef, count: u32, kind: WeaponKind, fighter: bool) -> f32 {
+    fn family_strength(
+        &self,
+        unit: TacticalUnitRef,
+        count: u32,
+        kind: WeaponKind,
+        fighter: bool,
+    ) -> f32 {
         match unit {
             TacticalUnitRef::Ship(index) => {
-                let strength = original_capital_weapon_strength(&self.ships[index], count, kind, false);
+                let strength =
+                    original_capital_weapon_strength(&self.ships[index], count, kind, false);
                 if !fighter {
                     strength
                 } else {
@@ -8063,7 +8181,13 @@ impl BattleSession {
             if let Some(held) = self.tractor_target_of(index) {
                 self.ships[index].tractor_request_pending = true;
                 let stamp = self.step_event_stamp();
-                self.post_turn_event(stamp, TacticalTurnEvent::TractorOff { source: index, target: held });
+                self.post_turn_event(
+                    stamp,
+                    TacticalTurnEvent::TractorOff {
+                        source: index,
+                        target: held,
+                    },
+                );
             }
         }
     }
@@ -8116,9 +8240,11 @@ impl BattleSession {
                 .ships
                 .get(index)
                 .is_some_and(|ship| ship.alive && !ship.jumping()),
-            OriginalFighterTarget::Fighter(index) => self.fighters.get(index).is_some_and(|fighter| {
-                fighter.alive && fighter.squad_count > 0 && !fighter.jumping()
-            }),
+            OriginalFighterTarget::Fighter(index) => {
+                self.fighters.get(index).is_some_and(|fighter| {
+                    fighter.alive && fighter.squad_count > 0 && !fighter.jumping()
+                })
+            }
             OriginalFighterTarget::DeathStar => self
                 .death_star
                 .is_some_and(|death_star| !death_star.destroyed && death_star.hull > 0.0),
@@ -8197,7 +8323,9 @@ impl BattleSession {
         }
         self.weapon_effects.extend(effects);
         let fighter_target = match shot.target {
-            OriginalFighterTarget::Fighter(index) => Some(self.fighters[index].identity.is_alliance),
+            OriginalFighterTarget::Fighter(index) => {
+                Some(self.fighters[index].identity.is_alliance)
+            }
             OriginalFighterTarget::Capital(_) | OriginalFighterTarget::DeathStar => None,
         };
         let fire_event = TacticalAudioEvent::fire_for(shot.kind, fighter_target);
@@ -8264,7 +8392,10 @@ impl BattleSession {
                 }
                 let stamp = self.step_event_stamp();
                 for kind in subsystem_hits {
-                    self.post_turn_event(stamp, TacticalTurnEvent::SubsystemHit { ship: index, kind });
+                    self.post_turn_event(
+                        stamp,
+                        TacticalTurnEvent::SubsystemHit { ship: index, kind },
+                    );
                 }
                 queue_original_destruction_voice(
                     &mut self.pending_voice_cues,
@@ -8378,7 +8509,11 @@ impl BattleSession {
     /// plays the group's start line for the Alliance's player, or 0x115
     /// for the Empire's. Returns false when neither player hears it (port:
     /// the run is then not started).
-    pub fn begin_original_trench_run(&mut self, fighter_group: u8, fighter_is_attacker: bool) -> bool {
+    pub fn begin_original_trench_run(
+        &mut self,
+        fighter_group: u8,
+        fighter_is_attacker: bool,
+    ) -> bool {
         let Some(death_star) = self.death_star else {
             return false;
         };
@@ -8486,7 +8621,10 @@ impl BattleSession {
     /// player or 0x11d for the Empire's, and the outcome's draws
     /// (`FUN_005d04e0`).
     pub fn commit_original_trench_run(&mut self) {
-        let Some(group) = self.trench_run_group.filter(|_| self.trench_run_outcome.is_none()) else {
+        let Some(group) = self
+            .trench_run_group
+            .filter(|_| self.trench_run_outcome.is_none())
+        else {
             return;
         };
         self.trench_run_remaining_ms = Some(ORIGINAL_TRENCH_RUN_DURATION_MILLISECONDS);
@@ -8565,10 +8703,8 @@ impl BattleSession {
         let mut visits = 0;
         while let Some(member) = queue.pop_front() {
             let fighter = &self.fighters[participants[member]];
-            let maneuverability = fighter
-                .effective_maneuverability()
-                .round()
-                .clamp(0.0, 9.0) as u32;
+            let maneuverability =
+                fighter.effective_maneuverability().round().clamp(0.0, 9.0) as u32;
             if maneuverability < self.tactical_rng.inclusive(1, 10) {
                 maneuver_damage = true;
                 let hits = (hulls[member] / ORIGINAL_TRENCH_RUN_DAMAGE_SCALE) as u32;
@@ -8857,17 +8993,16 @@ impl BattleSession {
     /// no player group already on order 6 (`+0x64`/`+0x68`).
     #[must_use]
     pub fn attack_death_star_open(&self) -> bool {
-        let (alliance, empire) = self
-            .fighters
-            .iter()
-            .filter(|fighter| fighter.alive)
-            .fold((0_usize, 0_usize), |(alliance, empire), fighter| {
+        let (alliance, empire) = self.fighters.iter().filter(|fighter| fighter.alive).fold(
+            (0_usize, 0_usize),
+            |(alliance, empire), fighter| {
                 if fighter.identity.is_alliance {
                     (alliance + 1, empire)
                 } else {
                     (alliance, empire + 1)
                 }
-            });
+            },
+        );
         self.death_star.is_some_and(TacticalDeathStar::attackable)
             && !self.trench_run_under_way()
             && empire < alliance
@@ -8915,10 +9050,11 @@ impl BattleSession {
                 }
                 self.voice_announcer.countdown_ms = ORIGINAL_VOICE_ANNOUNCER_GAP_MS;
                 let event = ALLIANCE_OPENING_EVENTS[usize::from(step.min(3))];
-                self.pending_voice_cues.push(TacticalVoiceCue::from_source_event(
-                    TacticalVoiceEvent::DeathStarWarning,
-                    event,
-                ));
+                self.pending_voice_cues
+                    .push(TacticalVoiceCue::from_source_event(
+                        TacticalVoiceEvent::DeathStarWarning,
+                        event,
+                    ));
                 let next = match (step, self.death_star) {
                     (1, Some(death_star)) if death_star.operational() && death_star.shielded => {
                         State::Opening(2)
@@ -8971,22 +9107,25 @@ impl BattleSession {
                         && fighter.order == TacticalOrder::AttackDeathStar
                 })
             {
-                self.pending_voice_cues.push(TacticalVoiceCue::from_source_event(
-                    TacticalVoiceEvent::DeathStarWarning,
-                    0x94,
-                ));
+                self.pending_voice_cues
+                    .push(TacticalVoiceCue::from_source_event(
+                        TacticalVoiceEvent::DeathStarWarning,
+                        0x94,
+                    ));
             }
         } else if !was_open && open {
             if alliance_player {
-                self.pending_voice_cues.push(TacticalVoiceCue::from_source_event(
-                    TacticalVoiceEvent::DeathStarWarning,
-                    0x92,
-                ));
+                self.pending_voice_cues
+                    .push(TacticalVoiceCue::from_source_event(
+                        TacticalVoiceEvent::DeathStarWarning,
+                        0x92,
+                    ));
             } else if self.side_has_fighter_groups(true) {
-                self.pending_voice_cues.push(TacticalVoiceCue::from_source_event(
-                    TacticalVoiceEvent::DeathStarFighterScreen,
-                    0x11c,
-                ));
+                self.pending_voice_cues
+                    .push(TacticalVoiceCue::from_source_event(
+                        TacticalVoiceEvent::DeathStarFighterScreen,
+                        0x11c,
+                    ));
             }
         }
         self.voice_announcer.attack_death_star_open = open;
@@ -9421,9 +9560,10 @@ impl BattleSession {
                 TacticalUnitRef::Ship(index) => {
                     (self.ship_force_target(index), self.force_tactic(index))
                 }
-                TacticalUnitRef::Fighter(index) => {
-                    (self.fighter_force_target(index), self.fighters[index].tactic)
-                }
+                TacticalUnitRef::Fighter(index) => (
+                    self.fighter_force_target(index),
+                    self.fighters[index].tactic,
+                ),
             };
             let Some(target) = target else {
                 continue;
@@ -9547,8 +9687,11 @@ impl BattleSession {
                 }
             }
         }
-        self.fighter_movers
-            .retain(|mover| wanted.iter().any(|(a, g, _)| *a == mover.alliance && *g == mover.group));
+        self.fighter_movers.retain(|mover| {
+            wanted
+                .iter()
+                .any(|(a, g, _)| *a == mover.alliance && *g == mover.group)
+        });
         for (alliance, group, members) in wanted {
             let speed = self.fighter_mover_speed(&members);
             let position = self.fighters[members[0]].source_position;
@@ -9659,8 +9802,7 @@ impl BattleSession {
         let rate = original_capital_turn_rate(fighter.maneuverability);
         let frame = &mut self.fighter_frames[index];
         if heading != TacticalWorldVector::ZERO {
-            frame.forward =
-                turn_original_fighter(frame.forward, heading, rate, delta_milliseconds);
+            frame.forward = turn_original_fighter(frame.forward, heading, rate, delta_milliseconds);
         }
         let alignment = frame
             .forward
@@ -9679,7 +9821,10 @@ impl BattleSession {
                     .map_or(0.0, |envelope| envelope.vertical_radius),
                 id: other,
             };
-            let neighbours = nearby.iter().map(|&other| height(other)).collect::<Vec<_>>();
+            let neighbours = nearby
+                .iter()
+                .map(|&other| height(other))
+                .collect::<Vec<_>>();
             // port: a squadron's id sorts after every ship's.
             let own = TacticalHeightNeighbour {
                 y: self.fighters[index].source_position.y,
@@ -9749,7 +9894,9 @@ impl BattleSession {
             if (ship.source_position.x - own.x).abs() > both {
                 return false;
             }
-            let half = ship.source_collision_envelope.map_or(0.0, |e| e.vertical_radius);
+            let half = ship
+                .source_collision_envelope
+                .map_or(0.0, |e| e.vertical_radius);
             if (ship.source_position.y - own.y).abs()
                 <= half + ORIGINAL_NEIGHBOUR_VERTICAL_SLACK * travel
                 && (ship.source_position.z - own.z).abs() <= both
@@ -9773,7 +9920,11 @@ impl BattleSession {
 
     /// `0x5ebe30`, the mover's slot `+0x24`: a squadron's distance to its
     /// place, or, within 2.0 of it, its mover's velocity.
-    pub(crate) fn fighter_place_delta(&self, mover: &TacticalFighterMover, index: usize) -> TacticalWorldVector {
+    pub(crate) fn fighter_place_delta(
+        &self,
+        mover: &TacticalFighterMover,
+        index: usize,
+    ) -> TacticalWorldVector {
         let Some((_, offset)) = mover.slots.iter().find(|(member, _)| *member == index) else {
             return TacticalWorldVector::ZERO;
         };
@@ -10367,7 +10518,9 @@ impl BattleSession {
                 continue;
             }
             if -((exit - fighter.source_position.z) * side_z) <= ORIGINAL_JUMP_EXIT_DISTANCE {
-                posts.push(TacticalTurnEvent::JumpStart(TacticalUnitRef::Fighter(index)));
+                posts.push(TacticalTurnEvent::JumpStart(TacticalUnitRef::Fighter(
+                    index,
+                )));
             }
         }
         self.fighter_movers = movers;
@@ -10381,7 +10534,13 @@ impl BattleSession {
                 y: 0.0,
                 z: along,
             };
-            self.fly_fighter_squadron(index, delta, None, forward, ORIGINAL_TACTICAL_STEP_MILLISECONDS);
+            self.fly_fighter_squadron(
+                index,
+                delta,
+                None,
+                forward,
+                ORIGINAL_TACTICAL_STEP_MILLISECONDS,
+            );
         }
         for event in posts {
             self.post_turn_event(stamp, event);
@@ -10500,8 +10659,8 @@ impl BattleSession {
         while forces * forces <= count && forces <= usize::from(last) {
             forces += 1;
         }
-        let forces = if count < 2 { 1 } else { forces - 1 }
-            .min(usize::from(last.saturating_sub(first)) + 1);
+        let forces =
+            if count < 2 { 1 } else { forces - 1 }.min(usize::from(last.saturating_sub(first)) + 1);
         let every = count / forces;
         let mut made = 0;
         let mut slot = first;
@@ -10658,12 +10817,14 @@ impl BattleSession {
         let mut links: Vec<(TacticalAttackTarget, Vec<TacticalUnitRef>)> = Vec::new();
         for (unit, target) in crate::abstract_battle::commander_targets(self, alliance) {
             let (unit, current) = match unit {
-                crate::abstract_battle::AbstractUnit::Capital(index) => {
-                    (TacticalUnitRef::Ship(index), self.ships[index].attack_target)
-                }
-                crate::abstract_battle::AbstractUnit::Fighter(index) => {
-                    (TacticalUnitRef::Fighter(index), self.fighters[index].attack_target)
-                }
+                crate::abstract_battle::AbstractUnit::Capital(index) => (
+                    TacticalUnitRef::Ship(index),
+                    self.ships[index].attack_target,
+                ),
+                crate::abstract_battle::AbstractUnit::Fighter(index) => (
+                    TacticalUnitRef::Fighter(index),
+                    self.fighters[index].attack_target,
+                ),
             };
             if current == Some(target) {
                 continue;

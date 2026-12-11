@@ -593,12 +593,18 @@ mod tests {
             ..FighterClass::default()
         });
         for class in [free_wing, enemy_wing] {
-            f.world.fleets[fleet]
-                .fighters
-                .push(FighterEntry { class, count: 1, carrier: None, damage: None });
-            f.world.systems[f.here]
-                .fighters
-                .push(FighterEntry { class, count: 1, carrier: None, damage: None });
+            f.world.fleets[fleet].fighters.push(FighterEntry {
+                class,
+                count: 1,
+                carrier: None,
+                damage: None,
+            });
+            f.world.systems[f.here].fighters.push(FighterEntry {
+                class,
+                count: 1,
+                carrier: None,
+                damage: None,
+            });
         }
         let enemy_ship = f.world.capital_ship_classes.insert(CapitalShipClass {
             is_alliance: false,

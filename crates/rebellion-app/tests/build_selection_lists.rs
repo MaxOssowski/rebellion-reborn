@@ -22,16 +22,23 @@ fn a_new_alliance_games_construction_yard_lists_the_facilities_as_a0() {
     // Facility, in that order: FUN_0052e580's classes, the dialog's sorted
     // list (FUN_00437880, FUN_005f59f0).
     let world = rebellion_data::load_game_data(&data_dir()).expect("load original game data");
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::ConstructionYard, true);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::ConstructionYard,
+        true,
+    );
     let names: Vec<String> = rebellion_render::build_selection::in_list_order(&world, listed)
-    .into_iter()
-    .map(|kind| match kind {
-        BuildableKind::ManufacturingFacility(build)
-        | BuildableKind::ProductionFacility(build)
-        | BuildableKind::DefenseFacility(build) => world.buildable_classes[&build.class].name.clone(),
-        other => format!("{other:?}"),
-    })
-    .collect();
+        .into_iter()
+        .map(|kind| match kind {
+            BuildableKind::ManufacturingFacility(build)
+            | BuildableKind::ProductionFacility(build)
+            | BuildableKind::DefenseFacility(build) => {
+                world.buildable_classes[&build.class].name.clone()
+            }
+            other => format!("{other:?}"),
+        })
+        .collect();
     assert_eq!(
         names,
         [
@@ -55,7 +62,12 @@ fn a_new_alliance_games_shipyard_lists_ships_and_fighters_by_name_as_a0() {
     // Bulk Transport, Corellian Corvette, Medium Transport, X-wing, Y-wing;
     // the fighters among the ships by name.
     let world = rebellion_data::load_game_data(&data_dir()).expect("load original game data");
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::Shipyard, true);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::Shipyard,
+        true,
+    );
     let names: Vec<String> = rebellion_render::build_selection::in_list_order(&world, listed)
         .into_iter()
         .map(|kind| rebellion_render::manufacturing_window::product(&world, kind).0)
@@ -93,7 +105,12 @@ fn kessel_to_yavin_deployment_days_match_a0() {
             .unwrap_or_else(|| panic!("no system {name}"))
     };
     let (kessel, yavin) = (system("Kessel"), system("Yavin"));
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::Shipyard, true);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::Shipyard,
+        true,
+    );
     let days: Vec<(String, u32)> = listed
         .into_iter()
         .map(|kind| {
@@ -103,8 +120,13 @@ fn kessel_to_yavin_deployment_days_match_a0() {
             )
         })
         .filter(|(name, _)| {
-            ["Alliance Dreadnaught", "Alliance Escort Carrier", "Corellian Corvette", "X-wing"]
-                .contains(&name.as_str())
+            [
+                "Alliance Dreadnaught",
+                "Alliance Escort Carrier",
+                "Corellian Corvette",
+                "X-wing",
+            ]
+            .contains(&name.as_str())
         })
         .collect();
     let mut days = days;
@@ -121,24 +143,44 @@ fn kessel_to_yavin_deployment_days_match_a0() {
     // A0 build-selection4/24: a Mine ordered on Kessel's facilities band
     // with the Destination Yavin shows 96 Days (a facility moves at the
     // GNPRTB default speed, FUN_004f63f0).
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::ConstructionYard, true);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::ConstructionYard,
+        true,
+    );
     let mine = listed
         .into_iter()
         .find(|&kind| match kind {
-            BuildableKind::ProductionFacility(build) => world.buildable_classes[&build.class].name == "Mine",
+            BuildableKind::ProductionFacility(build) => {
+                world.buildable_classes[&build.class].name == "Mine"
+            }
             _ => false,
         })
         .expect("a mine is listed");
-    assert_eq!(rebellion_core::delivery::transit_days(&world, mine, kessel, yavin), 96);
+    assert_eq!(
+        rebellion_core::delivery::transit_days(&world, mine, kessel, yavin),
+        96
+    );
     // A0 build-selection4/27: a Refinery on the same band, 96 Days too.
-    let refinery = listed_classes(&world, &ResearchState::new(), ProductionArea::ConstructionYard, true)
-        .into_iter()
-        .find(|&kind| match kind {
-            BuildableKind::ProductionFacility(build) => world.buildable_classes[&build.class].name == "Refinery",
-            _ => false,
-        })
-        .expect("a refinery is listed");
-    assert_eq!(rebellion_core::delivery::transit_days(&world, refinery, kessel, yavin), 96);
+    let refinery = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::ConstructionYard,
+        true,
+    )
+    .into_iter()
+    .find(|&kind| match kind {
+        BuildableKind::ProductionFacility(build) => {
+            world.buildable_classes[&build.class].name == "Refinery"
+        }
+        _ => false,
+    })
+    .expect("a refinery is listed");
+    assert_eq!(
+        rebellion_core::delivery::transit_days(&world, refinery, kessel, yavin),
+        96
+    );
 }
 
 #[test]
@@ -149,7 +191,12 @@ fn a_new_empire_games_training_facility_lists_seven_classes_as_a0() {
     // Commandos, Imperial Espionage Droid, Imperial Fleet Regiment,
     // Imperial Probe Droid, Noghri Death Commandos, Stormtrooper Regiment.
     let world = rebellion_data::load_game_data(&data_dir()).expect("load original game data");
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::TrainingFacility, false);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::TrainingFacility,
+        false,
+    );
     let names: Vec<String> = rebellion_render::build_selection::in_list_order(&world, listed)
         .into_iter()
         .map(|kind| rebellion_render::manufacturing_window::product(&world, kind).0)
@@ -177,7 +224,12 @@ fn a_new_empire_games_shipyard_lists_eight_classes_as_a0() {
     // Imperial Escort Carrier, Imperial Star Destroyer, TIE Fighter,
     // Victory Destroyer.
     let world = rebellion_data::load_game_data(&data_dir()).expect("load original game data");
-    let listed = listed_classes(&world, &ResearchState::new(), ProductionArea::Shipyard, false);
+    let listed = listed_classes(
+        &world,
+        &ResearchState::new(),
+        ProductionArea::Shipyard,
+        false,
+    );
     let names: Vec<String> = rebellion_render::build_selection::in_list_order(&world, listed)
         .into_iter()
         .map(|kind| rebellion_render::manufacturing_window::product(&world, kind).0)

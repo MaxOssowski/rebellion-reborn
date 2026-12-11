@@ -6,13 +6,13 @@ use std::path::Path;
 use anyhow::Context;
 use dat_dumper::codec::ByteReader;
 use dat_dumper::dat_record::DatRecord;
+use dat_dumper::types::agent_advice;
 use dat_dumper::types::all_facilities::AllFacilitiesFile;
 use dat_dumper::types::capital_ships::CapitalShipsFile;
 use dat_dumper::types::defense_facilities::DefenseFacilitiesFile;
 use dat_dumper::types::entity_table::EntityTableFile;
 use dat_dumper::types::fighters::FightersFile;
 use dat_dumper::types::general_params::GeneralParamsFile;
-use dat_dumper::types::agent_advice;
 use dat_dumper::types::gid_legend;
 use dat_dumper::types::int_table::IntTableFile;
 use dat_dumper::types::major_characters::{CharacterEntry, MajorCharactersFile};
@@ -30,7 +30,7 @@ use rebellion_core::dat::{ExplorationStatus, SectorGroup};
 use rebellion_core::gid_legend::{GidLegend, GidLegendItem, GidLegends};
 use rebellion_core::ids::{DatId, SectorKey, SystemKey};
 use rebellion_core::world::{
-    BuildableClass, CapitalShipClass, ClassStats, Character, ControlKind, DefenseFacilityClassDef,
+    BuildableClass, CapitalShipClass, Character, ClassStats, ControlKind, DefenseFacilityClassDef,
     FighterClass, GameWorld, GnprtbEntry, GnprtbParams, MissionMemberRules, MissionRecord,
     MissionTargetRules, MstbEntry, MstbTable, SdprtbEntry, SdprtbParams, Sector, SeedOptions,
     SkillPair, SpecialForceClassDef, System, TroopClassDef,
@@ -532,28 +532,24 @@ pub fn load_game_data_with_options(
     // ── 10a. Buildable classes ─────────────────────────────────────────────
     // What each regiment, special-force and facility class costs to build,
     // for Build Selection (FUN_00437880 lists them, FUN_00538220 prices them).
-    let mut buildable = |family: u32,
-                         id: u32,
-                         text: u16,
-                         head: [u32; 6],
-                         rate: u32,
-                         stats: ClassStats| {
-        let [is_alliance, is_empire, refined, maintenance, order, difficulty] = head;
-        world.buildable_classes.insert(
-            class_dat_id(family, id),
-            BuildableClass {
-                name: lookup(text, "Class"),
-                is_alliance: is_alliance != 0,
-                is_empire: is_empire != 0,
-                refined_material_cost: refined,
-                maintenance_cost: maintenance,
-                research_order: order,
-                research_difficulty: difficulty,
-                processing_rate: rate,
-                stats,
-            },
-        );
-    };
+    let mut buildable =
+        |family: u32, id: u32, text: u16, head: [u32; 6], rate: u32, stats: ClassStats| {
+            let [is_alliance, is_empire, refined, maintenance, order, difficulty] = head;
+            world.buildable_classes.insert(
+                class_dat_id(family, id),
+                BuildableClass {
+                    name: lookup(text, "Class"),
+                    is_alliance: is_alliance != 0,
+                    is_empire: is_empire != 0,
+                    refined_material_cost: refined,
+                    maintenance_cost: maintenance,
+                    research_order: order,
+                    research_difficulty: difficulty,
+                    processing_rate: rate,
+                    stats,
+                },
+            );
+        };
     let troops_path = gdata_path.join("TROOPSD.DAT");
     if file_available(&troops_path) {
         let file: TroopsFile = read_dat_file(&troops_path)?;
@@ -584,7 +580,14 @@ pub fn load_game_data_with_options(
                 d.research_order,
                 d.research_difficulty,
             ];
-            buildable(d.family_id, d.id, d.text_stra_dll_id, head, 0, ClassStats::default());
+            buildable(
+                d.family_id,
+                d.id,
+                d.text_stra_dll_id,
+                head,
+                0,
+                ClassStats::default(),
+            );
         }
     }
     if file_available(&deffac_path) {
@@ -1134,7 +1137,11 @@ fn advice_side(
     tables: &agent_advice::AgentAdviceTables,
     alliance: bool,
 ) -> Vec<rebellion_core::agent_advice::AdviceRecord> {
-    let side = if alliance { &tables.alliance } else { &tables.empire };
+    let side = if alliance {
+        &tables.alliance
+    } else {
+        &tables.empire
+    };
     side.iter()
         .map(|record| rebellion_core::agent_advice::AdviceRecord {
             number: record.number,
@@ -1152,9 +1159,8 @@ pub fn set_agent_advice_json(data: &[u8]) {
 }
 
 #[cfg(target_arch = "wasm32")]
-static WASM_AGENT_ADVICE: std::sync::LazyLock<
-    std::sync::Mutex<agent_advice::AgentAdviceTables>,
-> = std::sync::LazyLock::new(|| std::sync::Mutex::new(agent_advice::AgentAdviceTables::default()));
+static WASM_AGENT_ADVICE: std::sync::LazyLock<std::sync::Mutex<agent_advice::AgentAdviceTables>> =
+    std::sync::LazyLock::new(|| std::sync::Mutex::new(agent_advice::AgentAdviceTables::default()));
 
 /// The galaxy view's legend windows (`FUN_004522f0`), by their
 /// STRATEGY.DLL `RT_RCDATA` id, with their texts read from TEXTSTRA's string
@@ -1344,7 +1350,11 @@ mod tests {
         };
         assert_eq!(
             advice_side(&tables, true),
-            [rebellion_core::agent_advice::AdviceRecord { number: 2, kind: 7, key: 20 }]
+            [rebellion_core::agent_advice::AdviceRecord {
+                number: 2,
+                kind: 7,
+                key: 20
+            }]
         );
         assert!(advice_side(&tables, false).is_empty());
     }

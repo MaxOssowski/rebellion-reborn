@@ -113,14 +113,23 @@ pub fn original_isqrt(value: i64) -> i64 {
 /// position, and at least 1 otherwise. `speed` 100 is the default; larger is
 /// slower.
 #[must_use]
-pub fn transit_ticks_between(world: &GameWorld, from: (u16, u16), to: (u16, u16), speed: i64) -> u32 {
+pub fn transit_ticks_between(
+    world: &GameWorld,
+    from: (u16, u16),
+    to: (u16, u16),
+    speed: i64,
+) -> u32 {
     let dx = i64::from(to.0) - i64::from(from.0);
     let dy = i64::from(to.1) - i64::from(from.1);
     let distance = original_isqrt(dx * dx + dy * dy);
     if distance == 0 {
         return 0;
     }
-    let divisor = gnprtb_or_shipped(world, GNPRTB_TRANSIT_DISTANCE_DIVISOR, SHIPPED_TRANSIT_DISTANCE_DIVISOR);
+    let divisor = gnprtb_or_shipped(
+        world,
+        GNPRTB_TRANSIT_DISTANCE_DIVISOR,
+        SHIPPED_TRANSIT_DISTANCE_DIVISOR,
+    );
     let percent = gnprtb_or_shipped(world, GNPRTB_DEFAULT_SPEED, SHIPPED_DEFAULT_SPEED);
     let ticks = (distance / divisor) * speed / percent;
     u32::try_from(ticks.max(1)).unwrap_or(u32::MAX)
@@ -196,19 +205,40 @@ pub fn fleet_speed(fleet: &Fleet, world: &GameWorld) -> Option<i64> {
         .capital_ships
         .iter()
         .filter(|ship| ship.alive)
-        .filter_map(|ship| world.capital_ship_classes.get(ship.class).map(|class| (ship, class)))
+        .filter_map(|ship| {
+            world
+                .capital_ship_classes
+                .get(ship.class)
+                .map(|class| (ship, class))
+        })
         .map(|(ship, class)| ship_speed(world, class, ship));
     let first = speeds.next()?;
-    Some(speeds.fold(first, |slowest, speed| if slowest == 0 || speed == 0 { 0 } else { slowest.max(speed) }))
+    Some(speeds.fold(first, |slowest, speed| {
+        if slowest == 0 || speed == 0 {
+            0
+        } else {
+            slowest.max(speed)
+        }
+    }))
 }
 
 /// Transit days for a fleet between two systems, or `None` when the fleet
 /// cannot enter hyperspace (see [`fleet_speed`]).
 #[must_use]
-pub fn fleet_transit_ticks(fleet: &Fleet, world: &GameWorld, origin: SystemKey, dest: SystemKey) -> Option<u32> {
+pub fn fleet_transit_ticks(
+    fleet: &Fleet,
+    world: &GameWorld,
+    origin: SystemKey,
+    dest: SystemKey,
+) -> Option<u32> {
     let speed = fleet_speed(fleet, world)?;
     let position = |key: SystemKey| world.systems.get(key).map_or((0, 0), |s| (s.x, s.y));
-    Some(transit_ticks_between(world, position(origin), position(dest), speed))
+    Some(transit_ticks_between(
+        world,
+        position(origin),
+        position(dest),
+        speed,
+    ))
 }
 
 // ---------------------------------------------------------------------------
@@ -1253,7 +1283,10 @@ mod tests {
         let third = world.insert_fleet(third);
         assert!(third < second, "the freed slot sorts first by key");
         world.systems[origin].fleets = vec![third, second];
-        assert_eq!(listed_fleets(&MovementState::new(), &world, origin), vec![second, third]);
+        assert_eq!(
+            listed_fleets(&MovementState::new(), &world, origin),
+            vec![second, third]
+        );
     }
 
     #[test]
@@ -1555,8 +1588,14 @@ mod tests {
         let second = add_test_fleet(&mut world, origin, ship_key);
         add_test_fleet(&mut world, destination, ship_key);
 
-        assert_eq!(system_side_fleets(&MovementState::new(), &world, origin, true), [first, second]);
-        assert_eq!(system_side_fleets(&MovementState::new(), &world, origin, false), [enemy]);
+        assert_eq!(
+            system_side_fleets(&MovementState::new(), &world, origin, true),
+            [first, second]
+        );
+        assert_eq!(
+            system_side_fleets(&MovementState::new(), &world, origin, false),
+            [enemy]
+        );
     }
 
     #[test]
@@ -1569,11 +1608,21 @@ mod tests {
         let second = add_test_fleet(&mut world, origin, ship_key);
         let mut movement = MovementState::new();
 
-        assert!(fleets_move_enabled(&movement, &world, &[first, second], true));
+        assert!(fleets_move_enabled(
+            &movement,
+            &world,
+            &[first, second],
+            true
+        ));
         assert!(!fleets_move_enabled(&movement, &world, &[], true));
         begin_faction_fleet_transit(&mut movement, &mut world, second, destination, true)
             .expect("the second fleet departs");
-        assert!(!fleets_move_enabled(&movement, &world, &[first, second], true));
+        assert!(!fleets_move_enabled(
+            &movement,
+            &world,
+            &[first, second],
+            true
+        ));
         assert!(fleets_move_enabled(&movement, &world, &[first], true));
     }
 
@@ -1693,14 +1742,9 @@ mod tests {
         );
         world.systems[destination].is_destroyed = false;
 
-        let departure = begin_faction_fleet_transit(
-            &mut movement,
-            &mut world,
-            fleet,
-            destination,
-            true,
-        )
-        .unwrap();
+        let departure =
+            begin_faction_fleet_transit(&mut movement, &mut world, fleet, destination, true)
+                .unwrap();
         assert_eq!(departure.origin, origin);
         assert_eq!(departure.destination, destination);
         // FUN_0055d8c0: isqrt(30^2 + 40^2) = 50; 50 / 5 * 80 / 100 = 8.
@@ -1716,7 +1760,9 @@ mod tests {
     fn fleet_of(world: &mut GameWorld, location: SystemKey, classes: &[CapitalShipClass]) -> Fleet {
         let capital_ships = classes
             .iter()
-            .map(|class| ShipInstance::new(world.capital_ship_classes.insert(class.clone()), 100, true))
+            .map(|class| {
+                ShipInstance::new(world.capital_ship_classes.insert(class.clone()), 100, true)
+            })
             .collect();
         Fleet {
             location,
@@ -1826,7 +1872,11 @@ mod tests {
     #[test]
     fn the_slowest_ship_sets_the_fleet_speed() {
         let (mut world, origin, dest) = make_transit_world(0, 0, 300, 320);
-        let fleet = fleet_of(&mut world, origin, &[test_ship_class(50), test_ship_class(80)]);
+        let fleet = fleet_of(
+            &mut world,
+            origin,
+            &[test_ship_class(50), test_ship_class(80)],
+        );
         assert_eq!(fleet_speed(&fleet, &world), Some(80));
         assert_eq!(fleet_transit_ticks(&fleet, &world, origin, dest), Some(69));
     }
@@ -1836,7 +1886,11 @@ mod tests {
     #[test]
     fn a_destroyed_ship_does_not_slow_the_fleet() {
         let (mut world, origin, _) = make_transit_world(0, 0, 300, 320);
-        let mut fleet = fleet_of(&mut world, origin, &[test_ship_class(50), test_ship_class(80)]);
+        let mut fleet = fleet_of(
+            &mut world,
+            origin,
+            &[test_ship_class(50), test_ship_class(80)],
+        );
         fleet.capital_ships[1].alive = false;
         assert_eq!(fleet_speed(&fleet, &world), Some(50));
     }
@@ -1846,7 +1900,12 @@ mod tests {
     fn a_fleet_of_fighters_alone_cannot_enter_hyperspace() {
         let (mut world, origin, dest) = make_transit_world(0, 0, 300, 320);
         let mut fleet = fleet_of(&mut world, origin, &[]);
-        fleet.fighters.push(FighterEntry { class: world.fighter_classes.insert(Default::default()), count: 1, carrier: None, damage: None });
+        fleet.fighters.push(FighterEntry {
+            class: world.fighter_classes.insert(Default::default()),
+            count: 1,
+            carrier: None,
+            damage: None,
+        });
         assert_eq!(fleet_transit_ticks(&fleet, &world, origin, dest), None);
         let key = world.fleets.insert(fleet);
         world.systems[origin].fleets.push(key);
@@ -1863,7 +1922,9 @@ mod tests {
         let (mut world, origin, dest) = make_transit_world(0, 0, 300, 320);
         let mut fleet = fleet_of(&mut world, origin, &[test_ship_class(80)]);
         let without = fleet_transit_ticks(&fleet, &world, origin, dest);
-        fleet.characters.push(world.characters.insert(test_character("Han Solo", 50)));
+        fleet
+            .characters
+            .push(world.characters.insert(test_character("Han Solo", 50)));
         assert_eq!(fleet_transit_ticks(&fleet, &world, origin, dest), without);
     }
 }

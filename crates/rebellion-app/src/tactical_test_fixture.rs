@@ -468,7 +468,8 @@ fn decode(code: u32) -> Option<TacticalFixtureRequest> {
         attack_targeting_presentation: scenario == ATTACK_TARGETING_PRESENTATION_SCENARIO,
         attack_target_lifecycle_presentation: matches!(
             scenario,
-            ATTACK_TARGET_LIFECYCLE_PRESENTATION_SCENARIO | ATTACK_TARGET_LOST_PRESENTATION_SCENARIO
+            ATTACK_TARGET_LIFECYCLE_PRESENTATION_SCENARIO
+                | ATTACK_TARGET_LOST_PRESENTATION_SCENARIO
         ),
         death_star_presentation: matches!(
             scenario,
@@ -690,30 +691,31 @@ pub(crate) fn apply(
         } else {
             1
         };
-        let fighter_count = if request.battle_results_presentation || request.battle_alert_presentation {
-            // Four squadrons stay operational: the Fighters page's list
-            // then outgrows its 166 pixels and shows its scroll bar.
-            5
-        } else if request.command_assignment_presentation
-            || request.command_progression_presentation
-            || request.attack_targeting_presentation
-            || request.attack_target_lifecycle_presentation
-        {
-            2
-        } else if request.group_presentation && expanded {
-            4
-        } else if request.hull_scale_presentation
-            || request.battle_alert_retreat
-            || request.battle_withdrawal_report
-        {
-            0
-        } else if request.death_star_presentation && !is_alliance {
-            // FUN_005ad930 enables Attack Death Star only while fewer
-            // Imperial than Alliance fighter groups are on the field.
-            0
-        } else {
-            1
-        };
+        let fighter_count =
+            if request.battle_results_presentation || request.battle_alert_presentation {
+                // Four squadrons stay operational: the Fighters page's list
+                // then outgrows its 166 pixels and shows its scroll bar.
+                5
+            } else if request.command_assignment_presentation
+                || request.command_progression_presentation
+                || request.attack_targeting_presentation
+                || request.attack_target_lifecycle_presentation
+            {
+                2
+            } else if request.group_presentation && expanded {
+                4
+            } else if request.hull_scale_presentation
+                || request.battle_alert_retreat
+                || request.battle_withdrawal_report
+            {
+                0
+            } else if request.death_star_presentation && !is_alliance {
+                // FUN_005ad930 enables Attack Death Star only while fewer
+                // Imperial than Alliance fighter groups are on the field.
+                0
+            } else {
+                1
+            };
         Fleet {
             location: system,
             capital_ships: (0..ship_count)
@@ -727,7 +729,12 @@ pub(crate) fn apply(
                         // `FighterEntry::count` is the number of strategic
                         // squadrons. `FIGHTSD.squadron_size` supplies the
                         // twelve craft inside each tactical object.
-                        .map(|_| FighterEntry { class, count: 1, carrier: None, damage: None })
+                        .map(|_| FighterEntry {
+                            class,
+                            count: 1,
+                            carrier: None,
+                            damage: None,
+                        })
                         .collect()
                 })
                 .unwrap_or_default(),
@@ -852,18 +859,22 @@ pub(crate) fn apply(
             side: Faction::Empire,
         });
         let yards = [(0x2800_0001, true), (0x2a00_0003, false)].map(|(id, is_shipyard)| {
-            world.manufacturing_facilities.insert(ManufacturingFacilityInstance {
-                class_dat_id: rebellion_core::ids::DatId::new(id),
-                side: Faction::Empire,
-                is_shipyard,
-            })
+            world
+                .manufacturing_facilities
+                .insert(ManufacturingFacilityInstance {
+                    class_dat_id: rebellion_core::ids::DatId::new(id),
+                    side: Faction::Empire,
+                    is_shipyard,
+                })
         });
         let mines = [0, 1].map(|_| {
-            world.production_facilities.insert(ProductionFacilityInstance {
-                class_dat_id: rebellion_core::ids::DatId::new(0x2c00_0001),
-                side: Faction::Empire,
-                is_mine: true,
-            })
+            world
+                .production_facilities
+                .insert(ProductionFacilityInstance {
+                    class_dat_id: rebellion_core::ids::DatId::new(0x2c00_0001),
+                    side: Faction::Empire,
+                    is_mine: true,
+                })
         });
         let place = &mut world.systems[system];
         place.defense_facilities = vec![gencore];
@@ -2027,7 +2038,11 @@ mod tests {
         assert!(decode(0x10124).unwrap().tactical_audio_presentation);
         assert!(decode(0x10125).unwrap().hull_scale_presentation);
         assert!(decode(0x10126).unwrap().attack_target_lost_presentation);
-        assert!(decode(0x10126).unwrap().attack_target_lifecycle_presentation);
+        assert!(
+            decode(0x10126)
+                .unwrap()
+                .attack_target_lifecycle_presentation
+        );
         assert!(!decode(0x10117).unwrap().attack_target_lost_presentation);
         assert!(decode(0x10127).unwrap().battle_alert_retreat);
         assert!(!decode(0x10127).unwrap().battle_alert_presentation);
@@ -2095,8 +2110,8 @@ mod tests {
     // shows it.
     #[test]
     #[ignore = "requires original data/base DAT files"]
-    fn the_a0_yavin_battle_keeps_its_ties_aboard_and_the_victory_twelve_beside_the_star_destroyer(
-    ) {
+    fn the_a0_yavin_battle_keeps_its_ties_aboard_and_the_victory_twelve_beside_the_star_destroyer()
+    {
         use rebellion_core::tactical::{BattleSession, TacticalWorldPosition};
         let data = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/base");
         let mut world = rebellion_data::load_game_data(&data).expect("load original game data");
@@ -2121,13 +2136,25 @@ mod tests {
         assert_eq!(session.ships[0].source_position, at(0.0, -53.0));
         assert_eq!(session.ships[1].source_position, at(0.0, 53.0));
         assert_eq!(session.ships[2].source_position, at(12.0, 53.0));
-        assert_eq!((session.ships[1].task_force, session.ships[2].task_force), (0, 0));
+        assert_eq!(
+            (session.ships[1].task_force, session.ships[2].task_force),
+            (0, 0)
+        );
         assert_eq!(session.fighters.len(), 7);
-        assert!(session.fighters.iter().all(|fighter| fighter.in_hangar && !fighter.alive));
-        assert_eq!((session.ships[1].hangar.len(), session.ships[2].hangar.len()), (6, 1));
+        assert!(session
+            .fighters
+            .iter()
+            .all(|fighter| fighter.in_hangar && !fighter.alive));
+        assert_eq!(
+            (session.ships[1].hangar.len(), session.ships[2].hangar.len()),
+            (6, 1)
+        );
         // FUN_005ae460: seven squadrons of one class make one group.
         let group = session.fighters[0].fighter_group;
-        assert!(session.fighters.iter().all(|fighter| fighter.fighter_group == group));
+        assert!(session
+            .fighters
+            .iter()
+            .all(|fighter| fighter.fighter_group == group));
     }
 
     #[test]

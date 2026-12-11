@@ -116,9 +116,7 @@ mod tests {
         world
             .characters
             .insert(make_character("Darth Vader", false));
-        world
-            .characters
-            .insert(make_character("Han Solo", true));
+        world.characters.insert(make_character("Han Solo", true));
         {
             let mut yoda = make_character("Yoda", true);
             yoda.is_jedi_trainer = true;
@@ -127,9 +125,7 @@ mod tests {
         world
             .characters
             .insert(make_character("Princess Leia", true));
-        world
-            .characters
-            .insert(make_character("Chewbacca", true));
+        world.characters.insert(make_character("Chewbacca", true));
         world
     }
 
@@ -165,9 +161,7 @@ mod tests {
     #[test]
     fn character_is_captive_evaluates_correctly() {
         let mut world = GameWorld::default();
-        let han = world
-            .characters
-            .insert(make_character("Han Solo", true));
+        let han = world.characters.insert(make_character("Han Solo", true));
 
         let mut state = EventState::new();
         state.define(GameEvent {
@@ -277,7 +271,9 @@ mod tests {
         // port's own bounty, carbonite and palace events, which no original
         // code raises this way, are no longer defined.
         let mut world = make_world_with_characters();
-        world.characters.insert(make_character("Emperor Palpatine", false));
+        world
+            .characters
+            .insert(make_character("Emperor Palpatine", false));
         let mut state = EventState::new();
         define_story_events(&mut state, &world);
         let gone = [
@@ -299,7 +295,9 @@ mod tests {
         // the port's own 0x393, 0x394, 0x395, 0x396 and 0x220 events, which
         // no original code raises this way, are no longer defined.
         let mut world = make_world_with_characters();
-        world.characters.insert(make_character("Emperor Palpatine", false));
+        world
+            .characters
+            .insert(make_character("Emperor Palpatine", false));
         let mut state = EventState::new();
         define_story_events(&mut state, &world);
         for id in [0x393, 0x394, 0x395, 0x396, crate::events::EVT_FINAL_BATTLE] {
@@ -319,7 +317,9 @@ mod tests {
         // story-message-classes.md row 16: 0x230 is SeatOfPower
         // (FUN_005617b0), not a day-90 dominance gate.
         let mut world = make_world_with_characters();
-        world.characters.insert(make_character("Emperor Palpatine", false));
+        world
+            .characters
+            .insert(make_character("Emperor Palpatine", false));
         let mut state = EventState::new();
         define_story_events(&mut state, &world);
         assert!(!state.events().iter().any(|e| e.id == 0x230));

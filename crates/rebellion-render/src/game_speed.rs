@@ -393,7 +393,10 @@ pub fn draw_day_readout(
             layout.canvas.x + x * layout.scale,
             layout.canvas.y + y * layout.scale,
         ),
-        egui::vec2(DAY_TEXT_WIDTH * layout.scale, (ascent + descent) * layout.scale),
+        egui::vec2(
+            DAY_TEXT_WIDTH * layout.scale,
+            (ascent + descent) * layout.scale,
+        ),
     );
     crate::theme::paint_gdi_text(
         &ctx.layer_painter(egui::LayerId::background()),
@@ -1197,7 +1200,10 @@ mod tests {
             // DT_TOP: the baseline one ascent below the corner.
             let (ascent, _) = crate::theme::original_font_metrics(10);
             let top = screen(layout, corner).y;
-            assert!((line.pen.y - (top + ascent * layout.scale)).abs() <= 2.0, "{faction:?}: {line:?}");
+            assert!(
+                (line.pen.y - (top + ascent * layout.scale)).abs() <= 2.0,
+                "{faction:?}: {line:?}"
+            );
         }
     }
 }

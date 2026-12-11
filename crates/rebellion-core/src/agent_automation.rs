@@ -920,10 +920,9 @@ fn find_training_system(
 
         // A training facility is a non-shipyard manufacturing facility.
         let has_training = sys.manufacturing_facilities.iter().any(|mfk| {
-            world
-                .manufacturing_facilities
-                .get(*mfk)
-                .is_some_and(|f| f.side == crate::dat::Faction::of_alliance(player_is_alliance) && !f.is_shipyard)
+            world.manufacturing_facilities.get(*mfk).is_some_and(|f| {
+                f.side == crate::dat::Faction::of_alliance(player_is_alliance) && !f.is_shipyard
+            })
         });
 
         if has_training {
@@ -963,7 +962,9 @@ fn find_production_facility_class(
     world
         .production_facilities
         .iter()
-        .find(|(_, f)| f.side == crate::dat::Faction::of_alliance(player_is_alliance) && f.is_mine == want_mine)
+        .find(|(_, f)| {
+            f.side == crate::dat::Faction::of_alliance(player_is_alliance) && f.is_mine == want_mine
+        })
         .map(|(_, facility)| FacilityBuild {
             class: facility.class_dat_id,
             is_alliance: player_is_alliance,
@@ -1223,10 +1224,9 @@ mod tests {
             },
         ];
         let mut off = PlayerAgent::for_new_game(SeedDifficulty::Medium);
-        assert!(
-            off.advice_window_opened(AdviceWindow::Fleet, 0, &records)
-                .is_empty()
-        );
+        assert!(off
+            .advice_window_opened(AdviceWindow::Fleet, 0, &records)
+            .is_empty());
         assert!(off.advice_check(300, &records).is_empty());
         assert_eq!(off.advice_entries().len(), 0);
 

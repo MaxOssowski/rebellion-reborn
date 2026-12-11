@@ -3,8 +3,8 @@ use rebellion_core::dat::ExplorationStatus;
 use rebellion_core::manufacturing::{BuildableKind, QueueItem};
 use rebellion_core::missions::{MissionKind, MissionRequest};
 use rebellion_core::world::{
-    BuildableClass, ClassStats, ControlKind, DefenseFacilityInstance, FighterClass,
-    FighterEntry, Fleet, ManufacturingFacilityInstance, SpecialForceUnit, System, TroopUnit,
+    BuildableClass, ClassStats, ControlKind, DefenseFacilityInstance, FighterClass, FighterEntry,
+    Fleet, ManufacturingFacilityInstance, SpecialForceUnit, System, TroopUnit,
 };
 
 #[test]
@@ -149,7 +149,9 @@ fn carrier_fleet(world: &mut GameWorld, at: SystemKey) -> FleetKey {
     });
     let mut damaged = ShipInstance::new(large, 100, true);
     damaged.hull_current = 60;
-    let character = world.characters.insert(rebellion_core::world::Character::default());
+    let character = world
+        .characters
+        .insert(rebellion_core::world::Character::default());
     let fleet = world.insert_fleet(Fleet {
         location: at,
         capital_ships: vec![ShipInstance::new(small, 100, true), damaged],
@@ -172,7 +174,11 @@ fn fleet_status_sums_its_ships_and_reads_no_commander() {
     // FUN_00449200: Status, the three command ranks, ship count, the
     // capacity and embarked blocks, personnel, damage and hyperdrive.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let states = States::new();
 
@@ -244,7 +250,11 @@ fn a_picture_carries_the_en_route_and_damage_marks() {
     // route, + 0x2000 damaged; a fleet's 10426 en route; a regiment's
     // 11514 backdrop.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let there = system(&mut world, "Hoth", ControlKind::Uncontrolled);
     let fleet = carrier_fleet(&mut world, here);
     let mut states = States::new();
@@ -328,7 +338,11 @@ fn a_regiment_and_a_special_force_take_their_own_marks() {
 fn a_moving_fleet_is_enroute_with_its_arrival_day() {
     // FUN_00449200 34628 "Enroute"; FUN_004fd2b0 "ETA Destination:".
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let there = system(&mut world, "Hoth", ControlKind::Uncontrolled);
     let fleet = carrier_fleet(&mut world, here);
     let mut states = States::new();
@@ -347,7 +361,11 @@ fn each_ship_carries_the_fleets_squadrons_in_order_up_to_its_capacity() {
     // FUN_00446fd0 reads each ship's own embarked counts (+0x23c);
     // port: the fleet's 4 squadrons fill the first ship's 2 bays first.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let states = States::new();
     let sources = states.sources(&world);
@@ -383,8 +401,16 @@ fn units_on_their_way_aboard_count_as_embarked_on_the_ship_that_seats_them() {
     // fleet the child of its ship at once, so the travellers count
     // where fleet_window::ship_load seats them (FUN_00552300).
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
-    let there = system(&mut world, "Bespin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
+    let there = system(
+        &mut world,
+        "Bespin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, there);
     for (index, ship) in world.fleets[fleet].capital_ships.iter_mut().enumerate() {
         ship.id = 1 + index as u64;
@@ -432,33 +458,53 @@ fn units_on_their_way_aboard_count_as_embarked_on_the_ship_that_seats_them() {
         0,
     ));
     states.missions.set_target_fleet(id, fleet);
-    states.missions.push_transit(rebellion_core::missions::MemberTransit {
-        member: MissionMember::Character(character),
-        mission_id: id,
-        to: there,
-        arrival: 15,
-        abode: None,
-    });
+    states
+        .missions
+        .push_transit(rebellion_core::missions::MemberTransit {
+            member: MissionMember::Character(character),
+            mission_id: id,
+            to: there,
+            arrival: 15,
+            abode: None,
+        });
     let sources = states.sources(&world);
     let embarked = |rows: Vec<StatusRow>| -> Vec<String> {
-        let start = rows.iter().position(|row| row.label == "Embarked:").unwrap();
-        rows[start + 1..start + 4].iter().map(|row| row.value.clone()).collect()
+        let start = rows
+            .iter()
+            .position(|row| row.label == "Embarked:")
+            .unwrap();
+        rows[start + 1..start + 4]
+            .iter()
+            .map(|row| row.value.clone())
+            .collect()
     };
 
     // Bays 2 and 3 hold the fleet's 4 squadrons 2 and 2: the squadron
     // on its way takes the second ship (1 left against 0). The
     // regiment takes the first of equals (1 and 1), the character the
     // first ship.
-    assert_eq!(embarked(ship_rows(sources, fleet, 0).unwrap()), ["2", "1", "2"]);
-    assert_eq!(embarked(ship_rows(sources, fleet, 1).unwrap()), ["3", "0", "0"]);
-    assert_eq!(embarked(fleet_rows(sources, fleet).unwrap()), ["5", "1", "2"]);
+    assert_eq!(
+        embarked(ship_rows(sources, fleet, 0).unwrap()),
+        ["2", "1", "2"]
+    );
+    assert_eq!(
+        embarked(ship_rows(sources, fleet, 1).unwrap()),
+        ["3", "0", "0"]
+    );
+    assert_eq!(
+        embarked(fleet_rows(sources, fleet).unwrap()),
+        ["5", "1", "2"]
+    );
     // port: an unnumbered ship still carries the fleet's characters
     // and those on their way in on its first alive ship.
     for ship in &mut world.fleets[fleet].capital_ships {
         ship.id = 0;
     }
     let sources = states.sources(&world);
-    assert_eq!(embarked(ship_rows(sources, fleet, 0).unwrap()), ["2", "1", "2"]);
+    assert_eq!(
+        embarked(ship_rows(sources, fleet, 0).unwrap()),
+        ["2", "1", "2"]
+    );
 }
 
 #[test]
@@ -469,19 +515,25 @@ fn fleet_status_personnel_counts_special_forces_and_capital_ship_status_does_not
     // forces (0x3c..0x3f) count in the Fleet Status only, aboard and,
     // by mode 3, on their way in (FUN_00556390).
     let mut world = GameWorld::default();
-    let there = system(&mut world, "Bespin", ControlKind::Controlled(Faction::Alliance));
+    let there = system(
+        &mut world,
+        "Bespin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, there);
     for (index, ship) in world.fleets[fleet].capital_ships.iter_mut().enumerate() {
         ship.id = 1 + index as u64;
     }
     let force = |world: &mut GameWorld| {
-        world.special_forces.insert(rebellion_core::world::SpecialForceUnit {
-            class_dat_id: DatId::new(0x3c00_0002),
-            is_alliance: true,
-            skills: [0; 8],
-            on_mission: false,
-            on_hidden_mission: false,
-        })
+        world
+            .special_forces
+            .insert(rebellion_core::world::SpecialForceUnit {
+                class_dat_id: DatId::new(0x3c00_0002),
+                is_alliance: true,
+                skills: [0; 8],
+                on_mission: false,
+                on_hidden_mission: false,
+            })
     };
     let aboard = force(&mut world);
     world.fleets[fleet].special_forces.push(aboard);
@@ -496,16 +548,21 @@ fn fleet_status_personnel_counts_special_forces_and_capital_ship_status_does_not
         0,
     ));
     states.missions.set_target_fleet(id, fleet);
-    states.missions.push_transit(rebellion_core::missions::MemberTransit {
-        member: MissionMember::SpecialForce(travelling),
-        mission_id: id,
-        to: there,
-        arrival: 15,
-        abode: None,
-    });
+    states
+        .missions
+        .push_transit(rebellion_core::missions::MemberTransit {
+            member: MissionMember::SpecialForce(travelling),
+            mission_id: id,
+            to: there,
+            arrival: 15,
+            abode: None,
+        });
     let sources = states.sources(&world);
     let personnel = |rows: Vec<StatusRow>| -> String {
-        let start = rows.iter().position(|row| row.label == "Embarked:").unwrap();
+        let start = rows
+            .iter()
+            .position(|row| row.label == "Embarked:")
+            .unwrap();
         rows[start + 3].value.clone()
     };
 
@@ -534,7 +591,11 @@ fn a_ships_hits_and_hull_damage_lower_its_ratings() {
         empire_sp_hard: 4,
         multiplayer: 4,
     }]);
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let large = world.fleets[fleet].capital_ships[1].class;
     let class = &mut world.capital_ship_classes[large];
@@ -594,8 +655,16 @@ fn a_ship_on_its_way_to_join_a_fleet_names_that_fleet() {
     // fleet"), so its Status names the target under Fleet while it is
     // still Enroute.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
-    let there = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
+    let there = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let target = carrier_fleet(&mut world, here);
     let mover = carrier_fleet(&mut world, there);
     world.systems[there].fleets.retain(|&fleet| fleet != mover);
@@ -617,7 +686,11 @@ fn a_ship_on_its_way_to_join_a_fleet_names_that_fleet() {
 fn a_fleet_without_a_hyperdrive_ship_reads_no() {
     // FUN_00449200 34645 "No" when no ship can jump.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     world.fleets[fleet].capital_ships[1].alive = false;
     let states = States::new();
@@ -634,7 +707,11 @@ fn a_fleet_without_a_hyperdrive_ship_reads_no() {
 fn a_ships_weapon_arcs_read_fore_aft_starboard_then_port() {
     // FUN_00446fd0 pushes arc 3 before arc 2 (0x447f2c..0x448650).
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let states = States::new();
 
@@ -666,7 +743,11 @@ fn a_squadron_has_no_status_row_and_scales_shields_by_its_craft() {
     // fleet (A0 2026-11-14-quadrants-status-known/21); this squadron
     // rides on no ship, so the first one, here unnumbered.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let states = States::new();
 
@@ -693,7 +774,11 @@ fn a_squadron_with_losses_shows_its_current_values_over_the_maximum() {
     // FUN_0053e170, truncated). A squadron with losses is damaged
     // (FUN_00503340): its portrait takes the + 0x2000 mark.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let class = world.fleets[fleet].fighters[0].class;
     world.fighter_classes[class].bombardment_defense = 10;
@@ -714,8 +799,11 @@ fn a_squadron_with_losses_shows_its_current_values_over_the_maximum() {
     ] {
         assert!(shown.contains(&expected), "{expected:?} in {shown:?}");
     }
-    let view = status_view(states.sources(&world), StatusObject::Fighter { fleet, index: 0 })
-        .unwrap();
+    let view = status_view(
+        states.sources(&world),
+        StatusObject::Fighter { fleet, index: 0 },
+    )
+    .unwrap();
     assert!(view.marks.iter().any(|(_, id)| id & 0x2000 != 0));
 }
 
@@ -724,21 +812,32 @@ fn a_planets_squadron_shows_the_losses_of_the_first_of_its_class() {
     // FUN_004444c0 on a planet's squadron: port, named by class, the
     // first squadron of the class still there (+0x60 of that one).
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let damaged_class = world.fleets[fleet].fighters[0].class;
-    let other = world.fighter_classes.insert(world.fighter_classes[damaged_class].clone());
+    let other = world
+        .fighter_classes
+        .insert(world.fighter_classes[damaged_class].clone());
     let entry = |class, count, lost| rebellion_core::world::FighterEntry {
         class,
         count,
         carrier: None,
         damage: (lost > 0).then_some(rebellion_core::world::SquadronDamage { lost, repair: None }),
     };
-    world.systems[here].fighters =
-        vec![entry(other, 1, 0), entry(damaged_class, 0, 0), entry(damaged_class, 1, 5)];
+    world.systems[here].fighters = vec![
+        entry(other, 1, 0),
+        entry(damaged_class, 0, 0),
+        entry(damaged_class, 1, 5),
+    ];
     let states = States::new();
     let size = |class| {
-        planet_fighter_rows(states.sources(&world), here, class).unwrap()[2].value.clone()
+        planet_fighter_rows(states.sources(&world), here, class).unwrap()[2]
+            .value
+            .clone()
     };
     assert_eq!(size(damaged_class), "7:12");
     assert_eq!(size(other), "12:12");
@@ -785,7 +884,11 @@ fn a_regiment_reads_its_system_and_class_strengths() {
     // FUN_00445280: Attached, Status, maintenance, attack, defense,
     // bombardment, detection.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let class = catalog(
         &mut world,
         0x1000_0002,
@@ -843,9 +946,21 @@ fn a_frozen_copys_special_force_squadron_and_facility_read_their_status() {
     // (FUN_00446c50), each attached to the copied system.
     use crate::viewed_contents::ViewedUnit;
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Chandrila", ControlKind::Controlled(Faction::Empire));
-    let force = catalog(&mut world, 0x3c00_0007, "Imperial Commandos", BuildableClass::default());
-    let mut skills = [rebellion_core::world::SkillPair { base: 0, variance: 0 }; 8];
+    let here = system(
+        &mut world,
+        "Chandrila",
+        ControlKind::Controlled(Faction::Empire),
+    );
+    let force = catalog(
+        &mut world,
+        0x3c00_0007,
+        "Imperial Commandos",
+        BuildableClass::default(),
+    );
+    let mut skills = [rebellion_core::world::SkillPair {
+        base: 0,
+        variance: 0,
+    }; 8];
     skills[0].base = 11;
     skills[1].base = 12;
     skills[5].base = 13;
@@ -894,7 +1009,10 @@ fn a_frozen_copys_special_force_squadron_and_facility_read_their_status() {
     });
     assert_eq!(battery.title, "Defense Facility Status");
     assert_eq!(battery.side, 1);
-    assert_eq!(super::tests::rows(&battery.rows[..2]), vec![("Location:", "Chandrila"), ("Status:", "Active")]);
+    assert_eq!(
+        super::tests::rows(&battery.rows[..2]),
+        vec![("Location:", "Chandrila"), ("Status:", "Active")]
+    );
     let mine = view(StatusObject::ViewedUnit {
         system: here,
         unit: ViewedUnit::Facility {
@@ -904,14 +1022,19 @@ fn a_frozen_copys_special_force_squadron_and_facility_read_their_status() {
     });
     assert_eq!(mine.title, "Manufacturing Status");
     assert_eq!(mine.side, 0);
-    assert_eq!(super::tests::rows(&mine.rows[..1]), vec![("Location:", "Chandrila")]);
+    assert_eq!(
+        super::tests::rows(&mine.rows[..1]),
+        vec![("Location:", "Chandrila")]
+    );
 
-    world.fighter_classes.insert(rebellion_core::world::FighterClass {
-        dat_id: DatId::new(0x1c00_0005),
-        name: "TIE Fighter".into(),
-        is_alliance: false,
-        ..Default::default()
-    });
+    world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            name: "TIE Fighter".into(),
+            is_alliance: false,
+            ..Default::default()
+        });
     let states = States::new();
     let tie = status_view(
         states.sources(&world),
@@ -953,7 +1076,10 @@ fn a_frozen_copys_special_force_squadron_and_facility_read_their_status() {
         .arrival(),
         None
     );
-    assert_eq!(super::tests::rows(&tie.rows[..2]), vec![("Attached: ", "Chandrila"), ("Maintenance Cost:", "0")]);
+    assert_eq!(
+        super::tests::rows(&tie.rows[..2]),
+        vec![("Attached: ", "Chandrila"), ("Maintenance Cost:", "0")]
+    );
     assert!(tie.marks.is_empty());
     assert!(status_view(
         states.sources(&world),
@@ -979,8 +1105,16 @@ fn a_frozen_copy_of_an_enemy_regiment_reads_enroute_with_its_old_eta() {
     // (FUN_004f9a60).
     use rebellion_core::object_views::{apply, ObjectView, RegimentView, ViewPlace, ViewUpdate};
     let mut world = GameWorld::default();
-    let chandrila = system(&mut world, "Chandrila", ControlKind::Controlled(Faction::Empire));
-    let coruscant = system(&mut world, "Coruscant", ControlKind::Controlled(Faction::Empire));
+    let chandrila = system(
+        &mut world,
+        "Chandrila",
+        ControlKind::Controlled(Faction::Empire),
+    );
+    let coruscant = system(
+        &mut world,
+        "Coruscant",
+        ControlKind::Controlled(Faction::Empire),
+    );
     world.systems[coruscant].dat_id = DatId::new(0x9000_0002);
     let class = catalog(
         &mut world,
@@ -1037,7 +1171,10 @@ fn a_frozen_copy_of_an_enemy_regiment_reads_enroute_with_its_old_eta() {
     // The Empire holds no such copy, and the live regiment reads true.
     assert!(status_view(
         states.sources(&world),
-        StatusObject::ViewedTroop { alliance: false, id },
+        StatusObject::ViewedTroop {
+            alliance: false,
+            id
+        },
     )
     .is_none());
     let live = troop_rows(states.sources(&world), troop).unwrap();
@@ -1088,7 +1225,11 @@ fn a_frozen_copy_of_an_enemy_regiment_reads_enroute_with_its_old_eta() {
 fn a_special_force_reads_skills_zero_one_five_and_six() {
     // FUN_00445780: slots +0x1dc, +0x1e0, +0x1f0, +0x1f4.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let unit = world.special_forces.insert(SpecialForceUnit {
         class_dat_id: DatId::new(0x3c00_0001),
         is_alliance: true,
@@ -1153,18 +1294,39 @@ fn a_squadron_aboard_a_fleet_is_attached_to_the_ship_that_carries_it() {
     // read "Alliance Escort Carrier 1" and "Alliance Escort Carrier 3";
     // 2026-11-13-icon-drag-move/09: an X-wing, "Alliance Escort Carrier 1".
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     world.number_ships();
     let class = world.fleets[fleet].fighters[0].class;
-    let ids: Vec<u64> = world.fleets[fleet].capital_ships.iter().map(|ship| ship.id).collect();
+    let ids: Vec<u64> = world.fleets[fleet]
+        .capital_ships
+        .iter()
+        .map(|ship| ship.id)
+        .collect();
     world.fleets[fleet].fighters = vec![
-        FighterEntry { class, count: 1, carrier: Some(ids[1]), damage: None },
-        FighterEntry { class, count: 1, carrier: Some(ids[0]), damage: None },
+        FighterEntry {
+            class,
+            count: 1,
+            carrier: Some(ids[1]),
+            damage: None,
+        },
+        FighterEntry {
+            class,
+            count: 1,
+            carrier: Some(ids[0]),
+            damage: None,
+        },
     ];
     let states = States::new();
-    let attached =
-        |index| fighter_rows(states.sources(&world), fleet, index).unwrap()[0].value.clone();
+    let attached = |index| {
+        fighter_rows(states.sources(&world), fleet, index).unwrap()[0]
+            .value
+            .clone()
+    };
 
     assert_eq!(attached(0), "Large 2");
     assert_eq!(attached(1), "Small 1");
@@ -1180,7 +1342,11 @@ fn a_regiment_aboard_a_fleet_is_attached_to_the_ship_that_holds_it() {
     // one on its way in on the ship with the most room left (ship_load,
     // FUN_00552300).
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     // Room for none on the first ship and two on the second.
     let small = world.fleets[fleet].capital_ships[0].class;
@@ -1198,7 +1364,10 @@ fn a_regiment_aboard_a_fleet_is_attached_to_the_ship_that_holds_it() {
     let aboard = troop(&mut world);
     world.systems[here].ground_units.push(aboard);
     let mut states = States::new();
-    states.transport.embark(&mut world, fleet, &[aboard]).unwrap();
+    states
+        .transport
+        .embark(&mut world, fleet, &[aboard])
+        .unwrap();
     assert_eq!(
         troop_rows(states.sources(&world), aboard).unwrap()[0].value,
         "Large 2"
@@ -1228,7 +1397,11 @@ fn a_character_aboard_a_fleet_is_attached_to_the_ship_it_rides() {
     // ship, where missions::seat_characters seats it. A0
     // 2026-11-14-quadrants-status-known/32 (on its way in).
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     world.number_ships();
     let rider = world.characters.insert(rebellion_core::world::Character {
@@ -1236,8 +1409,11 @@ fn a_character_aboard_a_fleet_is_attached_to_the_ship_it_rides() {
         ..Default::default()
     });
     world.fleets[fleet].characters.push(rider);
-    let attached =
-        |world: &GameWorld| character_rows(world, &[], &[], rider).unwrap()[1].value.clone();
+    let attached = |world: &GameWorld| {
+        character_rows(world, &[], &[], rider).unwrap()[1]
+            .value
+            .clone()
+    };
     assert_eq!(attached(&world), "Small 1");
     world.characters[rider].ship = Some(world.fleets[fleet].capital_ships[1].id);
     assert_eq!(attached(&world), "Large 2");
@@ -1248,7 +1424,11 @@ fn only_armed_defense_families_show_weapons_and_shield() {
     // FUN_00444e20 writes Weapons Rating and Shield Strength for
     // families 0x22..0x27 only.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let armed_stats = ClassStats {
         bombardment: 2,
         attack_strength: 30,
@@ -1311,14 +1491,22 @@ fn a_producer_reads_no_facilities_idle_then_its_queue() {
     // FUN_0044acd0: 34671 "No Facilities", 34670 "Idle", 34673
     // "Training" with the items left and the completion day.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let mut states = States::new();
     let status = |world: &GameWorld, states: &States| -> Vec<(String, String)> {
-        producer_rows(states.sources(world), here, ProductionArea::TrainingFacility)
-            .unwrap()
-            .into_iter()
-            .map(|row| (row.label, row.value))
-            .collect()
+        producer_rows(
+            states.sources(world),
+            here,
+            ProductionArea::TrainingFacility,
+        )
+        .unwrap()
+        .into_iter()
+        .map(|row| (row.label, row.value))
+        .collect()
     };
     let pair = |label: &str, value: &str| (label.to_owned(), value.to_owned());
 
@@ -1361,11 +1549,22 @@ fn a_mission_counts_its_decoys_in_the_team() {
     let mut world = GameWorld::default();
     let here = system(&mut world, "Bespin", ControlKind::Uncontrolled);
     let mut states = States::new();
-    let a = world.characters.insert(rebellion_core::world::Character::default());
-    let b = world.characters.insert(rebellion_core::world::Character::default());
+    let a = world
+        .characters
+        .insert(rebellion_core::world::Character::default());
+    let b = world
+        .characters
+        .insert(rebellion_core::world::Character::default());
     let id = states.missions.dispatch(MissionRequest {
         decoys: vec![MissionMember::Character(b)],
-        ..MissionRequest::single(MissionKind::Diplomacy, MissionFaction::Empire, a, here, None, 0)
+        ..MissionRequest::single(
+            MissionKind::Diplomacy,
+            MissionFaction::Empire,
+            a,
+            here,
+            None,
+            0,
+        )
     });
 
     let rows = mission_rows(states.sources(&world), id).unwrap();
@@ -1382,7 +1581,11 @@ fn each_family_has_its_title_and_picture() {
     // side-1 fleet, a class's +0x30 resource & 0xfff (its list mini less
     // 0x4000), the producer's GOKRES 264 with the manager font.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     let states = States::new();
     let sources = states.sources(&world);
@@ -1452,7 +1655,11 @@ fn a_producers_status_names_its_manager_class() {
 fn an_empire_fleet_shows_the_other_fleet_picture() {
     // FUN_0042c3b0: STRATEGY 10475 for any side but 1.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Coruscant", ControlKind::Controlled(Faction::Empire));
+    let here = system(
+        &mut world,
+        "Coruscant",
+        ControlKind::Controlled(Faction::Empire),
+    );
     let fleet = carrier_fleet(&mut world, here);
     world.fleets[fleet].is_alliance = false;
     let states = States::new();
@@ -1565,12 +1772,11 @@ fn the_headquarters_en_route_leads_with_its_eta_and_reads_enroute() {
         });
     world.systems[here].manufacturing_facilities.push(hq);
     let mut states = States::new();
-    states.transport.headquarters =
-        Some(rebellion_core::headquarters_move::HeadquartersTransit {
-            origin: SystemKey::default(),
-            destination: here,
-            arrival_tick: 40,
-        });
+    states.transport.headquarters = Some(rebellion_core::headquarters_move::HeadquartersTransit {
+        origin: SystemKey::default(),
+        destination: here,
+        arrival_tick: 40,
+    });
 
     let view = status_view(
         states.sources(&world),
@@ -1724,11 +1930,10 @@ fn an_unfinished_battery_reads_under_construction_and_en_route_with_its_marks() 
         },
     );
     let mut states = States::new();
-    let battery =
-        BuildableKind::DefenseFacility(rebellion_core::manufacturing::FacilityBuild {
-            class,
-            is_alliance: true,
-        });
+    let battery = BuildableKind::DefenseFacility(rebellion_core::manufacturing::FacilityBuild {
+        class,
+        is_alliance: true,
+    });
     states
         .manufacturing
         .enqueue(here, QueueItem::new(battery, 5));
@@ -1945,17 +2150,16 @@ fn an_unfinished_ship_reads_under_construction_in_its_fleet_over_its_mark() {
         ]
     );
     assert!(read.contains(&("Hull Value:", "1000:1000")));
-    assert!(status_view(states.sources(&world), StatusObject::PendingShip { product: 99 })
-        .is_none());
+    assert!(status_view(
+        states.sources(&world),
+        StatusObject::PendingShip { product: 99 }
+    )
+    .is_none());
     // Finished away from its yard, it travels in its fleet: FUN_0044a470
     // writes 34628 "Enroute", then FUN_004fd2b0's ETA, over the craft's
     // en route mark.
     let fleet_at = world.fleets[fleet].location;
-    let elsewhere = system(
-        &mut world,
-        "Kuat",
-        ControlKind::Controlled(Faction::Empire),
-    );
+    let elsewhere = system(&mut world, "Kuat", ControlKind::Controlled(Faction::Empire));
     world.systems[elsewhere].x = 300;
     world.fleets[fleet].location = elsewhere;
     let name = world.products.all()[0].name.clone();
@@ -2048,7 +2252,11 @@ fn a_squadron_on_its_way_into_a_fleet_is_attached_to_the_ship_it_boards() {
     // FUN_004444c0 names that ship (FUN_0044a2e0), as A0
     // 2026-11-14-quadrants-status-known/21 names a squadron's carrier.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, here);
     // Room: Small 2, Large 3; the fleet's own four squadrons fill both.
     world.fleets[fleet].fighters.clear();
@@ -2077,7 +2285,7 @@ fn a_squadron_on_its_way_into_a_fleet_is_attached_to_the_ship_it_boards() {
             class,
             arrival,
         )
-            .unwrap()[0]
+        .unwrap()[0]
             .value
             .clone()
     };
@@ -2091,7 +2299,11 @@ fn a_travelling_regiment_is_attached_to_its_destination() {
     // FUN_00445280 with FUN_00556390: an object in hyperspace is
     // attached to its destination; 34628 "Enroute" and the ETA.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let there = system(&mut world, "Bespin", ControlKind::Uncontrolled);
     let troop = world.troops.insert(TroopUnit {
         class_dat_id: DatId::new(0x1000_0002),
@@ -2127,7 +2339,11 @@ fn a_special_force_on_its_way_is_attached_to_the_target() {
     // FUN_00445780: Attached names the transit's destination, then
     // "Enroute" and the ETA.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let there = system(&mut world, "Bespin", ControlKind::Uncontrolled);
     let unit = world.special_forces.insert(SpecialForceUnit {
         class_dat_id: DatId::new(0x3c00_0001),
@@ -2176,8 +2392,16 @@ fn a_member_on_its_way_aboard_a_fleet_is_attached_to_its_first_ship() {
     // 2026-11-14-quadrants-status-known/32: Chewbacca on his way into
     // Fleet 7 reads "Attached: Alliance Escort Carrier 1".
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
-    let there = system(&mut world, "Bespin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
+    let there = system(
+        &mut world,
+        "Bespin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let fleet = carrier_fleet(&mut world, there);
     // The special force boards another fleet there.
     let other = carrier_fleet(&mut world, there);
@@ -2211,13 +2435,15 @@ fn a_member_on_its_way_aboard_a_fleet_is_attached_to_its_first_ship() {
             0,
         ));
         states.missions.set_target_fleet(id, fleet);
-        states.missions.push_transit(rebellion_core::missions::MemberTransit {
-            member,
-            mission_id: id,
-            to: there,
-            arrival,
-            abode: None,
-        });
+        states
+            .missions
+            .push_transit(rebellion_core::missions::MemberTransit {
+                member,
+                mission_id: id,
+                to: there,
+                arrival,
+                abode: None,
+            });
     }
 
     let view = status_view(states.sources(&world), StatusObject::Character(character)).unwrap();
@@ -2246,7 +2472,9 @@ fn a_missions_eta_is_its_first_members_transit_for_that_mission() {
     let mut world = GameWorld::default();
     let here = system(&mut world, "Bespin", ControlKind::Uncontrolled);
     let mut states = States::new();
-    let a = world.characters.insert(rebellion_core::world::Character::default());
+    let a = world
+        .characters
+        .insert(rebellion_core::world::Character::default());
     let id = states.missions.dispatch(MissionRequest::single(
         MissionKind::Diplomacy,
         MissionFaction::Alliance,
@@ -2275,15 +2503,23 @@ fn a_producer_without_yards_lists_no_queue() {
     // FUN_0044acd0 writes the items and day only for a manager with
     // facilities.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     let mut states = States::new();
     states.manufacturing.enqueue(
         here,
         QueueItem::new(BuildableKind::Troop(DatId::new(0x1000_0002)), 9),
     );
 
-    let rows =
-        producer_rows(states.sources(&world), here, ProductionArea::TrainingFacility).unwrap();
+    let rows = producer_rows(
+        states.sources(&world),
+        here,
+        ProductionArea::TrainingFacility,
+    )
+    .unwrap();
 
     assert_eq!(
         super::tests::rows(&rows),
@@ -2311,13 +2547,14 @@ fn a_production_facility_reads_its_rate_and_bombardment() {
             ..BuildableClass::default()
         },
     );
-    let mine = world
-        .production_facilities
-        .insert(rebellion_core::world::ProductionFacilityInstance {
-            class_dat_id: class,
-            side: Faction::Neutral,
-            is_mine: true,
-        });
+    let mine =
+        world
+            .production_facilities
+            .insert(rebellion_core::world::ProductionFacilityInstance {
+                class_dat_id: class,
+                side: Faction::Neutral,
+                is_mine: true,
+            });
     world.systems[here].production_facilities.push(mine);
     let states = States::new();
 
@@ -2345,8 +2582,17 @@ fn a_production_facility_reads_its_rate_and_bombardment() {
 fn an_alliance_defense_takes_the_side_one_background_and_its_class_name() {
     // FUN_00443130 background by side; FUN_0044a210 the class's name.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Hoth", ControlKind::Controlled(Faction::Alliance));
-    let class = catalog(&mut world, 0x2200_0001, "Planetary Shield", BuildableClass::default());
+    let here = system(
+        &mut world,
+        "Hoth",
+        ControlKind::Controlled(Faction::Alliance),
+    );
+    let class = catalog(
+        &mut world,
+        0x2200_0001,
+        "Planetary Shield",
+        BuildableClass::default(),
+    );
     let shield = world.defense_facilities.insert(DefenseFacilityInstance {
         class_dat_id: class,
         side: Faction::Alliance,
@@ -2354,8 +2600,11 @@ fn an_alliance_defense_takes_the_side_one_background_and_its_class_name() {
     world.systems[here].defense_facilities.push(shield);
     let states = States::new();
 
-    let view =
-        status_view(states.sources(&world), StatusObject::DefenseFacility(shield)).unwrap();
+    let view = status_view(
+        states.sources(&world),
+        StatusObject::DefenseFacility(shield),
+    )
+    .unwrap();
 
     assert_eq!(view.title, "Defense Facility Status");
     assert_eq!(view.name, "Planetary Shield");
@@ -2393,10 +2642,11 @@ fn an_empire_missions_picture_is_offset_by_0x1000() {
     let mut world = GameWorld::default();
     let here = system(&mut world, "Bespin", ControlKind::Uncontrolled);
     let mut states = States::new();
-    let a = world.characters.insert(rebellion_core::world::Character::default());
-    let request = |faction| {
-        MissionRequest::single(MissionKind::Diplomacy, faction, a, here, None, 0)
-    };
+    let a = world
+        .characters
+        .insert(rebellion_core::world::Character::default());
+    let request =
+        |faction| MissionRequest::single(MissionKind::Diplomacy, faction, a, here, None, 0);
     let alliance = states.missions.dispatch(request(MissionFaction::Alliance));
     let empire = states.missions.dispatch(request(MissionFaction::Empire));
     let sources = states.sources(&world);
@@ -2417,7 +2667,11 @@ fn the_galaxy_overview_groups_the_sides_objects_by_class_in_family_order() {
     // and summed maintenance; FUN_0044aa20 rows them with the list mini,
     // "%03d" + "  " (DAT_006a874c) + "%04d", keyed by the family.
     let mut world = GameWorld::default();
-    let here = system(&mut world, "Yavin", ControlKind::Controlled(Faction::Alliance));
+    let here = system(
+        &mut world,
+        "Yavin",
+        ControlKind::Controlled(Faction::Alliance),
+    );
     // Two ships of one class (maintenance 6), four squadrons (2).
     carrier_fleet(&mut world, here);
     let x_wing = world.fighter_classes.keys().next().unwrap();
@@ -2430,17 +2684,25 @@ fn the_galaxy_overview_groups_the_sides_objects_by_class_in_family_order() {
         damage: None,
     });
     let class = |world: &mut GameWorld, id, maintenance_cost| {
-        catalog(world, id, "Class", BuildableClass {
-            maintenance_cost,
-            ..BuildableClass::default()
-        })
+        catalog(
+            world,
+            id,
+            "Class",
+            BuildableClass {
+                maintenance_cost,
+                ..BuildableClass::default()
+            },
+        )
     };
     let army = class(&mut world, 0x1000_0002, 1);
     let fleet_regiment = class(&mut world, 0x1000_0001, 3);
     let stormtroopers = class(&mut world, 0x1000_0006, 1);
-    for (class_dat_id, is_alliance) in
-        [(army, true), (fleet_regiment, true), (army, true), (stormtroopers, false)]
-    {
+    for (class_dat_id, is_alliance) in [
+        (army, true),
+        (fleet_regiment, true),
+        (army, true),
+        (stormtroopers, false),
+    ] {
         world.troops.insert(TroopUnit {
             class_dat_id,
             is_alliance,
@@ -2451,10 +2713,9 @@ fn the_galaxy_overview_groups_the_sides_objects_by_class_in_family_order() {
     let kdy = class(&mut world, 0x2200_0001, 4);
     let lnr = class(&mut world, 0x2300_0002, 3);
     for (class_dat_id, side) in [(kdy, Faction::Alliance), (lnr, Faction::Empire)] {
-        world.defense_facilities.insert(DefenseFacilityInstance {
-            class_dat_id,
-            side,
-        });
+        world
+            .defense_facilities
+            .insert(DefenseFacilityInstance { class_dat_id, side });
     }
     let yard = class(&mut world, 0x2800_0001, 5);
     world
@@ -2491,8 +2752,14 @@ fn the_galaxy_overview_groups_the_sides_objects_by_class_in_family_order() {
         [
             gokres(17_472, "001  0003"),
             gokres(17_473, "002  0002"),
-            gokres(capital_ship_mini_id(DatId::new(0x1400_0040)).unwrap(), "002  0012"),
-            gokres(fighter_mini_id(DatId::new(0x1c00_0001)).unwrap(), "005  0010"),
+            gokres(
+                capital_ship_mini_id(DatId::new(0x1400_0040)).unwrap(),
+                "002  0012"
+            ),
+            gokres(
+                fighter_mini_id(DatId::new(0x1c00_0001)).unwrap(),
+                "005  0010"
+            ),
             gokres(16_896, "001  0004"),
             gokres(16_640, "001  0005"),
             gokres(16_385, "001  0000"),
@@ -2526,12 +2793,18 @@ fn the_galaxy_overview_window_names_the_galaxy_and_lays_out_minis() {
     ] {
         sources.objectives.alliance = alliance;
         let view = status_view(sources, StatusObject::GalaxyOverview).unwrap();
-        assert_eq!(crate::status_window::background(view.side, faction), background);
+        assert_eq!(
+            crate::status_window::background(view.side, faction),
+            background
+        );
     }
 }
 
 fn texts(source: ObjectiveSource) -> Vec<String> {
-    objective_rows(source).into_iter().map(|row| row.text).collect()
+    objective_rows(source)
+        .into_iter()
+        .map(|row| row.text)
+        .collect()
 }
 
 #[test]
@@ -2569,7 +2842,10 @@ fn each_side_lists_its_own_objectives_first() {
             "Defend Vader",
         ]
     );
-    let icons: Vec<_> = objective_rows(alliance).iter().map(|row| row.icon).collect();
+    let icons: Vec<_> = objective_rows(alliance)
+        .iter()
+        .map(|row| row.icon)
+        .collect();
     assert_eq!(icons, [10_234, 11_013, 11_055, 904, 11_028, 11_032]);
 }
 
@@ -2618,8 +2894,14 @@ fn a_headquarters_only_game_lists_no_leaders() {
         conditions_word: 0,
         standard: false,
     };
-    assert_eq!(texts(source(true)), ["Control Coruscant", "Defend Headquarters"]);
-    assert_eq!(texts(source(false)), ["Destroy Rebel HQ", "Defend Coruscant"]);
+    assert_eq!(
+        texts(source(true)),
+        ["Control Coruscant", "Defend Headquarters"]
+    );
+    assert_eq!(
+        texts(source(false)),
+        ["Destroy Rebel HQ", "Defend Coruscant"]
+    );
 }
 
 #[test]

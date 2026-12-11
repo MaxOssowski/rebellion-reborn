@@ -15,9 +15,7 @@ fn each_tab_has_its_tooltip_string() {
 use crate::cockpit::CockpitViewport;
 use rebellion_core::dat::{ExplorationStatus, SectorGroup};
 use rebellion_core::ids::DatId;
-use rebellion_core::world::{
-    Character, ControlKind, Sector, SkillPair, SpecialForceUnit, System,
-};
+use rebellion_core::world::{Character, ControlKind, Sector, SkillPair, SpecialForceUnit, System};
 
 fn layout() -> CockpitLayout {
     CockpitLayout {
@@ -195,9 +193,7 @@ fn the_other_sides_specforces_list_only_where_the_player_sees_them() {
         rebellion_core::world::ControlKind::Controlled(Faction::Empire);
     add_sf(&mut world, coruscant, 0x3c00_0007, false);
     let fog = FogState::new(Faction::Alliance);
-    assert!(
-        specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial).is_empty()
-    );
+    assert!(specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial).is_empty());
     // The Empire's own tab lists them; so does the Alliance's view of
     // a system it holds.
     assert_eq!(
@@ -236,11 +232,8 @@ fn a_frozen_copy_lists_the_other_sides_units_where_it_saw_them() {
         recruited: true,
         ..default_character()
     });
-    let copy = rebellion_core::object_views::SystemView::of(
-        &world,
-        &world.systems[coruscant],
-        false,
-    );
+    let copy =
+        rebellion_core::object_views::SystemView::of(&world, &world.systems[coruscant], false);
     let id = world.systems[coruscant].dat_id;
     world.object_views.alliance_systems.insert(id, copy);
     world.systems[coruscant].special_forces.clear();
@@ -248,7 +241,13 @@ fn a_frozen_copy_lists_the_other_sides_units_where_it_saw_them() {
     let fog = FogState::new(Faction::Alliance);
 
     let forces = specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial);
-    let [PersonnelFinderRow::SpecForces { name, system, counts, .. }] = &forces[..] else {
+    let [PersonnelFinderRow::SpecForces {
+        name,
+        system,
+        counts,
+        ..
+    }] = &forces[..]
+    else {
         panic!("{forces:?}");
     };
     assert_eq!((name.as_str(), *system), ("Coruscant", coruscant));
@@ -259,10 +258,19 @@ fn a_frozen_copy_lists_the_other_sides_units_where_it_saw_them() {
         .unwrap();
     assert_eq!(counts[column].count, 1);
     let characters = character_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial);
-    let [PersonnelFinderRow::Character { key, location, system, .. }] = &characters[..] else {
+    let [PersonnelFinderRow::Character {
+        key,
+        location,
+        system,
+        ..
+    }] = &characters[..]
+    else {
         panic!("{characters:?}");
     };
-    assert_eq!((*key, location.as_str(), *system), (vader, "Coruscant", Some(coruscant)));
+    assert_eq!(
+        (*key, location.as_str(), *system),
+        (vader, "Coruscant", Some(coruscant))
+    );
     // Without the copy: neither.
     world.object_views.alliance_systems.clear();
     assert!(specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial).is_empty());
@@ -342,11 +350,7 @@ fn view_day(galaxy: &mut Yaga) {
         &galaxy.missions,
         &galaxy.transport,
     );
-    rebellion_core::object_views::advance(
-        &mut galaxy.world,
-        &galaxy.transport,
-        &galaxy.movement,
-    );
+    rebellion_core::object_views::advance(&mut galaxy.world, &galaxy.transport, &galaxy.movement);
 }
 
 fn imperial_names(galaxy: &Yaga) -> Vec<String> {
@@ -809,9 +813,7 @@ fn a_fleet_carrying_the_tabs_sf_units_is_a_row_of_its_own() {
     assert_eq!((*system, *row_fleet), (yavin, Some(fleet)));
     assert_eq!(counts[1].count, 1);
     // The other side's tab lists nothing.
-    assert!(
-        specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial).is_empty()
-    );
+    assert!(specforces_rows(&world, &fog, Faction::Alliance, PersonnelTab::Imperial).is_empty());
 }
 
 #[test]
@@ -1002,7 +1004,10 @@ fn a_travelling_character_names_its_destination_and_enroute() {
         PersonnelTab::Alliance,
         &[(key, mon_calamari)],
     );
-    assert_eq!(listed[0].display_name(), "Adar Tallon - Mon Calamari ( Enroute ) ");
+    assert_eq!(
+        listed[0].display_name(),
+        "Adar Tallon - Mon Calamari ( Enroute ) "
+    );
     // With no container FUN_00465bb0 jumps past the state and command
     // words (0x465c0c, 0x465cb5 to 0x46606f): "Location Unknown" alone.
     let unknown = character_rows(&world, &fog, Faction::Alliance, PersonnelTab::Alliance);
@@ -1032,7 +1037,11 @@ fn the_open_characters_view_reports_its_rows_with_destinations() {
         Some(vec!["Adar Tallon - Mon Calamari ( Enroute ) ".to_owned()])
     );
     state.set_view(PersonnelView::SpecForces);
-    assert_eq!(state.shown_character_rows(&world, &fog), None, "SpecForces view");
+    assert_eq!(
+        state.shown_character_rows(&world, &fog),
+        None,
+        "SpecForces view"
+    );
 }
 
 #[test]
@@ -1350,19 +1359,25 @@ fn scrolled_rows_clip_to_the_list_and_keep_their_centres() {
         crate::theme::load_fonts(&ctx);
         let mut cache = BmpCache::new();
         let mut shapes = Vec::new();
-        let frames = [vec![], vec![]].into_iter().chain(extra.into_iter().map(|event| vec![event]));
+        let frames = [vec![], vec![]]
+            .into_iter()
+            .chain(extra.into_iter().map(|event| vec![event]));
         for events in frames {
             let mut input = vec![egui::Event::PointerMoved(at)];
             input.extend(events);
             shapes = ctx
                 .run(
                     egui::RawInput {
-                        screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 520.0))),
+                        screen_rect: Some(egui::Rect::from_min_size(
+                            egui::Pos2::ZERO,
+                            egui::vec2(700.0, 520.0),
+                        )),
                         events: input,
                         ..Default::default()
                     },
                     |ctx| {
-                        let _ = draw_personnel_finder(ctx, &world, &fog, state, layout(), &mut cache);
+                        let _ =
+                            draw_personnel_finder(ctx, &world, &fog, state, layout(), &mut cache);
                     },
                 )
                 .shapes;
@@ -1384,7 +1399,11 @@ fn scrolled_rows_clip_to_the_list_and_keep_their_centres() {
 
     let mut state = opened();
     let in_bar = origin + egui::vec2(380.0, LIST.1 + 50.0);
-    let shapes = run(&mut state, in_bar, vec![press(in_bar, true), press(in_bar, false)]);
+    let shapes = run(
+        &mut state,
+        in_bar,
+        vec![press(in_bar, true), press(in_bar, false)],
+    );
     // Each row DT_VCENTER in its 20 (3 down, then tmAscent 11); row k's
     // top at LIST.1 + 20 k - 30.
     let lines = crate::theme::test_lines(&shapes);
@@ -1402,7 +1421,11 @@ fn scrolled_rows_clip_to_the_list_and_keep_their_centres() {
 
     let mut state = opened();
     let near_bar = origin + egui::vec2(370.0, LIST.1 + 50.0);
-    let _ = run(&mut state, near_bar, vec![press(near_bar, true), press(near_bar, false)]);
+    let _ = run(
+        &mut state,
+        near_bar,
+        vec![press(near_bar, true), press(near_bar, false)],
+    );
     assert_eq!(state.window.as_ref().unwrap().chosen, Some(4));
 
     let wheel = |delta: f32| egui::Event::MouseWheel {
@@ -1771,7 +1794,10 @@ fn the_title_and_label_take_the_originals_text_fonts_and_places() {
     for _ in 0..2 {
         let output = ctx.run(
             egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 520.0))),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(700.0, 520.0),
+                )),
                 ..Default::default()
             },
             |ctx| {

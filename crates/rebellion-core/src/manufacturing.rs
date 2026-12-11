@@ -1319,7 +1319,11 @@ mod tests {
         state.enqueue(home, troop_item(1));
         let (_, departures) = state.add_point(home, area, 2);
         assert_eq!(departures.len(), 1);
-        assert_eq!(state.destination(home, area), Some(away), "one unit is left");
+        assert_eq!(
+            state.destination(home, area),
+            Some(away),
+            "one unit is left"
+        );
         let (_, departures) = state.add_point(home, area, 3);
         assert_eq!(departures.len(), 1);
         assert_eq!(state.destination(home, area), None);

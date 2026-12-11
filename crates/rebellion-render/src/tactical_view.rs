@@ -33,12 +33,12 @@ use rebellion_core::world::GameWorld;
 use crate::bmp_cache::{resources, BmpCache, DllSource};
 #[cfg(feature = "interface-test-fixtures")]
 use crate::tactical_assets::TacticalLodView;
-use crate::tactical_backdrop::{wall_clock_seconds, BackdropOffsets};
 use crate::tactical_assets::{
     original_hull_axes, OriginalTacticalCamera, TacticalAssetRenderer, TacticalDecalRenderObject,
     TacticalFighterRenderObject, TacticalProjectileRenderObject, TacticalRenderObject,
     TacticalScreenProjection,
 };
+use crate::tactical_backdrop::{wall_clock_seconds, BackdropOffsets};
 pub use rebellion_core::tactical::*;
 use rebellion_core::tactical_resources::{TacticalCapitalShipResource, TacticalFighterResource};
 
@@ -1141,9 +1141,10 @@ impl TacticalState {
 
     /// The backdrop frames' offsets for this battle.
     fn backdrop_offsets(&self, extent: f32) -> BackdropOffsets {
-        self.backdrop_clock.map_or(BackdropOffsets::CENTRED, |clock| {
-            BackdropOffsets::from_clock(clock, extent, self.render_original_planet)
-        })
+        self.backdrop_clock
+            .map_or(BackdropOffsets::CENTRED, |clock| {
+                BackdropOffsets::from_clock(clock, extent, self.render_original_planet)
+            })
     }
 
     /// Test-only direct state for the source-backed empty-space presentation.
@@ -1471,7 +1472,11 @@ impl TacticalState {
         let Some(session) = self.session.as_mut() else {
             return;
         };
-        for ship in session.ships.iter_mut().filter(|ship| ship.identity.is_alliance) {
+        for ship in session
+            .ships
+            .iter_mut()
+            .filter(|ship| ship.identity.is_alliance)
+        {
             ship.hull_current = 1;
             ship.shield = 0;
             ship.refresh_subsystem_condition();
@@ -2672,11 +2677,19 @@ impl TacticalState {
     /// strategy screen's 640 x 480 fit), in screen pixels.
     #[must_use]
     pub fn battle_summary_screen_rect(&self, screen: (f32, f32)) -> Option<Rect> {
-        let session = self.session.as_ref().filter(|_| self.battle_summary_open())?;
+        let session = self
+            .session
+            .as_ref()
+            .filter(|_| self.battle_summary_open())?;
         let canvas = TacticalCanvas::new(screen.0, screen.1);
         let rect = battle_summary_window_rect(player_is_alliance(session));
         let (x, y) = canvas.point(rect.x, rect.y);
-        Some(Rect::new(x, y, rect.w * canvas.scale, rect.h * canvas.scale))
+        Some(Rect::new(
+            x,
+            y,
+            rect.w * canvas.scale,
+            rect.h * canvas.scale,
+        ))
     }
 
     /// Whether a screen point lies on the open Battle Summary window, on a
@@ -3486,7 +3499,9 @@ fn selected_enemy_ship(session: &BattleSession) -> Option<&TacticalShip> {
     session
         .selected_ship
         .and_then(|index| session.ships.get(index))
-        .filter(|ship| ship.alive && ship.selected && ship.is_attacker != session.player_is_attacker)
+        .filter(|ship| {
+            ship.alive && ship.selected && ship.is_attacker != session.player_is_attacker
+        })
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -4137,7 +4152,11 @@ fn attack_nearest_enemy(session: &mut BattleSession) -> Option<TacticalFocusAssi
             .map(|ship| ship.source_position)
             .collect(),
     };
-    let mut sum = TacticalWorldPosition { x: 0.0, y: 0.0, z: 0.0 };
+    let mut sum = TacticalWorldPosition {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+    };
     let mut count = 0.0_f32;
     for position in positions {
         sum.x += position.x;
@@ -4178,7 +4197,11 @@ fn assign_selected_capital_focus_target(
     target_idx: usize,
     append: bool,
 ) -> TacticalFocusAssignment {
-    assign_selected_focus_target(session, TacticalAttackTarget::CapitalShip(target_idx), append)
+    assign_selected_focus_target(
+        session,
+        TacticalAttackTarget::CapitalShip(target_idx),
+        append,
+    )
 }
 
 /// The lowest-indexed enemy squadron still flying among the projected hits.
@@ -4275,8 +4298,7 @@ fn queue_capital_route_voice(
     let Some(first) = selected.first() else {
         return;
     };
-    if control && (first.navigation_route.contains(&point) || !first.navigation_route.is_empty())
-    {
+    if control && (first.navigation_route.contains(&point) || !first.navigation_route.is_empty()) {
         return;
     }
     let group = session
@@ -4862,7 +4884,9 @@ fn assign_selected_command(
         let ordered = (0..session.fighters.len())
             .filter(|&index| {
                 let fighter = &session.fighters[index];
-                fighter.alive && fighter.selected && fighter.is_attacker == session.player_is_attacker
+                fighter.alive
+                    && fighter.selected
+                    && fighter.is_attacker == session.player_is_attacker
             })
             .collect::<Vec<_>>();
         session.leave_escort(&[], &ordered);
@@ -6963,13 +6987,18 @@ fn handle_original_tactical_controls(
     // capital panel (`0x66d6e0`, `0x005e45a0`) presses its next button
     // `0xdd04` on Tab and its previous one `0xdd03` on Shift+Tab.
     if is_key_pressed(KeyCode::Tab) {
-        if let Some(control) = tab_panel_control(state, is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift)) {
+        if let Some(control) = tab_panel_control(
+            state,
+            is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift),
+        ) {
             activate_tactical_command(state, control);
         }
     }
     if is_key_pressed(KeyCode::Space) {
         if let Some(session) = state.session.as_mut() {
-            if let Some(TacticalFocusAssignment::Assigned { object_ids, .. }) = attack_nearest_enemy(session) {
+            if let Some(TacticalFocusAssignment::Assigned { object_ids, .. }) =
+                attack_nearest_enemy(session)
+            {
                 macroquad::logging::info!(
                     "[tactical_navigation] event=nearest_target members={}",
                     object_ids.len(),
@@ -7036,7 +7065,9 @@ fn tab_panel_control(state: &TacticalState, shift: bool) -> Option<TacticalComma
     let shown = state.command_panel == TacticalCommandPanel::Display
         && !state.battle_options_open
         && !state.withdraw_confirmation_open
-        && TacticalGroupHud::from_session(session).panel_ship_name().is_some();
+        && TacticalGroupHud::from_session(session)
+            .panel_ship_name()
+            .is_some();
     shown.then_some(if shift {
         TacticalCommandControl::PreviousCapital
     } else {
@@ -7134,11 +7165,15 @@ fn activate_tactical_hud_control(
         TacticalHudControl::CameraTarget => {
             state.camera_follow = None;
             // The point state's slot +4 (0x005a55f0) gives the point.
-            let selected = state.session.as_ref().and_then(camera_target_of_selection).or_else(|| {
-                state
-                    .selected_navigation_point
-                    .map(|point| (TACTICAL_NAVIGATION_CAMERA_ID, 0.0, 0.0, point))
-            });
+            let selected = state
+                .session
+                .as_ref()
+                .and_then(camera_target_of_selection)
+                .or_else(|| {
+                    state
+                        .selected_navigation_point
+                        .map(|point| (TACTICAL_NAVIGATION_CAMERA_ID, 0.0, 0.0, point))
+                });
             if let Some((object_id, x, y, source_position)) = selected {
                 if object_id != TACTICAL_NAVIGATION_CAMERA_ID {
                     (state.camera_x, state.camera_y) = camera_offset_for_target(x, y);
@@ -7152,9 +7187,7 @@ fn activate_tactical_hud_control(
         }
         TacticalHudControl::CameraLeft => {
             if state.camera_follow.take().is_some() {
-                macroquad::logging::info!(
-                    "[tactical_camera] command=follow_exit reason=manual"
-                );
+                macroquad::logging::info!("[tactical_camera] command=follow_exit reason=manual");
             }
             state.asset_renderer.turn_left();
         }
@@ -7287,14 +7320,19 @@ fn track_tactical_camera_target(state: &mut TacticalState) {
         .and_then(|poses| poses.before_latest_step(session))
         .and_then(|poses| match usize::try_from(object_id).ok()? {
             index @ 1001..10_001 => poses.fighters.get(index - 1001).copied(),
-            index => poses.ships.get(index.checked_sub(1)?).map(|(position, _)| *position),
+            index => poses
+                .ships
+                .get(index.checked_sub(1)?)
+                .map(|(position, _)| *position),
         });
     let (drawn, _) = presented_pose(
         previous.map(|from| (from, TacticalWorldVector::SOURCE_FORWARD)),
         (position, TacticalWorldVector::SOURCE_FORWARD),
         session.step_accumulator,
     );
-    state.asset_renderer.focus_target(object_id, drawn.rendered());
+    state
+        .asset_renderer
+        .focus_target(object_id, drawn.rendered());
 }
 
 /// The camera's object id for a selected navigation point; it does not move,
@@ -7304,7 +7342,10 @@ const TACTICAL_NAVIGATION_CAMERA_ID: u32 = 30_001;
 /// The current position of a camera target object: ships count from 1,
 /// squadrons from 1001 (`camera_target_of_selection`). port: a lost unit
 /// keeps its last point.
-fn tracked_target_position(session: &BattleSession, object_id: u32) -> Option<TacticalWorldPosition> {
+fn tracked_target_position(
+    session: &BattleSession,
+    object_id: u32,
+) -> Option<TacticalWorldPosition> {
     let index = usize::try_from(object_id).ok()?;
     if (1001..10_001).contains(&index) {
         let fighter = session.fighters.get(index - 1001)?;
@@ -7659,7 +7700,10 @@ fn battle_category_after_arrow(
     bar_shown: bool,
 ) -> Option<BattleResultCategory> {
     let all = BattleResultCategory::ALL;
-    let index = all.iter().position(|category| *category == current).unwrap_or(0);
+    let index = all
+        .iter()
+        .position(|category| *category == current)
+        .unwrap_or(0);
     let neighbour = if right {
         all.get(index + 1)
     } else {
@@ -7714,32 +7758,31 @@ fn battle_result_entries(
     };
     match category {
         BattleResultCategory::CapitalShips => {
-            let mut entries = session
-                .ships
-                .iter()
-                .filter(|ship| ship.identity.is_alliance == alliance)
-                .map(|ship| {
-                    let picture = portrait(
-                        world
-                            .capital_ship_classes
-                            .get(ship.class_key)
-                            .and_then(|class| crate::minis::capital_ship_mini_id(class.dat_id)),
-                    );
-                    // FUN_00501c00: hull damage or a system hit.
-                    let damaged = ship.hull_current < ship.hull_max
-                        || ship.subsystem_damage.total_hits() != 0;
-                    // A ship whose jump ended has left (FUN_005a90c0, state
-                    // 9), not been destroyed (state 0xb).
-                    let lost = ship.hull_current <= 0 || (!ship.alive && !ship.retreated);
-                    BattleResultEntry {
-                        name: ship.name.clone(),
-                        condition: condition(lost),
-                        picture,
-                        backdrop: None,
-                        mark: mark(picture, damaged || lost),
-                    }
-                })
-                .collect::<Vec<_>>();
+            let mut entries =
+                session
+                    .ships
+                    .iter()
+                    .filter(|ship| ship.identity.is_alliance == alliance)
+                    .map(|ship| {
+                        let picture =
+                            portrait(world.capital_ship_classes.get(ship.class_key).and_then(
+                                |class| crate::minis::capital_ship_mini_id(class.dat_id),
+                            ));
+                        // FUN_00501c00: hull damage or a system hit.
+                        let damaged = ship.hull_current < ship.hull_max
+                            || ship.subsystem_damage.total_hits() != 0;
+                        // A ship whose jump ended has left (FUN_005a90c0, state
+                        // 9), not been destroyed (state 0xb).
+                        let lost = ship.hull_current <= 0 || (!ship.alive && !ship.retreated);
+                        BattleResultEntry {
+                            name: ship.name.clone(),
+                            condition: condition(lost),
+                            picture,
+                            backdrop: None,
+                            mark: mark(picture, damaged || lost),
+                        }
+                    })
+                    .collect::<Vec<_>>();
             if let Some(death_star) = session
                 .death_star
                 .filter(|value| value.is_alliance == alliance)
@@ -7825,13 +7868,14 @@ fn battle_result_entries(
                         // FUN_004f62d0: the regiment's class name.
                         name: class
                             .and_then(|class| world.buildable_classes.get(&class))
-                            .map_or_else(|| format!("Regiment {}", index + 1), |value| value.name.clone()),
+                            .map_or_else(
+                                || format!("Regiment {}", index + 1),
+                                |value| value.name.clone(),
+                            ),
                         condition: condition(index >= surviving_capacity || strength <= 0),
-                        picture: portrait(
-                            class.and_then(|class| {
-                                crate::system_window::troop_mini(class).map(|(mini, _)| mini)
-                            }),
-                        ),
+                        picture: portrait(class.and_then(|class| {
+                            crate::system_window::troop_mini(class).map(|(mini, _)| mini)
+                        })),
                         backdrop: Some((DllSource::Strategy, 11_514)),
                         mark: None,
                     }
@@ -7851,7 +7895,7 @@ fn battle_result_entries(
                     condition: BattleResultCondition::Operational,
                     // A personnel mini (FUN_004724a0 passes 0) on 11500.
                     picture: rebellion_core::pictures::character_picture(character)
-                    .map(|mini| (DllSource::Gokres, mini)),
+                        .map(|mini| (DllSource::Gokres, mini)),
                     backdrop: Some((DllSource::Strategy, 11_500)),
                     // FUN_004f7800: an injured character is damaged; its
                     // mini takes STRATEGY 11502 (FUN_0042c3b0).
@@ -7903,7 +7947,11 @@ fn battle_window_text_params(
 
 /// Screen width of a battle-window text.
 fn battle_window_text_width_in(canvas: TacticalCanvas, text: &str, size: f32, bold: bool) -> f32 {
-    let font = if bold { tactical_arial_bold() } else { tactical_arial() };
+    let font = if bold {
+        tactical_arial_bold()
+    } else {
+        tactical_arial()
+    };
     let params = battle_window_text_params(canvas, size, WHITE);
     measure_text(
         text,
@@ -7922,7 +7970,11 @@ fn draw_result_text_in(
     (size, bold): (f32, bool),
     color: Color,
 ) {
-    let font = if bold { tactical_arial_bold() } else { tactical_arial() };
+    let font = if bold {
+        tactical_arial_bold()
+    } else {
+        tactical_arial()
+    };
     let (screen_x, screen_y) = canvas.point(x, baseline_y);
     draw_text_ex(
         text,
@@ -7955,7 +8007,8 @@ fn draw_result_wrapped_lines(
                 format!("{current} {word}")
             };
             if !current.is_empty()
-                && battle_window_text_width_in(canvas, &candidate, size, bold) > max_width * canvas.scale
+                && battle_window_text_width_in(canvas, &candidate, size, bold)
+                    > max_width * canvas.scale
             {
                 draw_result_text_in(canvas, &current, x, baseline_y, (size, bold), color);
                 baseline_y += line_step;
@@ -7973,8 +8026,7 @@ fn draw_result_wrapped_lines(
 
 /// The player's TEXTSTRA message texts for the battle report
 /// (`set_battle_texts`); empty until the app hands them over.
-static BATTLE_TEXTS: std::sync::RwLock<Option<HashMap<u16, String>>> =
-    std::sync::RwLock::new(None);
+static BATTLE_TEXTS: std::sync::RwLock<Option<HashMap<u16, String>>> = std::sync::RwLock::new(None);
 
 /// Hand the battle report its TEXTSTRA RCDATA texts (`0x7001..0x7016`).
 pub fn set_battle_texts(texts: HashMap<u16, String>) {
@@ -8008,9 +8060,10 @@ fn battle_report<'a>(
 ) -> BattleReport<'a> {
     // +0x54: the side whose fleet withdrew (FUN_0049b060, +0x78 >> 2).
     let withdrew = |alliance: bool| {
-        session.ships.iter().any(|ship| {
-            ship.identity.is_alliance == alliance && ship.retreated
-        })
+        session
+            .ships
+            .iter()
+            .any(|ship| ship.identity.is_alliance == alliance && ship.retreated)
     };
     let withdrawn = if withdrew(true) {
         Some(true)
@@ -8095,7 +8148,10 @@ fn battle_report_lines(texts: &HashMap<u16, String>, report: &BattleReport<'_>) 
     };
     let side_word = |alliance: bool| if alliance { "Alliance" } else { "Imperial" };
     let viewer_withdrew = || match report.destination {
-        Some(name) => say(0x700d, &[viewer, MessageParameter::Unit { name, class: "" }]),
+        Some(name) => say(
+            0x700d,
+            &[viewer, MessageParameter::Unit { name, class: "" }],
+        ),
         None => say(0x700c, &[viewer]),
     };
     let (headline, body): (Option<String>, Vec<Option<String>>) = match report.winner_alliance {
@@ -8109,7 +8165,9 @@ fn battle_report_lines(texts: &HashMap<u16, String>, report: &BattleReport<'_>) 
             };
             (
                 say(0x7004, &[system]),
-                std::iter::once(say(0x700e, &[viewer, enemy])).chain(ending).collect(),
+                std::iter::once(say(0x700e, &[viewer, enemy]))
+                    .chain(ending)
+                    .collect(),
             )
         }
         Some(winner) if winner == report.viewer_alliance => {
@@ -8164,7 +8222,9 @@ fn battle_report_lines(texts: &HashMap<u16, String>, report: &BattleReport<'_>) 
         // empire-game3/battle-result-coruscant: x 71..344, centre 207.5,
         // where the title is centred on 212).
         (Some(headline), Some(body)) => vec![
-            headline.trim_end_matches(|c: char| c.is_control()).to_owned(),
+            headline
+                .trim_end_matches(|c: char| c.is_control())
+                .to_owned(),
             body.concat().trim_end().to_owned(),
         ],
         _ => {
@@ -8183,9 +8243,15 @@ fn battle_report_lines(texts: &HashMap<u16, String>, report: &BattleReport<'_>) 
                     side_word(winner)
                 ),
                 if report.withdrawn.is_some() {
-                    format!("The {} fleet has withdrawn from the system.", side_word(!winner))
+                    format!(
+                        "The {} fleet has withdrawn from the system.",
+                        side_word(!winner)
+                    )
                 } else {
-                    format!("The {} fleet has been completely destroyed.", side_word(!winner))
+                    format!(
+                        "The {} fleet has been completely destroyed.",
+                        side_word(!winner)
+                    )
                 },
             ]
         }
@@ -8538,7 +8604,10 @@ fn draw_battle_result_force_details(
         |source, id| cache.original_resource_size(source, id),
     );
     let content = battle_result_content(&entries, category);
-    ops.extend(battle_result_bar_ops(&battle_result_bar(content, scroll), pressed));
+    ops.extend(battle_result_bar_ops(
+        &battle_result_bar(content, scroll),
+        pressed,
+    ));
     let frame = battle_result_skin(player_alliance).frame;
     draw_page_ops(cache, canvas, frame_over_page(ops, frame));
 }
@@ -8715,8 +8784,10 @@ fn battle_result_pressed_arrow(
     let held = state.battle_result_scroll_hold?.part;
     let over =
         battle_result_bar(content, state.battle_result_scroll).part_at(battle_window_local(mouse));
-    (matches!(held, crate::list_scroll_bar::Part::Up | crate::list_scroll_bar::Part::Down)
-        && over == Some(held)
+    (matches!(
+        held,
+        crate::list_scroll_bar::Part::Up | crate::list_scroll_bar::Part::Down
+    ) && over == Some(held)
         && down)
         .then_some(held)
 }
@@ -8875,8 +8946,8 @@ fn battle_force_page(
     use resources::strategy as art;
     // `cap_top` is the first capital row; the baseline sits a cap height
     // (0.7 of the em, as measured for fonts 4, 6 and 0xb) below it.
-    let text = |text: &str, x: f32, cap_top: f32, size: f32, color: Color, centered: bool| {
-        PageOp::Text {
+    let text =
+        |text: &str, x: f32, cap_top: f32, size: f32, color: Color, centered: bool| PageOp::Text {
             text: text.to_owned(),
             x,
             baseline: cap_top + (size * 0.7).round(),
@@ -8884,8 +8955,7 @@ fn battle_force_page(
             color,
             centered,
             bold: false,
-        }
-    };
+        };
     let personnel = category == BattleResultCategory::Personnel;
     let mut ops = vec![
         PageOp::Bitmap {
@@ -8974,9 +9044,18 @@ fn battle_force_page(
     }
 
     let columns = battle_result_columns(entries, personnel);
-    let (cell_w, cell_h) = if personnel { (110.0, 50.0) } else { (165.0, 70.0) };
+    let (cell_w, cell_h) = if personnel {
+        (110.0, 50.0)
+    } else {
+        (165.0, 70.0)
+    };
     let empty = battle_result_empty_labels(&columns);
-    ops.push(PageOp::Clip(Some((37.0, 136.0, 347.0, BATTLE_RESULT_LIST_HEIGHT))));
+    ops.push(PageOp::Clip(Some((
+        37.0,
+        136.0,
+        347.0,
+        BATTLE_RESULT_LIST_HEIGHT,
+    ))));
     for (column, units) in columns.iter().enumerate() {
         let left = 37.0 + column as f32 * cell_w;
         if let Some(label) = empty[column] {
@@ -9197,7 +9276,10 @@ fn draw_battle_alert_text(
         is_mouse_button_down(MouseButton::Left),
     );
     let mut ops = battle_alert_list(&rows, state.battle_alert_scroll);
-    ops.extend(alert_bar_ops(&alert_list_bar(content, state.battle_alert_scroll), pressed));
+    ops.extend(alert_bar_ops(
+        &alert_list_bar(content, state.battle_alert_scroll),
+        pressed,
+    ));
     draw_page_ops_at(cache, canvas, ops, origin);
     rows.len()
 }
@@ -9259,9 +9341,12 @@ fn alert_pressed_arrow(
     down: bool,
 ) -> Option<crate::list_scroll_bar::Part> {
     let held = state.battle_alert_scroll_hold?.part;
-    let over = alert_list_bar(content, state.battle_alert_scroll).part_at(battle_window_local(mouse));
-    (matches!(held, crate::list_scroll_bar::Part::Up | crate::list_scroll_bar::Part::Down)
-        && over == Some(held)
+    let over =
+        alert_list_bar(content, state.battle_alert_scroll).part_at(battle_window_local(mouse));
+    (matches!(
+        held,
+        crate::list_scroll_bar::Part::Up | crate::list_scroll_bar::Part::Down
+    ) && over == Some(held)
         && down)
         .then_some(held)
 }
@@ -9506,7 +9591,8 @@ fn battle_alert_rows(
                         .iter()
                         .filter(|entry| {
                             !entry.carrier.is_some_and(|carrier| {
-                                carrier != 0 && fleet.capital_ships.iter().any(|ship| ship.id == carrier)
+                                carrier != 0
+                                    && fleet.capital_ships.iter().any(|ship| ship.id == carrier)
                             })
                         })
                         .filter_map(|entry| squadron(entry, true))
@@ -9538,7 +9624,10 @@ fn battle_alert_rows(
                     rebellion_core::world::DEATH_STAR_CLASS_ID,
                 ));
                 let mut entry = row(
-                    product.name.clone().unwrap_or_else(|| "Death Star".to_owned()),
+                    product
+                        .name
+                        .clone()
+                        .unwrap_or_else(|| "Death Star".to_owned()),
                     AlertFont::Bold,
                     MiniObject::Craft,
                     mini,
@@ -9548,7 +9637,9 @@ fn battle_alert_rows(
                 if let Some(last) = entry.picture.pop() {
                     entry
                         .picture
-                        .push(crate::fleet_window::unfinished_mini_mark(product.is_alliance));
+                        .push(crate::fleet_window::unfinished_mini_mark(
+                            product.is_alliance,
+                        ));
                     entry.picture.push(last);
                 }
                 rows.push(entry);
@@ -9822,7 +9913,12 @@ fn draw_original_battle_alert(
     let skin = battle_alert_skin(player_alliance);
     let text_color = battle_window_text_color(player_alliance);
 
-    draw_battle_window_backdrop(cache, canvas, player_alliance, state.strategy_underlay.as_ref());
+    draw_battle_window_backdrop(
+        cache,
+        canvas,
+        player_alliance,
+        state.strategy_underlay.as_ref(),
+    );
     for (id, x, y, clip) in battle_alert_layers(&skin, state.battle_alert_tab) {
         draw_original_bitmap(
             cache,
@@ -9837,7 +9933,10 @@ fn draw_original_battle_alert(
     let rows = draw_battle_alert_text(state, cache, world, troop_transport, canvas, text_color);
     let (screen_x, screen_y) = mouse_position();
     alert_list_step(
-        (&mut state.battle_alert_scroll, &mut state.battle_alert_scroll_hold),
+        (
+            &mut state.battle_alert_scroll,
+            &mut state.battle_alert_scroll_hold,
+        ),
         alert_list_content(rows),
         canvas.logical_pointer(screen_x, screen_y),
         (
@@ -10012,7 +10111,8 @@ fn draw_battle_window_backdrop(
 ) {
     clear_background(BLACK);
     if let Some(underlay) = underlay.filter(|texture| {
-        (texture.width() - screen_width()).abs() < 0.5 && (texture.height() - screen_height()).abs() < 0.5
+        (texture.width() - screen_width()).abs() < 0.5
+            && (texture.height() - screen_height()).abs() < 0.5
     }) {
         // A screen copy keeps the framebuffer's bottom-up rows.
         draw_texture_ex(
@@ -10064,7 +10164,12 @@ fn draw_original_battle_results(
             state.summary_over_tactical_logged = true;
             macroquad::logging::info!("[tactical-results] summary_window over=tactical_view");
         }
-        draw_battle_window_backdrop(cache, canvas, player_alliance, state.strategy_underlay.as_ref());
+        draw_battle_window_backdrop(
+            cache,
+            canvas,
+            player_alliance,
+            state.strategy_underlay.as_ref(),
+        );
     }
 
     let (screen_mouse_x, screen_mouse_y) = mouse_position();
@@ -11718,7 +11823,12 @@ fn draw_tactical_death_star_backdrop(state: &mut TacticalState, aperture: (f32, 
     let drawn = state
         .asset_renderer
         .draw_decal(aperture, resource_id, center.rendered(), size);
-    let cell = drawn.map(|(screen, _)| ((screen.x / 16.0).floor() as i32, (screen.y / 16.0).floor() as i32));
+    let cell = drawn.map(|(screen, _)| {
+        (
+            (screen.x / 16.0).floor() as i32,
+            (screen.y / 16.0).floor() as i32,
+        )
+    });
     if state.logged_death_star_backdrop != Some((resource_id, cell)) {
         let placement = drawn.map_or_else(
             || "visible=false".to_owned(),
@@ -11854,7 +11964,11 @@ fn click_navigation_point(
     }
     macroquad::logging::info!(
         "[tactical_navigation] event={} set={} point={} append={} members={} route_len={}",
-        if removed { "route_remove" } else { "route_assign" },
+        if removed {
+            "route_remove"
+        } else {
+            "route_assign"
+        },
         navigation.set + 1,
         navigation.point + 1,
         control,
@@ -11907,7 +12021,9 @@ fn selected_routes(session: &BattleSession) -> Vec<&[TacticalWorldPosition]> {
             session
                 .fighters
                 .iter()
-                .filter(|fighter| fighter.selected && fighter.is_attacker == session.player_is_attacker)
+                .filter(|fighter| {
+                    fighter.selected && fighter.is_attacker == session.player_is_attacker
+                })
                 .map(|fighter| fighter.navigation_route.as_slice()),
         )
         .collect()
@@ -11915,7 +12031,10 @@ fn selected_routes(session: &BattleSession) -> Vec<&[TacticalWorldPosition]> {
 
 /// `FUN_005ca330`: a point already on the route is dropped (`FUN_005a8ed0`),
 /// another one added (`FUN_005a8f20`). Returns whether it dropped one.
-fn toggle_route_point(route: &mut Vec<TacticalWorldPosition>, point: TacticalWorldPosition) -> bool {
+fn toggle_route_point(
+    route: &mut Vec<TacticalWorldPosition>,
+    point: TacticalWorldPosition,
+) -> bool {
     if let Some(at) = route.iter().position(|each| *each == point) {
         route.remove(at);
         true
@@ -12118,7 +12237,10 @@ fn handle_combat_input(
                     "[tactical_3d] ctrl_click object_id={} outcome={outcome}",
                     idx + 1,
                 );
-                if matches!(outcome, "toggled" | "selected" | "joined_task_force" | "left_task_force") {
+                if matches!(
+                    outcome,
+                    "toggled" | "selected" | "joined_task_force" | "left_task_force"
+                ) {
                     macroquad::logging::info!(
                         "[tactical_3d] selection object_id={} source_projection={}",
                         idx + 1,
@@ -12214,7 +12336,10 @@ fn handle_combat_input(
         let squadron_under_pointer = enemy_squadron_hit(
             session,
             fighter_projections.iter().map(|(&index, projection)| {
-                (index, projection.contains(screen_pointer, projected_hit_radius))
+                (
+                    index,
+                    projection.contains(screen_pointer, projected_hit_radius),
+                )
             }),
         );
         if let Some(navigation) = navigation_hit
@@ -12252,7 +12377,10 @@ fn handle_combat_input(
         let squadron_hit = enemy_squadron_hit(
             session,
             fighter_projections.iter().map(|(&index, projection)| {
-                (index, projection.contains(screen_pointer, projected_hit_radius))
+                (
+                    index,
+                    projection.contains(screen_pointer, projected_hit_radius),
+                )
             }),
         );
         let unit_target = target_hit
@@ -12322,7 +12450,6 @@ fn handle_combat_input(
         }
         // FUN_005c2060 (`0x204`): a right click on nothing posts nothing.
     }
-
 }
 
 // ---------------------------------------------------------------------------

@@ -27,8 +27,8 @@ use crate::ai::AIAction;
 use crate::ai_module1::{Step, ANY};
 use crate::ai_planner::{random_system, PlannerIo};
 use crate::ai_records::{
-    picks, ranked, sector_at, Galaxy, Mask, Order, ShipRecord, FLEET_EN_ROUTE,
-    FLEET_FREE, FLEET_OWN, SHIP_FREE, SHIP_OWN,
+    picks, ranked, sector_at, Galaxy, Mask, Order, ShipRecord, FLEET_EN_ROUTE, FLEET_FREE,
+    FLEET_OWN, SHIP_FREE, SHIP_OWN,
 };
 use crate::ids::{FleetKey, SectorKey, SystemKey};
 
@@ -732,8 +732,8 @@ mod tests {
     use super::*;
     use crate::ai_planner::tests::{fixture, rebuild, with, Fx};
     use crate::ai_records::ClassRecords;
-    use crate::world::GameWorld;
     use crate::ids::{CapitalShipKey, CharacterKey, TroopKey};
+    use crate::world::GameWorld;
     use crate::world::{CapitalShipClass, Character, Fleet, ShipInstance, TroopUnit};
 
     /// A capital ship class of the Alliance: heavy (a turbolaser, class

@@ -502,7 +502,10 @@ pub fn character_rows_travelling(
     fog: &FogState,
     player: Faction,
     tab: PersonnelTab,
-    destinations: &[(rebellion_core::ids::CharacterKey, rebellion_core::ids::SystemKey)],
+    destinations: &[(
+        rebellion_core::ids::CharacterKey,
+        rebellion_core::ids::SystemKey,
+    )],
 ) -> Vec<PersonnelFinderRow> {
     let player_is_alliance = player == Faction::Alliance;
     // The characters the player's frozen system copies hold, with the
@@ -833,7 +836,10 @@ pub struct PersonnelFinderState {
     window: Option<OpenFinder>,
     /// Each travelling character's destination, which names it in its row
     /// ([`PersonnelFinderState::set_destinations`]).
-    destinations: Vec<(rebellion_core::ids::CharacterKey, rebellion_core::ids::SystemKey)>,
+    destinations: Vec<(
+        rebellion_core::ids::CharacterKey,
+        rebellion_core::ids::SystemKey,
+    )>,
 }
 
 /// The list's height and rows in pixels, its bar's width (RCDATA 10653,
@@ -900,10 +906,18 @@ fn sf_cell_colours(tab: PersonnelTab, all_usable: bool) -> (egui::Color32, egui:
     // as the Troop Finder's (FUN_0046d8d0 brushes 3 and 4). A0
     // specforces/01: Mon Calamari's, Tralus's and Yavin's boxes dark red.
     match (tab, all_usable) {
-        (PersonnelTab::Alliance, true) => (egui::Color32::from_rgb(255, 0, 0), egui::Color32::WHITE),
-        (PersonnelTab::Alliance, false) => (egui::Color32::from_rgb(128, 0, 0), egui::Color32::WHITE),
-        (PersonnelTab::Imperial, true) => (egui::Color32::from_rgb(0, 255, 0), egui::Color32::BLACK),
-        (PersonnelTab::Imperial, false) => (egui::Color32::from_rgb(0, 128, 0), egui::Color32::BLACK),
+        (PersonnelTab::Alliance, true) => {
+            (egui::Color32::from_rgb(255, 0, 0), egui::Color32::WHITE)
+        }
+        (PersonnelTab::Alliance, false) => {
+            (egui::Color32::from_rgb(128, 0, 0), egui::Color32::WHITE)
+        }
+        (PersonnelTab::Imperial, true) => {
+            (egui::Color32::from_rgb(0, 255, 0), egui::Color32::BLACK)
+        }
+        (PersonnelTab::Imperial, false) => {
+            (egui::Color32::from_rgb(0, 128, 0), egui::Color32::BLACK)
+        }
     }
 }
 
@@ -968,7 +982,10 @@ impl PersonnelFinderState {
     /// transits), for the rows' location.
     pub fn set_destinations(
         &mut self,
-        destinations: Vec<(rebellion_core::ids::CharacterKey, rebellion_core::ids::SystemKey)>,
+        destinations: Vec<(
+            rebellion_core::ids::CharacterKey,
+            rebellion_core::ids::SystemKey,
+        )>,
     ) {
         self.destinations = destinations;
     }
@@ -1318,7 +1335,12 @@ pub fn draw_personnel_finder(
                 let full_row = at(
                     frame,
                     scale,
-                    (LIST.0, LIST.1 + ROW_HEIGHT * line, LIST.2 - BAR_WIDTH, ROW_HEIGHT),
+                    (
+                        LIST.0,
+                        LIST.1 + ROW_HEIGHT * line,
+                        LIST.2 - BAR_WIDTH,
+                        ROW_HEIGHT,
+                    ),
                 );
                 let row_rect = full_row.intersect(list_rect);
                 // FUN_004637a0: the text at x 5 (+0xe8) centred on the row
@@ -1366,7 +1388,8 @@ pub fn draw_personnel_finder(
                         );
                         // Four columns at x = 222 + 28*i (FUN_00465540).
                         for (i, cell) in counts.iter().enumerate() {
-                            let (box_colour, text_on_box) = sf_cell_colours(window.tab, cell.all_usable);
+                            let (box_colour, text_on_box) =
+                                sf_cell_colours(window.tab, cell.all_usable);
                             let cell_x = 222.0 + 28.0 * i as f32;
                             if cell.count == 0 {
                                 let cell_pos = at(

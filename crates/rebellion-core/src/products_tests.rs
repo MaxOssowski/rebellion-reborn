@@ -450,7 +450,10 @@ fn a_facility_finished_away_from_its_yard_travels_inside_its_system_then_complet
     let days = crate::delivery::transit_days(&s.world, kind, s.yard, s.there);
     let arrival = 1 + u64::from(days);
     assert_eq!(s.world.products.arrival(id), Some(arrival));
-    assert_eq!(s.world.products.all()[0].container, Container::System(s.there));
+    assert_eq!(
+        s.world.products.all()[0].container,
+        Container::System(s.there)
+    );
     assert_eq!(arrive(&mut s.world, arrival - 1), Arrived::default());
     let arrived = arrive(&mut s.world, arrival);
     assert_eq!(
@@ -1421,12 +1424,8 @@ fn a_squadron_en_route_to_a_system_lost_goes_on_to_the_nearest_system_of_its_sid
         s.world.products.get(id).map(|product| product.container),
         Some(Container::System(s.yard))
     );
-    let leg = crate::delivery::transit_days(
-        &s.world,
-        BuildableKind::Fighter(s.tie),
-        s.there,
-        s.yard,
-    );
+    let leg =
+        crate::delivery::transit_days(&s.world, BuildableKind::Fighter(s.tie), s.there, s.yard);
     assert!(leg > 0);
     assert_eq!(s.world.products.arrival(id), Some(arrival + u64::from(leg)));
 }
@@ -2313,7 +2312,9 @@ fn a_build_for_a_fleet_or_ship_without_room_for_its_units_is_not_valid() {
     };
     // No fleet Destination: nothing to check here.
     assert!(!lacks(&s, 9, 0));
-    assert!(s.manufacturing.set_fleet_destination(s.yard, area, fleet, s.yard));
+    assert!(s
+        .manufacturing
+        .set_fleet_destination(s.yard, area, fleet, s.yard));
     // The fleet seats 3 + 2 regiments.
     assert!(!lacks(&s, 5, 0));
     assert!(lacks(&s, 6, 0));
@@ -2322,10 +2323,14 @@ fn a_build_for_a_fleet_or_ship_without_room_for_its_units_is_not_valid() {
     assert!(lacks(&s, 2, 4));
     assert!(lacks(&s, 1, 5));
     // A ship Destination weighs that ship alone.
-    assert!(s.manufacturing.set_ship_destination(s.yard, area, fleet, vd, s.yard));
+    assert!(s
+        .manufacturing
+        .set_ship_destination(s.yard, area, fleet, vd, s.yard));
     assert!(!lacks(&s, 2, 0));
     assert!(lacks(&s, 3, 0));
-    assert!(s.manufacturing.set_ship_destination(s.yard, area, fleet, isd, s.yard));
+    assert!(s
+        .manufacturing
+        .set_ship_destination(s.yard, area, fleet, isd, s.yard));
     assert!(!lacks(&s, 3, 0));
     // The units the order replaces give their seats back; another
     // yard's unit seated aboard keeps its seat.
@@ -2341,7 +2346,9 @@ fn a_build_for_a_fleet_or_ship_without_room_for_its_units_is_not_valid() {
     assert!(!lacks(&s, 2, 0));
     // A ship takes no seat.
     let ship = BuildableKind::CapitalShip(s.carrack);
-    assert!(s.manufacturing.set_fleet_destination(s.yard, ProductionArea::Shipyard, fleet, s.yard));
+    assert!(s
+        .manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::Shipyard, fleet, s.yard));
     assert!(!crate::build_selection::lacks_fleet_room(
         &s.world,
         &s.manufacturing,
@@ -2360,7 +2367,9 @@ fn a_squadron_build_for_a_fleet_needs_fighter_room_aboard() {
     let mut s = setup();
     let fleet = carrier(&mut s, 2, 0);
     let squadron = BuildableKind::Fighter(s.tie);
-    assert!(s.manufacturing.set_fleet_destination(s.yard, ProductionArea::Shipyard, fleet, s.yard));
+    assert!(s
+        .manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::Shipyard, fleet, s.yard));
     let lacks = |s: &Setup, count| {
         crate::build_selection::lacks_fleet_room(
             &s.world,

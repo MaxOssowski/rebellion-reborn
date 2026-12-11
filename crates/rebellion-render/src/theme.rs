@@ -897,7 +897,10 @@ mod tests {
     fn word_break_keeps_a_paragraphs_leading_space_but_not_a_broken_lines() {
         // A0 status/21-fighter: " Laser Rating:" stands one space in.
         let width = |text: &str| text.len() as f32;
-        assert_eq!(gdi_word_break(" Laser Rating:", 100.0, width), [" Laser Rating:"]);
+        assert_eq!(
+            gdi_word_break(" Laser Rating:", 100.0, width),
+            [" Laser Rating:"]
+        );
         assert_eq!(gdi_word_break(" ab cd", 4.0, width), [" ab", "cd"]);
         assert_eq!(gdi_word_break("x\n  y", 100.0, width), ["x", "  y"]);
     }

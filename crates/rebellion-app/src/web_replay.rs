@@ -100,8 +100,12 @@ async fn install_runtime_pack() -> Result<SimulationDataManifest, (&'static str,
     )
     .map_err(|error| ("data_manifest", format!("{error:#}")))?;
     let strings: HashMap<u16, String> = match pack.game_files.remove("textstra.json") {
-        Some(bytes) => serde_json::from_slice(&bytes)
-            .map_err(|error| ("string_table", format!("textstra.json is malformed: {error}")))?,
+        Some(bytes) => serde_json::from_slice(&bytes).map_err(|error| {
+            (
+                "string_table",
+                format!("textstra.json is malformed: {error}"),
+            )
+        })?,
         None => {
             return Err((
                 "string_table",

@@ -25,35 +25,36 @@ pub(super) fn loaded_advisor_schedule(
         enabled,
         agent.translate()
     );
-    Some(rebellion_render::advisor_schedule::AdvisorSchedule::from_save(
-        side, messages, last_day, enabled,
-    ))
+    Some(
+        rebellion_render::advisor_schedule::AdvisorSchedule::from_save(
+            side, messages, last_day, enabled,
+        ),
+    )
 }
 
 pub(super) fn new_advisor_schedule(
     gdata: &Path,
     side: AdvisorFaction,
 ) -> Option<rebellion_render::advisor_schedule::AdvisorSchedule> {
-    advisor_messages(gdata, side)
-        .map(|messages| rebellion_render::advisor_schedule::AdvisorSchedule::new_game(side, messages))
+    advisor_messages(gdata, side).map(|messages| {
+        rebellion_render::advisor_schedule::AdvisorSchedule::new_game(side, messages)
+    })
 }
 
 /// The side's advisor messages (GDATA C3POACT.SPT / IMP22ACT.SPT).
 pub(super) fn advisor_messages(
     gdata: &Path,
     side: AdvisorFaction,
-) -> Option<
-    std::collections::HashMap<u32, Vec<rebellion_render::advisor_schedule::ScriptEntry>>,
-> {
+) -> Option<std::collections::HashMap<u32, Vec<rebellion_render::advisor_schedule::ScriptEntry>>> {
     use rebellion_render::advisor_schedule::ScriptEntry;
-    let script =
-        match rebellion_data::load_advisor_script(gdata, side == AdvisorFaction::Alliance) {
-            Ok(script) => script,
-            Err(error) => {
-                macroquad::logging::warn!("[advisor] messages unavailable error={:#}", error);
-                return None;
-            }
-        };
+    let script = match rebellion_data::load_advisor_script(gdata, side == AdvisorFaction::Alliance)
+    {
+        Ok(script) => script,
+        Err(error) => {
+            macroquad::logging::warn!("[advisor] messages unavailable error={:#}", error);
+            return None;
+        }
+    };
     let messages = script
         .messages
         .into_iter()
@@ -95,8 +96,12 @@ pub(super) fn post_agent_advice(
     reason: &str,
 ) {
     for entry in posted {
-        let message =
-            rebellion_render::story_messages::agent_advice_message(entry.number, alliance, tick, texts);
+        let message = rebellion_render::story_messages::agent_advice_message(
+            entry.number,
+            alliance,
+            tick,
+            texts,
+        );
         macroquad::logging::info!(
             "[agent] advice posted number={} kind={} reason={} titled={}",
             entry.number,
@@ -123,9 +128,7 @@ pub(super) fn apply_briefing_action(
     map: &mut GalaxyMapState,
     caption: &mut Option<u16>,
 ) -> Option<u32> {
-    use rebellion_render::advisor_schedule::{
-        ALLIANCE_HEADQUARTERS, BriefingAction, MarkTarget,
-    };
+    use rebellion_render::advisor_schedule::{BriefingAction, MarkTarget, ALLIANCE_HEADQUARTERS};
     match action {
         BriefingAction::Display(mode) => {
             cockpit.gid_mode = mode;
@@ -147,8 +150,7 @@ pub(super) fn apply_briefing_action(
                     .systems
                     .iter()
                     .find(|(_, system)| {
-                        system.is_headquarters
-                            && system.control.is_controlled_by(Faction::Alliance)
+                        system.is_headquarters && system.control.is_controlled_by(Faction::Alliance)
                     })
                     .map(|(key, _)| key),
                 // port: a major character's DatId holds MJCHARSD's id
@@ -257,7 +259,12 @@ pub(super) enum FinderTarget {
 /// hold (`+0x14`); a new game then runs at the rate its setup chose, Slow
 /// (`Class_0065ad70_vt10`: `FUN_00487eb0(2)`). Other actions, and a 0xb
 /// with no new game held, leave the clock alone. True when it released.
-pub(super) fn release_new_game_hold(kind: u32, code: u32, held: &mut bool, clock: &mut GameClock) -> bool {
+pub(super) fn release_new_game_hold(
+    kind: u32,
+    code: u32,
+    held: &mut bool,
+    clock: &mut GameClock,
+) -> bool {
     if kind != 2 || code != 0xb || !std::mem::take(held) {
         return false;
     }
@@ -282,7 +289,10 @@ mod new_game_hold_tests {
         assert_eq!(clock.speed, GameSpeed::Slow);
         assert!(!held);
         clock.set_speed(GameSpeed::Fast);
-        assert!(!release_new_game_hold(2, 0xb, &mut held, &mut clock), "a later 0xb keeps the player's speed");
+        assert!(
+            !release_new_game_hold(2, 0xb, &mut held, &mut clock),
+            "a later 0xb keeps the player's speed"
+        );
         assert_eq!(clock.speed, GameSpeed::Fast);
     }
 }
@@ -356,10 +366,7 @@ pub(super) fn apply_agent_command(
         // id, which the galaxy view always opens.
         AgentCommand::Objectives => {
             status.open(rebellion_render::status_rows::StatusObject::Objectives);
-            macroquad::logging::info!(
-                "[agent] command=objectives status=opened source={}",
-                source
-            );
+            macroquad::logging::info!("[agent] command=objectives status=opened source={}", source);
             return;
         }
         // The same with the galaxy's id 0xf1000004.

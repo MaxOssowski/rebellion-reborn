@@ -93,10 +93,20 @@ fn the_app_s_day_with_its_presentation_matches_the_headless_runner() {
         },
     )
     .unwrap();
-    assert!(!log.is_empty(), "the app's presentation posted its messages");
+    assert!(
+        !log.is_empty(),
+        "the app's presentation posted its messages"
+    );
     assert_eq!(app, runner);
-    assert!(!runner_events.is_empty(), "the runner's day records its telemetry");
-    assert_eq!(app_events.len(), runner_events.len(), "one event sink, the same number of events");
+    assert!(
+        !runner_events.is_empty(),
+        "the runner's day records its telemetry"
+    );
+    assert_eq!(
+        app_events.len(),
+        runner_events.len(),
+        "one event sink, the same number of events"
+    );
     for (index, (app_event, runner_event)) in app_events.iter().zip(&runner_events).enumerate() {
         assert_eq!(app_event, runner_event, "event {index} differs");
     }
@@ -128,14 +138,23 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
         .map(|(key, _)| key)
         .collect();
     fleets.sort_by_key(|&f| initial.world.fleet_serial(f));
-    let mut systems: Vec<(u32, SystemKey)> =
-        initial.world.systems.iter().map(|(k, s)| (s.dat_id.0, k)).collect();
+    let mut systems: Vec<(u32, SystemKey)> = initial
+        .world
+        .systems
+        .iter()
+        .map(|(k, s)| (s.dat_id.0, k))
+        .collect();
     systems.sort_unstable();
 
     let mut log = SessionLog::default();
     log.restart(initial.clone());
     // drive_days sets the speed before day 1, as the player does.
-    log.record_speed(initial.clock.tick, OrderMoment::BetweenDays, true, GameSpeed::Medium);
+    log.record_speed(
+        initial.clock.tick,
+        OrderMoment::BetweenDays,
+        true,
+        GameSpeed::Medium,
+    );
     let days = 12u64;
     let mut day = 0u64;
     let message_texts = std::collections::HashMap::new();
@@ -150,10 +169,10 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
     let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
     // A fleet move: the first fleet and system the move takes.
     let order = |world: &mut GameWorld,
-                     sim: &mut rebellion_data::simulation::SimulationStates,
-                     log: &mut SessionLog,
-                     moment: OrderMoment,
-                     skip: usize| {
+                 sim: &mut rebellion_data::simulation::SimulationStates,
+                 log: &mut SessionLog,
+                 moment: OrderMoment,
+                 skip: usize| {
         let (fleet, to) = fleets
             .iter()
             .flat_map(|&f| systems.iter().map(move |&(_, s)| (f, s)))
@@ -164,8 +183,16 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
             .nth(skip)
             .expect("an Alliance fleet that can move");
         let command = dispatch_fleet_command(world, fleet, to, &[]);
-        dispatch_fleet(world, &mut sim.movement, &mut sim.troop_transport, fleet, to, &[], true)
-            .unwrap();
+        dispatch_fleet(
+            world,
+            &mut sim.movement,
+            &mut sim.troop_transport,
+            fleet,
+            to,
+            &[],
+            true,
+        )
+        .unwrap();
         after_order(world, &sim.manufacturing, &sim.troop_transport);
         log.record_order(sim.clock.tick, moment, true, command);
     };
@@ -174,7 +201,9 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
     // fog_empire_state), which the runner holds between days.
     let mut runner = rebellion_data::replay::CampaignDayRunner::new(initial);
     runner
-        .apply(&rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium })
+        .apply(&rebellion_data::replay::ReplayCommand::SetSpeed {
+            speed: GameSpeed::Medium,
+        })
         .unwrap();
     for _ in 0..days {
         let mut other_fog = runner.other_fog_mut().clone();
@@ -206,7 +235,13 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
                 run_ai_passes(world, sim, &mut integrator, &mut presentation, upto);
                 // Day 3, after its third pass: an order mid-day.
                 if day == 3 && upto == 3 {
-                    order(world, sim, &mut log, OrderMoment::InDay { passes_done: 3 }, 0);
+                    order(
+                        world,
+                        sim,
+                        &mut log,
+                        OrderMoment::InDay { passes_done: 3 },
+                        0,
+                    );
                 }
             }
             let cursor = sim.ai_day.roll_cursor as usize;
@@ -222,7 +257,12 @@ fn a_session_replay_puts_each_order_back_where_the_app_gave_it() {
             if day == 6 {
                 order(world, sim, &mut log, OrderMoment::BetweenDays, 1);
                 sim.clock.set_speed(GameSpeed::Fast);
-                log.record_speed(sim.clock.tick, OrderMoment::BetweenDays, true, GameSpeed::Fast);
+                log.record_speed(
+                    sim.clock.tick,
+                    OrderMoment::BetweenDays,
+                    true,
+                    GameSpeed::Fast,
+                );
             }
         });
         *runner.other_fog_mut() = other_fog;
@@ -260,15 +300,25 @@ fn the_app_s_orders_land_in_the_session_log_and_replay_to_the_same_state() {
         .map(|(k, _)| k)
         .collect();
     fleets.sort_by_key(|&f| state.world.fleet_serial(f));
-    let mut systems: Vec<(u32, SystemKey)> =
-        state.world.systems.iter().map(|(k, s)| (s.dat_id.0, k)).collect();
+    let mut systems: Vec<(u32, SystemKey)> = state
+        .world
+        .systems
+        .iter()
+        .map(|(k, s)| (s.dat_id.0, k))
+        .collect();
     systems.sort_unstable();
     let (fleet, to) = fleets
         .iter()
         .flat_map(|&f| systems.iter().map(move |&(_, s)| (f, s)))
         .find(|&(f, s)| {
-            rebellion_core::movement::validate_fleet_dispatch(&state.movement, &state.world, f, s, true)
-                .is_ok()
+            rebellion_core::movement::validate_fleet_dispatch(
+                &state.movement,
+                &state.world,
+                f,
+                s,
+                true,
+            )
+            .is_ok()
         })
         .unwrap();
     let mut characters: Vec<(u32, CharacterKey)> = state
@@ -369,7 +419,9 @@ fn the_app_s_orders_land_in_the_session_log_and_replay_to_the_same_state() {
     }
     assert_eq!(session.entries().len(), 2, "both orders were logged");
     assert_eq!(session.unrecorded(), 0);
-    let replayed = session.replay(state.clock.tick, OrderMoment::BetweenDays).unwrap();
+    let replayed = session
+        .replay(state.clock.tick, OrderMoment::BetweenDays)
+        .unwrap();
     let app = rebellion_data::replay::CampaignDayRunner::new(state);
     assert_eq!(replayed.fingerprint().unwrap(), app.fingerprint().unwrap());
 }
@@ -394,8 +446,11 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
         let mut session = SessionLog::default();
         session.restart(initial.clone());
         let mut app = rebellion_data::replay::CampaignDayRunner::new(initial.clone());
-        let speed = rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
-        app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed).unwrap();
+        let speed = rebellion_data::replay::ReplayCommand::SetSpeed {
+            speed: GameSpeed::Medium,
+        };
+        app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed)
+            .unwrap();
         session.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
 
         let message_texts = std::collections::HashMap::new();
@@ -408,8 +463,7 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
         let mut tactical_state = TacticalState::new();
         let mut battle_sorties = Vec::new();
         let mut other_fog = FogState::new(Faction::Empire);
-        let mut assault_summary =
-            rebellion_render::assault_summary::AssaultSummaryState::default();
+        let mut assault_summary = rebellion_render::assault_summary::AssaultSummaryState::default();
         let mut answered = 0;
         for _ in 0..120 {
             app.run_day_with(&mut |world, sim, ticks, rolls| {
@@ -434,7 +488,14 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
                     audio: None,
                 };
                 let mut integrator = PerceptionIntegrator::new(ticks[0].tick, 0);
-                begin_simulation_day_with(world, sim, ticks, rolls, &mut integrator, &mut presentation);
+                begin_simulation_day_with(
+                    world,
+                    sim,
+                    ticks,
+                    rolls,
+                    &mut integrator,
+                    &mut presentation,
+                );
                 for upto in 1..=sim.ai_day.passes {
                     run_ai_passes(world, sim, &mut integrator, &mut presentation, upto);
                 }
@@ -479,7 +540,11 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
             }
         }
         assert!(answered > 0, "the app took a battle (retreat {retreat})");
-        assert_eq!(session.entries().len(), 1 + answered, "the speed and each answer");
+        assert_eq!(
+            session.entries().len(),
+            1 + answered,
+            "the speed and each answer"
+        );
         assert_eq!(session.unrecorded(), 0);
         // The answer is the player's side's (the Alliance attacks here).
         assert!(session.entries()[1..].iter().all(|entry| {
@@ -493,9 +558,12 @@ fn the_app_s_answer_to_a_battle_alert_lands_in_the_session_log_and_replays() {
         // The app's presentation advances the Empire's fog each day
         // (DayStep::FogAdvanced), the game's own.
         *app.other_fog_mut() = other_fog.clone();
-        let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
+        let replayed = session
+            .replay(app.tick(), OrderMoment::BetweenDays)
+            .unwrap();
         assert_eq!(
-            rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),
+            rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8)
+                .unwrap(),
             Vec::<String>::new(),
             "retreat {retreat}"
         );
@@ -538,8 +606,11 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
     let mut session = SessionLog::default();
     session.restart(initial.clone());
     let mut app = rebellion_data::replay::CampaignDayRunner::new(initial);
-    let speed = rebellion_data::replay::ReplayCommand::SetSpeed { speed: GameSpeed::Medium };
-    app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed).unwrap();
+    let speed = rebellion_data::replay::ReplayCommand::SetSpeed {
+        speed: GameSpeed::Medium,
+    };
+    app.apply_as(rebellion_data::replay::ReplayActor::Alliance, &speed)
+        .unwrap();
     session.record_speed(0, OrderMoment::BetweenDays, true, GameSpeed::Medium);
 
     let message_texts = std::collections::HashMap::new();
@@ -608,7 +679,11 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
                 battle.begin_player_withdrawal();
             }
             if remainder_at == Some(step) {
-                let lost = battle.ships.iter().filter(|ship| !ship.alive && !ship.retreated).count();
+                let lost = battle
+                    .ships
+                    .iter()
+                    .filter(|ship| !ship.alive && !ship.retreated)
+                    .count();
                 left_lost = battle.end_for_the_remainder().is_none().then_some(lost);
                 ended = true;
                 break;
@@ -624,11 +699,19 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
             battle.phase,
             battle.paused,
             battle.combat_tick,
-            battle.ships.iter().map(|ship| (ship.is_attacker, ship.alive, ship.hull_current)).collect::<Vec<_>>()
+            battle
+                .ships
+                .iter()
+                .map(|ship| (ship.is_attacker, ship.alive, ship.hull_current))
+                .collect::<Vec<_>>()
         );
         let battle = tactical_state.end_battle().expect("the finished battle");
         let (world, sim) = app.parts_mut();
-        let ships_before: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
+        let ships_before: usize = world
+            .fleets
+            .values()
+            .map(|fleet| fleet.capital_ships.len())
+            .sum();
         let commit = tactical_flow::finish_tactical_battle(
             world,
             &battle,
@@ -644,17 +727,27 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
                 moment: OrderMoment::BetweenDays,
             },
         );
-        let ships_after: usize = world.fleets.values().map(|fleet| fleet.capital_ships.len()).sum();
+        let ships_after: usize = world
+            .fleets
+            .values()
+            .map(|fleet| fleet.capital_ships.len())
+            .sum();
         ships_lost += ships_before - ships_after;
         if let Some(left_lost) = left_lost {
             left += 1;
-            assert!(commit.remainder.is_some(), "the abstract battle finished it");
+            assert!(
+                commit.remainder.is_some(),
+                "the abstract battle finished it"
+            );
             assert!(
                 ships_before - ships_after >= left_lost,
                 "the commanded battle's {left_lost} lost ships stay lost"
             );
         }
-        assert!(battle_sorties.is_empty(), "the battle's end took the sorties");
+        assert!(
+            battle_sorties.is_empty(),
+            "the battle's end took the sorties"
+        );
         game_mode = GameMode::Galaxy;
         played += 1;
         if played == 2 {
@@ -663,8 +756,16 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
     }
     assert!(played > 0, "the app took a battle");
     assert!(ships_lost > 0, "the commanded battles cost ships");
-    assert_eq!(remainder_at.is_some(), left > 0, "a battle was left to the remainder");
-    assert_eq!(session.entries().len(), 1 + played, "the speed and each battle");
+    assert_eq!(
+        remainder_at.is_some(),
+        left > 0,
+        "a battle was left to the remainder"
+    );
+    assert_eq!(
+        session.entries().len(),
+        1 + played,
+        "the speed and each battle"
+    );
     assert_eq!(session.unrecorded(), 0);
     // The outcome is the player's side's (the Alliance attacks here).
     assert!(session.entries()[1..].iter().all(|entry| {
@@ -677,7 +778,9 @@ fn play_commanded_battles(remainder_at: Option<u32>) {
     // The app's presentation advances the Empire's fog each day
     // (DayStep::FogAdvanced), the game's own.
     *app.other_fog_mut() = other_fog.clone();
-    let replayed = session.replay(app.tick(), OrderMoment::BetweenDays).unwrap();
+    let replayed = session
+        .replay(app.tick(), OrderMoment::BetweenDays)
+        .unwrap();
     assert_eq!(
         rebellion_data::session::session_differences(&replayed.state(), &app.state(), 8).unwrap(),
         Vec::<String>::new()

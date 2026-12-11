@@ -68,7 +68,9 @@ impl fmt::Display for SmackerError {
             Self::BadTree(what) => write!(f, "invalid {what} tree"),
             Self::BadPalette => write!(f, "invalid palette chunk"),
             Self::BadAudio(what) => write!(f, "invalid audio: {what}"),
-            Self::UnsupportedAudio(flags) => write!(f, "unsupported (Bink) audio, flags {flags:#x}"),
+            Self::UnsupportedAudio(flags) => {
+                write!(f, "unsupported (Bink) audio, flags {flags:#x}")
+            }
             Self::NoTrack(track) => write!(f, "no audio track {track}"),
         }
     }
@@ -131,7 +133,12 @@ impl ByteTree {
         Ok(tree)
     }
 
-    fn node(&mut self, bits: &mut Bits<'_>, depth: usize, leaves: &mut usize) -> Result<u16, SmackerError> {
+    fn node(
+        &mut self,
+        bits: &mut Bits<'_>,
+        depth: usize,
+        leaves: &mut usize,
+    ) -> Result<u16, SmackerError> {
         if depth > SMALL_TREE_DEPTH {
             return Err(SmackerError::BadTree("byte"));
         }
@@ -182,7 +189,10 @@ struct BigTree {
 impl BigTree {
     /// A missing tree: always 0, its caches in a dummy slot.
     fn absent() -> Self {
-        Self { values: vec![0, 0], last: [1, 1, 1] }
+        Self {
+            values: vec![0, 0],
+            last: [1, 1, 1],
+        }
     }
 
     fn read(bits: &mut Bits<'_>, size: u32) -> Result<Self, SmackerError> {
@@ -345,7 +355,12 @@ impl Frame<'_> {
         out.reserve(self.indices.len() * 4);
         for &index in self.indices {
             let at = usize::from(index) * 3;
-            out.extend_from_slice(&[self.palette[at], self.palette[at + 1], self.palette[at + 2], 255]);
+            out.extend_from_slice(&[
+                self.palette[at],
+                self.palette[at + 1],
+                self.palette[at + 2],
+                255,
+            ]);
         }
     }
 
@@ -436,9 +451,14 @@ impl Smacker {
             .map(|i| u32_at(&data, at + i * 4, "frame sizes"))
             .collect::<Result<Vec<_>, _>>()?;
         at += frames * 4;
-        let frame_flags = data.get(at..at + frames).ok_or(SmackerError::Truncated("frame flags"))?.to_vec();
+        let frame_flags = data
+            .get(at..at + frames)
+            .ok_or(SmackerError::Truncated("frame flags"))?
+            .to_vec();
         at += frames;
-        let tree_bytes = data.get(at..at + tree_size).ok_or(SmackerError::Truncated("trees"))?;
+        let tree_bytes = data
+            .get(at..at + tree_size)
+            .ok_or(SmackerError::Truncated("trees"))?;
         let mut bits = Bits::new(tree_bytes);
         let mut read_tree = |size| -> Result<BigTree, SmackerError> {
             if bits.bit() == 0 {
@@ -447,7 +467,12 @@ impl Smacker {
                 BigTree::read(&mut bits, size)
             }
         };
-        let trees = [read_tree(sizes[0])?, read_tree(sizes[1])?, read_tree(sizes[2])?, read_tree(sizes[3])?];
+        let trees = [
+            read_tree(sizes[0])?,
+            read_tree(sizes[1])?,
+            read_tree(sizes[2])?,
+            read_tree(sizes[3])?,
+        ];
         let frames_start = at + tree_size;
         Ok(Self {
             data,
@@ -522,7 +547,9 @@ impl Smacker {
     /// Frame `index`'s bytes.
     fn frame_bytes(&self, index: usize, offset: usize) -> Result<&[u8], SmackerError> {
         let size = (self.frame_sizes[index] & !3) as usize;
-        self.data.get(offset..offset + size).ok_or(SmackerError::Truncated("frame"))
+        self.data
+            .get(offset..offset + size)
+            .ok_or(SmackerError::Truncated("frame"))
     }
 
     /// The next frame, or `None` after the last.
@@ -680,7 +707,10 @@ impl Smacker {
     /// A track the header does not declare, Bink audio, or a chunk that
     /// does not decode.
     pub fn audio(&self, track: usize) -> Result<Pcm, SmackerError> {
-        let rate = *self.audio_rates.get(track).ok_or(SmackerError::NoTrack(track))?;
+        let rate = *self
+            .audio_rates
+            .get(track)
+            .ok_or(SmackerError::NoTrack(track))?;
         if rate & 0x00ff_ffff == 0 {
             return Err(SmackerError::NoTrack(track));
         }
@@ -713,7 +743,11 @@ impl Smacker {
                     if flags & AUDIO_PACKED != 0 {
                         unpack_audio(payload, channels == 2, sixteen, &mut samples)?;
                     } else if sixteen {
-                        samples.extend(payload.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])));
+                        samples.extend(
+                            payload
+                                .chunks_exact(2)
+                                .map(|b| i16::from_le_bytes([b[0], b[1]])),
+                        );
                     } else {
                         samples.extend(payload.iter().map(|&b| widen(b)));
                     }
@@ -721,14 +755,22 @@ impl Smacker {
                 rest = &rest[size..];
             }
         }
-        Ok(Pcm { sample_rate: rate & 0x00ff_ffff, channels, samples })
+        Ok(Pcm {
+            sample_rate: rate & 0x00ff_ffff,
+            channels,
+            samples,
+        })
     }
 
     /// Track `track` as a complete 16-bit RIFF WAV, or `None` when the
     /// header declares no such track.
     #[must_use]
     pub fn audio_wav(&self, track: usize) -> Option<Result<Vec<u8>, SmackerError>> {
-        if self.audio_rates.get(track).is_none_or(|rate| rate & 0x00ff_ffff == 0) {
+        if self
+            .audio_rates
+            .get(track)
+            .is_none_or(|rate| rate & 0x00ff_ffff == 0)
+        {
             return None;
         }
         Some(self.audio(track).map(|pcm| pcm.to_wav()))
@@ -772,13 +814,17 @@ fn update_palette(palette: &mut [u8; 768], chunk: &[u8]) -> Result<(), SmackerEr
                 if entry >= 256 {
                     break;
                 }
-                palette[entry * 3..entry * 3 + 3].copy_from_slice(&old[(from + i) * 3..(from + i) * 3 + 3]);
+                palette[entry * 3..entry * 3 + 3]
+                    .copy_from_slice(&old[(from + i) * 3..(from + i) * 3 + 3]);
                 entry += 1;
             }
         } else {
             let (g, b) = (next()?, next()?);
-            palette[entry * 3..entry * 3 + 3]
-                .copy_from_slice(&[palette_component(t), palette_component(g), palette_component(b)]);
+            palette[entry * 3..entry * 3 + 3].copy_from_slice(&[
+                palette_component(t),
+                palette_component(g),
+                palette_component(b),
+            ]);
             entry += 1;
         }
     }
@@ -786,7 +832,12 @@ fn update_palette(palette: &mut [u8; 768], chunk: &[u8]) -> Result<(), SmackerEr
 }
 
 /// One packed audio chunk (`smka_decode_frame`): DPCM through byte trees.
-fn unpack_audio(chunk: &[u8], stereo: bool, sixteen: bool, out: &mut Vec<i16>) -> Result<(), SmackerError> {
+fn unpack_audio(
+    chunk: &[u8],
+    stereo: bool,
+    sixteen: bool,
+    out: &mut Vec<i16>,
+) -> Result<(), SmackerError> {
     let unpacked = u32_at(chunk, 0, "audio chunk")? as usize;
     if unpacked > 1 << 24 {
         return Err(SmackerError::BadAudio("unpacked size"));
@@ -868,14 +919,22 @@ mod tests {
 
     #[test]
     fn decoded_sound_becomes_a_16_bit_pcm_wave() {
-        let wav = Pcm { sample_rate: 11_025, channels: 2, samples: vec![1, -2, 3, -4] }.to_wav();
+        let wav = Pcm {
+            sample_rate: 11_025,
+            channels: 2,
+            samples: vec![1, -2, 3, -4],
+        }
+        .to_wav();
         let u32_at = |at: usize| u32::from_le_bytes(wav[at..at + 4].try_into().unwrap());
         let u16_at = |at: usize| u16::from_le_bytes(wav[at..at + 2].try_into().unwrap());
         assert_eq!(&wav[0..4], b"RIFF");
         assert_eq!(u32_at(4), 36 + 8);
         assert_eq!(&wav[8..16], b"WAVEfmt ");
         assert_eq!((u32_at(16), u16_at(20), u16_at(22)), (16, 1, 2));
-        assert_eq!((u32_at(24), u32_at(28), u16_at(32), u16_at(34)), (11_025, 44_100, 4, 16));
+        assert_eq!(
+            (u32_at(24), u32_at(28), u16_at(32), u16_at(34)),
+            (11_025, 44_100, 4, 16)
+        );
         assert_eq!(&wav[36..40], b"data");
         assert_eq!(u32_at(40), 8);
         assert_eq!(&wav[44..], &[1, 0, 0xfe, 0xff, 3, 0, 0xfc, 0xff]);
@@ -950,7 +1009,12 @@ mod tests {
 
     #[test]
     fn a_mono_wave_s_block_is_two_bytes() {
-        let wav = Pcm { sample_rate: 11_025, channels: 1, samples: vec![7] }.to_wav();
+        let wav = Pcm {
+            sample_rate: 11_025,
+            channels: 1,
+            samples: vec![7],
+        }
+        .to_wav();
         assert_eq!(u32::from_le_bytes(wav[28..32].try_into().unwrap()), 22_050);
         assert_eq!(u16::from_le_bytes(wav[32..34].try_into().unwrap()), 2);
     }
@@ -962,8 +1026,14 @@ mod tests {
             (SmackerError::Truncated("trees"), "truncated trees"),
             (SmackerError::BadTree("big"), "invalid big tree"),
             (SmackerError::BadPalette, "invalid palette chunk"),
-            (SmackerError::BadAudio("chunk size"), "invalid audio: chunk size"),
-            (SmackerError::UnsupportedAudio(8), "unsupported (Bink) audio, flags 0x8"),
+            (
+                SmackerError::BadAudio("chunk size"),
+                "invalid audio: chunk size",
+            ),
+            (
+                SmackerError::UnsupportedAudio(8),
+                "unsupported (Bink) audio, flags 0x8",
+            ),
             (SmackerError::NoTrack(3), "no audio track 3"),
         ];
         for (error, text) in cases {
@@ -1021,9 +1091,15 @@ mod tests {
             out
         };
         assert!(read_byte_tree(&left_chain(32)).is_ok());
-        assert_eq!(read_byte_tree(&left_chain(33)).err(), Some(SmackerError::BadTree("byte")));
+        assert_eq!(
+            read_byte_tree(&left_chain(33)).err(),
+            Some(SmackerError::BadTree("byte"))
+        );
         assert!(read_byte_tree(&right_chain(32)).is_ok());
-        assert_eq!(read_byte_tree(&right_chain(33)).err(), Some(SmackerError::BadTree("byte")));
+        assert_eq!(
+            read_byte_tree(&right_chain(33)).err(),
+            Some(SmackerError::BadTree("byte"))
+        );
     }
 
     #[test]
@@ -1032,7 +1108,10 @@ mod tests {
         let mut more = vec![1];
         more.extend(full_tree(8));
         more.extend(leaf_bits(0));
-        assert_eq!(read_byte_tree(&more).err(), Some(SmackerError::BadTree("byte")));
+        assert_eq!(
+            read_byte_tree(&more).err(),
+            Some(SmackerError::BadTree("byte"))
+        );
     }
 
     #[test]
@@ -1040,10 +1119,19 @@ mod tests {
         // Two zero bytes: a leaf flag at bit 7 leaves exactly 8 bits, at
         // bit 8 only 7.
         let data = [0, 0];
-        let mut bits = Bits { data: &data, pos: 7 };
+        let mut bits = Bits {
+            data: &data,
+            pos: 7,
+        };
         assert!(ByteTree::read(&mut bits).is_ok());
-        let mut bits = Bits { data: &data, pos: 8 };
-        assert_eq!(ByteTree::read(&mut bits).err(), Some(SmackerError::BadTree("byte")));
+        let mut bits = Bits {
+            data: &data,
+            pos: 8,
+        };
+        assert_eq!(
+            ByteTree::read(&mut bits).err(),
+            Some(SmackerError::BadTree("byte"))
+        );
     }
 
     fn word_bits(value: u32) -> Vec<u32> {
@@ -1068,13 +1156,26 @@ mod tests {
     fn a_big_tree_fits_the_size_its_header_gives() {
         // A quarter of the size, rounded up, is the entry count.
         let one = read_big(&big_stream(&[0]), 1).unwrap();
-        assert_eq!(one.values, vec![0, 0, 0, 0], "a leaf and three escape slots");
+        assert_eq!(
+            one.values,
+            vec![0, 0, 0, 0],
+            "a leaf and three escape slots"
+        );
         assert_eq!(one.last, [1, 2, 3]);
-        assert_eq!(read_big(&big_stream(&[0]), 0).err(), Some(SmackerError::BadTree("big")));
+        assert_eq!(
+            read_big(&big_stream(&[0]), 0).err(),
+            Some(SmackerError::BadTree("big"))
+        );
         assert!(read_big(&big_stream(&[1, 0, 0]), 9).is_ok());
-        assert_eq!(read_big(&big_stream(&[1, 0, 0]), 8).err(), Some(SmackerError::BadTree("big")));
+        assert_eq!(
+            read_big(&big_stream(&[1, 0, 0]), 8).err(),
+            Some(SmackerError::BadTree("big"))
+        );
         let mut none = Bits::new(&[]);
-        assert_eq!(BigTree::read(&mut none, u32::MAX >> 4).err(), Some(SmackerError::BadTree("header")));
+        assert_eq!(
+            BigTree::read(&mut none, u32::MAX >> 4).err(),
+            Some(SmackerError::BadTree("header"))
+        );
     }
 
     #[test]
@@ -1091,9 +1192,15 @@ mod tests {
         };
         let size = |depth: usize| 4 * (2 * depth as u32 + 1);
         assert!(read_big(&left_chain(500), size(500)).is_ok());
-        assert_eq!(read_big(&left_chain(501), size(501)).err(), Some(SmackerError::BadTree("big")));
+        assert_eq!(
+            read_big(&left_chain(501), size(501)).err(),
+            Some(SmackerError::BadTree("big"))
+        );
         assert!(read_big(&right_chain(500), size(500)).is_ok());
-        assert_eq!(read_big(&right_chain(501), size(501)).err(), Some(SmackerError::BadTree("big")));
+        assert_eq!(
+            read_big(&right_chain(501), size(501)).err(),
+            Some(SmackerError::BadTree("big"))
+        );
     }
 
     #[test]
@@ -1101,23 +1208,46 @@ mod tests {
         // 50 header bits and six branches fill seven bytes exactly.
         let stream = big_stream(&[1; 6]);
         assert_eq!(pack(&stream).len() * 8, stream.len());
-        assert_eq!(read_big(&stream, 100).err(), Some(SmackerError::BadTree("big")));
+        assert_eq!(
+            read_big(&stream, 100).err(),
+            Some(SmackerError::BadTree("big"))
+        );
     }
 
     #[test]
     fn a_frame_is_its_palette_colours_and_shows_doubled_or_interlaced() {
         let mut palette = [0u8; 768];
         palette[..9].copy_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8, 9]);
-        let frame = Frame { width: 2, height: 2, indices: &[1, 2, 0, 1], palette: &palette };
+        let frame = Frame {
+            width: 2,
+            height: 2,
+            indices: &[1, 2, 0, 1],
+            palette: &palette,
+        };
         let (a, b, c) = ([4, 5, 6, 255], [7, 8, 9, 255], [1, 2, 3, 255]);
         let black = [0, 0, 0, 255];
-        let rows = |rows: &[[[u8; 4]; 2]]| rows.iter().flatten().flatten().copied().collect::<Vec<u8>>();
+        let rows = |rows: &[[[u8; 4]; 2]]| {
+            rows.iter()
+                .flatten()
+                .flatten()
+                .copied()
+                .collect::<Vec<u8>>()
+        };
         assert_eq!(frame.to_rgba(), rows(&[[a, b], [c, a]]));
         assert_eq!(frame.to_display_rgba(0), (2, 2, rows(&[[a, b], [c, a]])));
-        assert_eq!(frame.to_display_rgba(FLAG_RING_FRAME), (2, 2, rows(&[[a, b], [c, a]])));
+        assert_eq!(
+            frame.to_display_rgba(FLAG_RING_FRAME),
+            (2, 2, rows(&[[a, b], [c, a]]))
+        );
         let doubled = rows(&[[a, b], [a, b], [c, a], [c, a]]);
-        assert_eq!(frame.to_display_rgba(FLAG_Y_DOUBLE), (2, 4, doubled.clone()));
-        assert_eq!(frame.to_display_rgba(FLAG_Y_DOUBLE | FLAG_Y_INTERLACE), (2, 4, doubled));
+        assert_eq!(
+            frame.to_display_rgba(FLAG_Y_DOUBLE),
+            (2, 4, doubled.clone())
+        );
+        assert_eq!(
+            frame.to_display_rgba(FLAG_Y_DOUBLE | FLAG_Y_INTERLACE),
+            (2, 4, doubled)
+        );
         let interlaced = rows(&[[a, b], [black, black], [c, a], [black, black]]);
         assert_eq!(frame.to_display_rgba(FLAG_Y_INTERLACE), (2, 4, interlaced));
     }
@@ -1128,12 +1258,22 @@ mod tests {
 
     /// A movie with absent trees: `magic`, `size`, header `flags`, audio
     /// `rates`, then each frame's (flags, bytes), padded to 4 bytes.
-    fn smk_file(magic: &[u8; 4], (width, height): (u32, u32), flags: u32, rates: [u32; 7], frames: &[(u8, Vec<u8>)]) -> Vec<u8> {
+    fn smk_file(
+        magic: &[u8; 4],
+        (width, height): (u32, u32),
+        flags: u32,
+        rates: [u32; 7],
+        frames: &[(u8, Vec<u8>)],
+    ) -> Vec<u8> {
         let mut out = vec![0u8; HEADER_SIZE];
         out[0..4].copy_from_slice(magic);
         put_u32(&mut out, 4, width);
         put_u32(&mut out, 8, height);
-        put_u32(&mut out, 12, frames.len() as u32 - (flags & FLAG_RING_FRAME));
+        put_u32(
+            &mut out,
+            12,
+            frames.len() as u32 - (flags & FLAG_RING_FRAME),
+        );
         put_u32(&mut out, 16, (-6666i32) as u32);
         put_u32(&mut out, 20, flags);
         put_u32(&mut out, 52, 4);
@@ -1161,13 +1301,32 @@ mod tests {
     fn the_header_gives_the_size_flags_frames_and_audio_tracks() {
         let stereo = (AUDIO_PACKED | AUDIO_16BIT | AUDIO_STEREO) << 24;
         let rates = [22_050 | stereo, 0, 11_025, AUDIO_16BIT << 24, 0, 0, 0];
-        let file = smk_file(b"SMK2", (8, 4), FLAG_Y_DOUBLE, rates, &[(0, vec![0; 4]), (0, vec![0; 8])]);
+        let file = smk_file(
+            b"SMK2",
+            (8, 4),
+            FLAG_Y_DOUBLE,
+            rates,
+            &[(0, vec![0; 4]), (0, vec![0; 8])],
+        );
         let smk = Smacker::open(file).unwrap();
-        assert_eq!((smk.width(), smk.height(), smk.flags(), smk.frame_count()), (8, 4, FLAG_Y_DOUBLE, 2));
+        assert_eq!(
+            (smk.width(), smk.height(), smk.flags(), smk.frame_count()),
+            (8, 4, FLAG_Y_DOUBLE, 2)
+        );
         assert_eq!(smk.frame_sizes, vec![4, 8]);
         assert!(!smk.version4);
-        let packed = AudioTrack { sample_rate: 22_050, channels: 2, bits: 16, packed: true };
-        let plain = AudioTrack { sample_rate: 11_025, channels: 1, bits: 8, packed: false };
+        let packed = AudioTrack {
+            sample_rate: 22_050,
+            channels: 2,
+            bits: 16,
+            packed: true,
+        };
+        let plain = AudioTrack {
+            sample_rate: 11_025,
+            channels: 1,
+            bits: 8,
+            packed: false,
+        };
         assert_eq!(smk.audio_tracks(), vec![(0, packed), (2, plain)]);
         assert!(smk.audio_wav(3).is_none(), "flags without a rate");
         assert!(smk.audio_wav(1).is_none());
@@ -1176,7 +1335,13 @@ mod tests {
 
     #[test]
     fn a_ring_frame_adds_a_frame_and_smk4_reads_too() {
-        let file = smk_file(b"SMK4", (4, 4), FLAG_RING_FRAME, [0; 7], &[(0, vec![]), (0, vec![])]);
+        let file = smk_file(
+            b"SMK4",
+            (4, 4),
+            FLAG_RING_FRAME,
+            [0; 7],
+            &[(0, vec![]), (0, vec![])],
+        );
         let smk = Smacker::open(file).unwrap();
         assert_eq!(smk.frame_count(), 2);
         assert!(smk.version4);
@@ -1184,15 +1349,24 @@ mod tests {
 
     #[test]
     fn a_header_past_the_size_limits_is_refused() {
-        let open = |width, height| Smacker::open(smk_file(b"SMK2", (width, height), 0, [0; 7], &[])).map(|_| ());
+        let open = |width, height| {
+            Smacker::open(smk_file(b"SMK2", (width, height), 0, [0; 7], &[])).map(|_| ())
+        };
         assert_eq!(open(4096, 4), Ok(()));
         assert_eq!(open(4, 4096), Ok(()));
         for (width, height) in [(0, 4), (4, 0), (4097, 4), (4, 4097)] {
-            assert_eq!(open(width, height), Err(SmackerError::NotSmacker), "{width}x{height}");
+            assert_eq!(
+                open(width, height),
+                Err(SmackerError::NotSmacker),
+                "{width}x{height}"
+            );
         }
         let mut file = smk_file(b"SMK2", (4, 4), 0, [0; 7], &[]);
         put_u32(&mut file, 12, 1_000_000);
-        assert_eq!(Smacker::open(file.clone()).err(), Some(SmackerError::Truncated("frame sizes")));
+        assert_eq!(
+            Smacker::open(file.clone()).err(),
+            Some(SmackerError::Truncated("frame sizes"))
+        );
         put_u32(&mut file, 12, 1_000_001);
         assert_eq!(Smacker::open(file).err(), Some(SmackerError::NotSmacker));
     }
@@ -1205,12 +1379,20 @@ mod tests {
 
     #[test]
     fn a_palette_chunk_must_fit_its_frame() {
-        let movie = |bytes: Vec<u8>| smk_file(b"SMK2", (4, 4), 0, [0; 7], &[(FRAME_PALETTE, bytes)]);
+        let movie =
+            |bytes: Vec<u8>| smk_file(b"SMK2", (4, 4), 0, [0; 7], &[(FRAME_PALETTE, bytes)]);
         // Size byte 2 (8 bytes): entry 0 = (63, 0, 0), then skip 128 and 127.
         let (_, palette) = first_frame(movie(vec![2, 63, 0, 0, 0xff, 0xfe, 0, 0])).unwrap();
         assert_eq!(&palette[..6], &[255, 0, 0, 0, 0, 0]);
-        assert_eq!(first_frame(movie(vec![0, 0, 0, 0])).err(), Some(SmackerError::BadPalette), "no size");
-        assert_eq!(first_frame(movie(vec![3, 0xff, 0xff, 0, 0, 0, 0, 0])).err(), Some(SmackerError::BadPalette));
+        assert_eq!(
+            first_frame(movie(vec![0, 0, 0, 0])).err(),
+            Some(SmackerError::BadPalette),
+            "no size"
+        );
+        assert_eq!(
+            first_frame(movie(vec![3, 0xff, 0xff, 0, 0, 0, 0, 0])).err(),
+            Some(SmackerError::BadPalette)
+        );
     }
 
     #[test]
@@ -1222,8 +1404,15 @@ mod tests {
         };
         assert!(first_frame(movie(8)).is_ok());
         for size in [4, 7, 12] {
-            assert_eq!(first_frame(movie(size)).err(), Some(SmackerError::BadAudio("chunk size")), "size {size}");
-            assert_eq!(Smacker::open(movie(size)).unwrap().audio(0).err(), Some(SmackerError::BadAudio("chunk size")));
+            assert_eq!(
+                first_frame(movie(size)).err(),
+                Some(SmackerError::BadAudio("chunk size")),
+                "size {size}"
+            );
+            assert_eq!(
+                Smacker::open(movie(size)).unwrap().audio(0).err(),
+                Some(SmackerError::BadAudio("chunk size"))
+            );
         }
     }
 
@@ -1243,29 +1432,69 @@ mod tests {
         bytes.extend([1, 0, 0xfe, 0xff, 3, 0, 0xfc, 0xff]);
         bytes.extend(8u32.to_le_bytes());
         bytes.extend([128, 0, 255, 129]);
-        let smk = Smacker::open(smk_file(b"SMK2", (4, 4), 0, rates, &[(FRAME_PALETTE | 0x02 | 0x04, bytes)])).unwrap();
-        assert_eq!(smk.audio(0), Ok(Pcm { sample_rate: 4, channels: 2, samples: vec![1, -2, 3, -4] }));
-        assert_eq!(smk.audio(1), Ok(Pcm { sample_rate: 4, channels: 1, samples: vec![0, -32768, 32512, 256] }));
-        assert_eq!(smk.audio(2).err(), Some(SmackerError::UnsupportedAudio(AUDIO_BINK)));
+        let smk = Smacker::open(smk_file(
+            b"SMK2",
+            (4, 4),
+            0,
+            rates,
+            &[(FRAME_PALETTE | 0x02 | 0x04, bytes)],
+        ))
+        .unwrap();
+        assert_eq!(
+            smk.audio(0),
+            Ok(Pcm {
+                sample_rate: 4,
+                channels: 2,
+                samples: vec![1, -2, 3, -4]
+            })
+        );
+        assert_eq!(
+            smk.audio(1),
+            Ok(Pcm {
+                sample_rate: 4,
+                channels: 1,
+                samples: vec![0, -32768, 32512, 256]
+            })
+        );
+        assert_eq!(
+            smk.audio(2).err(),
+            Some(SmackerError::UnsupportedAudio(AUDIO_BINK))
+        );
         assert_eq!(smk.audio(3).err(), Some(SmackerError::NoTrack(3)));
-        assert_eq!(smk.audio(4).err(), Some(SmackerError::UnsupportedAudio(AUDIO_DCT)));
+        assert_eq!(
+            smk.audio(4).err(),
+            Some(SmackerError::UnsupportedAudio(AUDIO_DCT))
+        );
         assert_eq!(smk.audio(9).err(), Some(SmackerError::NoTrack(9)));
         let wav = smk.audio_wav(1).unwrap().unwrap();
         assert_eq!(&wav[44..], &[0, 0, 0, 0x80, 0, 0x7f, 0, 1]);
     }
 
     fn leaf(value: u32) -> BigTree {
-        BigTree { values: vec![value, 0, 0, 0], last: [1, 2, 3] }
+        BigTree {
+            values: vec![value, 0, 0, 0],
+            last: [1, 2, 3],
+        }
     }
 
     /// A tree giving `zero` on a 0 bit and `one` on a 1.
     fn pair(zero: u32, one: u32) -> BigTree {
-        BigTree { values: vec![NODE | 1, zero, one, 0, 0, 0], last: [3, 4, 5] }
+        BigTree {
+            values: vec![NODE | 1, zero, one, 0, 0, 0],
+            last: [3, 4, 5],
+        }
     }
 
     #[test]
     fn solid_and_skipped_blocks_run_to_the_frame_s_last_block_and_no_further() {
-        let mut smk = Smacker::open(smk_file(b"SMK2", (8, 4), 0, [0; 7], &[(0, vec![]), (0, vec![]), (0, vec![])])).unwrap();
+        let mut smk = Smacker::open(smk_file(
+            b"SMK2",
+            (8, 4),
+            0,
+            [0; 7],
+            &[(0, vec![]), (0, vec![]), (0, vec![])],
+        ))
+        .unwrap();
         // Type 3 (solid) with run 2 in colour 0x55; skip (2) with run 3;
         // solid 0x66 with run 3 over the two blocks.
         smk.trees[TYPE] = leaf(3 | 1 << 2 | 0x55 << 8);
@@ -1287,19 +1516,34 @@ mod tests {
             let mut smk = Smacker::open(smk_file(magic, (4, 4), 0, [0; 7], &frames)).unwrap();
             smk.trees[TYPE] = leaf(1);
             smk.trees[FULL] = pair(0x2211, 0x4433);
-            streams.iter().map(|_| smk.next_frame().unwrap().unwrap().indices.to_vec()).collect::<Vec<_>>()
+            streams
+                .iter()
+                .map(|_| smk.next_frame().unwrap().unwrap().indices.to_vec())
+                .collect::<Vec<_>>()
         };
         // SMK2: every full block is mode 0, rows' right half first.
         assert_eq!(frames(b"SMK2", &[mode0.to_vec()]), vec![rows_mode0.clone()]);
         let smk4 = frames(
             b"SMK4",
-            &[[&[0, 0][..], &mode0].concat(), vec![1, 0, 1], vec![0, 1, 0, 1, 1, 0]],
+            &[
+                [&[0, 0][..], &mode0].concat(),
+                vec![1, 0, 1],
+                vec![0, 1, 0, 1, 1, 0],
+            ],
         );
         assert_eq!(smk4[0], rows_mode0, "00: mode 0");
         let doubled = [[0x11, 0x11, 0x22, 0x22]; 2].concat();
         let doubled_q = [[0x33, 0x33, 0x44, 0x44]; 2].concat();
-        assert_eq!(smk4[1], [doubled, doubled_q].concat(), "1: a pixel pair per two rows");
-        assert_eq!(smk4[2], [row(q, p), row(q, p), row(p, q), row(p, q)].concat(), "01: right, left per two rows");
+        assert_eq!(
+            smk4[1],
+            [doubled, doubled_q].concat(),
+            "1: a pixel pair per two rows"
+        );
+        assert_eq!(
+            smk4[2],
+            [row(q, p), row(q, p), row(p, q), row(p, q)].concat(),
+            "01: right, left per two rows"
+        );
     }
 
     #[test]
@@ -1345,7 +1589,10 @@ mod tests {
     #[test]
     fn packed_audio_s_unpacked_size_is_capped_and_whole_samples() {
         let mut out = Vec::new();
-        assert_eq!(unpack_audio(&packed(1 << 24, &[0]), false, false, &mut out), Ok(()));
+        assert_eq!(
+            unpack_audio(&packed(1 << 24, &[0]), false, false, &mut out),
+            Ok(())
+        );
         assert_eq!(
             unpack_audio(&packed((1 << 24) + 1, &[0]), false, false, &mut out).err(),
             Some(SmackerError::BadAudio("unpacked size"))
@@ -1360,7 +1607,10 @@ mod tests {
             stream.push(0);
         }
         stream.extend(word_bits(0x3412));
-        assert_eq!(unpack_audio(&packed(2, &stream), false, true, &mut out), Ok(()));
+        assert_eq!(
+            unpack_audio(&packed(2, &stream), false, true, &mut out),
+            Ok(())
+        );
         assert_eq!(out, vec![0x1234]);
         // Stereo 8-bit, one 2-byte frame: right then left first samples.
         let mut stream = vec![1, 1, 0];
@@ -1372,7 +1622,10 @@ mod tests {
         stream.extend(byte_bits(129));
         stream.extend(byte_bits(130));
         out.clear();
-        assert_eq!(unpack_audio(&packed(2, &stream), true, false, &mut out), Ok(()));
+        assert_eq!(
+            unpack_audio(&packed(2, &stream), true, false, &mut out),
+            Ok(())
+        );
         assert_eq!(out, vec![widen(130), widen(129)]);
     }
 
@@ -1386,7 +1639,10 @@ mod tests {
         stream.extend([1, 1, 1, 0, 1, 1]);
         assert_eq!(stream.len(), 48);
         let mut out = Vec::new();
-        assert_eq!(unpack_audio(&packed(5, &stream), false, false, &mut out), Ok(()));
+        assert_eq!(
+            unpack_audio(&packed(5, &stream), false, false, &mut out),
+            Ok(())
+        );
         assert_eq!(out, vec![0, 512, 256, 768, 1024]);
         out.clear();
         assert_eq!(
@@ -1408,7 +1664,10 @@ mod tests {
         stream.extend([1, 1, 0]);
         assert_eq!(stream.len(), 64);
         let mut out = Vec::new();
-        assert_eq!(unpack_audio(&packed(8, &stream), false, true, &mut out), Ok(()));
+        assert_eq!(
+            unpack_audio(&packed(8, &stream), false, true, &mut out),
+            Ok(())
+        );
         assert_eq!(out, vec![0x1234, 0x1236, 0x1237, 0x1238]);
         out.clear();
         assert_eq!(
@@ -1419,7 +1678,10 @@ mod tests {
 
     #[test]
     fn a_file_that_is_not_smacker_is_refused() {
-        assert_eq!(Smacker::open(b"RIFF....".to_vec()).err(), Some(SmackerError::NotSmacker));
+        assert_eq!(
+            Smacker::open(b"RIFF....".to_vec()).err(),
+            Some(SmackerError::NotSmacker)
+        );
     }
 
     fn movie(name: &str) -> std::path::PathBuf {
@@ -1437,7 +1699,11 @@ mod tests {
             .arg("-")
             .output()
             .unwrap();
-        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
         out.stdout
     }
 
@@ -1461,19 +1727,50 @@ mod tests {
         let mut rgba = Vec::new();
         for (index, expected) in video.chunks_exact(frame_len).enumerate() {
             smk.next_frame_rgba(&mut rgba).unwrap().unwrap();
-            let rgb: Vec<u8> = rgba.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2]]).collect();
-            assert!(rgb == expected, "{name} frame {index} differs from FFmpeg's");
+            let rgb: Vec<u8> = rgba
+                .chunks_exact(4)
+                .flat_map(|p| [p[0], p[1], p[2]])
+                .collect();
+            assert!(
+                rgb == expected,
+                "{name} frame {index} differs from FFmpeg's"
+            );
         }
         for (track, info) in smk.audio_tracks() {
             let pcm = smk.audio(track).unwrap();
-            assert_eq!((pcm.sample_rate, pcm.channels), (info.sample_rate, info.channels));
-            let map = format!("0:a:{}", smk.audio_tracks().iter().position(|(t, _)| *t == track).unwrap());
-            let raw = ffmpeg(&path, &["-map", &map, "-f", "s16le", "-acodec", "pcm_s16le"]);
-            let expected: Vec<i16> = raw.chunks_exact(2).map(|b| i16::from_le_bytes([b[0], b[1]])).collect();
-            assert_eq!(pcm.samples.len(), expected.len(), "{name} track {track} sample count");
-            assert!(pcm.samples == expected, "{name} track {track} samples differ from FFmpeg's");
+            assert_eq!(
+                (pcm.sample_rate, pcm.channels),
+                (info.sample_rate, info.channels)
+            );
+            let map = format!(
+                "0:a:{}",
+                smk.audio_tracks()
+                    .iter()
+                    .position(|(t, _)| *t == track)
+                    .unwrap()
+            );
+            let raw = ffmpeg(
+                &path,
+                &["-map", &map, "-f", "s16le", "-acodec", "pcm_s16le"],
+            );
+            let expected: Vec<i16> = raw
+                .chunks_exact(2)
+                .map(|b| i16::from_le_bytes([b[0], b[1]]))
+                .collect();
+            assert_eq!(
+                pcm.samples.len(),
+                expected.len(),
+                "{name} track {track} sample count"
+            );
+            assert!(
+                pcm.samples == expected,
+                "{name} track {track} samples differ from FFmpeg's"
+            );
         }
-        eprintln!("{name}: {expected_frames} frames and {} audio tracks equal FFmpeg's", smk.audio_tracks().len());
+        eprintln!(
+            "{name}: {expected_frames} frames and {} audio tracks equal FFmpeg's",
+            smk.audio_tracks().len()
+        );
     }
 
     #[test]
@@ -1502,7 +1799,10 @@ mod tests {
         let audio = smk.audio_wav(0).unwrap().unwrap();
         let seconds = start.elapsed().as_secs_f64();
         let fps = frames as f64 / seconds;
-        eprintln!("MDATA.001: {frames} frames in {seconds:.2} s ({fps:.0} fps), audio {} bytes", audio.len());
+        eprintln!(
+            "MDATA.001: {frames} frames in {seconds:.2} s ({fps:.0} fps), audio {} bytes",
+            audio.len()
+        );
         assert_eq!(frames, smk.frame_count());
         assert_eq!(smk.frame_duration_us(), 66_660);
     }

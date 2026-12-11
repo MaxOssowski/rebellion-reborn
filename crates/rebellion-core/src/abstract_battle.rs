@@ -426,7 +426,6 @@ fn position(session: &BattleSession, unit: AbstractUnit) -> (f32, f32, f32) {
     (at.x, at.y, at.z)
 }
 
-
 /// `FUN_005b1b70`: installed hyperdrives outnumber hyperdrive hits
 /// (`FUN_005b1bc0`) and the engines have power (slot `+0x90`), for a
 /// capital ship or a fighter group alike (`FUN_005d0f50`, `FUN_005d14d0`).
@@ -1437,8 +1436,8 @@ fn space_combat_result(
                 .map_or(0, |class| class.squadron_size);
             let before = entry.count;
             let after = u32::try_from(craft_after.len()).unwrap_or(u32::MAX);
-            let unchanged = after == before
-                && craft_after.iter().all(|&craft| craft == entry.craft(size));
+            let unchanged =
+                after == before && craft_after.iter().all(|&craft| craft == entry.craft(size));
             (!unchanged).then_some(FighterLossEvent {
                 fleet: fleet_key,
                 fighter_index,
@@ -1809,12 +1808,13 @@ pub fn leave(session: &mut BattleSession, alliance: bool) {
                 && unit_is_alliance(session, AbstractUnit::Capital(carrier)) == alliance
                 && session.carrier_room(carrier) > 0
                 && (session.ships[carrier].death_star_resource.is_none()
-                    || session
-                        .death_star
-                        .is_some_and(|death_star| death_star.operational() && !death_star.is_alliance))
+                    || session.death_star.is_some_and(|death_star| {
+                        death_star.operational() && !death_star.is_alliance
+                    }))
         };
-        let is_death_star =
-            |session: &BattleSession, ship: usize| session.ships[ship].death_star_resource.is_some();
+        let is_death_star = |session: &BattleSession, ship: usize| {
+            session.ships[ship].death_star_resource.is_some()
+        };
         let home = session.fighters[index].home_carrier;
         let others = (0..session.ships.len()).filter(|&ship| !is_death_star(session, ship));
         // The side test of in_field keeps the Death Star to the Empire
@@ -2005,10 +2005,11 @@ mod tests {
     use crate::ids::{CapitalShipKey, DatId, FighterKey, FleetKey, SystemKey};
     use crate::tactical::{
         original_navigation_point_sets, OriginalTacticalLayout, OriginalTacticalRng,
-        TacticalFighter, TacticalFighterRecoveryState, TacticalObjectIdentity, TacticalOrder,
-        TacticalShip, TacticalSubsystemCapacity, TacticalSubsystemCondition,
-        TacticalAttackTarget, TacticalSubsystemDamage, TacticalTactic, TacticalVoiceAnnouncer, TacticalWeaponRanges, TacticalWorldPosition,
-        TacticalWorldVector, ORIGINAL_TRENCH_RUN_SILENT_EVENT,
+        TacticalAttackTarget, TacticalFighter, TacticalFighterRecoveryState,
+        TacticalObjectIdentity, TacticalOrder, TacticalShip, TacticalSubsystemCapacity,
+        TacticalSubsystemCondition, TacticalSubsystemDamage, TacticalTactic,
+        TacticalVoiceAnnouncer, TacticalWeaponRanges, TacticalWorldPosition, TacticalWorldVector,
+        ORIGINAL_TRENCH_RUN_SILENT_EVENT,
     };
 
     fn ship(alliance: bool, fore: TacticalWeaponArc, recharge: f32) -> TacticalShip {
@@ -2236,7 +2237,11 @@ mod tests {
     fn a_task_force_takes_its_first_member_s_target_only() {
         let arc = TacticalWeaponArc::default();
         let mut session = session(
-            vec![ship(true, arc, 1.0), ship(true, arc, 1.0), ship(false, arc, 1.0)],
+            vec![
+                ship(true, arc, 1.0),
+                ship(true, arc, 1.0),
+                ship(false, arc, 1.0),
+            ],
             Vec::new(),
         );
         session.ships[1].attack_target = Some(TacticalAttackTarget::CapitalShip(2));
@@ -2496,9 +2501,15 @@ mod tests {
             )
         };
         // By damage.
-        assert_eq!(lost(&|battle| battle.deal(AbstractUnit::Capital(0), 50.0)), (false, true, 0, true));
+        assert_eq!(
+            lost(&|battle| battle.deal(AbstractUnit::Capital(0), 50.0)),
+            (false, true, 0, true)
+        );
         // Outright (the Death Star's shot, a side destroyed).
-        assert_eq!(lost(&|battle| battle.destroy(AbstractUnit::Capital(0))), (false, true, 0, true));
+        assert_eq!(
+            lost(&|battle| battle.destroy(AbstractUnit::Capital(0))),
+            (false, true, 0, true)
+        );
     }
 
     // FUN_005964c0 (abstract branch, FUN_005af4b0) puts a carried squadron
@@ -2928,13 +2939,13 @@ mod tests {
         // A squadron's shield ratio is 1 while it has hull: its slot +0x64
         // (0x5b9c30) writes +0x3e8, which FUN_005b1710 divides by.
         let squadron = AbstractUnit::Fighter(0);
-        let expected = 15.0 * unit_strength(&battle, squadron)
-            - 0.01
-            - 0.01 * hull_ratio(&battle, squadron);
+        let expected =
+            15.0 * unit_strength(&battle, squadron) - 0.01 - 0.01 * hull_ratio(&battle, squadron);
         assert!((target_priority(&battle, squadron) - expected).abs() < 1e-5);
         // With no hull left the stored recharge is 0, and so the ratio.
         battle.fighters[0].hull_current = 0.0;
-        let expected = 15.0 * unit_strength(&battle, squadron) - 0.01 * hull_ratio(&battle, squadron);
+        let expected =
+            15.0 * unit_strength(&battle, squadron) - 0.01 * hull_ratio(&battle, squadron);
         assert!((target_priority(&battle, squadron) - expected).abs() < 1e-5);
         assert!(shield_ratio > 0.0 && shield_ratio < 0.5);
     }
@@ -3096,9 +3107,24 @@ mod tests {
         world.capital_ship_classes[ship].fighter_capacity = 4;
         world.fleets[alliance].capital_ships[0].id = 5;
         world.fleets[alliance].fighters = vec![
-            FighterEntry { class: escort, count: 2, carrier: Some(5), damage: None },
-            FighterEntry { class: jumper, count: 1, carrier: Some(5), damage: None },
-            FighterEntry { class: escort, count: 1, carrier: None, damage: None },
+            FighterEntry {
+                class: escort,
+                count: 2,
+                carrier: Some(5),
+                damage: None,
+            },
+            FighterEntry {
+                class: jumper,
+                count: 1,
+                carrier: Some(5),
+                damage: None,
+            },
+            FighterEntry {
+                class: escort,
+                count: 1,
+                carrier: None,
+                damage: None,
+            },
         ];
         let FleetBattle { session, .. } = BattleSession::new_for_fleets(
             &world,
@@ -3126,17 +3152,39 @@ mod tests {
             .iter()
             .enumerate()
             .filter(|(_, fighter)| fighter.identity.is_alliance)
-            .map(|(index, fighter)| (index, fighter.in_hangar, fighter.alive, fighter.home_carrier))
+            .map(|(index, fighter)| {
+                (
+                    index,
+                    fighter.in_hangar,
+                    fighter.alive,
+                    fighter.home_carrier,
+                )
+            })
             .collect::<Vec<_>>();
         assert_eq!(
-            ours.iter().map(|&(_, hangar, alive, home)| (hangar, alive, home)).collect::<Vec<_>>(),
-            [(true, false, Some(0)), (true, false, Some(0)), (false, true, Some(0)), (false, true, None)]
+            ours.iter()
+                .map(|&(_, hangar, alive, home)| (hangar, alive, home))
+                .collect::<Vec<_>>(),
+            [
+                (true, false, Some(0)),
+                (true, false, Some(0)),
+                (false, true, Some(0)),
+                (false, true, None)
+            ]
         );
         assert_eq!(session.ships[0].hangar, [ours[0].0, ours[1].0]);
         let stamp = session.ships[0].hangar_launch_stamp;
-        assert!((8.0..=16.0).contains(&stamp) && stamp.fract() == 0.0, "{stamp}");
+        assert!(
+            (8.0..=16.0).contains(&stamp) && stamp.fract() == 0.0,
+            "{stamp}"
+        );
         assert_eq!(
-            session.ships.iter().skip(1).map(|ship| ship.hangar_launch_stamp).collect::<Vec<_>>(),
+            session
+                .ships
+                .iter()
+                .skip(1)
+                .map(|ship| ship.hangar_launch_stamp)
+                .collect::<Vec<_>>(),
             vec![0.0; session.ships.len() - 1]
         );
     }
@@ -3156,7 +3204,11 @@ mod tests {
         let timer = session.ships[0].hangar_launch_stamp;
         let posted = step_until(&mut session, |t| {
             t.turn_events.iter().any(|queued| {
-                queued.event == TacticalTurnEvent::FighterLaunch { carrier: 0, fighter: first }
+                queued.event
+                    == TacticalTurnEvent::FighterLaunch {
+                        carrier: 0,
+                        fighter: first,
+                    }
             })
         });
         // Posted in the updates of the turn whose stamp (+0x87c, the turn
@@ -3211,7 +3263,10 @@ mod tests {
             if lost {
                 session.ships[0].alive = false;
             }
-            session.run_turn_event(TacticalTurnEvent::FighterLaunch { carrier: 0, fighter: first });
+            session.run_turn_event(TacticalTurnEvent::FighterLaunch {
+                carrier: 0,
+                fighter: first,
+            });
             session.fighters[first].in_hangar
         };
         assert!(!launch(false, false));
@@ -3252,7 +3307,11 @@ mod tests {
             tactical.fighters[0].home_carrier = Some(2);
             tactical.sync_fighter_movers();
             for mover in &mut tactical.fighter_movers {
-                mover.anchor = TacticalWorldPosition { x: -30.0, y: 0.0, z: 0.0 };
+                mover.anchor = TacticalWorldPosition {
+                    x: -30.0,
+                    y: 0.0,
+                    z: 0.0,
+                };
             }
             tactical.advance_recovering_fighters(250.0);
             tactical.fighters[0].source_position.x
@@ -3341,7 +3400,10 @@ mod tests {
             class: escort,
             count: 1,
             carrier: None,
-            damage: Some(SquadronDamage { lost: 5, repair: None }),
+            damage: Some(SquadronDamage {
+                lost: 5,
+                repair: None,
+            }),
         }];
         let FleetBattle { session, .. } = BattleSession::new_for_fleets(
             &world,
@@ -3370,7 +3432,10 @@ mod tests {
             3,
             [false, false],
         );
-        assert!(result.fighter_losses.iter().all(|event| event.fleet != alliance));
+        assert!(result
+            .fighter_losses
+            .iter()
+            .all(|event| event.fleet != alliance));
         let lost = result
             .fighter_losses
             .iter()
@@ -4474,7 +4539,10 @@ mod tests {
         battle.session.death_star = Some(death_star);
         battle.death_star_step(false);
         death_star.charge_laser(ABSTRACT_STEP_SECONDS);
-        assert_eq!(battle.session.death_star.unwrap().laser_charge, death_star.laser_charge);
+        assert_eq!(
+            battle.session.death_star.unwrap().laser_charge,
+            death_star.laser_charge
+        );
         for (destroyed, hull) in [(true, 1.0), (false, 0.0)] {
             let mut spent = imperial_death_star(false);
             spent.destroyed = destroyed;
@@ -4802,12 +4870,18 @@ mod tests {
                 ..Default::default()
             });
         assert!(world.capital_ship_classes[death_star].is_death_star());
-        let session = |world: &GameWorld| BattleSession::new(world, battle, alliance, empire, true, 0, 1);
+        let session =
+            |world: &GameWorld| BattleSession::new(world, battle, alliance, empire, true, 0, 1);
         assert!(session(&world).death_star.is_none());
         let mut manufacturing = ManufacturingState::new();
-        manufacturing.enqueue(battle, QueueItem::new(BuildableKind::CapitalShip(death_star), 10));
+        manufacturing.enqueue(
+            battle,
+            QueueItem::new(BuildableKind::CapitalShip(death_star), 10),
+        );
         crate::products::reconcile(&mut world, &manufacturing);
-        let star = session(&world).death_star.expect("the unfinished Death Star");
+        let star = session(&world)
+            .death_star
+            .expect("the unfinished Death Star");
         assert!(star.destroyed);
         assert!(!star.operational());
         assert!(!star.is_alliance);
@@ -4816,7 +4890,10 @@ mod tests {
         // Another class building there brings none.
         let mut manufacturing = ManufacturingState::new();
         let other = world.fleets[empire].capital_ships[0].class;
-        manufacturing.enqueue(battle, QueueItem::new(BuildableKind::CapitalShip(other), 10));
+        manufacturing.enqueue(
+            battle,
+            QueueItem::new(BuildableKind::CapitalShip(other), 10),
+        );
         crate::products::reconcile(&mut world, &manufacturing);
         assert!(session(&world).death_star.is_none());
     }
@@ -5465,12 +5542,14 @@ mod tests {
         assert_eq!(tactical.fighters[1].recovery_state, Recovery::Reserved);
         let mut docking = tactical.clone();
         assert_eq!(
-            step_until(&mut docking, |t| t.fighters[1].recovery_state != Recovery::Reserved),
+            step_until(&mut docking, |t| t.fighters[1].recovery_state
+                != Recovery::Reserved),
             28
         );
         assert_eq!(docking.fighters[1].recovery_state, Recovery::Docking);
         assert_eq!(
-            step_until(&mut docking, |t| t.fighters[1].recovery_state == Recovery::Recovered),
+            step_until(&mut docking, |t| t.fighters[1].recovery_state
+                == Recovery::Recovered),
             40
         );
         tactical.fighters[0].source_position.z = tactical.withdrawal_exit_z(false);
@@ -5518,7 +5597,10 @@ mod tests {
         second.order = TacticalOrder::Recover;
         let mut tactical = session(vec![dead, carrier], vec![returning, stale, first, second]);
         tactical.begin_original_fighter_recovery(&[2, 3]);
-        assert_eq!(tactical.fighters[2].recovery_state, Recovery::AwaitingCarrier);
+        assert_eq!(
+            tactical.fighters[2].recovery_state,
+            Recovery::AwaitingCarrier
+        );
         tactical.advance_recovery_executors();
         assert_eq!(tactical.fighters[2].recovery_target, Some(1));
         assert_eq!(tactical.fighters[2].recovery_state, Recovery::Reserved);
@@ -5688,7 +5770,10 @@ mod tests {
             vec![fighter(true, TacticalWeaponArc::default())],
         );
         free.advance_recovering_fighters(250.0);
-        assert_eq!(free.fighters[0].source_position, TacticalWorldPosition::ORIGIN);
+        assert_eq!(
+            free.fighters[0].source_position,
+            TacticalWorldPosition::ORIGIN
+        );
     }
 
     // FUN_005c7f70 (as FUN_005d0ce0) leaves out a capital ship whose enemy
@@ -5754,7 +5839,9 @@ mod tests {
         for _ in 0..24 {
             tactical.step();
         }
-        assert!(tactical.ai_withdrawal_ms.is_some_and(|left| left < 30_000.0));
+        assert!(tactical
+            .ai_withdrawal_ms
+            .is_some_and(|left| left < 30_000.0));
 
         let mut running = session(weak(), Vec::new());
         running.retreat_allowed = [false, true];
@@ -5838,7 +5925,11 @@ mod tests {
                 forward: TacticalWorldVector {
                     x: 0.0,
                     y: 0.0,
-                    z: if fighter.identity.is_alliance { -1.0 } else { 1.0 },
+                    z: if fighter.identity.is_alliance {
+                        -1.0
+                    } else {
+                        1.0
+                    },
                 },
                 velocity: TacticalWorldVector::ZERO,
             })
@@ -5851,7 +5942,12 @@ mod tests {
         tactical
             .turn_events
             .iter()
-            .filter(|queued| !matches!(queued.event, crate::tactical::TacticalTurnEvent::TaskForceTarget { .. }))
+            .filter(|queued| {
+                !matches!(
+                    queued.event,
+                    crate::tactical::TacticalTurnEvent::TaskForceTarget { .. }
+                )
+            })
             .count()
     }
 
@@ -5888,7 +5984,10 @@ mod tests {
             for _ in 0..24 {
                 tactical.step();
             }
-            tactical.impact_effects.iter().any(|impact| impact.target == 0)
+            tactical
+                .impact_effects
+                .iter()
+                .any(|impact| impact.target == 0)
         };
         assert!(run(false));
         assert!(!run(true));
@@ -6542,13 +6641,19 @@ mod tests {
             tactical.winner
         };
         // The attacker's fighter group with craft keeps it in.
-        assert_eq!(outcome(session(vec![defender()], vec![wing(true, 3)])), None);
+        assert_eq!(
+            outcome(session(vec![defender()], vec![wing(true, 3)])),
+            None
+        );
         // One without craft does not: the defender wins.
         assert_eq!(
             outcome(session(vec![defender()], vec![wing(true, 0)])),
             Some(CombatWinner::Defender)
         );
-        assert_eq!(outcome(session(vec![attacker()], vec![wing(false, 3)])), None);
+        assert_eq!(
+            outcome(session(vec![attacker()], vec![wing(false, 3)])),
+            None
+        );
         assert_eq!(
             outcome(session(vec![attacker()], vec![wing(false, 0)])),
             Some(CombatWinner::Attacker)
@@ -6575,7 +6680,10 @@ mod tests {
     #[test]
     fn a_full_laser_does_not_repeat_its_ready_voice() {
         let mut tactical = session(
-            vec![ship(true, TacticalWeaponArc::default(), 0.0), ship(false, TacticalWeaponArc::default(), 0.0)],
+            vec![
+                ship(true, TacticalWeaponArc::default(), 0.0),
+                ship(false, TacticalWeaponArc::default(), 0.0),
+            ],
             Vec::new(),
         );
         tactical.death_star = Some(crate::tactical::TacticalDeathStar {
@@ -6640,7 +6748,14 @@ mod tests {
             dead.alive = false;
             let mut tactical = session(
                 vec![enemy],
-                vec![member(1.0), member(2.0), other_group, empty, unordered, dead],
+                vec![
+                    member(1.0),
+                    member(2.0),
+                    other_group,
+                    empty,
+                    unordered,
+                    dead,
+                ],
             );
             tactical.death_star = Some(trench_death_star(!alliance));
             let half = tactical.source_layout.battle_extent * 0.5;
@@ -6681,7 +6796,10 @@ mod tests {
             let side_x = if alliance { -1.0 } else { 1.0 };
             assert_eq!(mover.forward, vector(side_x, 0.0, 0.0));
             for index in [0, 1] {
-                assert_ne!(tactical.fighters[index].source_position, start, "{alliance}");
+                assert_ne!(
+                    tactical.fighters[index].source_position, start,
+                    "{alliance}"
+                );
             }
             for index in 2..6 {
                 assert_eq!(tactical.fighters[index].source_position, start);
@@ -6780,9 +6898,8 @@ mod tests {
         // State 2, stamped 3, runs at turn 4 (step 16); the frame's order
         // step then moves the anchor at the squadron's speed, the commander
         // term 1 plus 1 (0x5ba190): 2.0 a second.
-        let anchor_x = |tactical: &BattleSession| {
-            tactical.fighter_mover_of(0).expect("a mover").anchor.x
-        };
+        let anchor_x =
+            |tactical: &BattleSession| tactical.fighter_mover_of(0).expect("a mover").anchor.x;
         for _ in 0..15 {
             tactical.step();
         }
@@ -6869,8 +6986,8 @@ mod tests {
             crate::tactical::ORIGINAL_FIELD_LIMIT_EXTENT_SCALE.to_bits(),
             0x3f2a_aaab
         );
-        let limit =
-            tactical.source_layout.battle_extent * crate::tactical::ORIGINAL_FIELD_LIMIT_EXTENT_SCALE;
+        let limit = tactical.source_layout.battle_extent
+            * crate::tactical::ORIGINAL_FIELD_LIMIT_EXTENT_SCALE;
         let far = crate::tactical::TacticalWorldPosition {
             x: 3.0 * limit,
             y: -3.0 * limit,
@@ -6900,7 +7017,11 @@ mod tests {
         order: TacticalOrder,
         ready: bool,
         rng: OriginalTacticalRng,
-    ) -> (Vec<crate::tactical::TacticalUnitRef>, OriginalTacticalRng, u32) {
+    ) -> (
+        Vec<crate::tactical::TacticalUnitRef>,
+        OriginalTacticalRng,
+        u32,
+    ) {
         use crate::tactical::{TacticalAttackTarget, TacticalTurnEvent};
         let ranges = TacticalWeaponRanges {
             laser_cannon: 100.0,
@@ -6956,9 +7077,12 @@ mod tests {
         use crate::tactical::TacticalUnitRef;
         for draw in 0..=2 {
             let rng = stream_with_weapon_draws(&[draw]);
-            let (sources, after, draws) =
-                weapon_turn(TacticalOrder::AttackCapitalShips, true, rng);
-            let fires = if draw == 0 { vec![TacticalUnitRef::Ship(0)] } else { Vec::new() };
+            let (sources, after, draws) = weapon_turn(TacticalOrder::AttackCapitalShips, true, rng);
+            let fires = if draw == 0 {
+                vec![TacticalUnitRef::Ship(0)]
+            } else {
+                Vec::new()
+            };
             assert_eq!(sources, fires, "draw {draw}");
             assert_eq!(after, after_draws(rng, 1), "draw {draw}");
             assert_eq!(draws, 1, "draw {draw}");
@@ -7015,7 +7139,10 @@ mod tests {
         docked.recovery_state = TacticalFighterRecoveryState::Recovered;
         // An unarmed enemy keeps the battle going and has no arc to draw for.
         let enemy = ship(false, TacticalWeaponArc::default(), 0.0);
-        let mut tactical = session(vec![dead, jumping, enemy], vec![lost, empty, leaving, docked]);
+        let mut tactical = session(
+            vec![dead, jumping, enemy],
+            vec![lost, empty, leaving, docked],
+        );
         let rng = stream_opening_weapon_turns(1);
         tactical.tactical_rng = rng;
         for _ in 0..4 {
@@ -7098,7 +7225,9 @@ mod tests {
         shots
     }
 
-    fn shot_targets(shots: &[crate::tactical::TacticalShot]) -> Vec<crate::tactical::OriginalFighterTarget> {
+    fn shot_targets(
+        shots: &[crate::tactical::TacticalShot],
+    ) -> Vec<crate::tactical::OriginalFighterTarget> {
         shots.iter().map(|shot| shot.target).collect()
     }
 
@@ -7245,7 +7374,10 @@ mod tests {
         let shots = unit_shots(&mut tactical, TacticalUnitRef::Ship(0));
         assert_eq!(
             shot_targets(&shots),
-            [OriginalFighterTarget::Fighter(0), OriginalFighterTarget::Fighter(1)]
+            [
+                OriginalFighterTarget::Fighter(0),
+                OriginalFighterTarget::Fighter(1)
+            ]
         );
         let ship = &tactical.ships[0];
         assert_eq!(ship.weapon_recharge_queue, vec![0, 2]);
@@ -7277,12 +7409,18 @@ mod tests {
         let (whole, whole_strength) = run(1_000_000);
         assert_eq!(
             whole,
-            [OriginalFighterTarget::Fighter(0), OriginalFighterTarget::Fighter(1)]
+            [
+                OriginalFighterTarget::Fighter(0),
+                OriginalFighterTarget::Fighter(1)
+            ]
         );
         let (damaged, damaged_strength) = run(500_000);
         assert_eq!(
             damaged,
-            [OriginalFighterTarget::Fighter(0), OriginalFighterTarget::Fighter(2)]
+            [
+                OriginalFighterTarget::Fighter(0),
+                OriginalFighterTarget::Fighter(2)
+            ]
         );
         assert!((damaged_strength.unwrap() * 2.0 - whole_strength.unwrap()).abs() < 0.000_1);
     }
@@ -7309,7 +7447,10 @@ mod tests {
             shot_targets(&unit_shots(&mut tactical, TacticalUnitRef::Ship(0)))
         };
         assert_eq!(run(60.0, false, false), [OriginalFighterTarget::Fighter(1)]);
-        assert_eq!(run(100.0, false, false), [OriginalFighterTarget::Fighter(1)]);
+        assert_eq!(
+            run(100.0, false, false),
+            [OriginalFighterTarget::Fighter(1)]
+        );
         assert!(run(100.5, false, false).is_empty());
         assert!(run(60.0, true, false).is_empty());
         assert!(run(60.0, false, true).is_empty());
@@ -7388,7 +7529,12 @@ mod tests {
             nearest(at(10.0, 0.0, 0.0), at(0.0, 0.0, 9.9)),
             [OriginalFighterTarget::Capital(2)]
         );
-        for position in [at(100.5, 0.0, 0.0), at(0.0, 100.5, 0.0), at(0.0, 0.0, 100.5), at(60.0, 60.0, 60.0)] {
+        for position in [
+            at(100.5, 0.0, 0.0),
+            at(0.0, 100.5, 0.0),
+            at(0.0, 0.0, 100.5),
+            at(60.0, 60.0, 60.0),
+        ] {
             let mut tactical = session(
                 vec![gunship(true, TacticalWeaponArc::new(0, 0, 4))],
                 Vec::new(),
@@ -7419,7 +7565,12 @@ mod tests {
             behind.source_position.x = -1.0;
             let mut tactical = session(
                 vec![shooter],
-                vec![wing_at(false, 10.0), wing_at(false, 12.0), behind, wing_at(false, -3.0)],
+                vec![
+                    wing_at(false, 10.0),
+                    wing_at(false, 12.0),
+                    behind,
+                    wing_at(false, -3.0),
+                ],
             );
             shot_targets(&unit_shots(&mut tactical, TacticalUnitRef::Ship(0)))
         };
@@ -7432,7 +7583,12 @@ mod tests {
             shooter.hull_current = hull;
             let mut tactical = session(
                 Vec::new(),
-                vec![wing_at(false, 10.0), shooter, wing_at(false, 12.0), wing_at(false, -150.0)],
+                vec![
+                    wing_at(false, 10.0),
+                    shooter,
+                    wing_at(false, 12.0),
+                    wing_at(false, -150.0),
+                ],
             );
             tactical.sync_fighter_movers();
             for mover in &mut tactical.fighter_movers {
@@ -7441,7 +7597,10 @@ mod tests {
                 }
             }
             let shots = unit_shots(&mut tactical, TacticalUnitRef::Fighter(1));
-            (shot_targets(&shots), shots.first().map(|shot| shot.strength))
+            (
+                shot_targets(&shots),
+                shots.first().map(|shot| shot.strength),
+            )
         };
         let (whole, whole_strength) = group(96.0);
         assert_eq!(whole, [OriginalFighterTarget::Fighter(0)]);
@@ -7555,7 +7714,10 @@ mod tests {
             .unwrap()
             .effective_engine_power;
         unit_shots(&mut tactical, TacticalUnitRef::Ship(0));
-        let on = TacticalTurnEvent::TractorOn { source: 0, target: crate::tactical::TacticalUnitRef::Ship(1) };
+        let on = TacticalTurnEvent::TractorOn {
+            source: 0,
+            target: crate::tactical::TacticalUnitRef::Ship(1),
+        };
         assert_eq!(tractor_events(&tactical), [on.clone()]);
         assert!(tactical.ships[0].tractor_request_pending);
         assert_eq!(tactical.tractor_target_of(0), None);
@@ -7564,7 +7726,10 @@ mod tests {
         assert_eq!(tractor_events(&tactical).len(), 1);
 
         tactical.run_turn_event(on);
-        assert_eq!(tactical.tractor_target_of(0), Some(crate::tactical::TacticalUnitRef::Ship(1)));
+        assert_eq!(
+            tactical.tractor_target_of(0),
+            Some(crate::tactical::TacticalUnitRef::Ship(1))
+        );
         assert!(!tactical.ships[0].tractor_request_pending);
         let held = original_tactical_mobility(&tactical.ships, &tactical.field_effects, 1)
             .unwrap()
@@ -7600,7 +7765,10 @@ mod tests {
         let mut gone = tractor_pair(10.0);
         unit_shots(&mut gone, TacticalUnitRef::Ship(0));
         gone.ships[1].alive = false;
-        gone.run_turn_event(TacticalTurnEvent::TractorOn { source: 0, target: crate::tactical::TacticalUnitRef::Ship(1) });
+        gone.run_turn_event(TacticalTurnEvent::TractorOn {
+            source: 0,
+            target: crate::tactical::TacticalUnitRef::Ship(1),
+        });
         assert_eq!(gone.tractor_target_of(0), None);
         assert!(gone.ships[0].tractor_request_pending);
     }
@@ -7617,7 +7785,10 @@ mod tests {
             assert!(tactical.set_tractor_field(0, 1, true));
             tactical
         };
-        let off = TacticalTurnEvent::TractorOff { source: 0, target: crate::tactical::TacticalUnitRef::Ship(1) };
+        let off = TacticalTurnEvent::TractorOff {
+            source: 0,
+            target: crate::tactical::TacticalUnitRef::Ship(1),
+        };
         let mut beyond = held(25.0);
         unit_shots(&mut beyond, TacticalUnitRef::Ship(0));
         assert_eq!(tractor_events(&beyond), [off.clone()]);
@@ -7636,8 +7807,7 @@ mod tests {
         let mut second = gunship(false, TacticalWeaponArc::default());
         second.source_position.z = 12.0;
         other.ships.push(second);
-        other.ships[0].attack_target =
-            Some(crate::tactical::TacticalAttackTarget::CapitalShip(2));
+        other.ships[0].attack_target = Some(crate::tactical::TacticalAttackTarget::CapitalShip(2));
         unit_shots(&mut other, TacticalUnitRef::Ship(0));
         assert_eq!(tractor_events(&other), [off]);
 
@@ -7649,7 +7819,10 @@ mod tests {
         unit_shots(&mut grouped, TacticalUnitRef::Ship(0));
         assert_eq!(
             tractor_events(&grouped),
-            [TacticalTurnEvent::TractorOff { source: 0, target: crate::tactical::TacticalUnitRef::Ship(1) }]
+            [TacticalTurnEvent::TractorOff {
+                source: 0,
+                target: crate::tactical::TacticalUnitRef::Ship(1)
+            }]
         );
     }
 
@@ -7699,7 +7872,10 @@ mod tests {
         assert_eq!(leaving.tractor_target_of(0), None);
 
         tactical.run_turn_event(on);
-        assert_eq!(tactical.tractor_target_of(0), Some(TacticalUnitRef::Fighter(0)));
+        assert_eq!(
+            tactical.tractor_target_of(0),
+            Some(TacticalUnitRef::Fighter(0))
+        );
         assert_eq!(tactical.original_fighter_speed(0), free - 10.0);
         // Out of range, the group is let go.
         tactical.fighters[0].source_position.z = 25.0;
@@ -7720,7 +7896,10 @@ mod tests {
     #[test]
     fn a_tractor_beam_without_power_or_ship_lets_go() {
         use crate::tactical::{TacticalSubsystemKind, TacticalTurnEvent};
-        let off = TacticalTurnEvent::TractorOff { source: 0, target: crate::tactical::TacticalUnitRef::Ship(1) };
+        let off = TacticalTurnEvent::TractorOff {
+            source: 0,
+            target: crate::tactical::TacticalUnitRef::Ship(1),
+        };
         let mut hit = tractor_pair(10.0);
         assert!(hit.set_tractor_field(0, 1, true));
         hit.ships[0].subsystem_damage.tractor = 3;
@@ -7765,7 +7944,8 @@ mod tests {
         let hit = |mut ships: Vec<TacticalShip>, damage: i32, seed: u32| {
             let mut rng = OriginalTacticalRng::new(seed);
             let mut effects = Vec::new();
-            let result = apply_original_tactical_capital_hit(&mut ships, &mut effects, 0, damage, &mut rng);
+            let result =
+                apply_original_tactical_capital_hit(&mut ships, &mut effects, 0, damage, &mut rng);
             (ships, result, rng)
         };
         let after = |seed: u32, draws: usize| {
@@ -7777,16 +7957,25 @@ mod tests {
         };
         // The shield holds: one draw; it takes all 10, so a hit (100%).
         let (ships, (stage, hits), rng) = hit(target(10, 100), 10, 3);
-        assert_eq!((ships[0].shield, ships[0].hull_current, stage), (0, 100, OriginalTacticalImpactStage::Hit));
+        assert_eq!(
+            (ships[0].shield, ships[0].hull_current, stage),
+            (0, 100, OriginalTacticalImpactStage::Hit)
+        );
         assert_eq!(hits, [crate::tactical::TacticalSubsystemKind::Shields]);
         assert_eq!(rng, after(3, 1));
         // Through it: the shield is 0, the hull takes the rest, one draw.
         let (ships, (stage, _), rng) = hit(target(10, 100), 30, 3);
-        assert_eq!((ships[0].shield, ships[0].hull_current, stage), (0, 80, OriginalTacticalImpactStage::Damage));
+        assert_eq!(
+            (ships[0].shield, ships[0].hull_current, stage),
+            (0, 80, OriginalTacticalImpactStage::Damage)
+        );
         assert_eq!(rng, after(3, 1));
         // Destroyed: no draw.
         let (ships, (stage, hits), rng) = hit(target(10, 15), 30, 3);
-        assert_eq!((ships[0].hull_current, ships[0].alive, stage), (0, false, OriginalTacticalImpactStage::Destroyed));
+        assert_eq!(
+            (ships[0].hull_current, ships[0].alive, stage),
+            (0, false, OriginalTacticalImpactStage::Destroyed)
+        );
         assert!(hits.is_empty());
         assert_eq!(rng, after(3, 0));
         // A ship already lost is left alone.
@@ -7818,7 +8007,9 @@ mod tests {
     // is not below 0, else the hull's (0x11).
     #[test]
     fn a_capital_hit_sounds_the_shield_while_it_holds() {
-        use crate::tactical::{OriginalFighterTarget, TacticalAudioEvent, TacticalShot, TacticalUnitRef, WeaponKind};
+        use crate::tactical::{
+            OriginalFighterTarget, TacticalAudioEvent, TacticalShot, TacticalUnitRef, WeaponKind,
+        };
         let sound = |shield: i32, strength: f32| {
             let shooter = gunship(true, TacticalWeaponArc::default());
             let mut target = gunship(false, TacticalWeaponArc::default());
@@ -7888,7 +8079,10 @@ mod tests {
             })
         };
         let held = ion_hit(20, 5.0, &[(0, 100, 25)]);
-        assert_eq!((held.ships[1].shield, held.ships[1].hull_current), (15, 100));
+        assert_eq!(
+            (held.ships[1].shield, held.ships[1].hull_current),
+            (15, 100)
+        );
         assert!(shield_hit(&held));
         let missed = ion_hit(20, 5.0, &[(0, 100, 26)]);
         assert_eq!(missed.ships[1].shield, 15);
@@ -7908,9 +8102,19 @@ mod tests {
         let tactical = ion_hit(
             2,
             6.0,
-            &[(1, 10, 2), (30, 50, 41), (1, 10, 1), (30, 50, 33), (1, 10, 4), (1, 10, 10)],
+            &[
+                (1, 10, 2),
+                (30, 50, 41),
+                (1, 10, 1),
+                (30, 50, 33),
+                (1, 10, 4),
+                (1, 10, 10),
+            ],
         );
-        assert_eq!((tactical.ships[1].shield, tactical.ships[1].hull_current), (0, 100));
+        assert_eq!(
+            (tactical.ships[1].shield, tactical.ships[1].hull_current),
+            (0, 100)
+        );
         let events = tactical
             .turn_events
             .iter()
@@ -7975,7 +8179,10 @@ mod tests {
             tactical.step();
         }
         assert_eq!(tactical.commanders_regrouped, [false, true]);
-        tactical.ships[1..].iter().map(|ship| ship.task_force).collect()
+        tactical.ships[1..]
+            .iter()
+            .map(|ship| ship.task_force)
+            .collect()
     }
 
     fn armed(arc: TacticalWeaponArc, range: f32) -> TacticalShip {
@@ -7999,7 +8206,10 @@ mod tests {
     fn the_first_review_regroups_the_computers_ships() {
         let lasers = || armed(TacticalWeaponArc::new(4, 0, 0), 10.0);
         // Five laser ships: two forces, ships 0-1 and 2-4.
-        assert_eq!(regrouped(vec![lasers(), lasers(), lasers(), lasers(), lasers()]), [0, 0, 1, 1, 1]);
+        assert_eq!(
+            regrouped(vec![lasers(), lasers(), lasers(), lasers(), lasers()]),
+            [0, 0, 1, 1, 1]
+        );
         // Turbolasers (no lasers) first, then lasers, then the unarmed.
         let turbolasers = || armed(TacticalWeaponArc::new(0, 0, 4), 10.0);
         let unarmed = armed(TacticalWeaponArc::default(), 0.0);
@@ -8018,7 +8228,10 @@ mod tests {
         assert_eq!(slots[0], 0);
         assert_eq!(*slots.iter().max().unwrap(), 4);
         // Nine ships make three forces of three.
-        assert_eq!(regrouped(vec![turbolasers(); 9]), [0, 0, 0, 1, 1, 1, 2, 2, 2]);
+        assert_eq!(
+            regrouped(vec![turbolasers(); 9]),
+            [0, 0, 0, 1, 1, 1, 2, 2, 2]
+        );
         // The search for k stops past the list's last slot (3), so the
         // first list makes at most three forces: 25 ships, 8 a force.
         let many = regrouped(vec![turbolasers(); 25]);
@@ -8035,7 +8248,12 @@ mod tests {
         let mut fast = turbolasers(10.0);
         fast.sublight_engine_power = 50.0;
         assert_eq!(
-            regrouped(vec![turbolasers(5.0), turbolasers(20.0), fast, turbolasers(10.0)]),
+            regrouped(vec![
+                turbolasers(5.0),
+                turbolasers(20.0),
+                fast,
+                turbolasers(10.0)
+            ]),
             [1, 0, 0, 1]
         );
         // Range outweighs speed: a fast short-ranged ship comes after slower
@@ -8043,7 +8261,12 @@ mod tests {
         let mut quick = turbolasers(5.0);
         quick.sublight_engine_power = 50.0;
         assert_eq!(
-            regrouped(vec![turbolasers(20.0), quick, turbolasers(10.0), turbolasers(1.0)]),
+            regrouped(vec![
+                turbolasers(20.0),
+                quick,
+                turbolasers(10.0),
+                turbolasers(1.0)
+            ]),
             [0, 1, 0, 1]
         );
     }
@@ -8074,8 +8297,14 @@ mod tests {
         let mut tactical = recovery(1, 1);
         tactical.advance_recovery_executors();
         assert_eq!(tactical.fighters[0].recovery_state, Recovery::Reserved);
-        let reserved = TacticalTurnEvent::FighterReserved { fighter: 0, carrier: 0 };
-        assert!(tactical.turn_events.iter().any(|queued| queued.event == reserved));
+        let reserved = TacticalTurnEvent::FighterReserved {
+            fighter: 0,
+            carrier: 0,
+        };
+        assert!(tactical
+            .turn_events
+            .iter()
+            .any(|queued| queued.event == reserved));
         tactical.run_turn_event(reserved);
         assert_eq!(tactical.fighters[0].recovery_state, Recovery::Returning);
         assert_eq!(tactical.fighters[0].recovery_target, Some(0));
@@ -8090,20 +8319,32 @@ mod tests {
         let mut tactical = recovery(1, 2);
         tactical.fighters[1].order = TacticalOrder::None;
         tactical.advance_recovery_executors();
-        tactical.run_turn_event(TacticalTurnEvent::FighterReserved { fighter: 0, carrier: 0 });
+        tactical.run_turn_event(TacticalTurnEvent::FighterReserved {
+            fighter: 0,
+            carrier: 0,
+        });
         tactical.fighters[0].recovery_state = Recovery::Docking;
         let mut lost = tactical.clone();
         lost.ships[0].alive = false;
-        lost.run_turn_event(TacticalTurnEvent::FighterDocked { fighter: 0, carrier: 0 });
+        lost.run_turn_event(TacticalTurnEvent::FighterDocked {
+            fighter: 0,
+            carrier: 0,
+        });
         assert_eq!(lost.fighters[0].recovery_state, Recovery::Docking);
-        tactical.run_turn_event(TacticalTurnEvent::FighterDocked { fighter: 0, carrier: 0 });
+        tactical.run_turn_event(TacticalTurnEvent::FighterDocked {
+            fighter: 0,
+            carrier: 0,
+        });
         assert_eq!(tactical.fighters[0].recovery_state, Recovery::Recovered);
         assert!(!tactical.fighters[0].alive);
         // The other group asks now: no room.
         tactical.fighters[1].order = TacticalOrder::Recover;
         tactical.begin_original_fighter_recovery(&[1]);
         tactical.advance_recovery_executors();
-        assert_eq!(tactical.fighters[1].recovery_state, Recovery::AwaitingCarrier);
+        assert_eq!(
+            tactical.fighters[1].recovery_state,
+            Recovery::AwaitingCarrier
+        );
     }
 
     // FUN_005b8630: the player's group's last member docked plays its
@@ -8116,16 +8357,25 @@ mod tests {
             for fighter in &mut tactical.fighters {
                 fighter.fighter_group = group;
             }
-            tactical.run_turn_event(TacticalTurnEvent::FighterDocked { fighter: 0, carrier: 0 });
+            tactical.run_turn_event(TacticalTurnEvent::FighterDocked {
+                fighter: 0,
+                carrier: 0,
+            });
             let first = tactical.take_pending_voice_cues();
-            tactical.run_turn_event(TacticalTurnEvent::FighterDocked { fighter: 1, carrier: 0 });
+            tactical.run_turn_event(TacticalTurnEvent::FighterDocked {
+                fighter: 1,
+                carrier: 0,
+            });
             (first, tactical.take_pending_voice_cues())
         };
         assert_eq!(
             voices(3),
             (
                 Vec::new(),
-                vec![TacticalVoiceCue::fighter_recovery_complete(TacticalVoiceFaction::Alliance, 3)]
+                vec![TacticalVoiceCue::fighter_recovery_complete(
+                    TacticalVoiceFaction::Alliance,
+                    3
+                )]
             )
         );
         assert_eq!(voices(4), (Vec::new(), Vec::new()));
@@ -8206,20 +8456,41 @@ mod tests {
             strength: 50.0,
         };
         // A source out of the fight shows no projectile.
-        let mut gone = session(vec![ship(true, TacticalWeaponArc::default(), 0.0), ship(false, TacticalWeaponArc::default(), 0.0)], Vec::new());
+        let mut gone = session(
+            vec![
+                ship(true, TacticalWeaponArc::default(), 0.0),
+                ship(false, TacticalWeaponArc::default(), 0.0),
+            ],
+            Vec::new(),
+        );
         gone.ships[0].alive = false;
         gone.fire_weapon_shot(shot);
         assert!(gone.weapon_effects.is_empty());
         assert!(gone.pending_audio_cues.is_empty());
         // A target out of the fight takes no hit.
-        let mut jumped = session(vec![ship(true, TacticalWeaponArc::default(), 0.0), ship(false, TacticalWeaponArc::default(), 0.0)], Vec::new());
+        let mut jumped = session(
+            vec![
+                ship(true, TacticalWeaponArc::default(), 0.0),
+                ship(false, TacticalWeaponArc::default(), 0.0),
+            ],
+            Vec::new(),
+        );
         jumped.ships[1].retreat_progress = 1_000.0;
         let before = (jumped.ships[1].hull_current, jumped.ships[1].shield);
         jumped.hit_weapon_shot(shot);
-        assert_eq!((jumped.ships[1].hull_current, jumped.ships[1].shield), before);
+        assert_eq!(
+            (jumped.ships[1].hull_current, jumped.ships[1].shield),
+            before
+        );
         assert!(jumped.impact_effects.is_empty());
         // In the fight, both apply.
-        let mut fighting = session(vec![ship(true, TacticalWeaponArc::default(), 0.0), ship(false, TacticalWeaponArc::default(), 0.0)], Vec::new());
+        let mut fighting = session(
+            vec![
+                ship(true, TacticalWeaponArc::default(), 0.0),
+                ship(false, TacticalWeaponArc::default(), 0.0),
+            ],
+            Vec::new(),
+        );
         fighting.ships[1].source_position.z = 10.0;
         fighting.fire_weapon_shot(shot);
         assert_eq!(fighting.weapon_effects.len(), 1);
@@ -8390,7 +8661,12 @@ mod tests {
             crate::tactical::TacticalAudioEvent::LaserAtImperialFighter
         };
         let expected = (0..3)
-            .flat_map(|_| [at_fighter, crate::tactical::TacticalAudioEvent::LaserShieldHit])
+            .flat_map(|_| {
+                [
+                    at_fighter,
+                    crate::tactical::TacticalAudioEvent::LaserShieldHit,
+                ]
+            })
             .map(|event| {
                 let variant = draws.inclusive(0, u32::from(event.variant_count() - 1));
                 event.resource_base() + variant
@@ -8411,7 +8687,11 @@ mod tests {
             ));
         }
         assert_eq!(
-            tactical.pending_audio_cues.iter().map(|cue| cue.resource_id).collect::<Vec<_>>(),
+            tactical
+                .pending_audio_cues
+                .iter()
+                .map(|cue| cue.resource_id)
+                .collect::<Vec<_>>(),
             expected
         );
         // Every sound is one of its event's variants.
@@ -8435,7 +8715,10 @@ mod tests {
         }));
 
         // The Death Star.
-        let mut star = session(vec![ship(false, TacticalWeaponArc::default(), 0.0)], vec![fighter(true, TacticalWeaponArc::default())]);
+        let mut star = session(
+            vec![ship(false, TacticalWeaponArc::default(), 0.0)],
+            vec![fighter(true, TacticalWeaponArc::default())],
+        );
         star.death_star = Some(trench_death_star(false));
         let torpedo = shot(
             TacticalUnitRef::Fighter(0),
@@ -8453,13 +8736,19 @@ mod tests {
             star.pending_audio_cues.last().unwrap().resource_id,
             crate::tactical::TacticalAudioEvent::HullHit.resource_base() + variant
         );
-        star.hit_weapon_shot(TacticalShot { strength: 70.0, ..torpedo });
+        star.hit_weapon_shot(TacticalShot {
+            strength: 70.0,
+            ..torpedo
+        });
         assert!(star.death_star.unwrap().destroyed);
         assert_eq!(star.death_star.unwrap().hull, 0.0);
         // Out of the fight: destroyed, or without hull.
         star.hit_weapon_shot(torpedo);
         assert_eq!(star.death_star.unwrap().hull, 0.0);
-        let mut empty_star = session(Vec::new(), vec![fighter(true, TacticalWeaponArc::default())]);
+        let mut empty_star = session(
+            Vec::new(),
+            vec![fighter(true, TacticalWeaponArc::default())],
+        );
         let mut hulk = trench_death_star(false);
         hulk.hull = 0.0;
         empty_star.death_star = Some(hulk);
@@ -8484,7 +8773,10 @@ mod tests {
         let mut shots = Vec::new();
         run.fire_unit_weapons(crate::tactical::TacticalUnitRef::Fighter(0), &mut shots);
         assert_eq!(
-            shots.iter().find(|shot| shot.kind == WeaponKind::FighterAttack).map(|shot| shot.strength),
+            shots
+                .iter()
+                .find(|shot| shot.kind == WeaponKind::FighterAttack)
+                .map(|shot| shot.strength),
             Some(16.0 * ORIGINAL_FIGHTER_TORPEDO_STRENGTH)
         );
     }
@@ -8505,7 +8797,10 @@ mod tests {
         target.hull_max = 1_000;
         target.subsystem_capacity.shields = true;
         target.refresh_subsystem_condition();
-        let mut tactical = session(vec![ship(true, TacticalWeaponArc::default(), 0.0), target], Vec::new());
+        let mut tactical = session(
+            vec![ship(true, TacticalWeaponArc::default(), 0.0), target],
+            Vec::new(),
+        );
         tactical.combat_tick = 20;
         tactical.hit_weapon_shot(TacticalShot {
             source: TacticalUnitRef::Ship(0),
@@ -8555,9 +8850,18 @@ mod tests {
     #[test]
     fn the_battle_extent_grows_by_three_a_unit_of_the_larger_side() {
         use crate::tactical::OriginalTacticalLayout;
-        assert_eq!(OriginalTacticalLayout::from_active_counts(0, 0).battle_extent, 100.0);
-        assert_eq!(OriginalTacticalLayout::from_active_counts(4, 7).battle_extent, 121.0);
-        assert_eq!(OriginalTacticalLayout::from_active_counts(9, 2).battle_extent, 127.0);
+        assert_eq!(
+            OriginalTacticalLayout::from_active_counts(0, 0).battle_extent,
+            100.0
+        );
+        assert_eq!(
+            OriginalTacticalLayout::from_active_counts(4, 7).battle_extent,
+            121.0
+        );
+        assert_eq!(
+            OriginalTacticalLayout::from_active_counts(9, 2).battle_extent,
+            127.0
+        );
     }
 
     // A0 TAC-01-C007 / TAC-01-C009 (Battle at Yavin, day 234, Imperial
@@ -8629,7 +8933,10 @@ mod tests {
             .iter()
             .find(|mover| mover.forward.z < 0.0)
             .unwrap();
-        assert_eq!(tactical.force_member_place(empire, &[1, 2], 1), at(12.0, 53.0));
+        assert_eq!(
+            tactical.force_member_place(empire, &[1, 2], 1),
+            at(12.0, 53.0)
+        );
     }
 
     // FUN_005a96b0 runs at a turn's start (every fourth step) the events
@@ -8644,7 +8951,10 @@ mod tests {
         let own = || ship(true, TacticalWeaponArc::default(), 0.0);
         let mut tactical = session(vec![enemy, own(), own(), own(), own()], Vec::new());
         for (stamp, index) in [(0, 1), (1, 2), (2, 3), (3, 4)] {
-            tactical.post_turn_event(stamp, TacticalTurnEvent::JumpEnd(TacticalUnitRef::Ship(index)));
+            tactical.post_turn_event(
+                stamp,
+                TacticalTurnEvent::JumpEnd(TacticalUnitRef::Ship(index)),
+            );
         }
         let alive = |t: &BattleSession| (1..5).map(|i| t.ships[i].alive).collect::<Vec<_>>();
         for _ in 0..11 {
@@ -9423,7 +9733,11 @@ mod tests {
     fn a_fighter_route_comes_before_its_target() {
         use crate::tactical::TacticalWorldPosition;
         let mut tactical = dogfight();
-        let point = TacticalWorldPosition { x: 40.0, y: 0.0, z: -50.0 };
+        let point = TacticalWorldPosition {
+            x: 40.0,
+            y: 0.0,
+            z: -50.0,
+        };
         tactical.fighters[0].navigation_route = vec![point];
         tactical.advance_fighter_approach();
         let anchor = tactical.fighter_mover_of(0).expect("a mover").anchor;
@@ -9441,8 +9755,14 @@ mod tests {
         let mut tactical = dogfight();
         tactical.sync_fighter_movers();
         let start = tactical.fighter_mover_of(0).expect("a mover").anchor;
-        let near = TacticalWorldPosition { x: start.x + 0.9, ..start };
-        let far = TacticalWorldPosition { x: start.x + 30.0, ..start };
+        let near = TacticalWorldPosition {
+            x: start.x + 0.9,
+            ..start
+        };
+        let far = TacticalWorldPosition {
+            x: start.x + 30.0,
+            ..start
+        };
         tactical.fighters[0].navigation_route = vec![near, far];
         let cues = tactical.pending_voice_cues.len();
         tactical.advance_fighter_approach();
@@ -9665,7 +9985,9 @@ mod tests {
             y: 0.0,
             z: -50.0,
         };
-        assert!(!BattleSession::step_force_anchor(&mut mover, behind, 1.0, 250.0));
+        assert!(!BattleSession::step_force_anchor(
+            &mut mover, behind, 1.0, 250.0
+        ));
         assert_eq!(mover.forward.z, -1.0);
         assert_eq!((mover.lateral.x, mover.lateral.z), (1.0, 0.0));
         assert!((mover.anchor.z + 0.95).abs() < 1e-6);
@@ -9677,7 +9999,9 @@ mod tests {
             z: -angle.cos(),
         };
         let near = mover.anchor;
-        assert!(BattleSession::step_force_anchor(&mut mover, near, 1.0, 250.0));
+        assert!(BattleSession::step_force_anchor(
+            &mut mover, near, 1.0, 250.0
+        ));
         assert_eq!(mover.forward.z, -1.0);
         assert_eq!(
             (mover.velocity.x, mover.velocity.y, mover.velocity.z),
@@ -9714,7 +10038,10 @@ mod tests {
         use crate::tactical::{
             original_surround_slot, TacticalForceKey, TacticalForceMover, TacticalWorldPosition,
         };
-        let tactical = session(vec![ship(true, TacticalWeaponArc::default(), 0.0)], Vec::new());
+        let tactical = session(
+            vec![ship(true, TacticalWeaponArc::default(), 0.0)],
+            Vec::new(),
+        );
         let mut mover = TacticalForceMover {
             force: TacticalForceKey::Ship(0),
             tactic: TacticalTactic::Surround,
@@ -9772,7 +10099,10 @@ mod tests {
         tactical.advance_original_tactical_movement(250.0);
         let wanted = tactical.ships[0].source_desired_forward;
         // Bearing (1, 0, 0) turned by pi / 2: (0, 0, 1).
-        assert!(wanted.x.abs() < 1e-5 && (wanted.z - 1.0).abs() < 1e-5, "{wanted:?}");
+        assert!(
+            wanted.x.abs() < 1e-5 && (wanted.z - 1.0).abs() < 1e-5,
+            "{wanted:?}"
+        );
         tactical.ships[0].weapon_arcs[1] = TacticalWeaponArc::default();
         tactical.ships[0].weapon_arcs[0] = TacticalWeaponArc::new(0, 4, 0);
         tactical.advance_original_tactical_movement(250.0);
@@ -9802,7 +10132,11 @@ mod tests {
             tactical.advance_original_tactical_movement(250.0);
         }
         let moved = (tactical.ships[0].source_position.z - place_z).abs();
-        assert!(moved < start, "{:?} {place_z}", tactical.ships[0].source_position);
+        assert!(
+            moved < start,
+            "{:?} {place_z}",
+            tactical.ships[0].source_position
+        );
     }
 
     fn test_mover(tactic: TacticalTactic) -> crate::tactical::TacticalForceMover {
@@ -9855,7 +10189,8 @@ mod tests {
             (vector(0.1, -0.2, 0.42), vector(0.3, 0.9, -0.3)),
         ];
         for (from, to) in cases {
-            for (maneuverability, milliseconds) in [(0, 250.0), (4, 250.0), (9, 40.0), (20, 5000.0)] {
+            for (maneuverability, milliseconds) in [(0, 250.0), (4, 250.0), (9, 40.0), (20, 5000.0)]
+            {
                 let mut unit = ship(true, TacticalWeaponArc::default(), 0.0);
                 unit.maneuverability = maneuverability;
                 unit.source_forward = from.normalized();
@@ -9868,7 +10203,10 @@ mod tests {
                     original_capital_turn_rate(maneuverability),
                     milliseconds,
                 );
-                assert!(near(forward, unit.source_forward), "{from:?} {to:?} {forward:?}");
+                assert!(
+                    near(forward, unit.source_forward),
+                    "{from:?} {to:?} {forward:?}"
+                );
                 let angle = crate::tactical::source_direction_angle(from, to);
                 let step = original_capital_turn_rate(maneuverability) * milliseconds * 0.001;
                 assert!((applied.abs() - step.min(angle)).abs() < 1e-5, "{applied}");
@@ -10013,7 +10351,10 @@ mod tests {
         };
         mover.heading = vector(0.0, 0.6, 0.8);
         BattleSession::step_force_anchor(&mut mover, point, 1.0, 250.0);
-        assert!(near(mover.velocity, vector(0.0, 0.6 * 3.8 * 0.4, 0.8 * 3.8)), "{mover:?}");
+        assert!(
+            near(mover.velocity, vector(0.0, 0.6 * 3.8 * 0.4, 0.8 * 3.8)),
+            "{mover:?}"
+        );
         assert!((mover.anchor.y - 0.6 * 3.8 * 0.4 * 0.25).abs() < 1e-6);
         assert!((mover.anchor.z - 0.8 * 3.8 * 0.25).abs() < 1e-6);
 
@@ -10031,8 +10372,14 @@ mod tests {
         let mut surround = test_mover(TacticalTactic::Surround);
         surround.forward = vector(0.6, 0.0, 0.8);
         BattleSession::step_force_anchor(&mut surround, behind, 1.0, 250.0);
-        assert!(near(surround.forward, vector(-0.6, 0.0, -0.8)), "{surround:?}");
-        assert!(near(surround.heading, vector(-1.0, 0.0, 0.0)), "{surround:?}");
+        assert!(
+            near(surround.forward, vector(-0.6, 0.0, -0.8)),
+            "{surround:?}"
+        );
+        assert!(
+            near(surround.heading, vector(-1.0, 0.0, 0.0)),
+            "{surround:?}"
+        );
 
         let mut turning = test_mover(TacticalTactic::StandOff);
         turning.lateral = vector(0.6, 0.0, 0.8);
@@ -10046,7 +10393,10 @@ mod tests {
         BattleSession::step_force_anchor(&mut turning, aside, 1.0, 250.0);
         let (sin, cos) = (-std::f32::consts::FRAC_PI_8).sin_cos();
         assert!(
-            near(turning.lateral, vector(0.6 * cos - sin * 0.8, 0.0, 0.6 * sin + cos * 0.8)),
+            near(
+                turning.lateral,
+                vector(0.6 * cos - sin * 0.8, 0.0, 0.6 * sin + cos * 0.8)
+            ),
             "{turning:?}"
         );
     }
@@ -10072,7 +10422,11 @@ mod tests {
         tactical.advance_original_tactical_movement(250.0);
         let forward = expected.source_forward;
         let velocity = vector(forward.x * own * 0.8, 0.0, forward.z * own * 0.8);
-        assert!(near(tactical.ships[0].source_velocity, velocity), "{:?}", tactical.ships[0]);
+        assert!(
+            near(tactical.ships[0].source_velocity, velocity),
+            "{:?}",
+            tactical.ships[0]
+        );
         assert!((tactical.ships[0].source_position.x - velocity.x * 0.25).abs() < 1e-5);
         assert!((tactical.ships[0].source_position.z - (-40.0 + velocity.z * 0.25)).abs() < 1e-5);
     }
@@ -10114,7 +10468,10 @@ mod tests {
         });
         fresh.advance_original_tactical_movement(250.0);
         assert_eq!(fresh.force_movers[0].velocity.y, 1.0);
-        assert!(near(fresh.ships[0].source_desired_forward, TacticalWorldVector::SOURCE_FORWARD));
+        assert!(near(
+            fresh.ships[0].source_desired_forward,
+            TacticalWorldVector::SOURCE_FORWARD
+        ));
     }
 
     // FUN_005cc300: closing on a target arrives within 2.0, a route, a
@@ -10162,13 +10519,19 @@ mod tests {
         // Beyond the field's middle, on the far side.
         tactical.ships[0].source_position.z = -exit + 10.0;
         tactical.advance_original_tactical_movement(250.0);
-        assert!(near(tactical.ships[0].source_desired_forward, vector(0.0, 0.0, -1.0)));
+        assert!(near(
+            tactical.ships[0].source_desired_forward,
+            vector(0.0, 0.0, -1.0)
+        ));
         // Between the middle and its own exit.
         let mut nearer = session(tactical.ships.clone(), Vec::new());
         nearer.ships[0].source_position.z = exit * 0.5;
         nearer.ships[0].source_desired_forward = vector(0.0, 0.0, -1.0);
         nearer.advance_original_tactical_movement(250.0);
-        assert!(near(nearer.ships[0].source_desired_forward, vector(0.0, 0.0, -1.0)));
+        assert!(near(
+            nearer.ships[0].source_desired_forward,
+            vector(0.0, 0.0, -1.0)
+        ));
         // On its exit line and past it, still away from its side: it keeps
         // turning its bow there before the jump.
         for z in [exit, exit - 5.0] {
@@ -10177,7 +10540,10 @@ mod tests {
             there.ships[0].source_forward = vector(1.0, 0.0, 0.0);
             there.ships[0].source_desired_forward = vector(1.0, 0.0, 0.0);
             there.advance_original_tactical_movement(250.0);
-            assert!(near(there.ships[0].source_desired_forward, vector(0.0, 0.0, -1.0)));
+            assert!(near(
+                there.ships[0].source_desired_forward,
+                vector(0.0, 0.0, -1.0)
+            ));
             assert!(there.ships[0].source_forward.z < 0.0);
         }
     }
@@ -10198,27 +10564,62 @@ mod tests {
         assert_eq!(band(own, &[], -0.5, 2.0), (9.5, false));
         assert_eq!(band(own, &[], 0.0, 2.0), (10.0, false));
         // A ship above at 13: the ceiling is 13 - 1 - 1 = 11.
-        assert_eq!(band(own, &[neighbour(13.0, 1.0, 1)], 5.0, 2.0), (11.0, false));
+        assert_eq!(
+            band(own, &[neighbour(13.0, 1.0, 1)], 5.0, 2.0),
+            (11.0, false)
+        );
         // Diving is not limited by a ship above.
-        assert_eq!(band(own, &[neighbour(13.0, 1.0, 1)], -5.0, 2.0), (8.0, false));
+        assert_eq!(
+            band(own, &[neighbour(13.0, 1.0, 1)], -5.0, 2.0),
+            (8.0, false)
+        );
         // A ship below at 7.5: the floor is 9.5.
-        assert_eq!(band(own, &[neighbour(7.5, 1.0, 1)], -5.0, 2.0), (9.5, false));
+        assert_eq!(
+            band(own, &[neighbour(7.5, 1.0, 1)], -5.0, 2.0),
+            (9.5, false)
+        );
         // Climbing is not limited by a ship below.
-        assert_eq!(band(own, &[neighbour(7.5, 1.0, 1)], 5.0, 2.0), (12.0, false));
+        assert_eq!(
+            band(own, &[neighbour(7.5, 1.0, 1)], 5.0, 2.0),
+            (12.0, false)
+        );
         // A floor exactly at its height is not inside it: it climbs.
-        assert_eq!(band(own, &[neighbour(8.0, 1.0, 1)], 5.0, 1.0), (11.0, false));
+        assert_eq!(
+            band(own, &[neighbour(8.0, 1.0, 1)], 5.0, 1.0),
+            (11.0, false)
+        );
         // The ceiling at its own height holds the climb.
-        assert_eq!(band(own, &[neighbour(12.0, 1.0, 1)], 5.0, 2.0), (10.0, true));
+        assert_eq!(
+            band(own, &[neighbour(12.0, 1.0, 1)], 5.0, 2.0),
+            (10.0, true)
+        );
         // Inside the ceiling (9.5) it steps down, at most the step.
-        assert_eq!(band(own, &[neighbour(11.5, 1.0, 1)], 5.0, 0.3), (9.7, false));
-        assert_eq!(band(own, &[neighbour(11.5, 1.0, 1)], 5.0, 2.0), (9.5, false));
+        assert_eq!(
+            band(own, &[neighbour(11.5, 1.0, 1)], 5.0, 0.3),
+            (9.7, false)
+        );
+        assert_eq!(
+            band(own, &[neighbour(11.5, 1.0, 1)], 5.0, 2.0),
+            (9.5, false)
+        );
         // Inside the floor (10.5) it steps up.
-        assert_eq!(band(own, &[neighbour(8.5, 1.0, 1)], -5.0, 0.3), (10.3, false));
-        assert_eq!(band(own, &[neighbour(8.5, 1.0, 1)], -5.0, 2.0), (10.5, false));
+        assert_eq!(
+            band(own, &[neighbour(8.5, 1.0, 1)], -5.0, 0.3),
+            (10.3, false)
+        );
+        assert_eq!(
+            band(own, &[neighbour(8.5, 1.0, 1)], -5.0, 2.0),
+            (10.5, false)
+        );
         // Pinned inside both: held (inside both, the ceiling is below the
         // floor, so the code's "fits" branch never runs).
         assert_eq!(
-            band(own, &[neighbour(11.5, 1.0, 1), neighbour(8.5, 1.0, 2)], 5.0, 2.0),
+            band(
+                own,
+                &[neighbour(11.5, 1.0, 1), neighbour(8.5, 1.0, 2)],
+                5.0,
+                2.0
+            ),
             (10.0, true)
         );
         // Pinned low, under a tall ship: still held.
@@ -10233,16 +10634,32 @@ mod tests {
         );
         // At the same height: a higher id goes above, a lower or equal one
         // below; either way it is inside and steps out.
-        assert_eq!(band(own, &[neighbour(10.0, 1.0, 9)], 0.0, 0.5), (9.5, false));
-        assert_eq!(band(own, &[neighbour(10.0, 1.0, 5)], 0.0, 0.5), (10.5, false));
+        assert_eq!(
+            band(own, &[neighbour(10.0, 1.0, 9)], 0.0, 0.5),
+            (9.5, false)
+        );
+        assert_eq!(
+            band(own, &[neighbour(10.0, 1.0, 5)], 0.0, 0.5),
+            (10.5, false)
+        );
         // With only a ship above, a same-height one with a lower id goes above.
         assert_eq!(
-            band(own, &[neighbour(20.0, 1.0, 9), neighbour(10.0, 1.0, 1)], 0.0, 0.5),
+            band(
+                own,
+                &[neighbour(20.0, 1.0, 9), neighbour(10.0, 1.0, 1)],
+                0.0,
+                0.5
+            ),
             (9.5, false)
         );
         // With only a ship below, a higher id goes below.
         assert_eq!(
-            band(own, &[neighbour(0.0, 1.0, 1), neighbour(10.0, 1.0, 9)], 0.0, 0.5),
+            band(
+                own,
+                &[neighbour(0.0, 1.0, 1), neighbour(10.0, 1.0, 9)],
+                0.0,
+                0.5
+            ),
             (10.5, false)
         );
         // With both, it goes above only when the room below (y - floor)
@@ -10250,7 +10667,11 @@ mod tests {
         assert_eq!(
             band(
                 own,
-                &[neighbour(18.0, 1.0, 1), neighbour(7.0, 1.0, 2), neighbour(10.0, 1.0, 9)],
+                &[
+                    neighbour(18.0, 1.0, 1),
+                    neighbour(7.0, 1.0, 2),
+                    neighbour(10.0, 1.0, 9)
+                ],
                 0.0,
                 0.5
             ),
@@ -10260,7 +10681,11 @@ mod tests {
         assert_eq!(
             band(
                 own,
-                &[neighbour(15.0, 1.0, 1), neighbour(5.0, 1.0, 2), neighbour(10.0, 1.0, 9)],
+                &[
+                    neighbour(15.0, 1.0, 1),
+                    neighbour(5.0, 1.0, 2),
+                    neighbour(10.0, 1.0, 9)
+                ],
                 0.0,
                 0.5
             ),
@@ -10270,7 +10695,11 @@ mod tests {
         assert_eq!(
             band(
                 own,
-                &[neighbour(18.0, 1.0, 1), neighbour(0.0, 1.0, 2), neighbour(10.0, 1.0, 9)],
+                &[
+                    neighbour(18.0, 1.0, 1),
+                    neighbour(0.0, 1.0, 2),
+                    neighbour(10.0, 1.0, 9)
+                ],
                 0.0,
                 0.5
             ),
@@ -10279,7 +10708,11 @@ mod tests {
         assert_eq!(
             band(
                 own,
-                &[neighbour(17.0, 1.0, 1), neighbour(5.0, 1.0, 2), neighbour(10.0, 1.0, 9)],
+                &[
+                    neighbour(17.0, 1.0, 1),
+                    neighbour(5.0, 1.0, 2),
+                    neighbour(10.0, 1.0, 9)
+                ],
                 0.0,
                 0.5
             ),
@@ -10289,7 +10722,11 @@ mod tests {
         assert_eq!(
             band(
                 own,
-                &[neighbour(13.0, 1.0, 1), neighbour(2.0, 1.0, 2), neighbour(10.0, 1.0, 9)],
+                &[
+                    neighbour(13.0, 1.0, 1),
+                    neighbour(2.0, 1.0, 2),
+                    neighbour(10.0, 1.0, 9)
+                ],
                 0.0,
                 0.5
             ),
@@ -10528,7 +10965,10 @@ mod tests {
         let (sin, cos) = turn.sin_cos();
         let offset = tactical.force_detours[0].offset;
         assert!(
-            near(offset, vector(20.0 * cos - sin * 10.0, 4.0, 20.0 * sin + cos * 10.0)),
+            near(
+                offset,
+                vector(20.0 * cos - sin * 10.0, 4.0, 20.0 * sin + cos * 10.0)
+            ),
             "{offset:?}"
         );
         // A new tactic rebuilds the mover and drops the record.
@@ -10576,17 +11016,22 @@ mod tests {
         assert!(tactical.ships[1].attack_target.is_none());
         assert!(tactical.fighters[1].attack_target.is_none());
         // The player's units get none.
-        assert!(links.iter().all(|(_, units, _)| !units.iter().any(|unit| matches!(
-            unit,
-            TacticalUnitRef::Ship(0) | TacticalUnitRef::Fighter(0)
-        ))));
+        assert!(links.iter().all(|(_, units, _)| !units
+            .iter()
+            .any(|unit| matches!(unit, TacticalUnitRef::Ship(0) | TacticalUnitRef::Fighter(0)))));
         // Turn 4: the cruiser takes the player's ship, the TIEs the
         // player's fighters.
         for _ in 0..12 {
             tactical.step();
         }
-        assert_eq!(tactical.ships[1].attack_target, Some(TacticalAttackTarget::CapitalShip(0)));
-        assert_eq!(tactical.fighters[1].attack_target, Some(TacticalAttackTarget::FighterGroup(0)));
+        assert_eq!(
+            tactical.ships[1].attack_target,
+            Some(TacticalAttackTarget::CapitalShip(0))
+        );
+        assert_eq!(
+            tactical.fighters[1].attack_target,
+            Some(TacticalAttackTarget::FighterGroup(0))
+        );
         assert!(tactical.ships[0].attack_target.is_none());
         // A kept target posts no new link at the next review (turn 7).
         for _ in 0..12 {
@@ -10626,10 +11071,7 @@ mod tests {
         let mut raiding = fighter(false, TacticalWeaponArc::new(2, 0, 0));
         raiding.order = TacticalOrder::AttackDeathStar;
         raiding.fighter_group = 2;
-        let tactical = session(
-            vec![player, idle(1), leaving],
-            vec![recovering, raiding],
-        );
+        let tactical = session(vec![player, idle(1), leaving], vec![recovering, raiding]);
         let units = commander_targets(&tactical, false)
             .into_iter()
             .map(|(unit, _)| unit)
@@ -10746,8 +11188,14 @@ mod tests {
         assert_eq!(commander_superlaser_target(&fallback, false), Some(1));
         // Destroyed or Alliance-owned, it does not fire.
         for broken in [
-            TacticalDeathStar { destroyed: true, ..death_star(100.0) },
-            TacticalDeathStar { is_alliance: true, ..death_star(100.0) },
+            TacticalDeathStar {
+                destroyed: true,
+                ..death_star(100.0)
+            },
+            TacticalDeathStar {
+                is_alliance: true,
+                ..death_star(100.0)
+            },
         ] {
             let mut quiet = tactical.clone();
             quiet.death_star = Some(broken);
@@ -10766,7 +11214,10 @@ mod tests {
             .take_pending_voice_cues()
             .contains(&crate::tactical::TacticalVoiceCue::death_star_firing()));
         // An Alliance computer has no superlaser branch.
-        let mut alliance = session(vec![ship(false, TacticalWeaponArc::new(0, 0, 1), 1.0)], Vec::new());
+        let mut alliance = session(
+            vec![ship(false, TacticalWeaponArc::new(0, 0, 1), 1.0)],
+            Vec::new(),
+        );
         alliance.player_is_attacker = false;
         alliance.death_star = Some(death_star(100.0));
         for _ in 0..4 {
@@ -10808,7 +11259,9 @@ mod tests {
                     wing
                 })
                 .collect::<Vec<_>>();
-            fighters.extend((0..empire_groups).map(|_| fighter(false, TacticalWeaponArc::new(2, 0, 0))));
+            fighters.extend(
+                (0..empire_groups).map(|_| fighter(false, TacticalWeaponArc::new(2, 0, 0))),
+            );
             let mut tactical = session(
                 vec![
                     ship(true, TacticalWeaponArc::new(0, 0, 2), 1.0),
@@ -10824,9 +11277,9 @@ mod tests {
             t.turn_events
                 .iter()
                 .filter_map(|queued| match &queued.event {
-                    TacticalTurnEvent::OrderExecutor { order, fighters, .. }
-                        if *order == TacticalOrder::AttackDeathStar =>
-                    {
+                    TacticalTurnEvent::OrderExecutor {
+                        order, fighters, ..
+                    } if *order == TacticalOrder::AttackDeathStar => {
                         Some((queued.stamp, fighters.clone()))
                     }
                     _ => None,
@@ -11020,7 +11473,14 @@ mod tests {
         tactical.advance_fighter_approach();
         assert_eq!(tactical.fighter_movers.len(), 3);
         let mover = tactical.fighter_mover_of(0).expect("a mover").clone();
-        assert_eq!(mover.slots.iter().map(|(index, _)| *index).collect::<Vec<_>>(), vec![0, 1]);
+        assert_eq!(
+            mover
+                .slots
+                .iter()
+                .map(|(index, _)| *index)
+                .collect::<Vec<_>>(),
+            vec![0, 1]
+        );
         assert_eq!(mover.speed, 8.0);
         // From the first member's position, 8 x 0.25 toward the target.
         assert!((mover.anchor.z - 2.0).abs() < 1e-5, "{mover:?}");
@@ -11032,18 +11492,34 @@ mod tests {
         // The second flies toward its place, the anchor less its slot.
         let place = |t: &BattleSession| {
             let anchor = t.fighter_mover_of(0).expect("a mover").anchor;
-            (anchor.x - second.x, anchor.y - second.y, anchor.z - second.z)
+            (
+                anchor.x - second.x,
+                anchor.y - second.y,
+                anchor.z - second.z,
+            )
         };
         let gap = |t: &BattleSession| {
             let (x, y, z) = place(t);
             let at = t.fighters[1].source_position;
             (x - at.x).hypot(y - at.y).hypot(z - at.z)
         };
-        let start = (place(&tactical).0 - 3.0).hypot(place(&tactical).1).hypot(place(&tactical).2);
-        assert!(gap(&tactical) < start, "{:?}", tactical.fighters[1].source_position);
+        let start = (place(&tactical).0 - 3.0)
+            .hypot(place(&tactical).1)
+            .hypot(place(&tactical).2);
+        assert!(
+            gap(&tactical) < start,
+            "{:?}",
+            tactical.fighters[1].source_position
+        );
         // The mover of a squadron in another group is that group's.
-        assert_eq!(tactical.fighter_mover_of(2).map(|mover| mover.group), Some(2));
-        assert_eq!(tactical.fighter_mover_of(3).map(|mover| mover.alliance), Some(false));
+        assert_eq!(
+            tactical.fighter_mover_of(2).map(|mover| mover.group),
+            Some(2)
+        );
+        assert_eq!(
+            tactical.fighter_mover_of(3).map(|mover| mover.alliance),
+            Some(false)
+        );
         // A member gone frees the count: a new one takes slot 2 again.
         tactical.fighters[1].alive = false;
         tactical.fighters.push({
@@ -11063,12 +11539,25 @@ mod tests {
         tactical.fighters[2].fighter_group = 0;
         tactical.update_force_movers();
         let mover = tactical.fighter_mover_of(0).expect("a mover");
-        assert_eq!(mover.slots.iter().map(|(index, _)| *index).collect::<Vec<_>>(), vec![0, 2]);
+        assert_eq!(
+            mover
+                .slots
+                .iter()
+                .map(|(index, _)| *index)
+                .collect::<Vec<_>>(),
+            vec![0, 2]
+        );
         assert_eq!(mover.speed, 1.0);
         // The Alliance's group 2, now empty, loses its mover; the Empire's
         // group 0 keeps its own.
-        assert!(!tactical.fighter_movers.iter().any(|mover| mover.alliance && mover.group == 2));
-        assert!(tactical.fighter_movers.iter().any(|mover| !mover.alliance && mover.group == 0));
+        assert!(!tactical
+            .fighter_movers
+            .iter()
+            .any(|mover| mover.alliance && mover.group == 2));
+        assert!(tactical
+            .fighter_movers
+            .iter()
+            .any(|mover| !mover.alliance && mover.group == 0));
         assert_eq!(tactical.fighter_movers.len(), 2);
         // Group 1 on both sides: the Alliance's emptied, the Empire's kept.
         let mut ours = fighter(true, TacticalWeaponArc::new(2, 0, 0));
@@ -11145,12 +11634,22 @@ mod tests {
         let (sin, cos) = (-std::f32::consts::FRAC_PI_8).sin_cos();
         assert!(near(quarter, vector(-sin, 0.0, cos)), "{quarter:?}");
         // The other way, toward -x, turns the other sign.
-        let west = turn_original_fighter(north, vector(-1.0, 0.0, 0.0), std::f32::consts::FRAC_PI_2, 250.0);
+        let west = turn_original_fighter(
+            north,
+            vector(-1.0, 0.0, 0.0),
+            std::f32::consts::FRAC_PI_2,
+            250.0,
+        );
         assert!(near(west, vector(sin, 0.0, cos)), "{west:?}");
         // Straight up: the height moves q of the way; the level part still
         // turns by acos(0) x q = pi/8 (the routine takes the level dot as
         // it stands), positive as the sign term is 0; then it renormalizes.
-        let up = turn_original_fighter(north, vector(0.0, 1.0, 0.0), std::f32::consts::FRAC_PI_2, 250.0);
+        let up = turn_original_fighter(
+            north,
+            vector(0.0, 1.0, 0.0),
+            std::f32::consts::FRAC_PI_2,
+            250.0,
+        );
         let (sin, cos) = std::f32::consts::FRAC_PI_8.sin_cos();
         assert!(near(up, vector(-sin, 0.25, cos).normalized()), "{up:?}");
         // A tiny angle still turns (no dead band), and nothing turns at
@@ -11213,23 +11712,41 @@ mod tests {
     #[test]
     fn a_squadron_turns_and_flies_off_the_axes() {
         use crate::tactical::{
-            turn_original_fighter, TacticalAttackTarget, TacticalFighterFrame, TacticalWorldPosition,
+            turn_original_fighter, TacticalAttackTarget, TacticalFighterFrame,
+            TacticalWorldPosition,
         };
         let from = vector(0.6, 0.0, 0.8);
         let up = turn_original_fighter(from, vector(0.0, 0.6, 0.8), 1.0, 250.0);
-        assert!(near(up, vector(0.377_927_5, 0.168_720_66, 0.910_331_9)), "{up:?}");
+        assert!(
+            near(up, vector(0.377_927_5, 0.168_720_66, 0.910_331_9)),
+            "{up:?}"
+        );
         let left = turn_original_fighter(from, vector(-0.8, 0.0, 0.6), 0.5, 250.0);
         assert!(near(left, vector(0.495_578_8, 0.0, 0.868_563)), "{left:?}");
         // A turn whose sign the h.x f.z term decides, and turns with height.
         let right = turn_original_fighter(vector(0.8, 0.0, 0.6), vector(0.6, 0.0, 0.8), 0.1, 250.0);
-        assert!(near(right, vector(0.784_751_6, 0.0, 0.619_810_4)), "{right:?}");
-        let level = turn_original_fighter(vector(0.48, 0.6, 0.64), vector(0.0, 0.6, 0.8), 1.0, 250.0);
-        assert!(near(level, vector(0.110_443_75, 0.6, 0.792_339_7)), "{level:?}");
-        let dive = turn_original_fighter(vector(0.48, 0.6, 0.64), vector(0.0, -0.6, 0.8), 1.0, 250.0);
-        assert!(near(dive, vector(0.400_447_25, 0.436_807_1, 0.805_507)), "{dive:?}");
+        assert!(
+            near(right, vector(0.784_751_6, 0.0, 0.619_810_4)),
+            "{right:?}"
+        );
+        let level =
+            turn_original_fighter(vector(0.48, 0.6, 0.64), vector(0.0, 0.6, 0.8), 1.0, 250.0);
+        assert!(
+            near(level, vector(0.110_443_75, 0.6, 0.792_339_7)),
+            "{level:?}"
+        );
+        let dive =
+            turn_original_fighter(vector(0.48, 0.6, 0.64), vector(0.0, -0.6, 0.8), 1.0, 250.0);
+        assert!(
+            near(dive, vector(0.400_447_25, 0.436_807_1, 0.805_507)),
+            "{dive:?}"
+        );
         // A turn of nothing, or for no time, keeps the forward.
         assert_eq!(turn_original_fighter(from, from, 1.0, 250.0), from);
-        assert_eq!(turn_original_fighter(from, vector(-0.8, 0.0, 0.6), 1.0, 0.0), from);
+        assert_eq!(
+            turn_original_fighter(from, vector(-0.8, 0.0, 0.6), 1.0, 0.0),
+            from
+        );
 
         let mut lead = fighter(true, TacticalWeaponArc::new(2, 0, 0));
         // 7 and 9 plus the commander term 1: 8 and 10.
@@ -11264,7 +11781,14 @@ mod tests {
         let anchor = tactical.fighter_mover_of(0).expect("a mover").anchor;
         assert!((anchor.x - 1.098_884_5).abs() < 1e-4 && (anchor.z - 1.648_326_8).abs() < 1e-4);
         let velocity = tactical.fighter_frames[1].velocity;
-        assert!(near_within(velocity, vector(7.469_824_6, -1.234_270_3, 6.409_224_7), 1e-3), "{velocity:?}");
+        assert!(
+            near_within(
+                velocity,
+                vector(7.469_824_6, -1.234_270_3, 6.409_224_7),
+                1e-3
+            ),
+            "{velocity:?}"
+        );
         let at = tactical.fighters[1].source_position;
         assert!((at.x + 4.132_543_9).abs() < 1e-3, "{at:?}");
         assert!((at.y - 2.691_432_4).abs() < 1e-3, "{at:?}");
@@ -11280,9 +11804,15 @@ mod tests {
             y: 0.0,
             z: 0.0,
         };
-        assert_eq!(tactical.fighter_place_delta(&mover, 0), vector(0.0, 0.0, 8.0));
+        assert_eq!(
+            tactical.fighter_place_delta(&mover, 0),
+            vector(0.0, 0.0, 8.0)
+        );
         tactical.fighters[0].source_position.x = 2.5;
-        assert_eq!(tactical.fighter_place_delta(&mover, 0), vector(-2.5, 0.0, 0.0));
+        assert_eq!(
+            tactical.fighter_place_delta(&mover, 0),
+            vector(-2.5, 0.0, 0.0)
+        );
         // A member's place is the anchor less its slot, on every axis.
         mover.anchor = TacticalWorldPosition {
             x: 1.0,
@@ -11296,7 +11826,14 @@ mod tests {
         };
         let (_, offset) = mover.slots[1];
         let delta = tactical.fighter_place_delta(&mover, 1);
-        assert!(near(delta, vector(1.0 - offset.x - 10.0, 2.0 - offset.y - 10.0, 3.0 - offset.z - 10.0)));
+        assert!(near(
+            delta,
+            vector(
+                1.0 - offset.x - 10.0,
+                2.0 - offset.y - 10.0,
+                3.0 - offset.z - 10.0
+            )
+        ));
     }
 
     fn near_within(left: TacticalWorldVector, right: TacticalWorldVector, tolerance: f32) -> bool {
@@ -11339,16 +11876,24 @@ mod tests {
         assert_eq!(band(own, &[neighbour(9.0, 2.0, 1)], 0.5), 10.5);
         assert_eq!(band(own, &[neighbour(9.0, 2.0, 1)], 3.0), 11.0);
         // Outside both limits it keeps its y, even near them.
-        assert_eq!(band(own, &[neighbour(13.0, 2.0, 1), neighbour(7.0, 2.0, 2)], 1.0), 10.0);
+        assert_eq!(
+            band(own, &[neighbour(13.0, 2.0, 1), neighbour(7.0, 2.0, 2)], 1.0),
+            10.0
+        );
         // Pinned inside both: held.
-        assert_eq!(band(own, &[neighbour(11.0, 2.0, 1), neighbour(9.0, 2.0, 2)], 1.0), 10.0);
+        assert_eq!(
+            band(own, &[neighbour(11.0, 2.0, 1), neighbour(9.0, 2.0, 2)], 1.0),
+            10.0
+        );
     }
 
     // FUN_005cdbf0 for a squadron (0x5b9102): only the capital tree, the
     // squadron entered at its x; its reach is half its last velocity.
     #[test]
     fn a_squadron_s_neighbours_are_the_ships_near_it() {
-        use crate::tactical::{OriginalTacticalCollisionEnvelope, TacticalFighterFrame, TacticalWorldPosition};
+        use crate::tactical::{
+            OriginalTacticalCollisionEnvelope, TacticalFighterFrame, TacticalWorldPosition,
+        };
         let envelope = Some(OriginalTacticalCollisionEnvelope {
             vertical_radius: 1.0,
             planar_diameter: 9.0,
@@ -11440,7 +11985,11 @@ mod tests {
             bare,
         ];
         let mut wing = fighter(true, TacticalWeaponArc::default());
-        wing.source_position = TacticalWorldPosition { x: ox, y: oy, z: oz };
+        wing.source_position = TacticalWorldPosition {
+            x: ox,
+            y: oy,
+            z: oz,
+        };
         let tactical = session(ships, vec![wing]);
         let mut nearby = tactical.nearby_capitals_of_squadron(0, 1.0);
         nearby.sort_unstable();
@@ -11457,7 +12006,9 @@ mod tests {
     // in the band.
     #[test]
     fn a_squadron_level_with_a_ship_steps_up() {
-        use crate::tactical::{OriginalTacticalCollisionEnvelope, TacticalAttackTarget, TacticalWorldPosition};
+        use crate::tactical::{
+            OriginalTacticalCollisionEnvelope, TacticalAttackTarget, TacticalWorldPosition,
+        };
         let envelope = Some(OriginalTacticalCollisionEnvelope {
             vertical_radius: 1.0,
             planar_diameter: 9.0,
@@ -11518,7 +12069,9 @@ mod tests {
     // while it flies; its 3D move follows.
     #[test]
     fn a_squadron_under_a_ship_steps_down_as_it_flies() {
-        use crate::tactical::{OriginalTacticalCollisionEnvelope, TacticalAttackTarget, TacticalWorldPosition};
+        use crate::tactical::{
+            OriginalTacticalCollisionEnvelope, TacticalAttackTarget, TacticalWorldPosition,
+        };
         let mut roof = ship(false, TacticalWeaponArc::default(), 0.0);
         roof.source_collision_envelope = Some(OriginalTacticalCollisionEnvelope {
             vertical_radius: 2.0,
@@ -11739,15 +12292,24 @@ mod tests {
         let anchor = far.fighter_movers[0].anchor;
         assert!(anchor.z > 0.0 && anchor.x > 0.0, "{anchor:?}");
         assert_eq!(anchor, attack(60.0).fighter_movers[0].anchor);
-        assert_ne!(far.fighters[0].source_position, TacticalWorldPosition::ORIGIN);
+        assert_ne!(
+            far.fighters[0].source_position,
+            TacticalWorldPosition::ORIGIN
+        );
         // Close by, it goes onto the circle.
         let near_ship = escort(1.0, Some(1.0));
         let angle = 250.0 * std::f32::consts::PI * 0.000_2;
         let (sin, cos) = angle.sin_cos();
         let anchor = near_ship.fighter_movers[0].anchor;
-        assert!((anchor.x - (3.0 + 1.5 * cos - 1.5 * sin)).abs() < 1e-5, "{anchor:?}");
+        assert!(
+            (anchor.x - (3.0 + 1.5 * cos - 1.5 * sin)).abs() < 1e-5,
+            "{anchor:?}"
+        );
         assert!((anchor.y - 0.75).abs() < 1e-5, "{anchor:?}");
-        assert!((anchor.z - (1.0 + 1.5 * cos + 1.5 * sin)).abs() < 1e-5, "{anchor:?}");
+        assert!(
+            (anchor.z - (1.0 + 1.5 * cos + 1.5 * sin)).abs() < 1e-5,
+            "{anchor:?}"
+        );
         // Its band is measured on the escorted ship.
         let mut banded = escort(60.0, None);
         banded.update_engagement_bands();
@@ -11758,9 +12320,15 @@ mod tests {
         // Without a ship to escort, it stands.
         let mut lost = fighter(true, TacticalWeaponArc::new(2, 0, 0));
         lost.order = TacticalOrder::Escort;
-        let mut tactical = session(vec![ship(true, TacticalWeaponArc::default(), 0.0)], vec![lost]);
+        let mut tactical = session(
+            vec![ship(true, TacticalWeaponArc::default(), 0.0)],
+            vec![lost],
+        );
         tactical.advance_fighter_approach();
-        assert_eq!(tactical.fighters[0].source_position, TacticalWorldPosition::ORIGIN);
+        assert_eq!(
+            tactical.fighters[0].source_position,
+            TacticalWorldPosition::ORIGIN
+        );
     }
 
     // FUN_005a8f70 ends a maneuver at its last point; an attack order

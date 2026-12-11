@@ -2167,7 +2167,9 @@ impl GameWorld {
     /// it: Research (`0x53`) has three records and Vacation (`0x72`) two.
     #[must_use]
     pub fn mission_record(&self, id: crate::ids::DatId) -> Option<&MissionRecord> {
-        self.mission_records.iter().find(|record| record.dat_id == id)
+        self.mission_records
+            .iter()
+            .find(|record| record.dat_id == id)
     }
 
     /// Whether `side` recruited its last pool character (side `+0xb8`).
@@ -2296,7 +2298,9 @@ impl GameWorld {
     pub fn insert_fleet_unnamed(&mut self, fleet: Fleet) -> FleetKey {
         let key = self.fleets.insert(fleet);
         self.fleet_names.last_serial += 1;
-        self.fleet_names.serials.insert(key, self.fleet_names.last_serial);
+        self.fleet_names
+            .serials
+            .insert(key, self.fleet_names.last_serial);
         key
     }
 
@@ -2333,9 +2337,7 @@ impl GameWorld {
         let numbered = format!("{FLEET_RECORD_NAME} {number}");
         let name = match self.fleet_names.mode {
             FleetNaming::Original => numbered,
-            FleetNaming::Canonical => self
-                .free_bank_name(fleet)
-                .map_or(numbered, str::to_owned),
+            FleetNaming::Canonical => self.free_bank_name(fleet).map_or(numbered, str::to_owned),
         };
         self.fleet_names.names.insert(fleet, name);
     }
@@ -2452,9 +2454,12 @@ impl GameWorld {
     }
 
     fn bank_name_held(&self, name: &str) -> bool {
-        self.fleets
-            .keys()
-            .any(|fleet| self.fleet_names.names.get(fleet).is_some_and(|held| held == name))
+        self.fleets.keys().any(|fleet| {
+            self.fleet_names
+                .names
+                .get(fleet)
+                .is_some_and(|held| held == name)
+        })
     }
 
     fn holds_class(&self, fleet: &Fleet, class: crate::ids::DatId) -> bool {
@@ -2814,13 +2819,20 @@ mod tests {
         }
         // The signature name is still free; every other name is held.
         let next = world.insert_fleet(fleet(true));
-        assert_eq!(world.fleet_name(next).map(str::to_owned), Some(format!("Fleet {bank}")));
+        assert_eq!(
+            world.fleet_name(next).map(str::to_owned),
+            Some(format!("Fleet {bank}"))
+        );
     }
 
     #[test]
     fn a_new_fleet_with_the_flagship_takes_the_signature_name() {
         let mut world = canonical_world();
-        let value = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let value = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         let squadron = world.insert_fleet(value);
         assert_eq!(world.fleet_name(squadron), Some("Death Squadron"));
     }
@@ -2829,7 +2841,11 @@ mod tests {
     fn a_fleet_gaining_the_flagship_is_renamed_and_frees_its_old_name() {
         let mut world = canonical_world();
         let alpha = world.insert_fleet(fleet(true));
-        let cruiser = fleet_with(&mut world, true, crate::fleet_name_bank::MON_CALAMARI_CRUISER);
+        let cruiser = fleet_with(
+            &mut world,
+            true,
+            crate::fleet_name_bank::MON_CALAMARI_CRUISER,
+        );
         world.fleets[alpha].capital_ships = cruiser.capital_ships;
         world.name_flagship_fleets();
         assert_eq!(world.fleet_name(alpha), Some("Rebel Command Fleet"));
@@ -2896,9 +2912,17 @@ mod tests {
     #[test]
     fn a_signature_name_held_by_one_fleet_is_not_given_to_another_flagship() {
         let mut world = canonical_world();
-        let first = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let first = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         let first = world.insert_fleet(first);
-        let second = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let second = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         let second = world.insert_fleet(second);
         world.name_flagship_fleets();
         assert_eq!(world.fleet_name(first), Some("Death Squadron"));
@@ -2910,7 +2934,11 @@ mod tests {
         let mut world = canonical_world();
         let rebel = world.insert_fleet(fleet(true));
         // An Imperial fleet holding a (captured) Mon Calamari cruiser.
-        let captor = fleet_with(&mut world, false, crate::fleet_name_bank::MON_CALAMARI_CRUISER);
+        let captor = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::MON_CALAMARI_CRUISER,
+        );
         let captor = world.insert_fleet(captor);
         world.name_flagship_fleets();
         assert_eq!(world.fleet_name(rebel), Some("Alpha Group"));
@@ -2920,7 +2948,11 @@ mod tests {
     #[test]
     fn a_destroyed_flagship_does_not_count() {
         let mut world = canonical_world();
-        let mut value = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let mut value = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         value.capital_ships[0].alive = false;
         let fleet = world.insert_fleet(value);
         assert_eq!(world.fleet_name(fleet), Some("Seventh Fleet"));
@@ -2929,7 +2961,11 @@ mod tests {
     #[test]
     fn original_naming_never_renames_a_flagship_fleet() {
         let mut world = GameWorld::default();
-        let value = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let value = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         let fleet = world.insert_fleet(value);
         world.name_flagship_fleets();
         assert_eq!(world.fleet_name(fleet), Some("Fleet 1"));
@@ -2939,7 +2975,11 @@ mod tests {
     fn starting_canonical_naming_renames_the_seeded_fleets_in_slot_order() {
         let mut world = GameWorld::default();
         let first = world.insert_fleet(fleet(false));
-        let value = fleet_with(&mut world, false, crate::fleet_name_bank::SUPER_STAR_DESTROYER);
+        let value = fleet_with(
+            &mut world,
+            false,
+            crate::fleet_name_bank::SUPER_STAR_DESTROYER,
+        );
         let flagship = world.insert_fleet(value);
         world.start_fleet_naming(FleetNaming::Canonical);
         assert_eq!(world.fleet_naming(), FleetNaming::Canonical);
@@ -2951,7 +2991,9 @@ mod tests {
     fn seeded_fleets_past_the_bank_keep_their_own_numbers() {
         let mut world = GameWorld::default();
         let bank = crate::fleet_name_bank::ALLIANCE.len();
-        let fleets: Vec<FleetKey> = (0..=bank).map(|_| world.insert_fleet(fleet(true))).collect();
+        let fleets: Vec<FleetKey> = (0..=bank)
+            .map(|_| world.insert_fleet(fleet(true)))
+            .collect();
         world.start_fleet_naming(FleetNaming::Canonical);
         // Bank minus the signature name: the rest keep "Fleet N".
         assert_eq!(world.fleet_name(fleets[bank - 2]), Some("Phoenix Cell"));
@@ -3396,7 +3438,11 @@ mod tests {
             ..Default::default()
         });
         world.number_ships();
-        let ids: Vec<u64> = world.fleets[fleet].capital_ships.iter().map(|s| s.id).collect();
+        let ids: Vec<u64> = world.fleets[fleet]
+            .capital_ships
+            .iter()
+            .map(|s| s.id)
+            .collect();
         assert_eq!(world.characters[loose].ship, Some(ids[1]));
         // A seat on a ship of the fleet is kept, a seat elsewhere is not.
         world.characters[seated].ship = Some(ids[2]);

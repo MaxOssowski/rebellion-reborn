@@ -11,8 +11,8 @@
 //! three arrow presses each restarting STRATEGY WAVE 1122, only the last
 //! playing out.
 
-use crate::advisor_clip::{SPRITE_SLOT, slot_directory};
 use crate::advisor::AdvisorFaction;
+use crate::advisor_clip::{slot_directory, SPRITE_SLOT};
 use crate::story_messages::CharacterHealth;
 
 /// The staged directory of DLL slot 7, STRATEGY.DLL (`FUN_00421c70`).
@@ -197,7 +197,6 @@ pub fn voice_wave(list: u16, draw: impl FnOnce(u16) -> u16) -> u16 {
         }
     }
 }
-
 
 /// A bounty hunters' message (`FUN_0048fa00`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -547,7 +546,11 @@ impl MessageSounds {
                 Self::by_side(0x47c, alliance)
             }
         };
-        strategy.with_voice(character_voice(leader, dagobah, if success { 2 } else { 3 }))
+        strategy.with_voice(character_voice(
+            leader,
+            dagobah,
+            if success { 2 } else { 3 },
+        ))
     }
 
     /// The reader's own mission foiled (`FUN_00491500` codes 3..5):
@@ -692,9 +695,18 @@ mod tests {
         // FUN_004981c0: cases 1 and 2 (0x7078, 0x7076) 0x45a, case 3
         // (0x707a) 0x45b + (side != 1), case 4 (0x707c) 0x45d.
         use crate::message_pictures::Arrival;
-        assert_eq!(MessageSounds::arrival(Arrival::Fleet, false), sound(0x45a, 0));
-        assert_eq!(MessageSounds::arrival(Arrival::Units, true), sound(0x45b, 0));
-        assert_eq!(MessageSounds::arrival(Arrival::Units, false), sound(0x45c, 0));
+        assert_eq!(
+            MessageSounds::arrival(Arrival::Fleet, false),
+            sound(0x45a, 0)
+        );
+        assert_eq!(
+            MessageSounds::arrival(Arrival::Units, true),
+            sound(0x45b, 0)
+        );
+        assert_eq!(
+            MessageSounds::arrival(Arrival::Units, false),
+            sound(0x45c, 0)
+        );
         assert_eq!(
             MessageSounds::arrival(Arrival::Headquarters, true),
             sound(0x45d, 0)
@@ -706,28 +718,64 @@ mod tests {
         // FUN_00490340 case 1 (0x715c, the captive's own side): 0x469 and
         // the escaper's list: Mon Mothma 0xf6, Leia 0xe2, Luke 0xce (0xd8
         // after Dagobah), Han 0xec, the Emperor 0x10a, Vader 0x100.
-        assert_eq!(MessageSounds::escaped(true, MOTHMA, false), sound(0x469, 0xf6));
-        assert_eq!(MessageSounds::escaped(true, LEIA, false), sound(0x469, 0xe2));
-        assert_eq!(MessageSounds::escaped(true, LUKE, false), sound(0x469, 0xce));
+        assert_eq!(
+            MessageSounds::escaped(true, MOTHMA, false),
+            sound(0x469, 0xf6)
+        );
+        assert_eq!(
+            MessageSounds::escaped(true, LEIA, false),
+            sound(0x469, 0xe2)
+        );
+        assert_eq!(
+            MessageSounds::escaped(true, LUKE, false),
+            sound(0x469, 0xce)
+        );
         assert_eq!(MessageSounds::escaped(true, LUKE, true), sound(0x469, 0xd8));
         assert_eq!(MessageSounds::escaped(true, HAN, false), sound(0x469, 0xec));
-        assert_eq!(MessageSounds::escaped(true, EMPEROR, false), sound(0x469, 0x10a));
-        assert_eq!(MessageSounds::escaped(true, VADER, true), sound(0x469, 0x100));
+        assert_eq!(
+            MessageSounds::escaped(true, EMPEROR, false),
+            sound(0x469, 0x10a)
+        );
+        assert_eq!(
+            MessageSounds::escaped(true, VADER, true),
+            sound(0x469, 0x100)
+        );
         assert_eq!(MessageSounds::escaped(true, 0x2a0, false), sound(0x469, 0));
         // Case 2, the captors: no voice.
-        assert_eq!(MessageSounds::escaped(false, MOTHMA, false), sound(0x469, 0));
+        assert_eq!(
+            MessageSounds::escaped(false, MOTHMA, false),
+            sound(0x469, 0)
+        );
         // Cases 3 and 4 keep the default 0x44c; case 5 (Jabba) 0x478.
         assert_eq!(MessageSounds::captured(), sound(0x44c, 0));
         assert_eq!(MessageSounds::jabba_captures(), sound(0x478, 0));
         // FUN_0048fdf0: 0x474 always; healed adds the list one past the
         // escape's (Luke 0xcf / 0xd9, Vader 0x101).
         use CharacterHealth::{Healed, Injured, Killed};
-        assert_eq!(MessageSounds::character_health(Healed, LUKE, false), sound(0x474, 0xcf));
-        assert_eq!(MessageSounds::character_health(Healed, LUKE, true), sound(0x474, 0xd9));
-        assert_eq!(MessageSounds::character_health(Healed, VADER, false), sound(0x474, 0x101));
-        assert_eq!(MessageSounds::character_health(Healed, MOTHMA, false), sound(0x474, 0xf7));
-        assert_eq!(MessageSounds::character_health(Injured, LUKE, false), sound(0x474, 0));
-        assert_eq!(MessageSounds::character_health(Killed, LUKE, false), sound(0x474, 0));
+        assert_eq!(
+            MessageSounds::character_health(Healed, LUKE, false),
+            sound(0x474, 0xcf)
+        );
+        assert_eq!(
+            MessageSounds::character_health(Healed, LUKE, true),
+            sound(0x474, 0xd9)
+        );
+        assert_eq!(
+            MessageSounds::character_health(Healed, VADER, false),
+            sound(0x474, 0x101)
+        );
+        assert_eq!(
+            MessageSounds::character_health(Healed, MOTHMA, false),
+            sound(0x474, 0xf7)
+        );
+        assert_eq!(
+            MessageSounds::character_health(Injured, LUKE, false),
+            sound(0x474, 0)
+        );
+        assert_eq!(
+            MessageSounds::character_health(Killed, LUKE, false),
+            sound(0x474, 0)
+        );
         // FUN_0048b050: assassins, 0x474 and no voice.
         assert_eq!(MessageSounds::assassins(), sound(0x474, 0));
     }
@@ -735,12 +783,30 @@ mod tests {
     #[test]
     fn the_story_messages_speak_their_scenes() {
         // FUN_0048df20: (Luke, Dagobah, Vader) picks 0x46a..0x471.
-        assert_eq!(MessageSounds::confrontation(false, false, true), sound(0x46a, 0x137));
-        assert_eq!(MessageSounds::confrontation(false, true, false), sound(0x46b, 0x138));
-        assert_eq!(MessageSounds::confrontation(true, false, true), sound(0x46e, 0x118));
-        assert_eq!(MessageSounds::confrontation(true, false, false), sound(0x470, 0x119));
-        assert_eq!(MessageSounds::confrontation(true, true, true), sound(0x46f, 0x11a));
-        assert_eq!(MessageSounds::confrontation(true, true, false), sound(0x471, 0x11b));
+        assert_eq!(
+            MessageSounds::confrontation(false, false, true),
+            sound(0x46a, 0x137)
+        );
+        assert_eq!(
+            MessageSounds::confrontation(false, true, false),
+            sound(0x46b, 0x138)
+        );
+        assert_eq!(
+            MessageSounds::confrontation(true, false, true),
+            sound(0x46e, 0x118)
+        );
+        assert_eq!(
+            MessageSounds::confrontation(true, false, false),
+            sound(0x470, 0x119)
+        );
+        assert_eq!(
+            MessageSounds::confrontation(true, true, true),
+            sound(0x46f, 0x11a)
+        );
+        assert_eq!(
+            MessageSounds::confrontation(true, true, false),
+            sound(0x471, 0x11b)
+        );
         // FUN_0048d190, FUN_0048dc50, FUN_0048ce80.
         assert_eq!(MessageSounds::luke_to_dagobah(), sound(0x46c, 0x11d));
         assert_eq!(MessageSounds::heritage(), sound(0x46d, 0x11e));
@@ -762,42 +828,111 @@ mod tests {
         // 0x47c + (side != 1): FUN_0048d0f0 Luke leaves Dagobah (no voice).
         assert_eq!(MessageSounds::luke_leaves_dagobah(), sound(0x47c, 0));
         // FUN_0048c4c0: the rescuer, Leia 0xe5, Luke 0xd1 / 0xdb.
-        assert_eq!(MessageSounds::rescue_attempt(true, LEIA, false), sound(0x47c, 0xe5));
-        assert_eq!(MessageSounds::rescue_attempt(true, LUKE, true), sound(0x47c, 0xdb));
-        assert_eq!(MessageSounds::rescue_attempt(true, LUKE, false), sound(0x47c, 0xd1));
+        assert_eq!(
+            MessageSounds::rescue_attempt(true, LEIA, false),
+            sound(0x47c, 0xe5)
+        );
+        assert_eq!(
+            MessageSounds::rescue_attempt(true, LUKE, true),
+            sound(0x47c, 0xdb)
+        );
+        assert_eq!(
+            MessageSounds::rescue_attempt(true, LUKE, false),
+            sound(0x47c, 0xd1)
+        );
 
-        assert_eq!(MessageSounds::rescue_attempt(true, HAN, false), sound(0x47c, 0));
+        assert_eq!(
+            MessageSounds::rescue_attempt(true, HAN, false),
+            sound(0x47c, 0)
+        );
         // FUN_0048c9c0: the discoverer, Leia 0x127, Luke 0x125 / 0x126,
         // the Emperor 0x129, Vader 0x128.
-        assert_eq!(MessageSounds::discovers_traitor(false, VADER, false), sound(0x47d, 0x128));
-        assert_eq!(MessageSounds::discovers_traitor(false, EMPEROR, false), sound(0x47d, 0x129));
-        assert_eq!(MessageSounds::discovers_traitor(true, LUKE, true), sound(0x47c, 0x126));
-        assert_eq!(MessageSounds::discovers_traitor(true, LUKE, false), sound(0x47c, 0x125));
-        assert_eq!(MessageSounds::discovers_traitor(true, LEIA, false), sound(0x47c, 0x127));
-        assert_eq!(MessageSounds::discovers_traitor(true, MOTHMA, false), sound(0x47c, 0));
+        assert_eq!(
+            MessageSounds::discovers_traitor(false, VADER, false),
+            sound(0x47d, 0x128)
+        );
+        assert_eq!(
+            MessageSounds::discovers_traitor(false, EMPEROR, false),
+            sound(0x47d, 0x129)
+        );
+        assert_eq!(
+            MessageSounds::discovers_traitor(true, LUKE, true),
+            sound(0x47c, 0x126)
+        );
+        assert_eq!(
+            MessageSounds::discovers_traitor(true, LUKE, false),
+            sound(0x47c, 0x125)
+        );
+        assert_eq!(
+            MessageSounds::discovers_traitor(true, LEIA, false),
+            sound(0x47c, 0x127)
+        );
+        assert_eq!(
+            MessageSounds::discovers_traitor(true, MOTHMA, false),
+            sound(0x47c, 0)
+        );
         // FUN_0048e1d0: the reader's own character, Luke 0xd0 / 0xda,
         // Leia 0xe4.
-        assert_eq!(MessageSounds::detects_enemy(true, LUKE, false), sound(0x47c, 0xd0));
-        assert_eq!(MessageSounds::detects_enemy(true, LUKE, true), sound(0x47c, 0xda));
-        assert_eq!(MessageSounds::detects_enemy(true, LEIA, false), sound(0x47c, 0xe4));
-        assert_eq!(MessageSounds::detects_enemy(false, VADER, false), sound(0x47d, 0));
+        assert_eq!(
+            MessageSounds::detects_enemy(true, LUKE, false),
+            sound(0x47c, 0xd0)
+        );
+        assert_eq!(
+            MessageSounds::detects_enemy(true, LUKE, true),
+            sound(0x47c, 0xda)
+        );
+        assert_eq!(
+            MessageSounds::detects_enemy(true, LEIA, false),
+            sound(0x47c, 0xe4)
+        );
+        assert_eq!(
+            MessageSounds::detects_enemy(false, VADER, false),
+            sound(0x47d, 0)
+        );
         // FUN_0048ed80: Leia 0x134, Luke 0x132 / 0x133.
-        assert_eq!(MessageSounds::force_growth(true, LUKE, false), sound(0x47c, 0x132));
-        assert_eq!(MessageSounds::force_growth(true, LUKE, true), sound(0x47c, 0x133));
-        assert_eq!(MessageSounds::force_growth(true, LEIA, false), sound(0x47c, 0x134));
+        assert_eq!(
+            MessageSounds::force_growth(true, LUKE, false),
+            sound(0x47c, 0x132)
+        );
+        assert_eq!(
+            MessageSounds::force_growth(true, LUKE, true),
+            sound(0x47c, 0x133)
+        );
+        assert_eq!(
+            MessageSounds::force_growth(true, LEIA, false),
+            sound(0x47c, 0x134)
+        );
         // FUN_0048f1e0: the trainer, Leia 0x124, Luke 0x135, Vader 0x136
         // (no such list: silent).
         assert_eq!(MessageSounds::future_jedi(true, LEIA), sound(0x47c, 0x124));
         assert_eq!(MessageSounds::future_jedi(true, LUKE), sound(0x47c, 0x135));
-        assert_eq!(MessageSounds::future_jedi(false, VADER), sound(0x47d, 0x136));
+        assert_eq!(
+            MessageSounds::future_jedi(false, VADER),
+            sound(0x47d, 0x136)
+        );
         assert_eq!(MessageSounds::future_jedi(false, EMPEROR), sound(0x47d, 0));
         // FUN_004955b0: the leader's own list, Mon Mothma 0xf0, Leia 0xdc,
         // Luke 0xc8 / 0xd2, Han 0xe6, the Emperor 0x104, Vader 0xfa.
-        assert_eq!(MessageSounds::personnel_arrive(true, MOTHMA, false), sound(0x47c, 0xf0));
-        assert_eq!(MessageSounds::personnel_arrive(true, LUKE, false), sound(0x47c, 0xc8));
-        assert_eq!(MessageSounds::personnel_arrive(true, LUKE, true), sound(0x47c, 0xd2));
-        assert_eq!(MessageSounds::personnel_arrive(false, EMPEROR, false), sound(0x47d, 0x104));
-        assert_eq!(MessageSounds::personnel_arrive(false, 0x2b0, false), sound(0x47d, 0));
+        assert_eq!(
+            MessageSounds::personnel_arrive(true, MOTHMA, false),
+            sound(0x47c, 0xf0)
+        );
+        assert_eq!(
+            MessageSounds::personnel_arrive(true, LUKE, false),
+            sound(0x47c, 0xc8)
+        );
+        assert_eq!(
+            MessageSounds::personnel_arrive(true, LUKE, true),
+            sound(0x47c, 0xd2)
+        );
+        assert_eq!(
+            MessageSounds::personnel_arrive(false, EMPEROR, false),
+            sound(0x47d, 0x104)
+        );
+        assert_eq!(
+            MessageSounds::personnel_arrive(false, 0x2b0, false),
+            sound(0x47d, 0)
+        );
     }
 
     #[test]
@@ -808,29 +943,80 @@ mod tests {
         // FUN_004927c0: 0x52 0x480, 0x51 0x47e, 0x53 0x47f; Subdue 0x454
         // on outcome 2, 0x455 on 3; the rest 0x47c + (side != 1). +0x32:
         // the leader's success (outcome 3) or failure list.
-        assert_eq!(MessageSounds::mission_report(Espionage, true, true, HAN, false), sound(0x480, 0xe8));
-        assert_eq!(MessageSounds::mission_report(Diplomacy, false, true, LEIA, false), sound(0x47e, 0xdf));
-        assert_eq!(MessageSounds::mission_report(Research, true, false, VADER, false), sound(0x47f, 0xfc));
-        assert_eq!(MessageSounds::mission_report(SubdueUprising, false, true, MOTHMA, false), sound(0x454, 0xf3));
-        assert_eq!(MessageSounds::mission_report(SubdueUprising, true, true, MOTHMA, false), sound(0x455, 0xf2));
-        assert_eq!(MessageSounds::mission_report(InciteUprising, true, false, EMPEROR, false), sound(0x47d, 0x106));
-        assert_eq!(MessageSounds::mission_report(Other, false, false, EMPEROR, false), sound(0x47d, 0x107));
+        assert_eq!(
+            MessageSounds::mission_report(Espionage, true, true, HAN, false),
+            sound(0x480, 0xe8)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Diplomacy, false, true, LEIA, false),
+            sound(0x47e, 0xdf)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Research, true, false, VADER, false),
+            sound(0x47f, 0xfc)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(SubdueUprising, false, true, MOTHMA, false),
+            sound(0x454, 0xf3)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(SubdueUprising, true, true, MOTHMA, false),
+            sound(0x455, 0xf2)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(InciteUprising, true, false, EMPEROR, false),
+            sound(0x47d, 0x106)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Other, false, false, EMPEROR, false),
+            sound(0x47d, 0x107)
+        );
         // Luke: 0xca / 0xcb before Dagobah, 0xd4 / 0xd5 after.
-        assert_eq!(MessageSounds::mission_report(Other, true, true, LUKE, false), sound(0x47c, 0xca));
-        assert_eq!(MessageSounds::mission_report(Other, false, true, LUKE, false), sound(0x47c, 0xcb));
-        assert_eq!(MessageSounds::mission_report(Other, true, true, LUKE, true), sound(0x47c, 0xd4));
-        assert_eq!(MessageSounds::mission_report(Other, false, true, LUKE, true), sound(0x47c, 0xd5));
-        assert_eq!(MessageSounds::mission_report(Other, true, true, 0x2a0, false), sound(0x47c, 0));
+        assert_eq!(
+            MessageSounds::mission_report(Other, true, true, LUKE, false),
+            sound(0x47c, 0xca)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Other, false, true, LUKE, false),
+            sound(0x47c, 0xcb)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Other, true, true, LUKE, true),
+            sound(0x47c, 0xd4)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Other, false, true, LUKE, true),
+            sound(0x47c, 0xd5)
+        );
+        assert_eq!(
+            MessageSounds::mission_report(Other, true, true, 0x2a0, false),
+            sound(0x47c, 0)
+        );
         // FUN_00491500: own side, codes 3..5: 0x480 and the failure list;
         // the other side: 0x47c + (side != 1) and no voice.
-        assert_eq!(MessageSounds::mission_foiled(VADER, false), sound(0x480, 0xfd));
-        assert_eq!(MessageSounds::mission_foiled(LUKE, true), sound(0x480, 0xd5));
+        assert_eq!(
+            MessageSounds::mission_foiled(VADER, false),
+            sound(0x480, 0xfd)
+        );
+        assert_eq!(
+            MessageSounds::mission_foiled(LUKE, true),
+            sound(0x480, 0xd5)
+        );
         assert_eq!(MessageSounds::enemy_mission_foiled(false), sound(0x47d, 0));
         // The other own-side ends (codes 6..10, 0xc) keep 0x47c + (side !=
         // 1) with the same failure voice (L217..256, L274).
-        assert_eq!(MessageSounds::mission_failed(false, VADER, false), sound(0x47d, 0xfd));
-        assert_eq!(MessageSounds::mission_failed(true, LUKE, false), sound(0x47c, 0xcb));
-        assert_eq!(MessageSounds::mission_failed(true, 0x2a0, false), sound(0x47c, 0));
+        assert_eq!(
+            MessageSounds::mission_failed(false, VADER, false),
+            sound(0x47d, 0xfd)
+        );
+        assert_eq!(
+            MessageSounds::mission_failed(true, LUKE, false),
+            sound(0x47c, 0xcb)
+        );
+        assert_eq!(
+            MessageSounds::mission_failed(true, 0x2a0, false),
+            sound(0x47c, 0)
+        );
     }
 
     #[test]
@@ -852,7 +1038,10 @@ mod tests {
         // A draw past the list takes its last entry.
         assert_eq!(voice_wave(0xe8, |count| count), 1357);
         assert_eq!(sound(0x469, 0xce).drawn(|_| 1).sprite, 1316);
-        assert_eq!(MessageSounds::NONE.drawn(|_| unreachable!()), MessageSounds::NONE);
+        assert_eq!(
+            MessageSounds::NONE.drawn(|_| unreachable!()),
+            MessageSounds::NONE
+        );
     }
 
     #[test]
@@ -910,7 +1099,9 @@ mod tests {
             ]
         );
         // A silent message leaves nothing to stop.
-        assert!(player.display(MessageSounds::NONE, AdvisorFaction::Alliance).is_empty());
+        assert!(player
+            .display(MessageSounds::NONE, AdvisorFaction::Alliance)
+            .is_empty());
     }
 
     #[test]

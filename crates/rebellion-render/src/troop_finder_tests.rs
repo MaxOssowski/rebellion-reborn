@@ -186,8 +186,14 @@ fn the_troop_finder_lists_systems_holding_the_tabs_regiments() {
     fog.reveal(coruscant);
     // The fog alone holds no copy: the tab lists the player's copies
     // (FUN_004f2d10, FUN_004f9a60).
-    assert!(rows(&galaxy.world, &fog, Faction::Alliance, TroopTab::Imperial, &transport)
-        .is_empty());
+    assert!(rows(
+        &galaxy.world,
+        &fog,
+        Faction::Alliance,
+        TroopTab::Imperial,
+        &transport
+    )
+    .is_empty());
     let mut world = galaxy.world.clone();
     rebellion_core::object_views::seed_from_fog(
         &mut world,
@@ -444,15 +450,8 @@ fn an_edit_that_keeps_the_chosen_row_leaves_the_list_where_it_is() {
                 ..Default::default()
             },
             |ctx| {
-                let _ = draw_troop_finder(
-                    ctx,
-                    &world,
-                    &fog,
-                    state,
-                    layout(),
-                    &mut cache,
-                    &transport,
-                );
+                let _ =
+                    draw_troop_finder(ctx, &world, &fog, state, layout(), &mut cache, &transport);
             },
         );
     };
@@ -498,15 +497,8 @@ fn display_after_a_tab_with_no_rows_opens_the_row_chosen_before() {
                 ..Default::default()
             },
             |ctx| {
-                action = draw_troop_finder(
-                    ctx,
-                    &world,
-                    &fog,
-                    state,
-                    layout(),
-                    &mut cache,
-                    &transport,
-                );
+                action =
+                    draw_troop_finder(ctx, &world, &fog, state, layout(), &mut cache, &transport);
             },
         );
         action
@@ -625,7 +617,10 @@ fn escape_closes_the_finder() {
 
 /// Two frames of the Finder; the last frame's texts as (text, top-left,
 /// size, font size, colour).
-fn texts(world: &GameWorld, state: &mut TroopFinderState) -> Vec<(String, egui::Pos2, egui::Vec2, f32, egui::Color32)> {
+fn texts(
+    world: &GameWorld,
+    state: &mut TroopFinderState,
+) -> Vec<(String, egui::Pos2, egui::Vec2, f32, egui::Color32)> {
     let ctx = egui::Context::default();
     crate::theme::load_fonts(&ctx);
     let mut cache = BmpCache::new();
@@ -634,7 +629,10 @@ fn texts(world: &GameWorld, state: &mut TroopFinderState) -> Vec<(String, egui::
     for _ in 0..2 {
         let output = ctx.run(
             egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 520.0))),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(700.0, 520.0),
+                )),
                 ..Default::default()
             },
             |ctx| {
@@ -693,7 +691,13 @@ fn the_title_labels_and_rows_take_the_originals_fonts_and_places() {
     state.set_tab(TroopTab::Alliance);
     let origin = window_rect(layout()).min;
     let shown = texts(&galaxy.world, &mut state);
-    let find = |name: &str| shown.iter().find(|(text, ..)| text == name).cloned().unwrap();
+    let find = |name: &str| {
+        shown
+            .iter()
+            .find(|(text, ..)| text == name)
+            .cloned()
+            .unwrap()
+    };
     // DrawTextA from each box's top: the title's spare width halved and
     // its baseline tmAscent 13 down; a row's text from the row's top
     // (format 0x20), tmAscent 11 down.
@@ -715,7 +719,10 @@ fn the_title_labels_and_rows_take_the_originals_fonts_and_places() {
     assert_eq!(colour, egui::Color32::WHITE);
     state.window.as_mut().unwrap().chosen = None;
     let shown = texts(&galaxy.world, &mut state);
-    assert_eq!(shown.iter().find(|(text, ..)| text == "Yavin").unwrap().4, ROW_COLOR);
+    assert_eq!(
+        shown.iter().find(|(text, ..)| text == "Yavin").unwrap().4,
+        ROW_COLOR
+    );
 }
 
 #[test]
@@ -725,7 +732,11 @@ fn the_bars_down_arrow_scrolls_the_list_ten_pixels_and_moves_its_rows() {
     // of 25-pixel rows (200) overflow the 159-pixel list.
     let mut world = GameWorld::default();
     for index in 0..8 {
-        let system = add_system(&mut world, &format!("S{index}"), ControlKind::Controlled(Faction::Alliance));
+        let system = add_system(
+            &mut world,
+            &format!("S{index}"),
+            ControlKind::Controlled(Faction::Alliance),
+        );
         add_troop(&mut world, system, 0x1000_0002, true);
     }
     let mut state = TroopFinderState::default();
@@ -752,7 +763,10 @@ fn the_bars_down_arrow_scrolls_the_list_ten_pixels_and_moves_its_rows() {
         shapes = ctx
             .run(
                 egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 520.0))),
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(700.0, 520.0),
+                    )),
                     events,
                     ..Default::default()
                 },
@@ -780,38 +794,43 @@ fn the_bars_down_arrow_scrolls_the_list_ten_pixels_and_moves_its_rows() {
     assert!(named(&shapes, "S6"));
     assert!(!named(&shapes, "S7"));
     let painted = crate::fleet_window::tests::PAINTED.with(|painted| painted.borrow().clone());
-    assert!(painted.contains(&(10_685, origin + egui::vec2(374.0, 144.0))), "{painted:?}");
-    assert!(painted.contains(&(10_687, origin + egui::vec2(374.0, 294.0))), "{painted:?}");
+    assert!(
+        painted.contains(&(10_685, origin + egui::vec2(374.0, 144.0))),
+        "{painted:?}"
+    );
+    assert!(
+        painted.contains(&(10_687, origin + egui::vec2(374.0, 294.0))),
+        "{painted:?}"
+    );
 
     // A press at x 370 chooses the row; a wheel notch moves a row
     // (port); held on the arrow, it draws pressed.
-    let mut frame =
-        |state: &mut TroopFinderState, at: egui::Pos2, event: Option<egui::Event>| {
-            crate::fleet_window::tests::PAINTED.with(|painted| painted.borrow_mut().clear());
-            let mut events = vec![egui::Event::PointerMoved(at)];
-            events.extend(event);
-            let _ = ctx.run(
-                egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(
-                        egui::Pos2::ZERO,
-                        egui::vec2(700.0, 520.0),
-                    )),
-                    events,
-                    ..Default::default()
-                },
-                |ctx| {
-                    let _ = draw_troop_finder(
-                        ctx,
-                        &world,
-                        &FogState::new(Faction::Alliance),
-                        state,
-                        layout(),
-                        &mut cache,
-                        &transport,
-                    );
-                },
-            );
-        };
+    let mut frame = |state: &mut TroopFinderState, at: egui::Pos2, event: Option<egui::Event>| {
+        crate::fleet_window::tests::PAINTED.with(|painted| painted.borrow_mut().clear());
+        let mut events = vec![egui::Event::PointerMoved(at)];
+        events.extend(event);
+        let _ = ctx.run(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(700.0, 520.0),
+                )),
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                let _ = draw_troop_finder(
+                    ctx,
+                    &world,
+                    &FogState::new(Faction::Alliance),
+                    state,
+                    layout(),
+                    &mut cache,
+                    &transport,
+                );
+            },
+        );
+    };
     let press = |at: egui::Pos2, pressed| egui::Event::PointerButton {
         pos: at,
         button: egui::PointerButton::Primary,
@@ -848,7 +867,10 @@ fn the_bars_down_arrow_scrolls_the_list_ten_pixels_and_moves_its_rows() {
     state.window.as_mut().unwrap().scroll = 30;
     let output = ctx.run(
         egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 520.0))),
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(700.0, 520.0),
+            )),
             ..Default::default()
         },
         |ctx| {
@@ -896,7 +918,10 @@ fn at_scale_two_the_row_text_keeps_its_window_place() {
         shapes = ctx
             .run(
                 egui::RawInput {
-                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 1100.0))),
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1400.0, 1100.0),
+                    )),
                     ..Default::default()
                 },
                 |ctx| {
@@ -922,7 +947,11 @@ fn at_scale_two_the_row_text_keeps_its_window_place() {
     // on the down arrow at scale 2 steps 10.
     let mut world = GameWorld::default();
     for index in 0..8 {
-        let system = add_system(&mut world, &format!("S{index}"), ControlKind::Controlled(Faction::Alliance));
+        let system = add_system(
+            &mut world,
+            &format!("S{index}"),
+            ControlKind::Controlled(Faction::Alliance),
+        );
         add_troop(&mut world, system, 0x1000_0002, true);
     }
     let arrow = window_rect(layout).min + egui::vec2(380.0, 299.0) * 2.0;
@@ -936,7 +965,10 @@ fn at_scale_two_the_row_text_keeps_its_window_place() {
         }));
         let _ = ctx.run(
             egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 1100.0))),
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1400.0, 1100.0),
+                )),
                 events,
                 ..Default::default()
             },

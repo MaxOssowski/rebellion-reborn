@@ -1058,7 +1058,8 @@ impl BombardEnv {
             alliance_hq: self.alliance_hq,
         };
         let outcome = resolve(world, &req, &mut |m| self.draw(m));
-        self.losses.push((system, bombardment_losses(world, &req, &outcome)));
+        self.losses
+            .push((system, bombardment_losses(world, &req, &outcome)));
         apply(world, &req, &outcome);
         self.outcomes.push((req, outcome));
         &self.outcomes[self.outcomes.len() - 1].1
@@ -1304,12 +1305,17 @@ mod tests {
         let ion = defense(&mut fx.world, fx.system, ION, attack(10));
         let mut facility = |raw: u32| {
             let class_dat_id = class(&mut fx.world, raw, ClassStats::default());
-            let key = fx.world.manufacturing_facilities.insert(ManufacturingFacilityInstance {
-                class_dat_id,
-                side: Faction::Alliance,
-                is_shipyard: raw >> 24 == 0x28,
-            });
-            fx.world.systems[fx.system].manufacturing_facilities.push(key);
+            let key = fx
+                .world
+                .manufacturing_facilities
+                .insert(ManufacturingFacilityInstance {
+                    class_dat_id,
+                    side: Faction::Alliance,
+                    is_shipyard: raw >> 24 == 0x28,
+                });
+            fx.world.systems[fx.system]
+                .manufacturing_facilities
+                .push(key);
             key
         };
         let training = facility(0x2900_0001);
@@ -1348,7 +1354,10 @@ mod tests {
             is_major: true,
             is_empire: true,
             ship: Some(ship),
-            combat: crate::world::SkillPair { base: 91, variance: 0 },
+            combat: crate::world::SkillPair {
+                base: 91,
+                variance: 0,
+            },
             current_fleet: Some(fx.fleet),
             current_system: Some(fx.system),
             ..Default::default()
@@ -1744,7 +1753,13 @@ mod tests {
         );
         // The env keeps them by system.
         let mut env = BombardEnv::new(0, None);
-        env.bombard(&mut fx.world, Faction::Empire, &[fx.fleet], fx.system, GENERAL);
+        env.bombard(
+            &mut fx.world,
+            Faction::Empire,
+            &[fx.fleet],
+            fx.system,
+            GENERAL,
+        );
         assert_eq!(env.losses.len(), 1);
         assert_eq!(env.losses[0].0, fx.system);
     }
@@ -1852,7 +1867,11 @@ mod tests {
         assert_eq!(sizes, [2, 1, 10, 1, 10]);
         // Without a shot no collateral damage either.
         fx.world.capital_ship_classes[fx.ship_class].bombardment_modifier = 0;
-        let out = resolve(&fx.world, &request(&fx, TARGET_MILITARY), &mut script(&[], 0));
+        let out = resolve(
+            &fx.world,
+            &request(&fx, TARGET_MILITARY),
+            &mut script(&[], 0),
+        );
         assert_eq!((out.shots, out.destroyed.len()), (0, 0));
         fx.world.capital_ship_classes[fx.ship_class].bombardment_modifier = 1;
         // The facility draw comes before the roll: with defense 5, the
@@ -2172,20 +2191,19 @@ mod tests {
         let fleet = fx.fleet;
         fx.world.characters[aboard].current_fleet = Some(fleet);
         let mut draws = vec![49, 50].into_iter();
-        let out = resolve(
-            &fx.world,
-            &request(&fx, DESTROY_SYSTEM),
-            &mut |m| {
-                assert_eq!(m, 100);
-                draws.next().expect("only the two standing minor characters draw")
-            },
-        );
+        let out = resolve(&fx.world, &request(&fx, DESTROY_SYSTEM), &mut |m| {
+            assert_eq!(m, 100);
+            draws
+                .next()
+                .expect("only the two standing minor characters draw")
+        });
         assert_eq!(out.killed, [hit]);
         assert!(!out.killed.contains(&missed));
         // killed_at names only a destroyed system's dead.
         let elsewhere = fx.world.systems.insert(fx.world.systems[system].clone());
         let mut env = BombardEnv::new(0, None);
-        env.outcomes.push((request(&fx, DESTROY_SYSTEM), out.clone()));
+        env.outcomes
+            .push((request(&fx, DESTROY_SYSTEM), out.clone()));
         let mut spared = out;
         spared.system_destroyed = false;
         env.outcomes.push((request(&fx, GENERAL), spared));
@@ -2323,7 +2341,13 @@ mod tests {
         let t = troop(&mut fx.world, fx.system, 0);
         let mut env = BombardEnv::new(3, None);
         let shots = env
-            .bombard(&mut fx.world, Faction::Empire, &[fx.fleet], fx.system, GENERAL)
+            .bombard(
+                &mut fx.world,
+                Faction::Empire,
+                &[fx.fleet],
+                fx.system,
+                GENERAL,
+            )
             .shots;
         assert_eq!(shots, 2);
         assert_eq!(env.outcomes.len(), 1);
@@ -2335,10 +2359,18 @@ mod tests {
             hull: 1000,
             ..CapitalShipClass::default()
         });
-        fx.world.fleets[fx.fleet].capital_ships.push(ShipInstance::new(ds, 1000, false));
+        fx.world.fleets[fx.fleet]
+            .capital_ships
+            .push(ShipInstance::new(ds, 1000, false));
         assert!(
-            env.bombard(&mut fx.world, Faction::Empire, &[fx.fleet], fx.system, DESTROY_SYSTEM)
-                .system_destroyed
+            env.bombard(
+                &mut fx.world,
+                Faction::Empire,
+                &[fx.fleet],
+                fx.system,
+                DESTROY_SYSTEM
+            )
+            .system_destroyed
         );
         assert_eq!(env.destroyed_systems(), [fx.system]);
     }

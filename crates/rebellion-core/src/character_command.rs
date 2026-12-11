@@ -235,7 +235,10 @@ pub fn release_unfit(world: &mut GameWorld) -> Vec<CharacterKey> {
 pub fn fleet_holder(world: &GameWorld, fleet: FleetKey, kind: CommandKind) -> Option<CharacterKey> {
     let side = world.fleets.get(fleet)?.is_alliance;
     world.characters.iter().find_map(|(key, c)| {
-        (c.current_fleet == Some(fleet) && c.is_alliance == side && !c.is_killed && c.command == kind)
+        (c.current_fleet == Some(fleet)
+            && c.is_alliance == side
+            && !c.is_killed
+            && c.command == kind)
             .then_some(key)
     })
 }
@@ -272,8 +275,7 @@ pub fn leadership(world: &GameWorld, holder: Option<CharacterKey>) -> i32 {
     holder
         .and_then(|key| world.characters.get(key))
         .map_or(0, |c| {
-            i32::try_from(crate::seat_of_power::effective_leadership(world, c))
-                .unwrap_or(i32::MAX)
+            i32::try_from(crate::seat_of_power::effective_leadership(world, c)).unwrap_or(i32::MAX)
         })
 }
 
@@ -333,7 +335,10 @@ mod tests {
             can_be_admiral: true,
             ..Default::default()
         };
-        assert_eq!(order_allowed(&base, CommandKind::Admiral, true, false), Ok(()));
+        assert_eq!(
+            order_allowed(&base, CommandKind::Admiral, true, false),
+            Ok(())
+        );
         // FUN_004f9860: the ordering side's, active (recruited), not
         // destroyed, not en route.
         assert_eq!(
@@ -381,7 +386,10 @@ mod tests {
             can_be_commander: true,
             ..Default::default()
         };
-        assert_eq!(order_allowed(&general, CommandKind::General, true, false), Ok(()));
+        assert_eq!(
+            order_allowed(&general, CommandKind::General, true, false),
+            Ok(())
+        );
         assert_eq!(
             order_allowed(&general, CommandKind::Commander, true, false),
             Ok(())
@@ -394,7 +402,10 @@ mod tests {
             command: CommandKind::Admiral,
             ..base
         };
-        assert_eq!(order_allowed(&commanding, CommandKind::None, true, false), Ok(()));
+        assert_eq!(
+            order_allowed(&commanding, CommandKind::None, true, false),
+            Ok(())
+        );
     }
 
     #[test]

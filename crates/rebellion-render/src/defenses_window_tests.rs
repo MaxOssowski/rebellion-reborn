@@ -16,8 +16,7 @@ use rebellion_core::economy::SystemEconomy;
 use rebellion_core::ids::DatId;
 use rebellion_core::missions::{MissionFaction, MissionKind, MissionRequest};
 use rebellion_core::world::{
-    Character, ControlKind, DefenseFacilityInstance, Sector, SpecialForceUnit, System,
-    TroopUnit,
+    Character, ControlKind, DefenseFacilityInstance, Sector, SpecialForceUnit, System, TroopUnit,
 };
 
 const KDY: u32 = 0x2200_0001;
@@ -260,7 +259,13 @@ fn members_on_their_way_are_listed_at_their_destination_characters_first() {
     let fog = seen(system);
     assert_eq!(
         labels(&world, &fog, &missions, system, DefensesPage::Personnel),
-        ["Idle", "Hidden", "Walker", "Guerrillas", "Longprobe Y-wing Recon Team"]
+        [
+            "Idle",
+            "Hidden",
+            "Walker",
+            "Guerrillas",
+            "Longprobe Y-wing Recon Team"
+        ]
     );
     // An Empire system lists its own traveller (side 2).
     let (mut imperial, held) = self::world(ControlKind::Controlled(Faction::Empire));
@@ -950,7 +955,9 @@ fn the_enemys_regiments_are_the_players_copies_not_the_live_ones() {
         .copied()
         .find(|key| !world.troops[*key].is_alliance)
         .unwrap();
-    world.systems[system].ground_units.retain(|unit| *unit != key);
+    world.systems[system]
+        .ground_units
+        .retain(|unit| *unit != key);
     let rows = page_rows(
         &world,
         &fog,
@@ -961,11 +968,16 @@ fn the_enemys_regiments_are_the_players_copies_not_the_live_ones() {
         DefensesPage::Regiments,
     );
     assert_eq!(
-        rows.iter().map(|row| row.label.as_str()).collect::<Vec<_>>(),
+        rows.iter()
+            .map(|row| row.label.as_str())
+            .collect::<Vec<_>>(),
         ["Stormtrooper Regiment"]
     );
     let id = world.object_views.regiment_id(key).unwrap();
-    assert_eq!(rows[0].item, DefensesItem::ViewedTroop { alliance: true, id });
+    assert_eq!(
+        rows[0].item,
+        DefensesItem::ViewedTroop { alliance: true, id }
+    );
     assert_eq!(
         rows[0].item.menu_object(),
         Some(MenuObject::ViewedTroop { alliance: true, id })
@@ -1087,9 +1099,27 @@ fn a_frozen_system_lists_the_enemys_objects_as_the_copy_holds_them() {
         }
     }
     freeze(&mut world, system);
-    let batteries = labels(&world, &FogState::new(Faction::Alliance), &missions, system, DefensesPage::Batteries);
-    let squadrons = labels(&world, &FogState::new(Faction::Alliance), &missions, system, DefensesPage::Squadrons);
-    let personnel = labels(&world, &FogState::new(Faction::Alliance), &missions, system, DefensesPage::Personnel);
+    let batteries = labels(
+        &world,
+        &FogState::new(Faction::Alliance),
+        &missions,
+        system,
+        DefensesPage::Batteries,
+    );
+    let squadrons = labels(
+        &world,
+        &FogState::new(Faction::Alliance),
+        &missions,
+        system,
+        DefensesPage::Squadrons,
+    );
+    let personnel = labels(
+        &world,
+        &FogState::new(Faction::Alliance),
+        &missions,
+        system,
+        DefensesPage::Personnel,
+    );
     assert!(!batteries.is_empty());
     assert_eq!(squadrons, ["TIE Fighter"]);
     assert_eq!(personnel, ["Enemy"]);
@@ -1106,7 +1136,15 @@ fn a_frozen_system_lists_the_enemys_objects_as_the_copy_holds_them() {
         labels(&world, &fog, &missions, system, DefensesPage::Squadrons),
         ["TIE Fighter"]
     );
-    let rows = page_rows(&world, &fog, &missions, idle(), Faction::Alliance, system, DefensesPage::Squadrons);
+    let rows = page_rows(
+        &world,
+        &fog,
+        &missions,
+        idle(),
+        Faction::Alliance,
+        system,
+        DefensesPage::Squadrons,
+    );
     let DefensesItem::Viewed { index: 0, unit, .. } = rows[0].item else {
         panic!("{:?}", rows[0].item);
     };
@@ -1153,7 +1191,8 @@ fn a_frozen_copy_lists_only_the_shown_sides_objects_of_each_page() {
         .iter()
         .position(|key| {
             let facility = &world.defense_facilities[*key];
-            facility.side == Faction::Empire && defense_page_family(DefensesPage::Batteries, facility.class_dat_id.family())
+            facility.side == Faction::Empire
+                && defense_page_family(DefensesPage::Batteries, facility.class_dat_id.family())
         })
         .unwrap();
     world.systems[system].defense_facilities.remove(imperial);
@@ -1161,21 +1200,43 @@ fn a_frozen_copy_lists_only_the_shown_sides_objects_of_each_page() {
     let id = world.systems[system].dat_id;
     world.object_views.empire_systems.insert(id, view);
     let empire = |world: &GameWorld, page| {
-        page_rows(world, &FogState::new(Faction::Empire), &missions, idle(), Faction::Empire, system, page)
-            .into_iter()
-            .map(|row| row.label)
-            .collect::<Vec<_>>()
+        page_rows(
+            world,
+            &FogState::new(Faction::Empire),
+            &missions,
+            idle(),
+            Faction::Empire,
+            system,
+            page,
+        )
+        .into_iter()
+        .map(|row| row.label)
+        .collect::<Vec<_>>()
     };
     let live = |page| {
         let mut fog = FogState::new(Faction::Alliance);
         fog.reveal(system);
-        page_rows(&world, &fog, &missions, idle(), Faction::Alliance, system, page)
-            .into_iter()
-            .map(|row| row.label)
-            .collect::<Vec<_>>()
+        page_rows(
+            &world,
+            &fog,
+            &missions,
+            idle(),
+            Faction::Alliance,
+            system,
+            page,
+        )
+        .into_iter()
+        .map(|row| row.label)
+        .collect::<Vec<_>>()
     };
-    assert_eq!(empire(&world, DefensesPage::Batteries), live(DefensesPage::Batteries));
-    assert_eq!(empire(&world, DefensesPage::Shields), live(DefensesPage::Shields));
+    assert_eq!(
+        empire(&world, DefensesPage::Batteries),
+        live(DefensesPage::Batteries)
+    );
+    assert_eq!(
+        empire(&world, DefensesPage::Shields),
+        live(DefensesPage::Shields)
+    );
     assert_ne!(
         empire(&world, DefensesPage::Batteries),
         empire(&world, DefensesPage::Shields)
@@ -1497,8 +1558,7 @@ fn the_window_takes_its_side_from_the_viewers_frozen_copy() {
     // (FUN_004aa4a0). The Alliance's frozen copy keeps the Empire's
     // side after the system fell neutral out of its sight.
     let (mut world, system) = world(ControlKind::Controlled(Faction::Empire));
-    let view =
-        rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
+    let view = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
     let id = world.systems[system].dat_id;
     world.object_views.alliance_systems.insert(id, view);
     world.systems[system].control = ControlKind::Uncontrolled;
@@ -1916,15 +1976,24 @@ fn an_injured_characters_damage_mark_goes_under_its_mini() {
     world.characters[idle].injury = 3;
     let hurt = run(&world, &missions, &mut state, hover(at(150.0, 10.0)));
     let cell = at(7.0, 81.0);
-    let mark = hurt.painted.iter().position(|entry| *entry == (11_502, cell));
-    let mini = hurt.painted.iter().position(|entry| *entry == (18_176 + 832, cell));
+    let mark = hurt
+        .painted
+        .iter()
+        .position(|entry| *entry == (11_502, cell));
+    let mini = hurt
+        .painted
+        .iter()
+        .position(|entry| *entry == (18_176 + 832, cell));
     assert!(mark.is_some() && mark < mini, "{:?}", hurt.painted);
     assert_eq!(
         hurt.painted.iter().filter(|(id, _)| *id == 11_502).count(),
         1
     );
     // A captive (+0xac bit 0) takes GOKRES mini + 0x3000 over the mini.
-    assert!(!hurt.painted.iter().any(|(id, _)| *id == 18_176 + 832 + 0x3000));
+    assert!(!hurt
+        .painted
+        .iter()
+        .any(|(id, _)| *id == 18_176 + 832 + 0x3000));
     // The other side's character held here by the Alliance carries its
     // captor's side (FUN_004eec60), so the Alliance's page lists it.
     let enemy = world
@@ -1942,7 +2011,10 @@ fn an_injured_characters_damage_mark_goes_under_its_mini() {
         .enumerate()
         .find(|(_, (id, _))| *id == 18_176 + 832 + 0x3000)
         .unwrap_or_else(|| panic!("{:?}", held.painted));
-    let mini = held.painted.iter().position(|entry| *entry == (18_176 + 832, spot));
+    let mini = held
+        .painted
+        .iter()
+        .position(|entry| *entry == (18_176 + 832, spot));
     assert!(mini.is_some_and(|mini| mini < index), "{:?}", held.painted);
 }
 
@@ -2025,7 +2097,10 @@ fn a_character_dragged_out_of_the_list_drops_where_the_button_comes_up() {
     let drag_from = |start: egui::Pos2, to: egui::Pos2| {
         let mut state = opened(&world, system);
         let mut frames = hover(start);
-        frames.extend([vec![press(start, true)], vec![egui::Event::PointerMoved(to)]]);
+        frames.extend([
+            vec![press(start, true)],
+            vec![egui::Event::PointerMoved(to)],
+        ]);
         let held = run(&world, &missions, &mut state, frames);
         let dragging = state.is_dragging();
         let released = run(
@@ -2050,14 +2125,25 @@ fn a_character_dragged_out_of_the_list_drops_where_the_button_comes_up() {
 
     let drag = |to| drag_from(at(100.0, 100.0), to);
     let outside = at(-60.0, 40.0);
-    assert_eq!(drag(outside), (true, vec![(vec![DefensesItem::Character(hidden)], outside)], false));
+    assert_eq!(
+        drag(outside),
+        (
+            true,
+            vec![(vec![DefensesItem::Character(hidden)], outside)],
+            false
+        )
+    );
     assert_eq!(drag(at(150.0, 100.0)), (true, vec![], false));
     // The distance is in list pixels: 5 above the press (25 > 24) drops,
     // 3.5 (12.25) does not, though both lie above the list (y 81).
     let near = at(100.0, 78.0);
     assert_eq!(
         drag_from(at(100.0, 83.0), near),
-        (true, vec![(vec![DefensesItem::Character(hidden)], near)], false)
+        (
+            true,
+            vec![(vec![DefensesItem::Character(hidden)], near)],
+            false
+        )
     );
     assert_eq!(
         drag_from(at(100.0, 83.0), at(100.0, 79.5)),

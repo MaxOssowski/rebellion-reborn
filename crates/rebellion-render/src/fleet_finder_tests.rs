@@ -34,9 +34,7 @@ fn the_side_tabs_name_fleets_or_ships_by_mode() {
 use crate::cockpit::CockpitViewport;
 use rebellion_core::dat::{ExplorationStatus, SectorGroup};
 use rebellion_core::ids::{DatId, FleetKey, SystemKey};
-use rebellion_core::world::{
-    CapitalShipClass, ControlKind, Fleet, Sector, ShipInstance, System,
-};
+use rebellion_core::world::{CapitalShipClass, ControlKind, Fleet, Sector, ShipInstance, System};
 
 fn layout() -> CockpitLayout {
     CockpitLayout {
@@ -67,9 +65,7 @@ fn add_system(world: &mut GameWorld, name: &str, control: ControlKind) -> System
     });
     world.systems.insert(System {
         // Each system its own id: the copies are keyed by it.
-        dat_id: DatId::new(
-            0x9000_0100 + u32::try_from(world.systems.len()).unwrap_or(0),
-        ),
+        dat_id: DatId::new(0x9000_0100 + u32::try_from(world.systems.len()).unwrap_or(0)),
         name: name.into(),
         sector,
         x: 320,
@@ -407,7 +403,10 @@ fn a_copied_fleet_stays_while_the_sides_fleet_is_en_route_and_vanishes_on_its_ar
     day(&mut world, &movement);
     world.fleets[imperial].location = kuat;
     day(&mut world, &movement);
-    assert_eq!(imperial_fleets(&world, &movement), std::slice::from_ref(&fleet_2));
+    assert_eq!(
+        imperial_fleets(&world, &movement),
+        std::slice::from_ref(&fleet_2)
+    );
     assert_eq!(window(&world), 1);
     // Fleet 3 is ordered back; en route the day before its arrival.
     assert!(movement.order(alliance, ghorman, yaga, 6));
@@ -1184,7 +1183,10 @@ fn the_bars_down_arrow_scrolls_ten_and_the_report_counts_whole_rows() {
     let galaxy = crowded(9);
     let mut state = opened(CockpitFaction::Alliance);
     let arrow = (380.0, 299.0);
-    let click = vec![(arrow, vec![press(egui::Pos2::ZERO, true)]), (arrow, vec![press(egui::Pos2::ZERO, false)])];
+    let click = vec![
+        (arrow, vec![press(egui::Pos2::ZERO, true)]),
+        (arrow, vec![press(egui::Pos2::ZERO, false)]),
+    ];
     let drawn = run(&galaxy, &mut state, click.clone());
     assert_eq!(state.window.as_ref().unwrap().scroll, 10);
     let report = |state: &FleetFinderState| {
@@ -1203,16 +1205,29 @@ fn the_bars_down_arrow_scrolls_ten_and_the_report_counts_whole_rows() {
     assert_eq!(state.window.as_ref().unwrap().scroll, 30);
     assert_eq!(report(&state), 1, "30 pixels: the second row is the first");
     let origin = window_rect(scaled()).min;
-    assert_eq!(drawn.painted_at(10_685), Some(origin + egui::vec2(374.0, 138.0) * 2.0));
+    assert_eq!(
+        drawn.painted_at(10_685),
+        Some(origin + egui::vec2(374.0, 138.0) * 2.0)
+    );
     // Held on it, the arrow draws pressed.
     let mut state = opened(CockpitFaction::Alliance);
-    let held = run(&galaxy, &mut state, vec![(arrow, vec![press(egui::Pos2::ZERO, true)]), (arrow, vec![])]);
+    let held = run(
+        &galaxy,
+        &mut state,
+        vec![
+            (arrow, vec![press(egui::Pos2::ZERO, true)]),
+            (arrow, vec![]),
+        ],
+    );
     assert!(held.painted_at(10_688).is_some());
     let mut state = opened(CockpitFaction::Alliance);
     let off = run(
         &galaxy,
         &mut state,
-        vec![(arrow, vec![press(egui::Pos2::ZERO, true)]), ((200.0, 200.0), vec![])],
+        vec![
+            (arrow, vec![press(egui::Pos2::ZERO, true)]),
+            ((200.0, 200.0), vec![]),
+        ],
     );
     assert!(off.painted_at(10_688).is_none());
 }
@@ -1248,7 +1263,10 @@ fn scrolled_rows_clip_to_the_list_and_the_bars_column_chooses_nothing() {
     let _ = run(
         &galaxy,
         &mut state,
-        vec![(at, vec![press(egui::Pos2::ZERO, true)]), (at, vec![press(egui::Pos2::ZERO, false)])],
+        vec![
+            (at, vec![press(egui::Pos2::ZERO, true)]),
+            (at, vec![press(egui::Pos2::ZERO, false)]),
+        ],
     );
     assert_eq!(state.window.as_ref().unwrap().chosen, None);
 }

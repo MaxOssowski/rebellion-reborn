@@ -1767,7 +1767,12 @@ pub(crate) fn assign_facility_sides(world: &mut GameWorld) {
 fn group_cost(group: &dat_dumper::types::seed_table::SeedGroup, world: &GameWorld) -> i64 {
     let sequence = |item: u32| item & 0x00FF_FFFF;
     let mut cost = 0i64;
-    for item in group.items.iter().map(|item| item.item_id).filter(|&item| item != 0) {
+    for item in group
+        .items
+        .iter()
+        .map(|item| item.item_id)
+        .filter(|&item| item != 0)
+    {
         let family = (item >> 24) as u8;
         cost += i64::from(match family {
             FAM_FIGHTER => world
@@ -1816,7 +1821,9 @@ fn create_group(
     world: &mut GameWorld,
 ) {
     let items: Vec<u32> = group.items.iter().map(|item| item.item_id).collect();
-    let first_is_ship = items.first().is_some_and(|&item| is_capital_ship_family((item >> 24) as u8));
+    let first_is_ship = items
+        .first()
+        .is_some_and(|&item| is_capital_ship_family((item >> 24) as u8));
     let (fleet, system) = match container {
         SeedContainer::Fleet(fleet) => (Some(fleet), world.fleets[fleet].location),
         SeedContainer::System(system) => (None, system),
@@ -1862,19 +1869,33 @@ fn create_group(
                 match (aboard, carrier) {
                     (Some(fleet), Some(ship)) => {
                         let fighters = &mut world.fleets[fleet].fighters;
-                        if let Some(entry) =
-                            fighters.iter_mut().find(|entry| entry.class == class && entry.carrier == Some(ship))
+                        if let Some(entry) = fighters
+                            .iter_mut()
+                            .find(|entry| entry.class == class && entry.carrier == Some(ship))
                         {
                             entry.count += 1;
                         } else {
-                            fighters.push(FighterEntry { class, count: 1, carrier: Some(ship), damage: None });
+                            fighters.push(FighterEntry {
+                                class,
+                                count: 1,
+                                carrier: Some(ship),
+                                damage: None,
+                            });
                         }
                     }
-                    _ => rebellion_core::squadrons::add(&mut world.systems[system].fighters, class, 1),
+                    _ => rebellion_core::squadrons::add(
+                        &mut world.systems[system].fighters,
+                        class,
+                        1,
+                    ),
                 }
             }
             FAM_TROOP => {
-                let unit = TroopUnit { class_dat_id: DatId::new(item), is_alliance, regiment_strength: 100 };
+                let unit = TroopUnit {
+                    class_dat_id: DatId::new(item),
+                    is_alliance,
+                    regiment_strength: 100,
+                };
                 let key = world.troops.insert(unit);
                 match aboard.filter(|_| carrier.is_some()) {
                     Some(fleet) => world.seeded_cargo.push((fleet, key)),
@@ -1903,7 +1924,11 @@ fn create_group(
 /// A new fleet of `is_alliance`'s at `system` (`FUN_004f7d50` with the
 /// fleet record `0x08000004`).
 fn new_seed_fleet(system: SystemKey, is_alliance: bool, world: &mut GameWorld) -> FleetKey {
-    let fleet = Fleet { location: system, is_alliance, ..Default::default() };
+    let fleet = Fleet {
+        location: system,
+        is_alliance,
+        ..Default::default()
+    };
     let key = world.insert_fleet(fleet);
     world.systems[system].fleets.push(key);
     key
@@ -1927,11 +1952,12 @@ fn pay(budget: &mut i64, cost: i64) -> bool {
 /// fleet there, else a new one (`FUN_004ffef0(system, 4, side)`,
 /// `FUN_004f7d50(0x08000004)`).
 fn fleet_for_group(system: SystemKey, is_alliance: bool, world: &mut GameWorld) -> FleetKey {
-    let existing = world.systems[system]
-        .fleets
-        .iter()
-        .copied()
-        .find(|&fleet| world.fleets.get(fleet).is_some_and(|value| value.is_alliance == is_alliance));
+    let existing = world.systems[system].fleets.iter().copied().find(|&fleet| {
+        world
+            .fleets
+            .get(fleet)
+            .is_some_and(|value| value.is_alliance == is_alliance)
+    });
     existing.unwrap_or_else(|| new_seed_fleet(system, is_alliance, world))
 }
 
@@ -1948,7 +1974,10 @@ const fn maintenance_budget_param(size: rebellion_core::dat::GalaxySize) -> u16 
 /// The group a 1..=100 roll draws from a seed-family table
 /// (`FUN_00595090`): the last group whose threshold (its third field) is at
 /// most the roll, or the first group when the roll is below every one.
-fn rolled_group(table: &SeedTableFile, roll: i64) -> Option<&dat_dumper::types::seed_table::SeedGroup> {
+fn rolled_group(
+    table: &SeedTableFile,
+    roll: i64,
+) -> Option<&dat_dumper::types::seed_table::SeedGroup> {
     table
         .groups
         .iter()
@@ -2035,7 +2064,9 @@ fn seed_maintenance_budget_units<R: Rng + ?Sized>(
         // never end.
         for _ in 0..10_000 {
             let roll = rng.gen_range(1..=100);
-            let Some(group) = rolled_group(table, roll) else { break };
+            let Some(group) = rolled_group(table, roll) else {
+                break;
+            };
             if !pay(&mut budget, group_cost(group, world)) {
                 break;
             }

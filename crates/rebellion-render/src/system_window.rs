@@ -25,10 +25,9 @@ use crate::bmp_cache::{BmpCache, DllSource};
 use crate::cockpit::{CockpitFaction, CockpitLayout};
 use crate::fleet_window::{control_side, paint_native};
 use crate::manufacturing_window::{
-    band, band_strip, contents_visible, item_frame, yard_count, yard_page,
-    FacilityItem, FacilityPage, BAND_AREAS, BAND_DESTINATION, BAND_FRAME, BAND_PORTRAIT,
-    BAND_RECTS, BAND_STATUS, BAND_TITLE, BAND_UNITS, CELL, COLUMNS, COUNT_ORIGINS, LIST,
-    PROGRESS_RECTS, YARD_COLUMN,
+    band, band_strip, contents_visible, item_frame, yard_count, yard_page, FacilityItem,
+    FacilityPage, BAND_AREAS, BAND_DESTINATION, BAND_FRAME, BAND_PORTRAIT, BAND_RECTS, BAND_STATUS,
+    BAND_TITLE, BAND_UNITS, CELL, COLUMNS, COUNT_ORIGINS, LIST, PROGRESS_RECTS, YARD_COLUMN,
 };
 use crate::object_menu::{MenuObject, ObjectMenuCommand};
 use crate::window_move::{self, MoveAnchor};
@@ -584,7 +583,9 @@ impl SystemWindowState {
             }
             Some(FacilityItem::Production(key)) => Some(MissionTarget::ProductionFacility(key)),
             Some(
-                FacilityItem::Pending { .. } | FacilityItem::Deposit(_) | FacilityItem::Viewed { .. },
+                FacilityItem::Pending { .. }
+                | FacilityItem::Deposit(_)
+                | FacilityItem::Viewed { .. },
             ) => return Some(None),
             None => None,
         };
@@ -1350,7 +1351,8 @@ fn draw_system_window(
     };
     let player = cockpit_faction(faction);
     // A frozen copy keeps the side the system had when seen (FUN_004f9a60).
-    let side = match crate::viewed_contents::system_sight(world, sources.fog, player, window.system) {
+    let side = match crate::viewed_contents::system_sight(world, sources.fog, player, window.system)
+    {
         crate::viewed_contents::SystemSight::Frozen(view) => control_side(view.control),
         _ => control_side(system.control),
     };

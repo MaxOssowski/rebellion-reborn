@@ -105,7 +105,10 @@ pub(crate) fn build_lacks_room(
     pending: &[AIAction],
 ) -> bool {
     let AIAction::Build {
-        system, kind, count, ..
+        system,
+        kind,
+        count,
+        ..
     } = order
     else {
         return false;
@@ -125,9 +128,7 @@ pub(crate) fn build_lacks_room(
                 } if *s == system && *a == area => Some(*destination),
                 _ => None,
             })
-            .unwrap_or_else(|| {
-                crate::products::delivery_system(world, manufacturing, system, area)
-            })
+            .unwrap_or_else(|| crate::products::delivery_system(world, manufacturing, system, area))
     };
     let area = ProductionArea::of(*kind);
     let site = site_of(*system, area);
@@ -275,7 +276,11 @@ fn accepts(
                 crate::build_selection::area_family(*area),
             ) && world.systems.contains_key(*destination)
         }
-        AIAction::SetFleetDestination { system, area, fleet } => {
+        AIAction::SetFleetDestination {
+            system,
+            area,
+            fleet,
+        } => {
             area.takes_fleet_destination()
                 && crate::ai_module1::has_yard(
                     world,
@@ -283,7 +288,10 @@ fn accepts(
                     *system,
                     crate::build_selection::area_family(*area),
                 )
-                && world.fleets.get(*fleet).is_some_and(|f| f.is_alliance == is_alliance)
+                && world
+                    .fleets
+                    .get(*fleet)
+                    .is_some_and(|f| f.is_alliance == is_alliance)
         }
         AIAction::Build {
             system,
@@ -3878,8 +3886,8 @@ fn sector_mission_target(
     match kind {
         MissionKind::Reconnaissance => by_age(planner, [any, Mask::new(0x80, 0x800_0000), any])
             .or_else(|| by_age(planner, [any, Mask::new(0x80, 0), any])),
-        MissionKind::Espionage => {
-            by_age(planner, [any, Mask::new(0x200, 0), Mask::new(4, 0)]).or_else(|| {
+        MissionKind::Espionage => by_age(planner, [any, Mask::new(0x200, 0), Mask::new(4, 0)])
+            .or_else(|| {
                 if matches!(owner.kind, 3..=6) {
                     random_system(
                         planner,
@@ -3891,8 +3899,7 @@ fn sector_mission_target(
                 } else {
                     None
                 }
-            })
-        }
+            }),
         _ => None,
     }
 }
@@ -8730,7 +8737,10 @@ mod tests {
             Some(rebels[1])
         );
         // An unexplored system has no +0x2c 0x200.
-        assert_eq!(target!(MissionKind::Espionage, 3, &galaxy, &seen), Some(rebels[0]));
+        assert_eq!(
+            target!(MissionKind::Espionage, 3, &galaxy, &seen),
+            Some(rebels[0])
+        );
         // All explored: the one seen longest ago.
         let mut explored = galaxy_of(&state, &{
             let mut w = world.clone();
@@ -8746,9 +8756,16 @@ mod tests {
             target!(MissionKind::Reconnaissance, 3, &explored, &seen),
             Some(rebels[1])
         );
-        assert_eq!(target!(MissionKind::Espionage, 1, &explored, &seen), Some(rebels[1]));
+        assert_eq!(
+            target!(MissionKind::Espionage, 1, &explored, &seen),
+            Some(rebels[1])
+        );
         // No +0x30 4: only kinds 3 to 6 fall back to a random system.
-        for r in explored.sectors.iter_mut().flat_map(|s| s.systems.iter_mut()) {
+        for r in explored
+            .sectors
+            .iter_mut()
+            .flat_map(|s| s.systems.iter_mut())
+        {
             r.kind &= !4;
         }
         assert_eq!(target!(MissionKind::Espionage, 1, &explored, &seen), None);
@@ -11313,13 +11330,14 @@ mod tests {
         assert!(!ok(&to_fleet(ProductionArea::ConstructionYard, own_fleet)));
         assert!(!ok(&to_fleet(ProductionArea::Shipyard, own_fleet)));
         let mut world = world.clone();
-        let shipyard = world
-            .manufacturing_facilities
-            .insert(crate::world::ManufacturingFacilityInstance {
-                class_dat_id: DatId(0x2800_0001),
-                side: crate::dat::Faction::Alliance,
-                is_shipyard: true,
-            });
+        let shipyard =
+            world
+                .manufacturing_facilities
+                .insert(crate::world::ManufacturingFacilityInstance {
+                    class_dat_id: DatId(0x2800_0001),
+                    side: crate::dat::Faction::Alliance,
+                    is_shipyard: true,
+                });
         world.systems[site].manufacturing_facilities.push(shipyard);
         let ok = |order: &AIAction| {
             accepts(
@@ -11361,13 +11379,14 @@ mod tests {
         for (system, energy) in [(site, 2), (full, 1)] {
             world.systems[system].total_energy = energy;
             world.systems[system].raw_materials = 5;
-            let key = world
-                .production_facilities
-                .insert(crate::world::ProductionFacilityInstance {
-                    class_dat_id: DatId(0x2d00_0001),
-                    side: crate::dat::Faction::Alliance,
-                    is_mine: false,
-                });
+            let key =
+                world
+                    .production_facilities
+                    .insert(crate::world::ProductionFacilityInstance {
+                        class_dat_id: DatId(0x2d00_0001),
+                        side: crate::dat::Faction::Alliance,
+                        is_mine: false,
+                    });
             world.systems[system].production_facilities.push(key);
         }
         let mfg = ManufacturingState::default();
@@ -11471,14 +11490,30 @@ mod tests {
         let free = BuildableKind::Troop(DatId(0x1000_0002));
         assert!(!over(&build(site, free, 1), (20, 25), &[]));
         // An earlier Build the same day costs its units: 6 more upkeep.
-        assert!(over(&build(site, troops, 2), (20, 8), &[build(site, troops, 1)]));
-        assert!(over(&build(site, troops, 1), (20, 8), &[build(site, troops, 2)]));
+        assert!(over(
+            &build(site, troops, 2),
+            (20, 8),
+            &[build(site, troops, 1)]
+        ));
+        assert!(over(
+            &build(site, troops, 1),
+            (20, 8),
+            &[build(site, troops, 2)]
+        ));
         // ... less the queue it replaces (two regiments at `other`).
-        assert!(!over(&build(site, troops, 3), (20, 8), &[build(other, troops, 1)]));
+        assert!(!over(
+            &build(site, troops, 3),
+            (20, 8),
+            &[build(other, troops, 1)]
+        ));
         // Only a manager's latest Build counts.
         let both = [build(site, troops, 2), build(site, troops, 1)];
         assert!(!over(&build(other, troops, 1), (20, 8), &both));
-        assert!(!over(&AIAction::AbortMission { mission_id: 1 }, (0, 0), &[]));
+        assert!(!over(
+            &AIAction::AbortMission { mission_id: 1 },
+            (0, 0),
+            &[]
+        ));
     }
 
     #[test]

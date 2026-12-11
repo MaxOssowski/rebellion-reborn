@@ -1,4 +1,3 @@
-
 #[test]
 fn each_control_has_its_tooltip_string() {
     use super::{button_tooltip_string, category_tooltip_string, IndexMode};
@@ -6,8 +5,7 @@ fn each_control_has_its_tooltip_string() {
     let categories: Vec<_> = (0x79..=0x82).map(category_tooltip_string).collect();
     assert_eq!(
         categories,
-        [0x8010, 0x8011, 0x8017, 0x8014, 0x8012, 0x8013, 0x8016, 0x8018, 0x8015, 0x8032]
-            .map(Some)
+        [0x8010, 0x8011, 0x8017, 0x8014, 0x8012, 0x8013, 0x8016, 0x8018, 0x8015, 0x8032].map(Some)
     );
     assert_eq!(category_tooltip_string(0x83), None);
     let list = IndexMode::List;
@@ -310,21 +308,17 @@ fn the_toggle_and_select_all_answer_their_clicks() {
     state.set_category(0x7b);
     let post = egui::pos2(f32::from(0x1a7_u16) + 16.0, f32::from(0x93_u16) + 15.0);
     let result = drive(&log, &mut state, click_at(post));
-    assert!(
-        result
-            .actions
-            .contains(&MessageIndexAction::ToggleSilent(Some(0x80)))
-    );
+    assert!(result
+        .actions
+        .contains(&MessageIndexAction::ToggleSilent(Some(0x80))));
     let all = egui::pos2(f32::from(0x11a_u16) + 28.0, f32::from(0x57_u16) + 10.0);
     let mut everything = MessageIndexState::new();
     drive(&log, &mut everything, click_at(all));
     assert_eq!(everything.selected.len(), 3);
     let result = drive(&log, &mut everything, click_at(post));
-    assert!(
-        result
-            .actions
-            .contains(&MessageIndexAction::ToggleSilent(None))
-    );
+    assert!(result
+        .actions
+        .contains(&MessageIndexAction::ToggleSilent(None)));
 }
 
 #[test]
@@ -480,7 +474,10 @@ fn display_goes_to_the_chosen_messages_system_and_closes() {
     );
     let report_rows = filtered_messages(&reports, 0x7b, true);
     state.viewing = Some(report_rows[0].id);
-    assert_eq!(display_target(&report_rows, &state), Some((system, Some(7))));
+    assert_eq!(
+        display_target(&report_rows, &state),
+        Some((system, Some(7)))
+    );
 
     // Enabled art and the click (Alliance: 0x67 at (0x1a7, 0xc9)).
     let display = window_button_specs(
@@ -514,14 +511,10 @@ fn display_goes_to_the_chosen_messages_system_and_closes() {
     let post = egui::pos2(f32::from(0x1a7_u16) + 16.0, f32::from(0xc9_u16) + 15.0);
     drive(&log, &mut chosen, click_at(row_center(0)));
     let result = drive(&log, &mut chosen, click_at(post));
-    assert!(
-        result
-            .actions
-            .contains(&MessageIndexAction::Display {
-                system,
-                mission: None
-            })
-    );
+    assert!(result.actions.contains(&MessageIndexAction::Display {
+        system,
+        mission: None
+    }));
     assert!(result.actions.contains(&MessageIndexAction::Close));
 }
 
@@ -745,9 +738,13 @@ fn a_mission_reports_question_answers_continue_or_abort_then_returns_to_the_list
     // vt +0x38 (continue) or +0x3c (the held Abort), then runs 0x65.
     let mut log = MessageLog::new();
     log.push(
-        GameMessage::new(1, "Do you wish the mission to continue?", MessageCategory::Diplomacy)
-            .on_rail(MessageRail::Mission, RailAudience::Both)
-            .with_continue_question(7),
+        GameMessage::new(
+            1,
+            "Do you wish the mission to continue?",
+            MessageCategory::Diplomacy,
+        )
+        .on_rail(MessageRail::Mission, RailAudience::Both)
+        .with_continue_question(7),
     );
     log.push(
         GameMessage::new(2, "A report that asks nothing", MessageCategory::Diplomacy)
@@ -758,9 +755,20 @@ fn a_mission_reports_question_answers_continue_or_abort_then_returns_to_the_list
     assert_eq!(
         question_button_specs(IndexMode::SingleMessage, true)
             .iter()
-            .map(|b| (b.command_id, b.x, b.y, b.width, b.height, b.normal_resource, b.pressed_resource))
+            .map(|b| (
+                b.command_id,
+                b.x,
+                b.y,
+                b.width,
+                b.height,
+                b.normal_resource,
+                b.pressed_resource
+            ))
             .collect::<Vec<_>>(),
-        [(0x98, 0x163, 0xf4, 0x33, 0x23, 0x2aae, 0x2aaf), (0x99, 0x163, 0x119, 0x33, 0x23, 0x2ab1, 0x2ab2)]
+        [
+            (0x98, 0x163, 0xf4, 0x33, 0x23, 0x2aae, 0x2aaf),
+            (0x99, 0x163, 0x119, 0x33, 0x23, 0x2ab1, 0x2ab2)
+        ]
     );
     assert!(question_button_specs(IndexMode::List, true).is_empty());
     assert!(question_button_specs(IndexMode::SingleMessage, false).is_empty());
@@ -780,13 +788,16 @@ fn a_mission_reports_question_answers_continue_or_abort_then_returns_to_the_list
     let cross = egui::pos2(355.0 + 25.0, 281.0 + 17.0);
     let mut state = viewing(asking);
     let result = drive(&log, &mut state, click_at(check));
-    assert!(result.actions.contains(&MessageIndexAction::ContinueMission { message: asking }));
+    assert!(result
+        .actions
+        .contains(&MessageIndexAction::ContinueMission { message: asking }));
     assert_eq!(state.mode, IndexMode::List);
     let mut state = viewing(asking);
     let result = drive(&log, &mut state, click_at(cross));
-    assert!(result
-        .actions
-        .contains(&MessageIndexAction::AbortMission { message: asking, mission: 7 }));
+    assert!(result.actions.contains(&MessageIndexAction::AbortMission {
+        message: asking,
+        mission: 7
+    }));
     assert_eq!(state.mode, IndexMode::List);
     // A message that asks nothing has no answers there.
     let mut state = viewing(plain);
@@ -818,7 +829,10 @@ fn a_question_narrows_the_message_text_to_0x140() {
     );
     let rows = filtered_messages(&log, 0x7c, true);
     let ids: Vec<_> = rows.iter().map(|message| message.id).collect();
-    for (id, text, width) in [(ids[1], "Asks to continue", 320.0), (ids[0], "Asks nothing", 395.0)] {
+    for (id, text, width) in [
+        (ids[1], "Asks to continue", 320.0),
+        (ids[0], "Asks nothing", 395.0),
+    ] {
         let mut state = MessageIndexState::new();
         state.set_category(0x7c);
         state.mode = IndexMode::SingleMessage;

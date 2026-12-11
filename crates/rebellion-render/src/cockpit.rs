@@ -1954,10 +1954,22 @@ mod tests {
         // narration frames 0129 and 0139 (Alliance) show "Systems Loyal to
         // the Empire" and "Systems Under Military Control"; 0714, 0722 and
         // 0726 (Empire) the Empire's, the Alliance's and military control.
-        assert_eq!(GidMode::OwnLoyalSystems.caption(true), "Systems Loyal to the Alliance");
-        assert_eq!(GidMode::EnemyLoyalSystems.caption(true), "Systems Loyal to the Empire");
-        assert_eq!(GidMode::OwnLoyalSystems.caption(false), "Systems Loyal to the Empire");
-        assert_eq!(GidMode::EnemyLoyalSystems.caption(false), "Systems Loyal to the Alliance");
+        assert_eq!(
+            GidMode::OwnLoyalSystems.caption(true),
+            "Systems Loyal to the Alliance"
+        );
+        assert_eq!(
+            GidMode::EnemyLoyalSystems.caption(true),
+            "Systems Loyal to the Empire"
+        );
+        assert_eq!(
+            GidMode::OwnLoyalSystems.caption(false),
+            "Systems Loyal to the Empire"
+        );
+        assert_eq!(
+            GidMode::EnemyLoyalSystems.caption(false),
+            "Systems Loyal to the Alliance"
+        );
         assert_eq!(GidMode::OwnMilitaryControl.caption(true), "");
         assert_eq!(
             GidMode::EnemyMilitaryControl.caption(true),

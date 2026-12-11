@@ -29,9 +29,7 @@ use std::collections::HashMap;
 use egui_macroquad::egui;
 
 use crate::advisor::AdvisorFaction;
-use crate::advisor_clip::{
-    ClipAction, ClipPlayer, BRIEFING_SLOT, CLIP_TICK_SECONDS, SPRITE_SLOT,
-};
+use crate::advisor_clip::{ClipAction, ClipPlayer, BRIEFING_SLOT, CLIP_TICK_SECONDS, SPRITE_SLOT};
 use crate::cockpit::GidMode;
 
 /// The Alliance's opening briefing (C3POACT.SPT).
@@ -638,7 +636,10 @@ impl AdvisorSchedule {
         // FUN_004c0a60: an entry with flag bit 0 plays while 0x1000 is set
         // (hyp: 0x4000, which would block it, is never set here; its writer
         // FUN_00487f80 is not ported).
-        for entry in entries.iter().filter(|entry| entry.flags & 1 == 0 || self.translate) {
+        for entry in entries
+            .iter()
+            .filter(|entry| entry.flags & 1 == 0 || self.translate)
+        {
             let slot = if entry.flags & 2 != 0 {
                 BRIEFING_SLOT
             } else {
@@ -749,7 +750,9 @@ pub const fn briefing_action(faction: AdvisorFaction, code: u32) -> Option<Brief
             rebel,
             0x1623,
         ),
-        (AdvisorFaction::Alliance, 4 | 8 | 0x14) => mark(MarkTarget::System(0x109), imperial, 0x1624),
+        (AdvisorFaction::Alliance, 4 | 8 | 0x14) => {
+            mark(MarkTarget::System(0x109), imperial, 0x1624)
+        }
         (AdvisorFaction::Alliance, 7) => mark(MarkTarget::ObjectSystem(0x3000_0240), rebel, 0x1625),
         (AdvisorFaction::Alliance, 0x10) => Display(GidMode::EnemyMilitaryControl),
         (AdvisorFaction::Alliance, 0x12) => mark(MarkTarget::System(0x121), rebel, 0x1622),
@@ -759,7 +762,9 @@ pub const fn briefing_action(faction: AdvisorFaction, code: u32) -> Option<Brief
         (AdvisorFaction::Empire, 2 | 0x12) => mark(MarkTarget::System(0x109), imperial, 0x1624),
         (AdvisorFaction::Empire, 3 | 8 | 0x14) => mark(MarkTarget::System(0x121), rebel, 0x1622),
         (AdvisorFaction::Empire, 4) => Display(GidMode::UnexploredSystems),
-        (AdvisorFaction::Empire, 7) => mark(MarkTarget::ObjectSystem(0x3400_0280), imperial, 0x1627),
+        (AdvisorFaction::Empire, 7) => {
+            mark(MarkTarget::ObjectSystem(0x3400_0280), imperial, 0x1627)
+        }
         (AdvisorFaction::Empire, 0xe) => Display(GidMode::OwnLoyalSystems),
         (AdvisorFaction::Empire, 0x10) => Display(GidMode::OwnMilitaryControl),
         (AdvisorFaction::Empire, 0x13) => {
@@ -806,19 +811,30 @@ mod tests {
     /// The records the messages name: [0x11, 0x18f] and [4, 0x103b], the
     /// frame list [2001] and a one-frame definition of BMP 2101.
     fn staged_root(name: &str) -> Root {
-        let root = std::env::temp_dir().join(format!("advisor-schedule-{}-{name}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("advisor-schedule-{}-{name}", std::process::id()));
         let write = |path: &str, bytes: &[u8]| {
             let path = root.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
             std::fs::write(path, bytes).unwrap();
         };
-        let words = |words: &[u16]| -> Vec<u8> { words.iter().flat_map(|w| w.to_le_bytes()).collect() };
+        let words =
+            |words: &[u16]| -> Vec<u8> { words.iter().flat_map(|w| w.to_le_bytes()).collect() };
         let bmp = crate::advisor::tests::indexed_bmp_fixture();
-        write("alsprite-dll/RCDATA/10000.bin", &words(&[OP_FRAME_LIST, 0x18f, 0, 0]));
+        write(
+            "alsprite-dll/RCDATA/10000.bin",
+            &words(&[OP_FRAME_LIST, 0x18f, 0, 0]),
+        );
         write("alsprite-dll/RCDATA/399.bin", &words(&[2001]));
         write("alsprite-dll/BMP/2001.bmp", &bmp);
-        write("albrief-dll/RCDATA/10155.bin", &words(&[OP_DEFINITION, 0x103b, 0, 0]));
-        write("albrief-dll/RCDATA/4155.bin", &words(&[0, 0, BRIEFING_SLOT, 1, 2101]));
+        write(
+            "albrief-dll/RCDATA/10155.bin",
+            &words(&[OP_DEFINITION, 0x103b, 0, 0]),
+        );
+        write(
+            "albrief-dll/RCDATA/4155.bin",
+            &words(&[0, 0, BRIEFING_SLOT, 1, 2101]),
+        );
         write("albrief-dll/BMP/2101.bmp", &bmp);
         Root(root)
     }
@@ -919,7 +935,10 @@ mod tests {
 
         schedule.request_skip();
         run(&mut schedule, &mut player, CLIP_TICK_SECONDS, 1);
-        assert!(!schedule.holds_keys(), "the keys pass once the players are flushed");
+        assert!(
+            !schedule.holds_keys(),
+            "the keys pass once the players are flushed"
+        );
         assert!(schedule.holds_input(), "the buttons stay held until 0xd");
         let events = run(&mut schedule, &mut player, 40.0 * CLIP_TICK_SECONDS, 1);
         let finished: Vec<_> = events
@@ -1108,7 +1127,11 @@ mod tests {
                         }),
                 );
             }
-            assert_eq!(picked, [None, None, Some(4), Some(2), Some(3), Some(3)], "{faction:?}");
+            assert_eq!(
+                picked,
+                [None, None, Some(4), Some(2), Some(3), Some(3)],
+                "{faction:?}"
+            );
         }
     }
 
@@ -1118,7 +1141,10 @@ mod tests {
         // 0x4c..0x4e (Alliance), 0x49 + n in 0x4b..0x4d (Empire), and the
         // count starts over past the last.
         for (faction, expected) in [
-            (AdvisorFaction::Alliance, [0x4c, 0x4c, 0x4d, 0x4e, 0x4e, 0x4c]),
+            (
+                AdvisorFaction::Alliance,
+                [0x4c, 0x4c, 0x4d, 0x4e, 0x4e, 0x4c],
+            ),
             (AdvisorFaction::Empire, [0x4b, 0x4b, 0x4c, 0x4d, 0x4d, 0x4b]),
         ] {
             let mut schedule = AdvisorSchedule::new_game(faction, HashMap::new());
@@ -1205,7 +1231,13 @@ mod tests {
         let mut player = player(&root.0);
         let events = run(&mut schedule, &mut player, 34.0 * CLIP_TICK_SECONDS, 2);
         assert!(
-            events.iter().any(|event| matches!(event, ClipEvent::Finished(ClipAction { kind: 2, code: 0x77 }))),
+            events.iter().any(|event| matches!(
+                event,
+                ClipEvent::Finished(ClipAction {
+                    kind: 2,
+                    code: 0x77
+                })
+            )),
             "{events:?}"
         );
         assert_eq!(schedule.last_played, 2);
@@ -1317,7 +1349,10 @@ mod tests {
             schedule.last_tick.iter_mut().for_each(|tick| *tick = 0);
             schedule.victory_word(word, 7);
             assert_eq!(schedule.last_tick[message], 40_007, "{faction:?} {word:#x}");
-            assert_eq!(schedule.last_tick.iter().filter(|&&tick| tick != 0).count(), 1);
+            assert_eq!(
+                schedule.last_tick.iter().filter(|&&tick| tick != 0).count(),
+                1
+            );
         }
         // A word without a win schedules nothing.
         let mut schedule = AdvisorSchedule::new_game(AdvisorFaction::Empire, HashMap::new());
@@ -1348,9 +1383,9 @@ mod tests {
         let mut player = player(&root.0);
 
         let finished = |events: &[ClipEvent]| {
-            events.iter().any(|event| {
-                matches!(event, ClipEvent::Finished(ClipAction { kind: 3, code: 1 }))
-            })
+            events
+                .iter()
+                .any(|event| matches!(event, ClipEvent::Finished(ClipAction { kind: 3, code: 1 })))
         };
         let early = run(&mut schedule, &mut player, 14.0 * CLIP_TICK_SECONDS, 2);
         assert!(!finished(&early), "the speech waits for the idle end");
@@ -1527,12 +1562,30 @@ mod tests {
         use AdvisorFaction::Empire;
         let display = |mode| Some(BriefingAction::Display(mode));
         assert_eq!(briefing_action(Empire, 1), display(GidMode::PopularSupport));
-        assert_eq!(briefing_action(Empire, 0xb), display(GidMode::PopularSupport));
-        assert_eq!(briefing_action(Empire, 0xe), display(GidMode::OwnLoyalSystems));
-        assert_eq!(briefing_action(Empire, 0xf), display(GidMode::EnemyLoyalSystems));
-        assert_eq!(briefing_action(Empire, 0x10), display(GidMode::OwnMilitaryControl));
-        assert_eq!(briefing_action(Empire, 0x11), display(GidMode::UnexploredSystems));
-        assert_eq!(briefing_action(Empire, 4), display(GidMode::UnexploredSystems));
+        assert_eq!(
+            briefing_action(Empire, 0xb),
+            display(GidMode::PopularSupport)
+        );
+        assert_eq!(
+            briefing_action(Empire, 0xe),
+            display(GidMode::OwnLoyalSystems)
+        );
+        assert_eq!(
+            briefing_action(Empire, 0xf),
+            display(GidMode::EnemyLoyalSystems)
+        );
+        assert_eq!(
+            briefing_action(Empire, 0x10),
+            display(GidMode::OwnMilitaryControl)
+        );
+        assert_eq!(
+            briefing_action(Empire, 0x11),
+            display(GidMode::UnexploredSystems)
+        );
+        assert_eq!(
+            briefing_action(Empire, 4),
+            display(GidMode::UnexploredSystems)
+        );
         assert_eq!(briefing_action(Empire, 5), display(GidMode::BriefingFleets));
         assert_eq!(briefing_action(Empire, 6), display(GidMode::AllDefenses));
         assert_eq!(briefing_action(Empire, 9), display(GidMode::DisplayOff));
@@ -1543,8 +1596,16 @@ mod tests {
                 caption,
             })
         };
-        let coruscant = mark(MarkTarget::System(0x109), GidMode::MarkedImperialSystem, 0x1624);
-        let yavin = mark(MarkTarget::System(0x121), GidMode::MarkedAllianceSystem, 0x1622);
+        let coruscant = mark(
+            MarkTarget::System(0x109),
+            GidMode::MarkedImperialSystem,
+            0x1624,
+        );
+        let yavin = mark(
+            MarkTarget::System(0x121),
+            GidMode::MarkedAllianceSystem,
+            0x1622,
+        );
         for code in [2, 0x12] {
             assert_eq!(briefing_action(Empire, code), coruscant);
         }
@@ -1553,11 +1614,19 @@ mod tests {
         }
         assert_eq!(
             briefing_action(Empire, 7),
-            mark(MarkTarget::ObjectSystem(0x3400_0280), GidMode::MarkedImperialSystem, 0x1627)
+            mark(
+                MarkTarget::ObjectSystem(0x3400_0280),
+                GidMode::MarkedImperialSystem,
+                0x1627
+            )
         );
         assert_eq!(
             briefing_action(Empire, 0x13),
-            mark(MarkTarget::ObjectSystem(0x3500_0281), GidMode::MarkedImperialSystem, 0x1628)
+            mark(
+                MarkTarget::ObjectSystem(0x3500_0281),
+                GidMode::MarkedImperialSystem,
+                0x1628
+            )
         );
         for code in [0xa, 0xc, 0xd, 0x15] {
             assert_eq!(briefing_action(Empire, code), None);
@@ -1569,12 +1638,27 @@ mod tests {
         use AdvisorFaction::Alliance;
         let display = |mode| Some(BriefingAction::Display(mode));
         for code in [2, 0xe] {
-            assert_eq!(briefing_action(Alliance, code), display(GidMode::OwnLoyalSystems));
+            assert_eq!(
+                briefing_action(Alliance, code),
+                display(GidMode::OwnLoyalSystems)
+            );
         }
-        assert_eq!(briefing_action(Alliance, 0xf), display(GidMode::EnemyLoyalSystems));
-        assert_eq!(briefing_action(Alliance, 0x10), display(GidMode::EnemyMilitaryControl));
-        assert_eq!(briefing_action(Alliance, 0x11), display(GidMode::UnexploredSystems));
-        assert_eq!(briefing_action(Alliance, 1), display(GidMode::PopularSupport));
+        assert_eq!(
+            briefing_action(Alliance, 0xf),
+            display(GidMode::EnemyLoyalSystems)
+        );
+        assert_eq!(
+            briefing_action(Alliance, 0x10),
+            display(GidMode::EnemyMilitaryControl)
+        );
+        assert_eq!(
+            briefing_action(Alliance, 0x11),
+            display(GidMode::UnexploredSystems)
+        );
+        assert_eq!(
+            briefing_action(Alliance, 1),
+            display(GidMode::PopularSupport)
+        );
         assert_eq!(briefing_action(Alliance, 9), display(GidMode::DisplayOff));
         let mark = |target, mode, caption| {
             Some(BriefingAction::Mark {
@@ -1585,25 +1669,45 @@ mod tests {
         };
         assert_eq!(
             briefing_action(Alliance, 3),
-            mark(MarkTarget::ObjectSystem(0x2000_0005), GidMode::MarkedAllianceSystem, 0x1623)
+            mark(
+                MarkTarget::ObjectSystem(0x2000_0005),
+                GidMode::MarkedAllianceSystem,
+                0x1623
+            )
         );
         for code in [4, 8, 0x14] {
             assert_eq!(
                 briefing_action(Alliance, code),
-                mark(MarkTarget::System(0x109), GidMode::MarkedImperialSystem, 0x1624)
+                mark(
+                    MarkTarget::System(0x109),
+                    GidMode::MarkedImperialSystem,
+                    0x1624
+                )
             );
         }
         assert_eq!(
             briefing_action(Alliance, 7),
-            mark(MarkTarget::ObjectSystem(0x3000_0240), GidMode::MarkedAllianceSystem, 0x1625)
+            mark(
+                MarkTarget::ObjectSystem(0x3000_0240),
+                GidMode::MarkedAllianceSystem,
+                0x1625
+            )
         );
         assert_eq!(
             briefing_action(Alliance, 0x12),
-            mark(MarkTarget::System(0x121), GidMode::MarkedAllianceSystem, 0x1622)
+            mark(
+                MarkTarget::System(0x121),
+                GidMode::MarkedAllianceSystem,
+                0x1622
+            )
         );
         assert_eq!(
             briefing_action(Alliance, 0x13),
-            mark(MarkTarget::ObjectSystem(0x3200_0242), GidMode::MarkedAllianceSystem, 0x1626)
+            mark(
+                MarkTarget::ObjectSystem(0x3200_0242),
+                GidMode::MarkedAllianceSystem,
+                0x1626
+            )
         );
         for code in [0xa, 0xc, 0xd] {
             assert_eq!(briefing_action(Alliance, code), None);

@@ -1226,16 +1226,25 @@ fn luke_winning_the_final_battle_posts_his_escape_and_both_captures_after_it() {
     let emperor = person("Emperor Palpatine", false, true);
     let texts = std::collections::HashMap::from([
         (0x71e0, "The Final Battle".to_owned()),
-        (0x71e1, "Luke confronted and overcame the Emperor.".to_owned()),
+        (
+            0x71e1,
+            "Luke confronted and overcame the Emperor.".to_owned(),
+        ),
         (0x71e2, "Luke lost.".to_owned()),
         (0x7158, "{1:1} Captured".to_owned()),
-        (0x7159, "{1:1} was captured by the {3:1} at {2:1}.".to_owned()),
+        (
+            0x7159,
+            "{1:1} was captured by the {3:1} at {2:1}.".to_owned(),
+        ),
         (0x715a, "{1:1} Captured".to_owned()),
         (0x715b, "{1:1} was captured at {2:1}.".to_owned()),
         (0x715c, "{1:1} Escaped".to_owned()),
         (0x715d, "{1:1} escaped from the {3:1} at {2:1}.".to_owned()),
         (0x715e, "{1:1} Escaped".to_owned()),
-        (0x715f, "{1:1} has escaped from imprisonment at {2:1}.".to_owned()),
+        (
+            0x715f,
+            "{1:1} has escaped from imprisonment at {2:1}.".to_owned(),
+        ),
     ]);
     let mut battle = FinalBattle {
         luke,

@@ -8,6 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::character_command::{self, CommandKind};
 use crate::dat::Faction;
 use crate::ids::{CharacterKey, DatId, FleetKey, SystemKey, TroopKey};
 use crate::missions::{
@@ -18,7 +19,6 @@ use crate::uprising::{
     roll_injury, Draws, UprisingState, GNPRTB_INJURY_BASE, GNPRTB_INJURY_MIN_CHANCE,
     GNPRTB_INJURY_SPREAD,
 };
-use crate::character_command::{self, CommandKind};
 use crate::world::{GameWorld, Skill};
 
 /// GNPRTB 3588 (`DAT_006bb710`): the percent of the detector's officer's
@@ -580,7 +580,9 @@ impl Run<'_> {
     fn officer_skill(&self, defender: Defender, skill: Skill) -> i32 {
         defender
             .officer(self.world, self.location)
-            .map_or(0, |officer| self.skill(MissionMember::Character(officer), skill))
+            .map_or(0, |officer| {
+                self.skill(MissionMember::Character(officer), skill)
+            })
     }
 
     /// `FUN_005888f0` / `FUN_005349e0`: the member rolls RLEVADTB against the
@@ -606,8 +608,7 @@ impl Run<'_> {
         // A member with either request leaves the decoy count. port: it also
         // leaves the team count, which nothing reads once the team is
         // exposed; the port drops it.
-        let requested =
-            mission.resigning.contains(&member) || mission.removing.contains(&member);
+        let requested = mission.resigning.contains(&member) || mission.removing.contains(&member);
         if requested && mission.decoys.contains(&member) {
             self.decoys -= 1;
         }
@@ -2575,7 +2576,10 @@ mod tests {
         // Without a general x = 10 - 4 = 6 misses the band: detected.
         assert!(!decoyed(&[]));
         // Another rank, or the other side's general, backs nothing.
-        assert!(!decoyed(&[(false, CommandKind::Admiral), (true, CommandKind::General)]));
+        assert!(!decoyed(&[
+            (false, CommandKind::Admiral),
+            (true, CommandKind::General)
+        ]));
         // The Empire's general: x = 6 - 7 = -1, the regiment is drawn off.
         assert!(decoyed(&[(false, CommandKind::General)]));
 
@@ -2598,7 +2602,8 @@ mod tests {
     }
 
     #[test]
-    fn a_ship_is_backed_by_its_fleet_s_admiral_a_squadron_by_a_commander_and_a_regiment_by_a_general() {
+    fn a_ship_is_backed_by_its_fleet_s_admiral_a_squadron_by_a_commander_and_a_regiment_by_a_general(
+    ) {
         // Slot +0x1bc (decoy-roll.md, "Officer rank and detector slots"):
         // capital ship 2 (0x0043c1f0), fighter squadron 1 (FUN_0040f340),
         // regiment 3 (FUN_00526f00); FUN_004fd790 on the defender's fleet,
@@ -2624,7 +2629,10 @@ mod tests {
         };
         let officer_of = |id| defender(id).officer(&world, here);
         assert_eq!(officer_of(DefenderId::Ship(fleet, 0)), Some(admiral));
-        assert_eq!(officer_of(DefenderId::Fighter(fleet, 0, 0)), Some(commander));
+        assert_eq!(
+            officer_of(DefenderId::Fighter(fleet, 0, 0)),
+            Some(commander)
+        );
         assert_eq!(officer_of(DefenderId::Regiment(troop)), Some(general));
         assert_eq!(
             officer_of(DefenderId::PlanetFighter(0, 0)),
@@ -3423,7 +3431,9 @@ mod tests {
         assert!(!out
             .iter()
             .any(|effect| matches!(effect, MissionEffect::CharacterCaptured { .. })));
-        assert!(mission.resigning.contains(&MissionMember::Character(member)));
+        assert!(mission
+            .resigning
+            .contains(&MissionMember::Character(member)));
     }
 
     #[test]

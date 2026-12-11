@@ -108,7 +108,10 @@ pub(super) type AdvanceForceChange = (usize, CharacterKey, u32, u32);
 /// end (`FUN_005751d0`). Its hook, slot `+0x320` (`FUN_004f1700` in every
 /// character vtable), recomputes the Force at once (`FUN_004eee40` ->
 /// `FUN_004ee0d0`), which posts `0x1e1` with that gain's old and new Force.
-pub(super) fn advance_force_changes(world: &GameWorld, effects: &[MissionEffect]) -> Vec<AdvanceForceChange> {
+pub(super) fn advance_force_changes(
+    world: &GameWorld,
+    effects: &[MissionEffect],
+) -> Vec<AdvanceForceChange> {
     let mut running: std::collections::HashMap<CharacterKey, rebellion_core::world::Character> =
         std::collections::HashMap::new();
     let mut changes = Vec::new();
@@ -274,10 +277,9 @@ pub(super) fn push_foiled_missions(
                         leader.dat_id.index(),
                         leader.dagobah_completed,
                     ))
-                    .with_advisor_event(rebellion_render::story_messages::speaker_event(
-                        world,
-                        ended.character,
-                    )),
+                    .with_advisor_event(
+                        rebellion_render::story_messages::speaker_event(world, ended.character),
+                    ),
                     MessageRail::Mission,
                     Some(RailAudience::side(own_is_alliance)),
                 ));
@@ -325,18 +327,19 @@ pub(super) fn push_foiled_missions(
                         leader.dat_id.index(),
                         leader.dagobah_completed,
                     ))
-                    .with_advisor_event(rebellion_render::story_messages::speaker_event(
-                        world,
-                        ended.character,
-                    )),
+                    .with_advisor_event(
+                        rebellion_render::story_messages::speaker_event(world, ended.character),
+                    ),
                     MessageRail::Mission,
                     Some(RailAudience::side(own_is_alliance)),
                 ));
             }
         }
-        let Some((title, text)) =
-            rebellion_render::story_messages::enemy_mission_foiled_texts(mission, &target.name, texts)
-        else {
+        let Some((title, text)) = rebellion_render::story_messages::enemy_mission_foiled_texts(
+            mission,
+            &target.name,
+            texts,
+        ) else {
             continue;
         };
         let opponent_is_alliance = !own_is_alliance;
@@ -410,16 +413,14 @@ pub(super) fn push_personnel_arrivals(
                     pictures::reader(is_alliance),
                     leader.and_then(|key| pictures::portrait_key(world, key)),
                 ))
-                .with_sounds(
-                    match leader.and_then(|key| world.characters.get(key)) {
-                        Some(c) => MessageSounds::personnel_arrive(
-                            is_alliance,
-                            c.dat_id.index(),
-                            c.dagobah_completed,
-                        ),
-                        None => MessageSounds::personnel_arrive(is_alliance, 0, false),
-                    },
-                )
+                .with_sounds(match leader.and_then(|key| world.characters.get(key)) {
+                    Some(c) => MessageSounds::personnel_arrive(
+                        is_alliance,
+                        c.dat_id.index(),
+                        c.dagobah_completed,
+                    ),
+                    None => MessageSounds::personnel_arrive(is_alliance, 0, false),
+                })
                 .with_advisor_event(if major {
                     rebellion_render::story_messages::speaker_event(world, leader)
                 } else {
@@ -618,7 +619,10 @@ pub(super) fn headquarters_arrival_message(
             pictures::Arrival::Headquarters,
             CockpitFaction::Alliance,
         ))
-        .with_sounds(MessageSounds::arrival(pictures::Arrival::Headquarters, true))
+        .with_sounds(MessageSounds::arrival(
+            pictures::Arrival::Headquarters,
+            true,
+        ))
         .with_advisor_event(6),
         MessageRail::Defense,
         Some(RailAudience::Alliance),
@@ -740,7 +744,10 @@ pub(super) fn informants_message(
     tick: u64,
     texts: &std::collections::HashMap<u16, String>,
 ) -> Option<GameMessage> {
-    let name = world.systems.get(system).map_or("unknown", |s| s.name.as_str());
+    let name = world
+        .systems
+        .get(system)
+        .map_or("unknown", |s| s.name.as_str());
     let (title, text) = rebellion_render::story_messages::informants_texts(name, texts)?;
     Some(filed(
         GameMessage::at_system(tick, text, MessageCategory::Event, system)
@@ -770,7 +777,9 @@ pub(super) fn maintenance_message(
     tick: u64,
     texts: &std::collections::HashMap<u16, String>,
 ) -> Option<GameMessage> {
-    let name = system.and_then(|system| world.systems.get(system)).map(|s| s.name.as_str());
+    let name = system
+        .and_then(|system| world.systems.get(system))
+        .map(|s| s.name.as_str());
     let (title, text) = rebellion_render::story_messages::maintenance_texts(name, unit, texts)?;
     let message = match system {
         Some(system) => GameMessage::at_system(tick, text, MessageCategory::Event, system),
@@ -809,34 +818,49 @@ pub(super) fn research_complete_message(
     tick: u64,
     texts: &std::collections::HashMap<u16, String>,
 ) -> Option<GameMessage> {
-    let (title, text) =
-        match rebellion_render::story_messages::research_complete_texts(world, is_alliance, tech, level, texts) {
-            Some((title, body)) => (Some(title), body),
-            None if texts.is_empty() => {
-                let faction_name = if is_alliance { "Alliance" } else { "Empire" };
-                let tree_name = match tech {
-                    rebellion_core::research::TechType::Ship => "Ship",
-                    rebellion_core::research::TechType::Troop => "Troop",
-                    rebellion_core::research::TechType::Facility => "Facility",
-                };
-                (None, format!("{faction_name} {tree_name} tech advanced to level {level}"))
-            }
-            None => return None,
-        };
+    let (title, text) = match rebellion_render::story_messages::research_complete_texts(
+        world,
+        is_alliance,
+        tech,
+        level,
+        texts,
+    ) {
+        Some((title, body)) => (Some(title), body),
+        None if texts.is_empty() => {
+            let faction_name = if is_alliance { "Alliance" } else { "Empire" };
+            let tree_name = match tech {
+                rebellion_core::research::TechType::Ship => "Ship",
+                rebellion_core::research::TechType::Troop => "Troop",
+                rebellion_core::research::TechType::Facility => "Facility",
+            };
+            (
+                None,
+                format!("{faction_name} {tree_name} tech advanced to level {level}"),
+            )
+        }
+        None => return None,
+    };
     // FUN_00499aa0 writes code 4.
     let mut message = GameMessage::new(tick, text, MessageCategory::Event)
         .with_picture_if(Some(pictures::research()))
         .with_sounds(MessageSounds::research())
         .with_advisor_event(4);
-    if let Some(object) =
-        rebellion_render::story_messages::research_complete_encyclopedia_object(world, is_alliance, tech, level)
-    {
+    if let Some(object) = rebellion_render::story_messages::research_complete_encyclopedia_object(
+        world,
+        is_alliance,
+        tech,
+        level,
+    ) {
         message = message.with_encyclopedia(object);
     }
     if let Some(title) = title {
         message = message.with_title(title);
     }
-    Some(filed(message, MessageRail::Manufacturing, Some(RailAudience::side(is_alliance))))
+    Some(filed(
+        message,
+        MessageRail::Manufacturing,
+        Some(RailAudience::side(is_alliance)),
+    ))
 }
 
 /// Notification `0xd`, Unit Arrival (`FUN_004981c0`, case 1): TEXTSTRA
@@ -854,24 +878,39 @@ pub(super) fn fleet_arrival_message(
         .systems
         .get(system)
         .map_or_else(|| "unknown".into(), |s| s.name.clone());
-    let fleet_name = world.fleet_name(fleet).map(str::to_owned).unwrap_or_default();
-    let texts = rebellion_render::story_messages::fleet_arrival_texts(&fleet_name, &sys_name, texts);
+    let fleet_name = world
+        .fleet_name(fleet)
+        .map(str::to_owned)
+        .unwrap_or_default();
+    let texts =
+        rebellion_render::story_messages::fleet_arrival_texts(&fleet_name, &sys_name, texts);
     let mut message = GameMessage::at_system(
         tick,
-        texts
-            .as_ref()
-            .map_or_else(|| format!("Fleet arrived at {sys_name}"), |(_, body)| body.clone()),
+        texts.as_ref().map_or_else(
+            || format!("Fleet arrived at {sys_name}"),
+            |(_, body)| body.clone(),
+        ),
         MessageCategory::Mission,
         system,
     )
-    .with_picture_if(pictures::arrival(pictures::Arrival::Fleet, pictures::reader(is_alliance)))
-    .with_sounds(MessageSounds::arrival(pictures::Arrival::Fleet, is_alliance))
+    .with_picture_if(pictures::arrival(
+        pictures::Arrival::Fleet,
+        pictures::reader(is_alliance),
+    ))
+    .with_sounds(MessageSounds::arrival(
+        pictures::Arrival::Fleet,
+        is_alliance,
+    ))
     // hyp: FUN_004981c0's fleet case (1), code 5.
     .with_advisor_event(5);
     if let Some((title, _)) = texts {
         message = message.with_title(title);
     }
-    filed(message, MessageRail::Fleet, Some(RailAudience::side(is_alliance)))
+    filed(
+        message,
+        MessageRail::Fleet,
+        Some(RailAudience::side(is_alliance)),
+    )
 }
 
 pub(super) fn blockade_started_message(
@@ -902,10 +941,20 @@ pub(super) fn blockade_started_message(
         .and_then(|&fleet| world.fleet_name(fleet))
         .map(str::to_owned);
     let original = fleet.as_deref().and_then(|fleet| {
-        rebellion_render::story_messages::blockade_texts(&name, holder, fleet, viewer_is_alliance, texts)
+        rebellion_render::story_messages::blockade_texts(
+            &name,
+            holder,
+            fleet,
+            viewer_is_alliance,
+            texts,
+        )
     });
     let (title, text, audience) = match original {
-        Some((title, body)) => (Some(title), body, Some(RailAudience::side(viewer_is_alliance))),
+        Some((title, body)) => (
+            Some(title),
+            body,
+            Some(RailAudience::side(viewer_is_alliance)),
+        ),
         None if texts.is_empty() => (
             None,
             format!("Blockade established at {name}"),
@@ -984,7 +1033,8 @@ pub(super) fn ship_repaired_message(
     let class = world.capital_ship_classes.get(ship.class)?;
     let name = ship.name.clone().unwrap_or_else(|| class.name.clone());
     let container = rebellion_render::system_window::fleet_label(world, fleet).unwrap_or_default();
-    let (title, text) = rebellion_render::story_messages::repaired_texts(&name, &container, false, texts)?;
+    let (title, text) =
+        rebellion_render::story_messages::repaired_texts(&name, &container, false, texts)?;
     Some(filed(
         GameMessage::at_system(tick, text, MessageCategory::Combat, value.location)
             .with_title(title)
@@ -1127,7 +1177,11 @@ pub(super) fn blockade_event(holder: Option<Faction>, reader: Faction) -> u32 {
 }
 
 /// File a report on the Message Index rail when some side receives it.
-pub(super) fn filed(message: GameMessage, rail: MessageRail, audience: Option<RailAudience>) -> GameMessage {
+pub(super) fn filed(
+    message: GameMessage,
+    rail: MessageRail,
+    audience: Option<RailAudience>,
+) -> GameMessage {
     match audience {
         Some(audience) => message.on_rail(rail, audience),
         None => message,
@@ -1144,7 +1198,10 @@ pub(super) fn system_audience(world: &GameWorld, system: SystemKey) -> Option<Ra
 }
 
 /// The side a character serves, whose Message Index receives its reports.
-pub(super) fn character_audience(world: &GameWorld, character: CharacterKey) -> Option<RailAudience> {
+pub(super) fn character_audience(
+    world: &GameWorld,
+    character: CharacterKey,
+) -> Option<RailAudience> {
     let character = world.characters.get(character)?;
     if character.is_alliance {
         Some(RailAudience::Alliance)

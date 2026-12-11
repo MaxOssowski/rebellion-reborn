@@ -149,7 +149,10 @@ pub(super) fn apply_panel_action(
             );
             macroquad::logging::info!(
                 "[interface] command=0x201 headquarters destination={:?} result={:?}",
-                world.systems.get(destination).map(|value| value.name.as_str()),
+                world
+                    .systems
+                    .get(destination)
+                    .map(|value| value.name.as_str()),
                 result
             );
             // port: FUN_00487c90's advisor reaction; this line stands in.
@@ -230,10 +233,19 @@ pub(super) fn apply_panel_action(
             area,
             destination,
         } => {
-            keep!(order::set_destination_command(world, system, area, destination));
+            keep!(order::set_destination_command(
+                world,
+                system,
+                area,
+                destination
+            ));
             // The shared order (rebellion_data::player_command).
-            let areas =
-                rebellion_data::player_command::set_destination(mfg_state, system, area, destination);
+            let areas = rebellion_data::player_command::set_destination(
+                mfg_state,
+                system,
+                area,
+                destination,
+            );
             macroquad::logging::info!(
                 "[interface] command=0x214 destination=production_destination status=set areas={} to={}",
                 areas,
@@ -250,7 +262,8 @@ pub(super) fn apply_panel_action(
             at,
             ship,
         } => {
-            let command = order::set_fleet_destination_command(world, system, area, fleet, at, ship);
+            let command =
+                order::set_fleet_destination_command(world, system, area, fleet, at, ship);
             let set = rebellion_data::player_command::set_fleet_destination(
                 mfg_state, system, area, fleet, at, ship,
             );
@@ -651,7 +664,12 @@ pub(super) fn apply_panel_action(
             system,
             fleet,
         } => {
-            let command = order::move_members_command(world, &vec![MissionMember::Character(character)], system, fleet);
+            let command = order::move_members_command(
+                world,
+                &vec![MissionMember::Character(character)],
+                system,
+                fleet,
+            );
             let result = move_members_result(
                 world,
                 mission_state,
@@ -693,7 +711,9 @@ pub(super) fn apply_panel_action(
             system,
             fleet,
         } => {
-            keep!(order::move_products_command(world, &products, system, fleet));
+            keep!(order::move_products_command(
+                world, &products, system, fleet
+            ));
             // The shared order (rebellion_data::player_command).
             let moved = rebellion_data::player_command::move_products(
                 world,
@@ -708,8 +728,17 @@ pub(super) fn apply_panel_action(
                 );
             }
         }
-        PanelAction::MoveSpecialForce { unit, system, fleet } => {
-            let command = order::move_members_command(world, &vec![MissionMember::SpecialForce(unit)], system, fleet);
+        PanelAction::MoveSpecialForce {
+            unit,
+            system,
+            fleet,
+        } => {
+            let command = order::move_members_command(
+                world,
+                &vec![MissionMember::SpecialForce(unit)],
+                system,
+                fleet,
+            );
             let result = move_members_result(
                 world,
                 mission_state,
@@ -874,7 +903,9 @@ pub(super) fn apply_panel_action(
                     keep!(command);
                     log_assault(world, system, &done.outcome, clock.tick, msg_log);
                     if let Some(winner) = done.occupied {
-                        tactical_flow::occupation_message(world, system, winner, clock.tick, msg_log);
+                        tactical_flow::occupation_message(
+                            world, system, winner, clock.tick, msg_log,
+                        );
                     }
                     macroquad::logging::info!(
                         "[assault] system={} holder={:?} day={}",
@@ -1078,7 +1109,6 @@ pub(super) fn apply_panel_action(
                 MessageCategory::Event,
             ));
         }
-
     }
 }
 

@@ -29,7 +29,11 @@ fn record(message: &str) {
 
 /// The kept message, empty when the game has not panicked.
 fn message() -> String {
-    MESSAGE.with(|kept| kept.try_borrow().map(|kept| kept.clone()).unwrap_or_default())
+    MESSAGE.with(|kept| {
+        kept.try_borrow()
+            .map(|kept| kept.clone())
+            .unwrap_or_default()
+    })
 }
 
 /// Keep each panic's message, then run the hook that was there before

@@ -702,7 +702,17 @@ pub fn draw_build_selection(
                         } else {
                             egui::Color32::WHITE
                         };
-                        paint_item_with(items, ctx, cache, world, kinds[index], item, scale, colour, 2.0);
+                        paint_item_with(
+                            items,
+                            ctx,
+                            cache,
+                            world,
+                            kinds[index],
+                            item,
+                            scale,
+                            colour,
+                            2.0,
+                        );
                     },
                 );
                 dialog.list_scroll = scroll;
@@ -740,7 +750,17 @@ fn paint_item(
     bounds: egui::Rect,
     scale: f32,
 ) {
-    paint_item_with(painter, ctx, cache, world, kind, bounds, scale, egui::Color32::WHITE, 0.0);
+    paint_item_with(
+        painter,
+        ctx,
+        cache,
+        world,
+        kind,
+        bounds,
+        scale,
+        egui::Color32::WHITE,
+        0.0,
+    );
 }
 
 /// [`paint_item`] with the name's colour and a drop of `text_dy` pixels.
@@ -769,7 +789,10 @@ fn paint_item_with(
     let top = bounds.min.y + (NAME_TOP + text_dy) * scale;
     crate::theme::paint_gdi_text(
         painter,
-        egui::Rect::from_min_max(egui::pos2(bounds.min.x, top), egui::pos2(bounds.max.x, top + 16.0 * scale)),
+        egui::Rect::from_min_max(
+            egui::pos2(bounds.min.x, top),
+            egui::pos2(bounds.max.x, top + 16.0 * scale),
+        ),
         scale,
         10,
         &name,
@@ -801,7 +824,10 @@ mod tests {
             let class = DatId::new(raw);
             world.buildable_classes.insert(
                 class,
-                BuildableClass { name: name.into(), ..Default::default() },
+                BuildableClass {
+                    name: name.into(),
+                    ..Default::default()
+                },
             );
             BuildableKind::ManufacturingFacility(rebellion_core::manufacturing::FacilityBuild {
                 class,
@@ -1426,13 +1452,18 @@ mod tests {
             assert_eq!(first.len(), 2, "{lines:?}");
             assert_eq!(first[0].1, egui::Color32::WHITE);
             assert_eq!(first[1].1, LIST_SHOWN_TEXT);
-            assert!((first[1].0 - 87.0 - (first[0].0 - 22.0 + 2.0)).abs() < 0.01, "{first:?}");
+            assert!(
+                (first[1].0 - 87.0 - (first[0].0 - 22.0 + 2.0)).abs() < 0.01,
+                "{first:?}"
+            );
             assert_eq!(second.len(), 1, "{lines:?}");
             assert_eq!(second[0].1, egui::Color32::WHITE);
-            assert!((second[0].0 - first[1].0 - 70.0).abs() < 0.01, "{second:?} {first:?}");
+            assert!(
+                (second[0].0 - first[1].0 - 70.0).abs() < 0.01,
+                "{second:?} {first:?}"
+            );
         }
     }
-
 
     #[test]
     fn the_last_confirmed_class_outlives_the_game() {
@@ -1442,17 +1473,32 @@ mod tests {
         let (_, system) = galaxy(true);
         let regiments = kinds();
         let mut state = BuildSelectionState::default();
-        assert!(state.open(system, ProductionArea::TrainingFacility, true, regiments.clone()));
+        assert!(state.open(
+            system,
+            ProductionArea::TrainingFacility,
+            true,
+            regiments.clone()
+        ));
         state.dialog_mut().unwrap().select(1);
         assert!(state.confirm().is_some());
         let mut next = state.for_next_game();
         assert!(!next.is_open());
-        assert!(next.open(system, ProductionArea::TrainingFacility, true, regiments.clone()));
+        assert!(next.open(
+            system,
+            ProductionArea::TrainingFacility,
+            true,
+            regiments.clone()
+        ));
         assert_eq!(next.dialog().unwrap().kind(), regiments[1]);
         // A fresh state, as the port's new game made before, opens on the
         // first class.
         let mut fresh = BuildSelectionState::default();
-        assert!(fresh.open(system, ProductionArea::TrainingFacility, true, regiments.clone()));
+        assert!(fresh.open(
+            system,
+            ProductionArea::TrainingFacility,
+            true,
+            regiments.clone()
+        ));
         assert_eq!(fresh.dialog().unwrap().kind(), regiments[0]);
     }
 

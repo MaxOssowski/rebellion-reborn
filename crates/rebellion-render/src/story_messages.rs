@@ -16,8 +16,8 @@ use crate::cockpit::CockpitFaction;
 use crate::message_log::{
     GameMessage, MessageCategory, MessagePicture, MessageRail, RailAudience, StoryMovie,
 };
-use crate::system_window::character_mini_resource_id;
 use crate::message_sound::{Bounty, MessageSounds};
+use crate::system_window::character_mini_resource_id;
 
 /// The category story messages are filed under: the Mission rail, bit
 /// `0x10`, which the story classes' constructors take from `FUN_0048af30`
@@ -867,7 +867,11 @@ pub fn rescue_attempt_message(
 /// story movies, not messages ([`StoryMovie`]); their titles `0x7188` /
 /// `0x7170` show nowhere.
 #[must_use]
-pub fn victory_conditions_movies(old: u32, new: u32, texts: &HashMap<u16, String>) -> Vec<StoryMovie> {
+pub fn victory_conditions_movies(
+    old: u32,
+    new: u32,
+    texts: &HashMap<u16, String>,
+) -> Vec<StoryMovie> {
     let word = new & !old;
     let movie = |movie: u32, body: u16| {
         Some(StoryMovie {
@@ -1939,7 +1943,10 @@ pub fn mission_failed_texts(
     ];
     let mut text = fill_message_text(texts.get(&body)?, &parameters);
     text.push_str(&match returning {
-        Some(place) => fill_message_text(texts.get(&0x70e6)?, &[MessageParameter::Named { name: place }]),
+        Some(place) => fill_message_text(
+            texts.get(&0x70e6)?,
+            &[MessageParameter::Named { name: place }],
+        ),
         None => fill_message_text(texts.get(&0x70e7)?, &[]),
     });
     Some((fill_message_text(texts.get(&title)?, &parameters), text))
@@ -2026,7 +2033,12 @@ pub fn deployed_texts(
         MessageParameter::Named { name: system },
     ];
     let unit = parameters[0];
-    let held = [unit, MessageParameter::Named { name: container.unwrap_or(system) }];
+    let held = [
+        unit,
+        MessageParameter::Named {
+            name: container.unwrap_or(system),
+        },
+    ];
     let mut text = fill_message_text(texts.get(&body)?, &held);
     if let Some(line) = line {
         text.push_str(&fill_message_text(texts.get(&line)?, &held));
@@ -2270,7 +2282,9 @@ pub fn near_uprising_message(
             RailAudience::side(viewer_is_alliance),
         )
         .with_title(fill_message_text(texts.get(&0x7070)?, &parameters))
-        .with_sounds(MessageSounds::near_uprising(holder == Some(Faction::Alliance))),
+        .with_sounds(MessageSounds::near_uprising(
+            holder == Some(Faction::Alliance),
+        )),
     )
 }
 
@@ -2543,7 +2557,6 @@ fn heritage_message(
                 foreground: None,
             })
             .with_sounds(MessageSounds::heritage()),
-
     )
 }
 
@@ -2574,7 +2587,11 @@ fn taken_to_emperor(
             .map(|fleet| fleet.location)
     });
     missions.missions().iter().any(|mission| {
-        let holds = |key| mission.members().any(|m| m == MissionMember::Character(key));
+        let holds = |key| {
+            mission
+                .members()
+                .any(|m| m == MissionMember::Character(key))
+        };
         let container = match (mission.target_abode, emperor.current_abode) {
             (Some(abode), Some(at)) => abode == at,
             (Some(_), None) | (None, Some(_)) => false,
@@ -2811,26 +2828,56 @@ mod tests {
         // FUN_00490340: 0x44c captured, 0x478 by Jabba; an escape 0x469
         // with the escapee's voice on its own side (Luke after Dagobah 0xd8).
         let at = |reader| captured_message(None, &luke, false, "Bespin", reader, 0, &texts);
-        assert_eq!(at(CockpitFaction::Alliance).map(|m| m.sounds), sounds(0x44c, 0));
-        assert_eq!(jabba_captures_message(&luke, 0, &texts).map(|m| m.sounds), sounds(0x478, 0));
+        assert_eq!(
+            at(CockpitFaction::Alliance).map(|m| m.sounds),
+            sounds(0x44c, 0)
+        );
+        assert_eq!(
+            jabba_captures_message(&luke, 0, &texts).map(|m| m.sounds),
+            sounds(0x478, 0)
+        );
         let escape = |reader| escaped_message(&luke, false, "Bespin", reader, 0, &texts);
-        assert_eq!(escape(CockpitFaction::Alliance).map(|m| m.sounds), sounds(0x469, 0xd8));
-        assert_eq!(escape(CockpitFaction::Empire).map(|m| m.sounds), sounds(0x469, 0));
+        assert_eq!(
+            escape(CockpitFaction::Alliance).map(|m| m.sounds),
+            sounds(0x469, 0xd8)
+        );
+        assert_eq!(
+            escape(CockpitFaction::Empire).map(|m| m.sounds),
+            sounds(0x469, 0)
+        );
         // FUN_0048c9c0 voices the discoverer (Vader 0x128), FUN_0048c4c0
         // the rescuer (Leia 0xe5), FUN_0048b050 none.
         assert_eq!(
             discovers_traitor_message(&vader, &leia, 0, &texts).map(|m| m.sounds),
             sounds(0x47d, 0x128)
         );
-        assert_eq!(rescue_attempt_message(&leia, 0, &texts).map(|m| m.sounds), sounds(0x47c, 0xe5));
-        assert_eq!(assassins_message(&leia, "Yavin", 0, &texts).map(|m| m.sounds), sounds(0x474, 0));
+        assert_eq!(
+            rescue_attempt_message(&leia, 0, &texts).map(|m| m.sounds),
+            sounds(0x47c, 0xe5)
+        );
+        assert_eq!(
+            assassins_message(&leia, "Yavin", 0, &texts).map(|m| m.sounds),
+            sounds(0x474, 0)
+        );
         // FUN_0048e1d0 voices the reader's own character (Luke 0xda).
-        let detects =
-            detects_enemy_message(CockpitFaction::Alliance, RailAudience::Alliance, &luke, &vader, 0, &texts);
+        let detects = detects_enemy_message(
+            CockpitFaction::Alliance,
+            RailAudience::Alliance,
+            &luke,
+            &vader,
+            0,
+            &texts,
+        );
         assert_eq!(detects.map(|m| m.sounds), sounds(0x47c, 0xda));
         // FUN_0048df20 (Luke after Dagobah against Vader) and FUN_0048dc50.
-        assert_eq!(confrontation_message(&luke, &vader, 0, &texts).map(|m| m.sounds), sounds(0x46f, 0x11a));
-        assert_eq!(heritage_message(&luke, &vader, false, 0, &texts).map(|m| m.sounds), sounds(0x46d, 0x11e));
+        assert_eq!(
+            confrontation_message(&luke, &vader, 0, &texts).map(|m| m.sounds),
+            sounds(0x46f, 0x11a)
+        );
+        assert_eq!(
+            heritage_message(&luke, &vader, false, 0, &texts).map(|m| m.sounds),
+            sounds(0x46d, 0x11e)
+        );
     }
 
     #[test]
@@ -2839,15 +2886,36 @@ mod tests {
         let mut world = GameWorld::default();
         let luke = world.characters.insert(major(0x242, true, false));
         // FUN_0048d190, FUN_0048d0f0, FUN_0048ce80.
-        assert_eq!(luke_goes_to_dagobah(0, &texts).map(|m| m.sounds), sounds(0x46c, 0x11d));
-        assert_eq!(luke_leaves_dagobah(&world, luke, 0, &texts).map(|m| m.sounds), sounds(0x47c, 0));
-        assert_eq!(emperor_arrives_message(0, &texts).map(|m| m.sounds), sounds(0x47b, 0x130));
+        assert_eq!(
+            luke_goes_to_dagobah(0, &texts).map(|m| m.sounds),
+            sounds(0x46c, 0x11d)
+        );
+        assert_eq!(
+            luke_leaves_dagobah(&world, luke, 0, &texts).map(|m| m.sounds),
+            sounds(0x47c, 0)
+        );
+        assert_eq!(
+            emperor_arrives_message(0, &texts).map(|m| m.sounds),
+            sounds(0x47b, 0x130)
+        );
         // FUN_0048e3c0 and FUN_0048b6e0 by Luke's Dagobah bit.
-        assert_eq!(final_battle_message(&world, luke, 0, &texts).map(|m| m.sounds), sounds(0x472, 0x11c));
+        assert_eq!(
+            final_battle_message(&world, luke, 0, &texts).map(|m| m.sounds),
+            sounds(0x472, 0x11c)
+        );
         world.characters[luke].dagobah_completed = true;
-        assert_eq!(final_battle_message(&world, luke, 0, &texts).map(|m| m.sounds), sounds(0x473, 0x12f));
-        assert_eq!(jabba_delivers_message(true, 0, &texts).map(|m| m.sounds), sounds(0x47a, 0x139));
-        assert_eq!(jabba_delivers_message(false, 0, &texts).map(|m| m.sounds), sounds(0x479, 0x123));
+        assert_eq!(
+            final_battle_message(&world, luke, 0, &texts).map(|m| m.sounds),
+            sounds(0x473, 0x12f)
+        );
+        assert_eq!(
+            jabba_delivers_message(true, 0, &texts).map(|m| m.sounds),
+            sounds(0x47a, 0x139)
+        );
+        assert_eq!(
+            jabba_delivers_message(false, 0, &texts).map(|m| m.sounds),
+            sounds(0x479, 0x123)
+        );
         // FUN_0048f1e0 voices the trainer (Luke 0x135).
         let dodonna = world.characters.insert(rebellion_core::world::Character {
             dat_id: DatId::new(0x340),
@@ -2873,10 +2941,19 @@ mod tests {
         let mut han = major(0x243, true, false);
         han.current_system = Some(system);
         let han = world.characters.insert(han);
-        let bounty: Vec<_> = bounty_messages(&world, han, 0, &texts).iter().map(|m| m.sounds).collect();
-        assert_eq!(bounty, [sounds(0x475, 0x120).unwrap(), sounds(0x477, 0).unwrap()]);
+        let bounty: Vec<_> = bounty_messages(&world, han, 0, &texts)
+            .iter()
+            .map(|m| m.sounds)
+            .collect();
+        assert_eq!(
+            bounty,
+            [sounds(0x475, 0x120).unwrap(), sounds(0x477, 0).unwrap()]
+        );
         world.characters[han].is_captive = true;
-        let bounty: Vec<_> = bounty_messages(&world, han, 0, &texts).iter().map(|m| m.sounds).collect();
+        let bounty: Vec<_> = bounty_messages(&world, han, 0, &texts)
+            .iter()
+            .map(|m| m.sounds)
+            .collect();
         assert_eq!(bounty, [sounds(0x476, 0x11f).unwrap()]);
     }
 
@@ -2886,11 +2963,22 @@ mod tests {
         let texts = every_text();
         // FUN_00499130: 0x44f as smuggling begins, none as it ends.
         let smuggling = |previous, percent| {
-            smuggling_message("Kessel", Some(Faction::Alliance), true, previous, percent, 0, &texts)
-                .map(|m| m.sounds)
+            smuggling_message(
+                "Kessel",
+                Some(Faction::Alliance),
+                true,
+                previous,
+                percent,
+                0,
+                &texts,
+            )
+            .map(|m| m.sounds)
         };
         assert_eq!(smuggling(0, 5), sounds(0x44f, 0));
-        assert_eq!(smuggling(5, 0), Some(crate::message_sound::MessageSounds::NONE));
+        assert_eq!(
+            smuggling(5, 0),
+            Some(crate::message_sound::MessageSounds::NONE)
+        );
         // FUN_00498cb0: 0x452 for an Alliance system, 0x453 for an Empire one.
         let near = |holder, alliance| {
             near_uprising_message(
@@ -3039,14 +3127,20 @@ mod tests {
             say(0xc, true, true, None, None).unwrap().1,
             "My Espionage Mission to Kuat has failed because we have no research facilities at that location.\nAll personnel assigned to the mission have failed to return."
         );
-        assert!(say(0xc, true, false, None, None).unwrap().1.starts_with("The Espionage Mission to Kuat has failed because we have no research"));
+        assert!(say(0xc, true, false, None, None)
+            .unwrap()
+            .1
+            .starts_with("The Espionage Mission to Kuat has failed because we have no research"));
         assert_eq!(
             say(8, false, true, Some(false), None).map(|m| m.0),
             Some("Leia Organa Mission Aborted".to_owned())
         );
         assert!(say(8, false, true, Some(false), None).unwrap().1.starts_with("My Espionage mission to Kuat has been aborted because the system has joined the Empire."));
         assert!(say(8, false, false, None, None).unwrap().1.starts_with("The Espionage mission to Kuat has been aborted because the system has declared neutrality."));
-        assert_eq!(say(8, false, false, Some(true), None).unwrap().0, "Espionage Mission Aborted.");
+        assert_eq!(
+            say(8, false, false, Some(true), None).unwrap().0,
+            "Espionage Mission Aborted."
+        );
         // Codes 3..5 are Mission Foiled ([`mission_foiled_texts`]); 0..2,
         // 0xb and up post nothing here.
         for code in [0, 1, 2, 3, 4, 5, 0xb, 0xd, 0xe, 0xf, 0x10] {
@@ -3055,7 +3149,10 @@ mod tests {
     }
 
     fn every_text_of<const N: usize>(pairs: [(u16, &str); N]) -> HashMap<u16, String> {
-        pairs.into_iter().map(|(id, text)| (id, text.to_owned())).collect()
+        pairs
+            .into_iter()
+            .map(|(id, text)| (id, text.to_owned()))
+            .collect()
     }
 
     #[test]
@@ -3114,7 +3211,11 @@ mod tests {
             assert!(mission_report_asks_to_continue(kind, true), "{kind:?}");
             assert!(!mission_report_asks_to_continue(kind, false), "{kind:?}");
         }
-        for kind in [MissionKind::Espionage, MissionKind::Recruitment, MissionKind::Sabotage] {
+        for kind in [
+            MissionKind::Espionage,
+            MissionKind::Recruitment,
+            MissionKind::Sabotage,
+        ] {
             assert!(!mission_report_asks_to_continue(kind, true), "{kind:?}");
         }
     }
@@ -5547,8 +5648,12 @@ mod tests {
         let mut effects = met(luke, vader);
         effects.push(rebellion_core::missions::MissionEffect::HeritageLearned { character: luke });
 
-        let messages =
-            EncounterNotes::gather(&world, &effects).messages(&world, &rebellion_core::missions::MissionState::new(), 7, &encounter_texts());
+        let messages = EncounterNotes::gather(&world, &effects).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            7,
+            &encounter_texts(),
+        );
 
         assert_eq!(messages.len(), 1);
         let message = &messages[0];
@@ -5617,7 +5722,11 @@ mod tests {
         ];
         // Elsewhere, without Luke or without Vader: captured only.
         order(&mut missions, both.clone(), elsewhere);
-        order(&mut missions, vec![MissionMember::Character(vader)], coruscant);
+        order(
+            &mut missions,
+            vec![MissionMember::Character(vader)],
+            coruscant,
+        );
         order(
             &mut missions,
             vec![
@@ -5678,7 +5787,12 @@ mod tests {
         effects.push(rebellion_core::missions::MissionEffect::HeritageLearned { character: luke });
         let texts = encounter_texts();
 
-        let captured = EncounterNotes::gather(&world, &effects).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let captured = EncounterNotes::gather(&world, &effects).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(
             captured[0].text,
             "Luke has learned that Vader is his father.  Luke has been captured by Vader.  \
@@ -5689,7 +5803,12 @@ mod tests {
         world.characters[luke].injury = 5;
         world.characters[vader].injury = 0;
         world.characters[vader].is_captive = true;
-        let injured = EncounterNotes::gather(&world, &effects).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let injured = EncounterNotes::gather(&world, &effects).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(
             injured[0].text,
             "Luke has learned that Vader is his father.  Luke was injured during the battle.  \
@@ -5705,7 +5824,12 @@ mod tests {
         let [luke, _, vader, _, _] = encounter_cast(&mut world);
         let texts = encounter_texts();
 
-        let calm = EncounterNotes::gather(&world, &met(luke, vader)).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let calm = EncounterNotes::gather(&world, &met(luke, vader)).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(calm.len(), 1);
         assert_eq!(
             calm[0].title.as_deref(),
@@ -5720,7 +5844,12 @@ mod tests {
         world.characters[luke].injury = 9;
         world.characters[vader].is_captive = true;
         // The member's order does not matter: each side files its own.
-        let hurt = EncounterNotes::gather(&world, &met(vader, luke)).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let hurt = EncounterNotes::gather(&world, &met(vader, luke)).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(
             hurt[0].text,
             "Luke Skywalker has fought Darth Vader.  Luke Skywalker was injured.  \
@@ -5737,10 +5866,15 @@ mod tests {
         let [luke, leia, vader, emperor, _] = encounter_cast(&mut world);
         let texts = encounter_texts();
         let background = |world: &GameWorld, a, e| {
-            EncounterNotes::gather(world, &met(a, e)).messages(world, &rebellion_core::missions::MissionState::new(), 0, &texts)[0]
-                .picture
-                .expect("a picture")
-                .background
+            EncounterNotes::gather(world, &met(a, e)).messages(
+                world,
+                &rebellion_core::missions::MissionState::new(),
+                0,
+                &texts,
+            )[0]
+            .picture
+            .expect("a picture")
+            .background
         };
         assert_eq!(background(&world, leia, vader), 0x41f);
         assert_eq!(background(&world, leia, emperor), 0x420);
@@ -5805,11 +5939,19 @@ mod tests {
                 day: 3,
             }]
         };
-        let detected =
-            EncounterNotes::gather(&world, &begun(minor, vader)).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let detected = EncounterNotes::gather(&world, &begun(minor, vader)).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(detected.len(), 2);
-        let confronted =
-            EncounterNotes::gather(&world, &begun(luke, vader)).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let confronted = EncounterNotes::gather(&world, &begun(luke, vader)).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(
             confronted[0].title.as_deref(),
             Some("Luke Skywalker Confronts Darth Vader")
@@ -5820,7 +5962,12 @@ mod tests {
             member: luke,
             partner: vader,
         }];
-        let later = EncounterNotes::gather(&world, &ended).messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts);
+        let later = EncounterNotes::gather(&world, &ended).messages(
+            &world,
+            &rebellion_core::missions::MissionState::new(),
+            0,
+            &texts,
+        );
         assert_eq!(later.len(), 1);
     }
 
@@ -5993,8 +6140,14 @@ mod tests {
         // day 181 ended the game (Emperor and Vader captive) and the
         // original went straight to MDATA.105, with no 103.
         let texts: HashMap<u16, String> = [
-            (0x7171, "The Alliance has seized the Imperial capital system of Coruscant."),
-            (0x7189, "The Empire has destroyed the Alliance Headquarters."),
+            (
+                0x7171,
+                "The Alliance has seized the Imperial capital system of Coruscant.",
+            ),
+            (
+                0x7189,
+                "The Empire has destroyed the Alliance Headquarters.",
+            ),
         ]
         .into_iter()
         .map(|(id, text)| (id, text.to_owned()))
@@ -6420,7 +6573,12 @@ mod tests {
             effects
                 .push(rebellion_core::missions::MissionEffect::HeritageLearned { character: luke });
             assert!(EncounterNotes::gather(&world, &effects)
-                .messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts)
+                .messages(
+                    &world,
+                    &rebellion_core::missions::MissionState::new(),
+                    0,
+                    &texts
+                )
                 .is_empty());
         }
     }
@@ -6433,15 +6591,30 @@ mod tests {
         let [luke, _, vader, _, _] = encounter_cast(&mut world);
         let texts = encounter_texts();
         assert!(EncounterNotes::gather(&world, &[])
-            .messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts)
+            .messages(
+                &world,
+                &rebellion_core::missions::MissionState::new(),
+                0,
+                &texts
+            )
             .is_empty());
         world.characters[vader].is_empire = false;
         assert!(EncounterNotes::gather(&world, &met(luke, vader))
-            .messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts)
+            .messages(
+                &world,
+                &rebellion_core::missions::MissionState::new(),
+                0,
+                &texts
+            )
             .is_empty());
         let lone = [rebellion_core::missions::MissionEffect::HeritageLearned { character: luke }];
         assert!(EncounterNotes::gather(&world, &lone)
-            .messages(&world, &rebellion_core::missions::MissionState::new(), 0, &texts)
+            .messages(
+                &world,
+                &rebellion_core::missions::MissionState::new(),
+                0,
+                &texts
+            )
             .is_empty());
     }
 }

@@ -447,7 +447,8 @@ fn a_full_rail_puts_the_thirteenth_in_the_oldest_slot_and_a_restore_leaves_a_gap
     let (world, systems) = fixture_world(14);
     let mut state = SystemWindowState::default();
     let layout = layout(CockpitFaction::Alliance, 1.0);
-    let slot = |state: &SystemWindowState, index: usize| state.rail[index].as_ref().map(RailEntry::system);
+    let slot =
+        |state: &SystemWindowState, index: usize| state.rail[index].as_ref().map(RailEntry::system);
     for system in &systems[..12] {
         state.open(&world, *system, (100, 50), CockpitFaction::Alliance, layout);
         assert!(state.minimize(*system));
@@ -462,13 +463,25 @@ fn a_full_rail_puts_the_thirteenth_in_the_oldest_slot_and_a_restore_leaves_a_gap
     assert!(state.minimize(systems[0]));
     assert_eq!(slot(&state, 0), Some(systems[0]));
     // The thirteenth replaces the oldest, systems[1], in its slot.
-    state.open(&world, systems[12], (100, 50), CockpitFaction::Alliance, layout);
+    state.open(
+        &world,
+        systems[12],
+        (100, 50),
+        CockpitFaction::Alliance,
+        layout,
+    );
     assert!(state.minimize(systems[12]));
     assert_eq!(slot(&state, 1), Some(systems[12]));
     assert_eq!(slot(&state, 0), Some(systems[0]));
     assert_eq!(slot(&state, 11), Some(systems[11]));
     // And the next replaces systems[2].
-    state.open(&world, systems[13], (100, 50), CockpitFaction::Alliance, layout);
+    state.open(
+        &world,
+        systems[13],
+        (100, 50),
+        CockpitFaction::Alliance,
+        layout,
+    );
     assert!(state.minimize(systems[13]));
     assert_eq!(slot(&state, 2), Some(systems[13]));
     assert_eq!(state.rail_count(), REFERENCE_RAIL_SLOTS);
@@ -768,8 +781,11 @@ fn the_window_paints_its_chrome_tabs_and_the_overview_first() {
         colour("No Ships are being built"),
         Some(egui::Color32::WHITE)
     );
-    assert!(run.texts.iter().any(|value| value.0.contains(':')
-        && value.3 == crate::theme::gdi_font(COUNT_FONT, 2.0).size));
+    assert!(run
+        .texts
+        .iter()
+        .any(|value| value.0.contains(':')
+            && value.3 == crate::theme::gdi_font(COUNT_FONT, 2.0).size));
     assert_eq!(
         (heading.1, heading.3),
         (
@@ -833,8 +849,7 @@ fn a_building_band_shows_its_product_and_units() {
         line_at(60.0, 73.0, 10)
     );
     assert_eq!(text(&run, "Building: 2").1, line_at(60.0, 104.0, 10));
-    let portrait =
-        crate::minis::capital_ship_mini_id(DatId::new(0x1400_0040)).unwrap() - 0x4000;
+    let portrait = crate::minis::capital_ship_mini_id(DatId::new(0x1400_0040)).unwrap() - 0x4000;
     assert!(
         run.painted.contains(&(portrait, at(95.0, 72.0))),
         "{:?}",
@@ -1015,7 +1030,14 @@ fn each_band_of_each_window_keeps_its_own_title() {
             state.shown_band(&world, &manufacturing, true, system, area);
         }
     }
-    confirm_carriers(&mut world, &mut manufacturing, &mut state, systems[1], class, 3);
+    confirm_carriers(
+        &mut world,
+        &mut manufacturing,
+        &mut state,
+        systems[1],
+        class,
+        3,
+    );
 
     assert_eq!(
         ship_line(&world, &manufacturing, &mut state, systems[0]),
@@ -1082,9 +1104,8 @@ fn a_bands_progress_bar_fills_whole_pixels_rounded_down() {
         // The troops band's bar at (56, 208), 160 by 4; the test draws
         // at scale 2.
         let bar = egui::Rect::from_min_size(at(56.0, 208.0), egui::vec2(320.0, 8.0));
-        let yellow = |colour: egui::Color32| {
-            colour.r() > 0 && colour.r() == colour.g() && colour.b() == 0
-        };
+        let yellow =
+            |colour: egui::Color32| colour.r() > 0 && colour.r() == colour.g() && colour.b() == 0;
         let filled = run
             .fills
             .iter()
@@ -1102,8 +1123,14 @@ fn escape_build_and_stop_end_a_bands_selection_but_destination_and_a_click_besid
     assert!(!band_menu_deselects(None, false));
     assert!(band_menu_deselects(Some(ObjectMenuCommand::Build), false));
     assert!(band_menu_deselects(Some(ObjectMenuCommand::Stop), false));
-    assert!(!band_menu_deselects(Some(ObjectMenuCommand::Destination), false));
-    assert!(!band_menu_deselects(Some(ObjectMenuCommand::Reserved), false));
+    assert!(!band_menu_deselects(
+        Some(ObjectMenuCommand::Destination),
+        false
+    ));
+    assert!(!band_menu_deselects(
+        Some(ObjectMenuCommand::Reserved),
+        false
+    ));
 }
 
 #[test]
@@ -1238,7 +1265,11 @@ fn traced_clips(name: &str, bitmaps: &[(u32, u32, u32)], traced: &[u32]) -> Vec<
     cache.set_base_path(&base);
     let textures: Vec<egui::TextureId> = traced
         .iter()
-        .filter_map(|&id| cache.get(&ctx, DllSource::Strategy, id).map(egui::TextureHandle::id))
+        .filter_map(|&id| {
+            cache
+                .get(&ctx, DllSource::Strategy, id)
+                .map(egui::TextureHandle::id)
+        })
         .collect();
     assert_eq!(textures.len(), traced.len());
     let fog = FogState::new(Faction::Alliance);
@@ -1291,7 +1322,10 @@ fn the_title_strip_ends_inside_the_windows_right_border() {
     let bitmaps: Vec<_> = titles.iter().map(|&id| (id, 231, 18)).collect();
     let clips = traced_clips("title-strip", &bitmaps, &titles);
     assert_eq!(clips.len(), 1, "{clips:?}");
-    assert!((clips[0].right() - at(224.0, 0.0).x).abs() < 0.01, "{clips:?}");
+    assert!(
+        (clips[0].right() - at(224.0, 0.0).x).abs() < 0.01,
+        "{clips:?}"
+    );
     assert!((clips[0].left() - at(0.0, 0.0).x).abs() < 0.01, "{clips:?}");
 }
 
@@ -1321,8 +1355,10 @@ fn the_buttons_and_tabs_key_corners_show_the_windows_background() {
     assert_eq!(clips.len(), 1 + expected.len(), "{clips:?}");
     for rect in expected {
         assert!(
-            clips.iter().any(|clip| (clip.min - rect.min).length() < 0.01
-                && (clip.max - rect.max).length() < 0.01),
+            clips
+                .iter()
+                .any(|clip| (clip.min - rect.min).length() < 0.01
+                    && (clip.max - rect.max).length() < 0.01),
             "{rect:?} not in {clips:?}"
         );
     }
@@ -1504,7 +1540,11 @@ fn a_facility_page_shows_its_label_pictures_and_selected_frame() {
     );
     // The deposit's bitmap at its cell's corner: A0 manufacturing/05,
     // personnel-states/34.
-    assert!(after.painted.contains(&(9_005, at(77.0, 77.0))), "{:?}", after.painted);
+    assert!(
+        after.painted.contains(&(9_005, at(77.0, 77.0))),
+        "{:?}",
+        after.painted
+    );
     assert!(after.painted.contains(&(10_262, at(9.0, 79.0))));
     assert!(after.painted.contains(&(10_320, at(190.0, 20.0))));
     let label = text(&after, "Mines");
@@ -1662,9 +1702,17 @@ fn a_minimized_defenses_window_keeps_its_own_rail_slot_and_restores_from_it() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     state.minimize_fleet_window(systems[0], (100, 80));
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     assert_eq!(state.rail_count(), 2);
     assert_eq!(
         state.rail_entries().collect::<Vec<_>>(),
@@ -1724,7 +1772,10 @@ fn a_railed_defenses_window_keeps_its_page_and_its_icon_takes_it_back() {
     let mut state = SystemWindowState::default();
     state.minimize_defenses_window(systems[0], (90, 70), DefensesPage::Regiments);
     state.minimize_defenses_window(systems[1], (40, 50), DefensesPage::Shields);
-    assert_eq!(state.take_railed_defenses(systems[1]), Some(((40, 50), DefensesPage::Shields)));
+    assert_eq!(
+        state.take_railed_defenses(systems[1]),
+        Some(((40, 50), DefensesPage::Shields))
+    );
     assert_eq!(state.rail_count(), 1);
     assert!(state.rail[1].is_none());
     assert_eq!(state.take_railed_defenses(systems[1]), None);
@@ -1763,7 +1814,11 @@ fn a_press_off_the_rail_then_one_on_a_slot_restores_nothing() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     let point = cockpit_rect(layout, rail_slot_rect(CockpitFaction::Alliance, 0)).center();
     let off = egui::pos2(point.x - 300.0, point.y + 200.0);
     let press = |pos, pressed| egui::Event::PointerButton {
@@ -1795,7 +1850,11 @@ fn a_double_click_inside_one_frame_restores_the_rail_window() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     let point = cockpit_rect(layout, rail_slot_rect(CockpitFaction::Alliance, 0)).center();
     let press = |pressed| egui::Event::PointerButton {
         pos: point,
@@ -1831,7 +1890,11 @@ fn rail_presses(
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     let point = cockpit_rect(layout, rail_slot_rect(CockpitFaction::Alliance, 0)).center();
     let (actions, _) = run_rail(&world, &mut state, frames(point));
     (actions, state.rail_count())
@@ -1853,7 +1916,11 @@ fn a_double_click_on_a_window_over_a_rail_slot_restores_nothing() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     let slot = cockpit_rect(layout, rail_slot_rect(CockpitFaction::Alliance, 0));
     let point = slot.center();
     let ctx = egui::Context::default();
@@ -1945,7 +2012,11 @@ fn a_single_click_on_a_rail_slot_restores_nothing() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     let point = cockpit_rect(layout, rail_slot_rect(CockpitFaction::Alliance, 0)).center();
     let press = |pressed| egui::Event::PointerButton {
         pos: point,
@@ -1975,7 +2046,11 @@ fn a_minimized_missions_window_keeps_its_own_rail_slot_and_restores_from_it() {
     let (world, systems) = fixture_world(1);
     let layout = layout(CockpitFaction::Alliance, 2.0);
     let mut state = SystemWindowState::default();
-    state.minimize_defenses_window(systems[0], (90, 70), crate::defenses_window::DefensesPage::Personnel);
+    state.minimize_defenses_window(
+        systems[0],
+        (90, 70),
+        crate::defenses_window::DefensesPage::Personnel,
+    );
     state.minimize_missions_window(systems[0], (60, 40));
     state.minimize_missions_window(systems[0], (60, 40));
     assert_eq!(
@@ -2067,9 +2142,7 @@ fn a_minimized_fleet_window_keeps_one_rail_slot_beside_its_systems_window() {
         assert!(
             run.texts
                 .iter()
-                .any(|(text, pos, _, size)| text == "System 0"
-                    && *pos == corner
-                    && *size == font),
+                .any(|(text, pos, _, size)| text == "System 0" && *pos == corner && *size == font),
             "{:?}",
             run.texts
         );

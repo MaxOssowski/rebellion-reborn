@@ -54,11 +54,15 @@ impl MovieDecoder for SmackerMovie {
     }
 
     fn next_frame_rgba(&mut self, out: &mut Vec<u8>) -> Option<Result<(), String>> {
-        self.0.next_frame_rgba(out).map(|done| done.map_err(|error| error.to_string()))
+        self.0
+            .next_frame_rgba(out)
+            .map(|done| done.map_err(|error| error.to_string()))
     }
 
     fn audio_wav(&self) -> Option<Result<Vec<u8>, String>> {
-        self.0.audio_wav(0).map(|wav| wav.map_err(|error| error.to_string()))
+        self.0
+            .audio_wav(0)
+            .map(|wav| wav.map_err(|error| error.to_string()))
     }
 }
 
@@ -82,7 +86,8 @@ pub async fn pack() -> Option<Result<Vec<u8>, String>> {
 }
 
 async fn build(listing: &[u8]) -> Result<Vec<u8>, String> {
-    let listing = std::str::from_utf8(listing).map_err(|_| "the file list is not UTF-8".to_string())?;
+    let listing =
+        std::str::from_utf8(listing).map_err(|_| "the file list is not UTF-8".to_string())?;
     let mut install = InstallFiles::default();
     for (index, path) in listing.lines().filter(|line| !line.is_empty()).enumerate() {
         let bytes = load_file(&format!("own-data/file/{index}"))
@@ -95,6 +100,9 @@ async fn build(listing: &[u8]) -> Result<Vec<u8>, String> {
     let pack = write_pack(&entries);
     drop(entries);
     unsafe { open_rebellion_own_data_keep(pack.as_ptr(), pack.len(), BUILDER_VERSION) };
-    macroquad::logging::info!("own_data built the runtime pack from the player's files: {} bytes", pack.len());
+    macroquad::logging::info!(
+        "own_data built the runtime pack from the player's files: {} bytes",
+        pack.len()
+    );
     Ok(pack)
 }

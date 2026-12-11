@@ -8,8 +8,8 @@ use egui_macroquad::egui;
 use crate::bmp_cache::BmpCache;
 use crate::cockpit::{CockpitFaction, CockpitLayout};
 use crate::game_menu::{
-    GameMenuEntry, GameMenuPlacement, GameMenuResponse, GameMenuState, GameSubmenu, draw_game_menu,
-    draw_game_menu_with_submenu,
+    draw_game_menu, draw_game_menu_with_submenu, GameMenuEntry, GameMenuPlacement,
+    GameMenuResponse, GameMenuState, GameSubmenu,
 };
 
 const AGENT_MENU_ID: &str = "original-agent-menu";
@@ -187,7 +187,9 @@ pub struct AgentMenuItem {
 /// The items `FUN_00487900` puts in the menu (`FUN_00520690` adds each
 /// one), in their records' sort order: the other records of list `0xdead`
 /// never show (A0 2026-10-29, nine items).
-const MENU_COMMANDS: [u16; 9] = [0x110, 0x111, 0x112, 0x115, 0x116, 0x113, 0x11b, 0x114, 0x11e];
+const MENU_COMMANDS: [u16; 9] = [
+    0x110, 0x111, 0x112, 0x115, 0x116, 0x113, 0x11b, 0x114, 0x11e,
+];
 
 /// The items `FUN_00487900` adds, enables and checks. Manage Garrisons and
 /// Manage Production are checked while they run (`FUN_00439e30`), Agent
@@ -563,9 +565,7 @@ mod tests {
         let ids: Vec<u16> = commands.iter().map(|c| c.accelerator_command()).collect();
         assert_eq!(
             ids,
-            [
-                0xbc1, 0xbc2, 0xbc3, 0xbc4, 0xbc5, 0xbc6, 0xbc8, 0xbc9, 0xbd7
-            ]
+            [0xbc1, 0xbc2, 0xbc3, 0xbc4, 0xbc5, 0xbc6, 0xbc8, 0xbc9, 0xbd7]
         );
         for id in ids {
             assert!(!accelerator_answers_under_modal_window(id), "{id:#x}");
@@ -606,11 +606,9 @@ mod tests {
             ]
         );
         let entries = alert_entries(|mask| mask == 0x200);
-        assert!(
-            entries
-                .iter()
-                .all(|(record, checked)| *checked == (record.mask != 0x200))
-        );
+        assert!(entries
+            .iter()
+            .all(|(record, checked)| *checked == (record.mask != 0x200)));
         assert_eq!(entries[8].0.label, "Advice");
     }
 
@@ -915,9 +913,15 @@ mod tests {
             Some(AgentCommand::Build(BuildKind::Facilities))
         );
         assert_eq!(item(&on, 0x114).command, Some(AgentCommand::Objectives));
-        assert!(item(&off, 0x114).enabled, "FUN_00487900 enables 0x114 always");
+        assert!(
+            item(&off, 0x114).enabled,
+            "FUN_00487900 enables 0x114 always"
+        );
         assert_eq!(item(&on, 0x113).command, Some(AgentCommand::GalaxyOverview));
-        assert!(item(&off, 0x113).enabled, "FUN_00487900 enables 0x113 always");
+        assert!(
+            item(&off, 0x113).enabled,
+            "FUN_00487900 enables 0x113 always"
+        );
         // 0x11b: enabled with the agent, checked while 0x1000 is set.
         assert!(item(&off, 0x11b).enabled && !item(&off, 0x11b).checked);
         let translating = agent_menu_items(AgentMenuView {
@@ -925,7 +929,10 @@ mod tests {
             ..AgentMenuView::default()
         });
         assert!(item(&translating, 0x11b).checked);
-        assert_eq!(item(&translating, 0x11b).command, Some(AgentCommand::TranslateCounterpart));
+        assert_eq!(
+            item(&translating, 0x11b).command,
+            Some(AgentCommand::TranslateCounterpart)
+        );
     }
 
     #[test]

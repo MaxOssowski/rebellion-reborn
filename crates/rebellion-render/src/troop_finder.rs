@@ -321,8 +321,7 @@ fn viewed_rows(world: &GameWorld, player: Faction, tab: TroopTab) -> Vec<TroopFi
             all_usable: true,
         }; 5];
         let mut any = false;
-        for regiment in
-            crate::viewed_contents::viewed_surface_regiments(world, player, system_key)
+        for regiment in crate::viewed_contents::viewed_surface_regiments(world, player, system_key)
         {
             let (class, is_alliance) = match regiment {
                 crate::viewed_contents::ViewedRegiment::Live(key) => {
@@ -332,7 +331,8 @@ fn viewed_rows(world: &GameWorld, player: Faction, tab: TroopTab) -> Vec<TroopFi
                     (troop.class_dat_id, troop.is_alliance)
                 }
                 crate::viewed_contents::ViewedRegiment::View(id) => {
-                    let Some(view) = crate::viewed_contents::regiment_view(world, player, id) else {
+                    let Some(view) = crate::viewed_contents::regiment_view(world, player, id)
+                    else {
                         continue;
                     };
                     (view.class, view.is_alliance)
@@ -787,7 +787,12 @@ pub fn draw_troop_finder(
                 let full_row = at(
                     frame,
                     scale,
-                    (LIST.0, LIST.1 + ROW_HEIGHT * line, LIST.2 - BAR_WIDTH, ROW_HEIGHT),
+                    (
+                        LIST.0,
+                        LIST.1 + ROW_HEIGHT * line,
+                        LIST.2 - BAR_WIDTH,
+                        ROW_HEIGHT,
+                    ),
                 );
                 let row_rect = full_row.intersect(list_rect);
                 // FUN_0046ce40: the text at x 5 (+0xe8) from the row's top

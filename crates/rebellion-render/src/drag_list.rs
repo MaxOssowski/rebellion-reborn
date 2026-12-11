@@ -392,7 +392,10 @@ mod tests {
     fn a_menu_team_keeps_every_selected_squadron_of_the_clicked_class() {
         // Three X-wing squadrons stand for one object each; the team of
         // the menu opened on one of them holds all three.
-        assert_eq!(clicked_first('x', ['a', 'x', 'x', 'x']), ['x', 'a', 'x', 'x']);
+        assert_eq!(
+            clicked_first('x', ['a', 'x', 'x', 'x']),
+            ['x', 'a', 'x', 'x']
+        );
         assert_eq!(clicked_first('x', ['a', 'b']), ['x', 'a', 'b']);
     }
 

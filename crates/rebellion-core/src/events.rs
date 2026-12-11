@@ -775,8 +775,8 @@ mod tests {
         }
     }
     use crate::tick::TickEvent;
-    use crate::world::ControlKind;
     use crate::world::Character;
+    use crate::world::ControlKind;
 
     fn make_world() -> GameWorld {
         GameWorld::default()
@@ -1117,9 +1117,7 @@ mod tests {
     #[test]
     fn character_exists_false_for_removed_character() {
         let mut world = make_world();
-        let key = world
-            .characters
-            .insert(make_character("Doomed"));
+        let key = world.characters.insert(make_character("Doomed"));
 
         // Remove the character
         world.characters.remove(key);
@@ -1228,15 +1226,9 @@ mod tests {
             ..Default::default()
         });
 
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
-        let vader = world
-            .characters
-            .insert(make_character("Vader"));
-        let emperor = world
-            .characters
-            .insert(make_character("Emperor"));
+        let luke = world.characters.insert(make_character("Luke"));
+        let vader = world.characters.insert(make_character("Vader"));
+        let emperor = world.characters.insert(make_character("Emperor"));
 
         // Put all three in a fleet at the same system
         let fleet = world.fleets.insert(crate::world::Fleet {
@@ -1296,12 +1288,8 @@ mod tests {
             ..Default::default()
         });
 
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
-        let vader = world
-            .characters
-            .insert(make_character("Vader"));
+        let luke = world.characters.insert(make_character("Luke"));
+        let vader = world.characters.insert(make_character("Vader"));
 
         // Luke at sys1, Vader at sys2
         let fleet1 = world.fleets.insert(crate::world::Fleet {
@@ -1338,9 +1326,7 @@ mod tests {
     #[test]
     fn characters_co_located_empty_or_single_is_vacuously_true() {
         let mut world = make_world();
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
+        let luke = world.characters.insert(make_character("Luke"));
 
         let mut state = EventState::new();
 
@@ -1370,12 +1356,8 @@ mod tests {
     #[test]
     fn characters_co_located_false_for_nonexistent_character() {
         let mut world = make_world();
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
-        let vader = world
-            .characters
-            .insert(make_character("Vader"));
+        let luke = world.characters.insert(make_character("Luke"));
+        let vader = world.characters.insert(make_character("Vader"));
 
         // Remove Vader — his key is now stale
         world.characters.remove(vader);
@@ -1420,12 +1402,8 @@ mod tests {
             ..Default::default()
         });
 
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
-        let vader = world
-            .characters
-            .insert(make_character("Vader"));
+        let luke = world.characters.insert(make_character("Luke"));
+        let vader = world.characters.insert(make_character("Vader"));
 
         // Luke in Alliance fleet, Vader in Empire fleet — both at same system
         let fleet1 = world.fleets.insert(crate::world::Fleet {
@@ -1484,9 +1462,7 @@ mod tests {
         });
 
         // Luke in a fleet, Emperor via current_system only (no fleet)
-        let luke = world
-            .characters
-            .insert(make_character("Luke"));
+        let luke = world.characters.insert(make_character("Luke"));
         let mut emperor = make_character("Emperor");
         emperor.current_system = Some(sys_key);
         let emperor_key = world.characters.insert(emperor);
@@ -1621,9 +1597,7 @@ mod tests {
         let world = make_world();
         // Fabricate a stale key: insert then remove.
         let mut world = world;
-        let ghost = world
-            .characters
-            .insert(make_character("Ghost"));
+        let ghost = world.characters.insert(make_character("Ghost"));
         world.characters.remove(ghost);
 
         let mut state = EventState::new();

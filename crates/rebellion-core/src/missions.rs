@@ -253,7 +253,10 @@ impl MissionKind {
             | MissionKind::FacilityDesignResearch
             | MissionKind::TroopTrainingResearch => (10, 20),
             // The shipped record's 0 + rand(0..=0).
-            MissionKind::Move | MissionKind::Return | MissionKind::Autorouting | MissionKind::Adrift => (0, 0),
+            MissionKind::Move
+            | MissionKind::Return
+            | MissionKind::Autorouting
+            | MissionKind::Adrift => (0, 0),
             // The shipped record's 60 + rand(0..=30).
             MissionKind::JediTraining => (60, 90),
             // The shipped record's 100 + rand(0..=0).
@@ -646,10 +649,7 @@ impl MissionTarget {
                 (faction_of(fleet.is_alliance), Some(fleet.location))
             }
         };
-        Some(ObjectState {
-            side,
-            location,
-        })
+        Some(ObjectState { side, location })
     }
 }
 
@@ -1340,7 +1340,10 @@ pub fn member_chance(
         | MissionKind::FacilityDesignResearch
         | MissionKind::TroopTrainingResearch => return 0,
         // The base class has no slot +0x274 roll; phase 10 rolls no one.
-        MissionKind::Move | MissionKind::Return | MissionKind::Autorouting | MissionKind::Adrift => return 0,
+        MissionKind::Move
+        | MissionKind::Return
+        | MissionKind::Autorouting
+        | MissionKind::Adrift => return 0,
         // FUN_005710b0 reads the mission's teacher +0xa8: phase 10 takes
         // the chance from [`jedi_training_chance`].
         MissionKind::JediTraining => return 0,
@@ -1569,7 +1572,12 @@ pub fn strand_passengers(
     let location = value.location;
     let (aboard, staying): (Vec<_>, Vec<_>) = std::mem::take(&mut value.characters)
         .into_iter()
-        .partition(|key| world.characters.get(*key).is_some_and(|c| c.ship == Some(ship)));
+        .partition(|key| {
+            world
+                .characters
+                .get(*key)
+                .is_some_and(|c| c.ship == Some(ship))
+        });
     value.characters = staying;
     for &key in &aboard {
         if let Some(c) = world.characters.get_mut(key) {
@@ -1657,7 +1665,10 @@ pub(crate) fn roll_passenger_injury(
         GNPRTB_SHIP_LOSS_INJURY_MIN_CHANCE,
         SHIPPED_SHIP_LOSS_INJURY_MIN_CHANCE,
     );
-    let spread = param(GNPRTB_SHIP_LOSS_INJURY_SPREAD, SHIPPED_SHIP_LOSS_INJURY_SPREAD);
+    let spread = param(
+        GNPRTB_SHIP_LOSS_INJURY_SPREAD,
+        SHIPPED_SHIP_LOSS_INJURY_SPREAD,
+    );
     let base = param(GNPRTB_SHIP_LOSS_INJURY_BASE, SHIPPED_SHIP_LOSS_INJURY_BASE);
     let combat = world
         .characters
@@ -1818,10 +1829,15 @@ pub fn apply_advance_effects(world: &mut GameWorld, effects: &[MissionEffect]) {
             MissionEffect::MemberAvailable { member } => set_on_mission(world, *member, false),
             MissionEffect::MemberBoarded { member, fleet } => board_fleet(world, *member, *fleet),
             MissionEffect::MemberSeated { character, ship } => {
-                let aboard = world.characters.get(*character).and_then(|c| c.current_fleet);
-                let held = aboard.and_then(|fleet| world.fleets.get(fleet)).is_some_and(|fleet| {
-                    fleet.capital_ships.iter().any(|s| s.id == *ship && s.alive)
-                });
+                let aboard = world
+                    .characters
+                    .get(*character)
+                    .and_then(|c| c.current_fleet);
+                let held = aboard
+                    .and_then(|fleet| world.fleets.get(fleet))
+                    .is_some_and(|fleet| {
+                        fleet.capital_ships.iter().any(|s| s.id == *ship && s.alive)
+                    });
                 if held {
                     world.characters[*character].ship = Some(*ship);
                 }
@@ -1873,9 +1889,7 @@ pub fn apply_advance_effects(world: &mut GameWorld, effects: &[MissionEffect]) {
                 // (object_views::side_explored, ghidra/notes/fog-of-war.md);
                 // Event319_Handle (FUN_0050d5a0): the side's copies of the
                 // system's objects take their state.
-                world
-                    .object_views
-                    .queue_push((*faction).into(), *system);
+                world.object_views.queue_push((*faction).into(), *system);
             }
             MissionEffect::EncounterBegan {
                 member,
@@ -2666,10 +2680,7 @@ pub enum MissionEffect {
     },
     /// A character aboard a fleet takes the capital ship numbered `ship`
     /// as its container, when the fleet still holds it.
-    MemberSeated {
-        character: CharacterKey,
-        ship: u64,
-    },
+    MemberSeated { character: CharacterKey, ship: u64 },
     /// A member moved for its mission: off the map when it starts a transit
     /// (`to: None`), into the target system when it lands (`FUN_00556390`).
     MemberMoved {
@@ -3534,10 +3545,14 @@ impl MissionSystem {
             state.en_route = travelling;
             for transit in arrived {
                 let mission = state.missions.iter().find(|m| m.id == transit.mission_id);
-                if let Some(leg) = mission.and_then(|mission| reroute(world, mission, &transit, now)) {
+                if let Some(leg) =
+                    mission.and_then(|mission| reroute(world, mission, &transit, now))
+                {
                     // The fleet is the container: the mission's place follows it.
-                    if let Some(mission) =
-                        state.missions.iter_mut().find(|m| m.id == transit.mission_id)
+                    if let Some(mission) = state
+                        .missions
+                        .iter_mut()
+                        .find(|m| m.id == transit.mission_id)
                     {
                         mission.target_system = leg.to;
                     }
@@ -3650,7 +3665,8 @@ impl MissionSystem {
             .is_some_and(|record| record.hidden);
         let mut groups: Vec<((bool, SystemKey, SystemKey), Vec<MissionMember>)> = Vec::new();
         for (key, c) in &world.characters {
-            if !c.adrift || c.on_mission || c.is_killed || c.is_captive || c.current_fleet.is_some() {
+            if !c.adrift || c.on_mission || c.is_killed || c.is_captive || c.current_fleet.is_some()
+            {
                 continue;
             }
             let Some(here) = c.current_system else {
@@ -4119,7 +4135,10 @@ impl MissionSystem {
             PHASE_OUTCOME
                 if matches!(
                     mission.kind,
-                    MissionKind::Move | MissionKind::Return | MissionKind::Autorouting | MissionKind::Adrift
+                    MissionKind::Move
+                        | MissionKind::Return
+                        | MissionKind::Autorouting
+                        | MissionKind::Adrift
                 ) => {}
             PHASE_OUTCOME => {
                 let result = Self::roll_members(mission, ctx, now, &mut draws.stream, &out.results);
@@ -4618,7 +4637,10 @@ impl MissionSystem {
                 }
                 MissionKind::Autoscrap => result = 3,
                 // Never reached: phase 10 skips Move (FUN_00524b70).
-                MissionKind::Move | MissionKind::Return | MissionKind::Autorouting | MissionKind::Adrift => {}
+                MissionKind::Move
+                | MissionKind::Return
+                | MissionKind::Autorouting
+                | MissionKind::Adrift => {}
                 // FUN_0056bec0: 3, with no skill raise.
                 MissionKind::Reconnaissance => result = 3,
                 // FUN_00572470: 3.
@@ -4800,9 +4822,9 @@ impl MissionSystem {
                     // characters aboard go adrift and then take the injury
                     // step (reason 6 is within 1..0x10, `FUN_004ef640`),
                     // drawn from the mission's stream at the destruction.
-                    for key in object.map_or_else(Vec::new, |object| {
-                        sabotaged_ship_passengers(world, object)
-                    }) {
+                    for key in object
+                        .map_or_else(Vec::new, |object| sabotaged_ship_passengers(world, object))
+                    {
                         if let Some((injury, dies)) = roll_passenger_injury(world, key, stream) {
                             effects.push(MissionEffect::CharacterInjured {
                                 character: key,
@@ -4870,9 +4892,9 @@ impl MissionSystem {
                 continue;
             }
             // A trip to a ship lands aboard it, wherever its fleet is now.
-            let aboard = transit.ship.and_then(|(fleet, ship)| {
-                Some((fleet, ship, world.fleets.get(fleet)?.location))
-            });
+            let aboard = transit
+                .ship
+                .and_then(|(fleet, ship)| Some((fleet, ship, world.fleets.get(fleet)?.location)));
             match aboard {
                 Some((fleet, ship, at)) => effects.extend([
                     MissionEffect::MemberMoved {
@@ -6106,7 +6128,10 @@ mod tests {
         assert_eq!(theirs.len(), 1);
         assert_eq!(theirs[0].team, [first, second]);
         assert_eq!(theirs[0].kind, MissionKind::Autorouting);
-        assert!(state.missions().iter().all(|m| m.team.len() == 1 || m.id == theirs[0].id));
+        assert!(state
+            .missions()
+            .iter()
+            .all(|m| m.team.len() == 1 || m.id == theirs[0].id));
         let mut ids: Vec<_> = state.missions().iter().map(|m| m.id).collect();
         ids.sort_unstable();
         ids.dedup();
@@ -6372,7 +6397,13 @@ mod tests {
 
         let member = MissionMember::Character(captive);
         let effects = MissionSystem::advance_escapes(&mut state, &world, 5, &[0.0, 0.0]);
-        assert_eq!(effects[1], MissionEffect::MemberOnMission { member, hidden: true });
+        assert_eq!(
+            effects[1],
+            MissionEffect::MemberOnMission {
+                member,
+                hidden: true
+            }
+        );
         let orders: Vec<_> = state
             .missions()
             .iter()
@@ -6380,7 +6411,12 @@ mod tests {
             .collect();
         assert_eq!(
             orders,
-            [(MissionKind::Autorouting, MissionFaction::Alliance, vec![member], haven)]
+            [(
+                MissionKind::Autorouting,
+                MissionFaction::Alliance,
+                vec![member],
+                haven
+            )]
         );
         assert!(state.is_autorouting(captive));
         world.characters[captive].is_captive = false;
@@ -6396,7 +6432,11 @@ mod tests {
         assert_eq!(world.characters[captive].current_system, Some(haven));
         assert_eq!(arrivals.len(), 1);
         assert_eq!(
-            (arrivals[0].system, arrivals[0].members.clone(), arrivals[0].tick),
+            (
+                arrivals[0].system,
+                arrivals[0].members.clone(),
+                arrivals[0].tick
+            ),
             (haven, vec![member], 25),
             "20 days from the order's day"
         );
@@ -7347,15 +7387,13 @@ mod tests {
         let mut world = minimal_world();
         let here = system_at(&mut world, 0);
         held_by(&mut world, here, crate::dat::Faction::Empire);
-        let droid = world
-            .special_forces
-            .insert(crate::world::SpecialForceUnit {
-                class_dat_id: crate::ids::DatId::new(0x3c00_0005),
-                is_alliance: true,
-                skills: [0; 8],
-                on_mission: true,
-                on_hidden_mission: false,
-            });
+        let droid = world.special_forces.insert(crate::world::SpecialForceUnit {
+            class_dat_id: crate::ids::DatId::new(0x3c00_0005),
+            is_alliance: true,
+            skills: [0; 8],
+            on_mission: true,
+            on_hidden_mission: false,
+        });
 
         let result = phase_ten(
             &world,
@@ -8465,7 +8503,12 @@ mod tests {
             .contains(&MissionEffect::MemberMoved { member, to: None }));
         let order = &state.missions()[0];
         assert_eq!(
-            (order.kind, order.team.clone(), order.target_system, order.phase),
+            (
+                order.kind,
+                order.team.clone(),
+                order.target_system,
+                order.phase
+            ),
             (MissionKind::Return, vec![member], home, PHASE_TRANSIT)
         );
     }
@@ -8481,8 +8524,7 @@ mod tests {
             (crate::dat::Faction::Alliance, true),
             (crate::dat::Faction::Empire, false),
         ] {
-            let (mut world, mut state, _, home, _) =
-                ending_at(crate::dat::Faction::Empire, 1);
+            let (mut world, mut state, _, home, _) = ending_at(crate::dat::Faction::Empire, 1);
             let base = system_at(&mut world, 400);
             world.systems[base].control = ControlKind::Controlled(base_holder);
             state.missions.back_mut().expect("the mission").origin = Some(base);
@@ -8490,7 +8532,11 @@ mod tests {
             step(&mut state, &world, 5, &[]);
 
             let to = state.missions()[0].target_system;
-            assert_eq!(to, if expected_far { base } else { home }, "{base_holder:?}");
+            assert_eq!(
+                to,
+                if expected_far { base } else { home },
+                "{base_holder:?}"
+            );
         }
     }
 
@@ -8781,8 +8827,7 @@ mod tests {
     fn the_return_order_ends_on_arrival_and_frees_its_member() {
         // The Return's base phase handler FUN_00524b70 rolls no one; its
         // record times 0 days, so it ends once its member lands.
-        let (mut world, mut state, envoy, home, _) =
-            ending_at(crate::dat::Faction::Empire, 1);
+        let (mut world, mut state, envoy, home, _) = ending_at(crate::dat::Faction::Empire, 1);
         world.mission_records.push(crate::world::MissionRecord {
             dat_id: crate::ids::DatId::new(0x4200_0002),
             ..move_record()
@@ -8790,9 +8835,10 @@ mod tests {
         let member = MissionMember::Character(envoy);
         let advance = step(&mut state, &world, 5, &[]);
         // FUN_00520b70: the record is hidden, as Move's.
-        assert!(advance
-            .effects
-            .contains(&MissionEffect::MemberOnMission { member, hidden: true }));
+        assert!(advance.effects.contains(&MissionEffect::MemberOnMission {
+            member,
+            hidden: true
+        }));
         let arrival = state.en_route()[0].arrival;
 
         let advance = step(&mut state, &world, arrival, &[]);
@@ -9097,7 +9143,13 @@ mod tests {
 
     /// A Move of an Alliance agent at x 0 to an Alliance fleet at the
     /// enemy's system at x 100 (`0x241` with the fleet as its target).
-    fn move_to_fleet() -> (GameWorld, MissionState, CharacterKey, crate::ids::FleetKey, SystemKey) {
+    fn move_to_fleet() -> (
+        GameWorld,
+        MissionState,
+        CharacterKey,
+        crate::ids::FleetKey,
+        SystemKey,
+    ) {
         let mut world = minimal_world();
         world.mission_records = vec![move_record()];
         let from = system_at(&mut world, 0);
@@ -9389,9 +9441,24 @@ mod tests {
     fn a_move_may_target_its_own_sides_fleet_only() {
         // FUN_004f4b60: 1/0x28 for a target whose side is not the order's.
         let (world, _, _, fleet, to) = move_to_fleet();
-        assert!(move_place_allowed(&world, MissionFaction::Alliance, to, Some(fleet)));
-        assert!(!move_place_allowed(&world, MissionFaction::Empire, to, Some(fleet)));
-        assert!(!move_place_allowed(&world, MissionFaction::Alliance, to, None));
+        assert!(move_place_allowed(
+            &world,
+            MissionFaction::Alliance,
+            to,
+            Some(fleet)
+        ));
+        assert!(!move_place_allowed(
+            &world,
+            MissionFaction::Empire,
+            to,
+            Some(fleet)
+        ));
+        assert!(!move_place_allowed(
+            &world,
+            MissionFaction::Alliance,
+            to,
+            None
+        ));
     }
 
     #[test]
@@ -9427,12 +9494,15 @@ mod tests {
 
         let advance = step(&mut state, &world, 1, &[]);
 
-        assert!(advance.effects.contains(&MissionEffect::AdriftSettled { character: settled }));
+        assert!(advance
+            .effects
+            .contains(&MissionEffect::AdriftSettled { character: settled }));
         let [first, second] = [first, second].map(MissionMember::Character);
         for member in [first, second] {
-            assert!(advance
-                .effects
-                .contains(&MissionEffect::MemberOnMission { member, hidden: true }));
+            assert!(advance.effects.contains(&MissionEffect::MemberOnMission {
+                member,
+                hidden: true
+            }));
         }
         let orders: Vec<_> = state
             .missions()
@@ -9441,7 +9511,12 @@ mod tests {
             .collect();
         assert_eq!(
             orders,
-            [(MissionKind::Adrift, vec![first, second], home, PHASE_TRANSIT)]
+            [(
+                MissionKind::Adrift,
+                vec![first, second],
+                home,
+                PHASE_TRANSIT
+            )]
         );
         apply_advance_effects(&mut world, &advance.effects);
         assert!(!world.characters[settled].adrift);
@@ -10098,7 +10173,11 @@ mod tests {
         world.fleets[fleet].capital_ships.insert(0, lost);
         world.fleets[fleet].capital_ships.push(escort);
         world.number_ships();
-        let ids: Vec<u64> = world.fleets[fleet].capital_ships.iter().map(|s| s.id).collect();
+        let ids: Vec<u64> = world.fleets[fleet]
+            .capital_ships
+            .iter()
+            .map(|s| s.id)
+            .collect();
         let seat = |world: &mut GameWorld, ship| {
             let key = world.characters.insert(Character {
                 ship: Some(ship),
@@ -10118,8 +10197,9 @@ mod tests {
         let target = MissionTarget::CapitalShip { fleet, class };
         assert_eq!(sabotaged_ship_passengers(&world, target), [aboard]);
         assert_ne!(on_lost, aboard);
-        assert!(sabotaged_ship_passengers(&world, MissionTarget::Troop(Default::default()))
-            .is_empty());
+        assert!(
+            sabotaged_ship_passengers(&world, MissionTarget::Troop(Default::default())).is_empty()
+        );
     }
 
     #[test]
@@ -12699,7 +12779,9 @@ mod tests {
         world.systems[here].exploration_status = crate::dat::ExplorationStatus::Unexplored;
         world.systems[here].control = crate::world::ControlKind::Uncontrolled;
         crate::object_views::setup(&mut world);
-        world.object_views.queue_push(crate::dat::Faction::Alliance, here);
+        world
+            .object_views
+            .queue_push(crate::dat::Faction::Alliance, here);
         crate::object_views::advance(
             &mut world,
             &crate::troop_transport::TroopTransportState::new(),
