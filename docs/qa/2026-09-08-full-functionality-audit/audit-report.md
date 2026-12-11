@@ -1765,7 +1765,7 @@ cross-runtime proof remain open
 ### F-021: The blockade troop-destruction event is never raised
 
 - Severity: P1
-- Status: remediated; browser pass pending
+- Status: remediated (browser pass 2026-11-19, in every gate batch)
 - Evidence: before the fix, `BlockadeEvent::TroopDestroyed` (event `0x340`,
   `FUN_00504a00`) was matched by the integrator and the app but never built.
 - Recovery (`ghidra/notes/blockade-troop-withdrawal.md`): `FUN_00504a00` only
@@ -1810,6 +1810,14 @@ cross-runtime proof remain open
   an uprising, which sets the same Suspended bit through `FUN_0050bbb0`,
   stopped a Carrack due on day 108 (no "Shipyard Idle" by day 128; the
   control filed it by day 110), as the port suspends the yards.
+- Browser pass (2026-11-19, `83144ef2d`, was `841a4614` before the
+  history rewrite): `fleet-window.mjs` "blockade-running" (Scenario
+  `BlockadeRunning`) sends a regiment out of a system blockaded with no
+  KDY-150, runs the clock at Fast and finds the regiment lost with
+  Evacuation Losses ("The following units were lost running an enemy
+  blockade of ...", picture `0x407` / `0x406`), while the regiment
+  aboard the departing fleet arrives unrolled. The gate runs in every
+  batch (b339 the latest).
 - Acceptance: a regiment carried into a blockaded system without a KDY-150
   rolls against the recovered percent when it leaves, garrisons and
   surface-loaded regiments are never rolled, and a browser pass shows the
