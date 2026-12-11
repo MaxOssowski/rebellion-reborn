@@ -1952,3 +1952,54 @@ system. Fixed in a07ffe478: the record counts the facilities, and the AI
 pass no longer takes the economy state. After it, no room refusal in 50
 games (25 seeds a side, 800 days); the medians of yards and mines did not
 move (they were loops of a few seeds).
+
+### W8: where the port's yard growth falls short (2026-12-11, measurements)
+
+Free maintenance is not the limit. From the saves (requirement = class
+upkeep of every unit, DAT `maintenance_cost` by the object's class index;
+capacity 50 x min(mines, refineries); the scanner reproduces the day-2
+table above):
+
+| Game | Day | Capacity | Requirement | Free | Ships | Yards (upkeep) |
+|---|---|---|---|---|---|---|
+| original Empire, game 1 (`w8-01`) | 260 | 2900 | 1825 | 1075 | 519 | 475 |
+| original Empire, game 2 (`w8-20`) | 412 | 2300 | 1884 | 416 | 588 | 352 |
+| original Empire, game 2 (`w8-21`) | 827 | 4600 | 3741 | 859 | 1130 | 961 |
+| port Empire, median of 12 | 400 | 3025 | 1649 | 1355 | 435 | 272 |
+| port Empire, median of 12 | 800 | 4425 | 3536 | 727 | 789 | 748 |
+| original Alliance (`HQE-d393`) | 393 | 2300 | 1508 | 792 | 428 | 418 |
+| original Alliance (`HQE-d553`) | 553 | 4650 | 2385 | 2265 | 630 | 704 |
+| port Alliance, median of 12 | 400 | 2850 | 1183 | 1766 | 228 | 287 |
+| port Alliance, median of 12 | 550 | 3700 | 2077 | 1970 | 306 | 447 |
+
+The port keeps as much free maintenance or more, yet spends less on
+ships and yards. The limit is construction yard time: in four Alliance
+games (600 days) a side's construction yards were idle on 0 to 0.55 of
+their sites on an average day, and by points their queues held 75 to 80%
+mines and refineries (20 points each, processing rate 4) against 20 to
+30% shipyards. The yard modules (2's yard cycle, 5, 6, 7, `0xa`, `0xb`)
+wait with the token for an idle construction yard at a module 1 site,
+while module 2 takes every idle yard at its own sites for a mine or a
+refinery (`FUN_004e2120` keeps a site with an idle yard every step). At
+day 800 (Empire, 3 seeds) module 2's sites (`0x1000000`) held 9 to 16
+construction yards and module 1's (`0x800000`) 6 to 9. The token rotation
+(seed 1, Alliance) took 15 to 80 days a holder, so module 1 held it about
+once in 200 days; its Build count is then capped by the target's free
+energy (often 1). Module 1's and module 6's cycles, the request rule
+(`FUN_004dcc40`) and the modules' percents (`+0x24`: 4, 3, 9, 4, 0x16,
+0x11, 8, 0x1e) match the decompile. Not settled: how the original splits
+its construction yards between module 1 and module 2 sites (the save
+does not keep the AI's marks), and whether its yards are idle more often.
+
+The saves do keep the construction queues (manager `0xa0`, each entry an
+object id whose top byte is its family), so the original's yards can be
+compared at the moment of each save. Its construction yards are busy
+too (no idle site in eight of nine saves; one item queued a site), and
+its queues by points vary as much as the port's: Alliance `HQE-d553` 56%
+shipyards, 28% refineries; Empire `w8-21` 42% mines, 28% refineries, 14%
+shipyards; `w8-22` 70% mines. Its construction yards per site (1 to 8,
+`w8-21`; 2 to 4, `HQE-d553`) are like the port's (1 to 6). So the mine
+share of the port's yard time is within what the original does; the
+yard and ship gap stays open, with no faithfulness fault found in the
+paths read. Scanners (scratchpad, run from `savetree`): `req.py`
+(capacity and requirement), `cyq.py` (construction queues).
