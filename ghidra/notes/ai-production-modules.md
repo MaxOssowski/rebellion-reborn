@@ -1930,3 +1930,25 @@ original 30, 20, 28 at day 827, also 28 systems). Still open: the sites'
 concentration (the Build count is capped by the borrowed site's
 construction yards, `+0x58`/`+0x70`, so a site with one or two yards
 builds one at a time).
+
+### W8: energy in use of an unpopulated system (2026-12-11)
+
+A module 1 trace (state 4, `FUN_004dbd60`; 3 seeds a side, 800 days)
+shows the construction yard Build count mostly 1: `wanted / maintenance`
+gives 0 to 3, the target's free energy (`v[15]`) is often 1, and the
+borrowed site's yards (`capacity`) cap it. Module 1 keeps one target
+until its free slots (`v[0x33]`) run out, so it does stack yards (1 to
+5 or 6 a site), but it plans only 6 to 14 times in 800 days. The
+original's 8 to 10 yards a system would need more energy per site or more
+plans; not settled.
+
+The same trace found a second module 2 refusal loop (seed 2, Alliance,
+from day 550: 234 refused Builds). Its mine site, Filve, was unpopulated
+with raw materials 1 and one mine, but its record showed 1 free. The
+record took the energy and raw materials in use from the economy's daily
+totals, which `FUN_0050b0b0` keeps for populated systems only; the
+original's record calls `FUN_0050ad80` and `FUN_0050ad60` itself for every
+system. Fixed in a07ffe478: the record counts the facilities, and the AI
+pass no longer takes the economy state. After it, no room refusal in 50
+games (25 seeds a side, 800 days); the medians of yards and mines did not
+move (they were loops of a few seeds).
