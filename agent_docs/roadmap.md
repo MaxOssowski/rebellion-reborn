@@ -420,7 +420,11 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
 - [x] Close P04 and the remaining P03 functional gates: Credits and Multiplayer destinations, gain/mute, return-to-menu audio, original menu SFX, and clean second-campaign reset. Native build/startup passed; F-016D/E later closed the then-open semantic and native visual gates ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-main-menu-completion.md)).
 - [x] Close F-016D browser semantics: one navigation landmark exposes all 14 original hotspots with selection state, cyclic keyboard traversal, bitmap focus, shared action/SFX routing, and no visible replacement controls. Independent review passed all nine acceptance gates ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-main-menu-semantics.md)).
 - [x] Close P03 final presentation: native visual acceptance and a 10/10 browser acceptance pass for the documented music-only extension without changing the original 14-control contract ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-main-menu-music-toggle.md)).
-- [ ] Make a clean packaged browser artifact boot in CI.
+- [x] Make a clean packaged browser artifact boot in CI. Done 2026-12-11:
+  the CI job `package` builds the public own-data package, unpacks it into an
+  empty folder and boots it in Chrome (`tools/interface-parity/clean-boot.mjs`:
+  SHA256SUMS, the folder picker, its links and notice, a wrong folder refused,
+  requests and console clean).
 - [x] Link README parity claims to current acceptance evidence.
 - [x] Add F-011B2 replay format v1: strict JSON, typed `{tick, sequence, actor}` commands, checkpoint positions, configuration identity, and canonical per-file/aggregate hashes for all 51 simulation DATs ([contract](deterministic-replay.md); [evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-replay-contract.md)).
 - [x] Add the F-011B3 recorder/executor with fail-fast checkpoints, save-v11 continuation, stable state-affecting iteration, and a five-process native original-data golden ([contract](deterministic-replay.md); [evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-09-replay-execution.md)).
@@ -1179,7 +1183,9 @@ kept for a later release.
 - [x] Restore a reviewed CI provider. Done 2026-12-02 (owner: GitHub-hosted runners, no self-hosted runner): `.github/workflows/ci.yml` runs check, workspace and fixture tests, provenance, the wasm32 build, harness and Go tests on every push and pull request; first run 46904066233 green. The gate batch with the original data stays manual.
 - [ ] Enforce format, strict clippy, native, packaged-WASM, and clean-package boot gates.
   Local `make all` now covers tests, formatting, strict all-target Clippy, and
-  native build; packaged browser and CI enforcement remain open.
+  native build. CI builds the wasm32 engine and, since 2026-12-11, boots the
+  clean own-data package; format and strict Clippy stay informational there
+  until their baselines close.
 - [x] Add at least 20 app/browser integration cases and promote long campaigns when stable. Done: each batch runs 36 browser gates plus the battle and fixture suites; long campaigns run in the AI sweep.
 - [ ] Generate the complete bitmap resource ledger from the entity map; fail on unexplained misses. Fleet-list miniatures are verified in F-010B.
 - [x] Establish 627 stable required interface baseline cells, link all 43

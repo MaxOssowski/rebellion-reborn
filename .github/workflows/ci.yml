@@ -75,6 +75,66 @@ jobs:
       - name: No test fixture in the production build
         run: node tools/interface-parity/verify-production-exclusion.mjs
 
+  package:
+    # The public own-data package (scripts/package-web.sh --own-data),
+    # unpacked into an empty folder, boots in Chrome with no game files:
+    # tools/interface-parity/clean-boot.mjs.
+    name: Clean package boot
+    runs-on: ubuntu-latest
+    env:
+      BINARYEN_VERSION: 133
+      BINARYEN_SHA256: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: package-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: package-${{ env.RUST_TOOLCHAIN }}-
+      - name: wasm-opt (the pinned binaryen)
+        run: |
+          archive="binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/$archive"
+          echo "$BINARYEN_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "WASM_OPT=$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin/wasm-opt" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/interface-parity/package-lock.json
+      - name: Harness dependencies
+        working-directory: tools/interface-parity
+        run: npm ci --ignore-scripts
+      - name: Package the public build
+        run: bash scripts/package-web.sh --own-data ci
+      - name: Unpack it into an empty folder
+        run: |
+          mkdir "$RUNNER_TEMP/clean"
+          cd "$RUNNER_TEMP/clean"
+          unzip -q "$GITHUB_WORKSPACE/dist/open-rebellion-web-own-data-ci.zip"
+      - name: Boot it
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: >
+          node tools/interface-parity/clean-boot.mjs
+          "$RUNNER_TEMP/clean/open-rebellion-web-own-data-ci" "$RUNNER_TEMP/clean-boot"
+      - name: Keep the screenshots and the console
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: clean-boot
+          path: ${{ runner.temp }}/clean-boot
+          if-no-files-found: ignore
+
   tools:
     name: Harness and asset tool tests
     runs-on: ubuntu-latest

@@ -33,8 +33,9 @@ functional. Do not repeat historical parity percentages as verified results.
   `runtime.orpk` or the movies; credentials never go in Git.
 - GitHub Actions (`.github/workflows/ci.yml`, hosted runners only; owner
   2026-12-02) runs the checks that need no game files: tests, fixtures,
-  provenance, the wasm32 build, harness and Go tests. The browser gate batch
-  needs the original data and stays manual on the owner's machine.
+  provenance, the wasm32 build, the clean own-data package's boot
+  (`clean-boot.mjs`), harness and Go tests. The browser gate batch needs
+  the original data and stays manual on the owner's machine.
 
 ## Commands
 
