@@ -862,8 +862,10 @@ cross-runtime proof remain open
   free-slot order in the save (save v144, `rebellion_core::slot_order`).
   Kept as the ignored test
   `save_resume::five_dual_ai_campaigns_of_5000_days_repeat_and_resume_alike`.
-  This closes the stable-ordering item; native against WASM over 5,000 days
-  stays open with the other remaining items.
+  This closes the stable-ordering item. The replay sweep, raised for one
+  run to seeds 1-5 and 5,000 days (both AI schedules and the seed-42
+  battle), matches native field by field in Firefox 161 and Chromium 158
+  with no browser errors.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.

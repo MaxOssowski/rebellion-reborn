@@ -42,10 +42,35 @@ runs only the tests that need no game files, so both are run by hand:
 cargo test --release -p rebellion-data --test save_resume -- --ignored
 ```
 
+## Native against WASM over 5,000 days
+
+The batch's replay sweep (`rebellion_data::replay_sweep`,
+`scripts/check-replay-equivalence.py --sweep`) compares native and WASM
+over seeds 1-3 and 200 days. For this check its constants were raised for
+one run (`sweep-5000-days.patch`, reverted after): seeds 1-5, 5,000 days,
+a sample every 250 days, both AI schedules (burst and spread), and the
+seed-42 battle case. The WASM was the interface-test build of that tree
+(`scripts/build-interface-test-wasm.sh`, sha256
+`2bc79b7caea7017b57a01d335cea8835fae40727b79a74b7640439f2b5179f3b`).
+
+- Firefox 161.0.1 (`replay-report.mjs`): passed, 0 browser errors
+  (`logs/sweep-firefox.json`).
+- Chromium 158.0.8127.107 through the same Playwright runner
+  (`GATE_BROWSER=chromium`, `CHROMIUM_PATH=/usr/bin/chromium`; the patch
+  lets the script take `--browser chromium`): passed, 0 browser errors
+  (`logs/sweep-chromium.json`). agent-browser's single evaluate timed out
+  on a run this long, so it was not used.
+
+All ten runs match native field by field, samples included, and the burst
+and spread schedules end each seed on the same fingerprint (seed 1
+`v1:78796ff68948da29`, seed 2 `v1:de41e26f2b167a82`, seed 3
+`v1:445c862b15c39686`, seed 4 `v1:bf66fdb0d4259161`, seed 5
+`v1:96d89d0c0352cd5a`). Both browsers'
+summaries are identical.
+
 ## Not covered here
 
-Native against WASM over these 5,000 days (the batch's replay sweep
-compares them over 200 days, seeds 1-3), and the remaining F-011 items:
-headless and interactive paths, and mid-combat state.
+The remaining F-011 items: headless and interactive paths, and mid-combat
+state.
 
 `logs/SHA256SUMS` holds the logs' hashes.

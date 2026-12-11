@@ -1,0 +1,123 @@
+{
+  "status": "passed",
+  "native_platform": "native",
+  "browser_platform": "wasm32",
+  "runs": [
+    {
+      "seed": 1,
+      "schedule": "burst",
+      "days": 5000,
+      "final_fingerprint": "v1:78796ff68948da29",
+      "ai_orders": 55919,
+      "events": 208490,
+      "space_battles": 383,
+      "ground_battles": 114
+    },
+    {
+      "seed": 1,
+      "schedule": "spread",
+      "days": 5000,
+      "final_fingerprint": "v1:78796ff68948da29",
+      "ai_orders": 55919,
+      "events": 208490,
+      "space_battles": 383,
+      "ground_battles": 114
+    },
+    {
+      "seed": 2,
+      "schedule": "burst",
+      "days": 5000,
+      "final_fingerprint": "v1:de41e26f2b167a82",
+      "ai_orders": 39391,
+      "events": 177895,
+      "space_battles": 278,
+      "ground_battles": 84
+    },
+    {
+      "seed": 2,
+      "schedule": "spread",
+      "days": 5000,
+      "final_fingerprint": "v1:de41e26f2b167a82",
+      "ai_orders": 39391,
+      "events": 177895,
+      "space_battles": 278,
+      "ground_battles": 84
+    },
+    {
+      "seed": 3,
+      "schedule": "burst",
+      "days": 5000,
+      "final_fingerprint": "v1:445c862b15c39686",
+      "ai_orders": 48596,
+      "events": 201758,
+      "space_battles": 382,
+      "ground_battles": 87
+    },
+    {
+      "seed": 3,
+      "schedule": "spread",
+      "days": 5000,
+      "final_fingerprint": "v1:445c862b15c39686",
+      "ai_orders": 48596,
+      "events": 201758,
+      "space_battles": 382,
+      "ground_battles": 87
+    },
+    {
+      "seed": 4,
+      "schedule": "burst",
+      "days": 5000,
+      "final_fingerprint": "v1:bf66fdb0d4259161",
+      "ai_orders": 45259,
+      "events": 222141,
+      "space_battles": 241,
+      "ground_battles": 59
+    },
+    {
+      "seed": 4,
+      "schedule": "spread",
+      "days": 5000,
+      "final_fingerprint": "v1:bf66fdb0d4259161",
+      "ai_orders": 45259,
+      "events": 222141,
+      "space_battles": 241,
+      "ground_battles": 59
+    },
+    {
+      "seed": 5,
+      "schedule": "burst",
+      "days": 5000,
+      "final_fingerprint": "v1:96d89d0c0352cd5a",
+      "ai_orders": 42669,
+      "events": 194464,
+      "space_battles": 135,
+      "ground_battles": 70
+    },
+    {
+      "seed": 5,
+      "schedule": "spread",
+      "days": 5000,
+      "final_fingerprint": "v1:96d89d0c0352cd5a",
+      "ai_orders": 42669,
+      "events": 194464,
+      "space_battles": 135,
+      "ground_battles": 70
+    }
+  ],
+  "battle": {
+    "seed": 42,
+    "system_dat_id": 216,
+    "alliance_ships": 2,
+    "empire_ships": 2,
+    "auto_fingerprint": "v1:22a012e83a20f7fd",
+    "tactical_steps": 740,
+    "tactical_ended": true,
+    "tactical_ships_alive": [
+      0,
+      2
+    ],
+    "tactical_digest": "4433d1d31352dab9"
+  },
+  "browser_errors": 0,
+  "failures": []
+}

@@ -1,0 +1,62 @@
+diff --git a/crates/rebellion-data/src/replay_sweep.rs b/crates/rebellion-data/src/replay_sweep.rs
+index ebcc35d41..d6f9d29b0 100644
+--- a/crates/rebellion-data/src/replay_sweep.rs
++++ b/crates/rebellion-data/src/replay_sweep.rs
+@@ -25,11 +25,11 @@ use crate::replay_fixture::{campaign_initial_state, campaign_seed_options};
+ 
+ pub const SWEEP_FIXTURE_ID: &str = "sweep-v1";
+ /// Campaign seeds the sweep runs.
+-pub const SWEEP_SEEDS: &[u64] = &[1, 2, 3];
++pub const SWEEP_SEEDS: &[u64] = &[1, 2, 3, 4, 5];
+ /// Days each sweep campaign runs.
+-pub const SWEEP_DAYS: u64 = 200;
++pub const SWEEP_DAYS: u64 = 5000;
+ /// A state fingerprint is sampled every this many days.
+-pub const SWEEP_SAMPLE_EVERY: u64 = 25;
++pub const SWEEP_SAMPLE_EVERY: u64 = 250;
+ /// The seed whose galaxy stages the battle check.
+ pub const SWEEP_BATTLE_SEED: u64 = 42;
+ /// The headless tactical battle's own generator seed.
+diff --git a/scripts/check-replay-equivalence.py b/scripts/check-replay-equivalence.py
+index 45e7b8883..b6f43ff38 100644
+--- a/scripts/check-replay-equivalence.py
++++ b/scripts/check-replay-equivalence.py
+@@ -84,7 +84,7 @@ def native_report(*, sweep: bool = False) -> dict:
+             "data/base",
+             *mode,
+         ],
+-        timeout=1800,
++        timeout=14400,
+     )
+     if result.returncode != 0:
+         raise RuntimeError(f"native replay gate failed:\n{result.stderr}\n{result.stdout}")
+@@ -418,7 +418,7 @@ def main() -> int:
+     )
+     parser.add_argument(
+         "--browser",
+-        choices=("chrome", "firefox"),
++        choices=("chrome", "firefox", "chromium"),
+         default="chrome",
+         help="with --sweep: chrome (agent-browser) or firefox (replay-report.mjs)",
+     )
+@@ -451,9 +451,9 @@ def main() -> int:
+         if args.sweep:
+             native = native_report(sweep=True)
+             query = f"?replay-check=sweep-v1&gate-run={os.getpid()}"
+-            if args.browser == "firefox":
++            if args.browser in ("firefox", "chromium"):
+                 sweep_browser = node_browser_report(
+-                    args.port, browser="firefox", query=query, timeout=900
++                    args.port, browser=args.browser, query=query, timeout=14400
+                 )
+             else:
+                 sweep_browser = browser_report(
+@@ -461,7 +461,7 @@ def main() -> int:
+                     scenario="sweep",
+                     query=query,
+                     expect_report=True,
+-                    eval_timeout=900,
++                    eval_timeout=14400,
+                 )
+             result = verify_sweep(native, sweep_browser)
+             if args.json:
