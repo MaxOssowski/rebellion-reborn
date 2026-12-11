@@ -2001,5 +2001,5 @@ shipyards; `w8-22` 70% mines. Its construction yards per site (1 to 8,
 `w8-21`; 2 to 4, `HQE-d553`) are like the port's (1 to 6). So the mine
 share of the port's yard time is within what the original does; the
 yard and ship gap stays open, with no faithfulness fault found in the
-paths read. Scanners (scratchpad, run from `savetree`): `req.py`
+paths read. Scanners (`~/VMs/rebellion-win10/saves-w8/tools`, run from `savetree`): `req.py`
 (capacity and requirement), `cyq.py` (construction queues).
