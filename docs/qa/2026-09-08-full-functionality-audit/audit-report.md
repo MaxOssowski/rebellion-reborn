@@ -737,6 +737,11 @@ cross-runtime proof remain open
   (green, 4.5 min). Still manual: the browser gate batch, the battle suite
   and the data-dependent tests, which need the original data, so they cannot
   run on a hosted runner.
+- 2026-12-11 (bc4b263ba): the whole workspace was formatted with
+  `cargo fmt --all` (rustfmt 1.10.0, toolchain 1.99.1 as in CI), and CI's
+  new "Format" job blocks the run on `cargo fmt --check --all`. Strict Clippy
+  moved to its own informational job. Still open: the strict Clippy
+  baseline, and the gate batch, which needs the original data.
 - Acceptance: the release pipeline runs the same versioned commands and fixtures
   used by local acceptance, retains artifacts, and blocks regressions.
 

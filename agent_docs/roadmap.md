@@ -1184,8 +1184,9 @@ kept for a later release.
 - [ ] Enforce format, strict clippy, native, packaged-WASM, and clean-package boot gates.
   Local `make all` now covers tests, formatting, strict all-target Clippy, and
   native build. CI builds the wasm32 engine and, since 2026-12-11, boots the
-  clean own-data package; format and strict Clippy stay informational there
-  until their baselines close.
+  clean own-data package. Since 2026-12-11 (bc4b263ba) the workspace is
+  formatted and CI's format check blocks; strict Clippy stays informational
+  until its baseline closes.
 - [x] Add at least 20 app/browser integration cases and promote long campaigns when stable. Done: each batch runs 36 browser gates plus the battle and fixture suites; long campaigns run in the AI sweep.
 - [ ] Generate the complete bitmap resource ledger from the entity map; fail on unexplained misses. Fleet-list miniatures are verified in F-010B.
 - [x] Establish 627 stable required interface baseline cells, link all 43

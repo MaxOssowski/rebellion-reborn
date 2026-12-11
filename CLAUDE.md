@@ -49,9 +49,10 @@ env PATH=/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:/Users/tomdimino/.cargo
 ./scripts/package-web.sh dev
 ```
 
-Formatting and strict Clippy currently have audited baseline failures. Run
-scoped checks for touched code and do not describe those workspace gates as
-green until their dedicated findings close.
+The workspace is formatted and CI blocks on `cargo fmt --check --all`
+(2026-12-11): run `cargo fmt --all` before committing. Strict Clippy still
+has an audited baseline: run it scoped to touched code and do not describe
+the workspace Clippy gate as green until its finding closes.
 
 ## Architecture
 
