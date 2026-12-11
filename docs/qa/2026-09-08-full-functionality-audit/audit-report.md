@@ -979,6 +979,15 @@ cross-runtime proof remain open
   counterpart and went with its `convex_hull` helper (f43137315,
   2026-11-10; `evidence/2026-11-10-invented-galaxy-overlays-removed/`).
   That item is closed; the others above remain.
+- 2026-11-21 (recorded 2026-12-11): `516fb399b` frees the runtime pack
+  while its entries are copied out (Chromium 157 WASM memory: main menu
+  261 -> 140 MiB, battle fixture 65835 581 -> 193 MiB, 65803
+  325 -> 243 MiB). `493ef7c8d` makes macroquad's per-frame `glFinish` a
+  no-op (Firefox 160 headless rAF median: galaxy 7 -> 4 ms, battle 65803
+  10 -> 7 ms; pixels unchanged). `67418bab7` adds
+  `tools/interface-parity/browser-perf.mjs`, a Chromium and Firefox
+  measurement (startup, frame times, WASM memory, textures), not a gate.
+  No budgets are recorded yet, so the budget item stays open.
 - Acceptance: the browser asset pack, lazy decode, LRU limits, one UI pass, and
   cached geometry meet the budgets below in Chrome, Firefox, and Safari.
 
