@@ -510,10 +510,15 @@ cross-runtime proof remain open
   fixed. After the quit's cleanup the Linux build leaves with `_exit`, before
   NVIDIA's EGL destructor writes to the closed X connection: 2 of 2 aborts
   before, 3 of 3 clean exits after on the NVIDIA display, clean on Mesa.
-- Acceptance remains open: fleet, transit, and player troop-dispatch bounds
-  pass. Faction liveness, target diversity, battle diagnostics, complete
-  capture/evasion, the wider campaign loop, and five-seed cross-runtime proof
-  do not yet pass. The source-backed victory rules pass dedicated fixtures;
+- 2026-12-11 (`evidence/2026-12-11-five-campaign-determinism/`): the
+  five-seed cross-runtime proof passes. The replay sweep, raised for one
+  run to seeds 1-5 and 5,000 days with both AI schedules, matches native
+  and WASM field by field in Firefox 161 and Chromium 158, with no
+  browser errors.
+- Acceptance remains open: fleet, transit, player troop-dispatch bounds
+  and the five-seed cross-runtime proof pass. Faction liveness, target
+  diversity, battle diagnostics, complete capture/evasion, and the wider
+  campaign loop do not yet pass. The source-backed victory rules pass dedicated fixtures;
   P30 remains open for end-to-end result-screen and campaign acceptance.
 
 ### P58-B11: Tactical trench-run launch and strategic persistence
