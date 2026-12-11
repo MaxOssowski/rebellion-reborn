@@ -2358,6 +2358,14 @@ cross-runtime proof remain open
     hits and hull damage (`ship_condition.rs`: `FUN_00500e60`,
     `FUN_005010c0`, `FUN_00501270`, `FUN_00500f00`, `FUN_00500f60`;
     evidence `2026-10-22-ship-status-hits/`).
+- 2026-12-11: a Death Star's destroyed system moves support across the
+  galaxy, as the original does (`FUN_0058e320` -> `FUN_0055da90` ->
+  `FUN_00518a70`): every populated system whose attacker's support is below
+  GNPRTB `0x1404` (101) or `0x1402` (90) moves by `0x1403` (-10) or
+  `0x1401` (-2) against the attacker, by family. Before, only the sector
+  event after civilian damage was ported.
+  `bombardment::tests::a_destroyed_system_moves_the_support_of_every_populated_system_in_the_galaxy`
+  fails without it (`ghidra/notes/bombardment-order.md`, "The galaxy event").
 - Acceptance: Transit follows FUN_0055d8c0 per object with a failing-without
   test; bombardment.rs is removed or rebuilt on a recovered function; fog.rs
   is tagged port:.

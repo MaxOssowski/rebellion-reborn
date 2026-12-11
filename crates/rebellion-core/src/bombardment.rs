@@ -62,6 +62,17 @@ const SDPRTB_SECTOR_RIM_LIMIT: u16 = 0x1409;
 const SDPRTB_SECTOR_CORE: u16 = 0x140a;
 /// SDPRTB `0x140b` (`Sdprtb_5131`, 101): its limit.
 const SDPRTB_SECTOR_CORE_LIMIT: u16 = 0x140b;
+/// GNPRTB `0x1401` (`DAT_006bb630`, -2): the galaxy event's support
+/// change at a system of family `0x92..0x94` (`FUN_0055da90` with 0).
+const GNPRTB_GALAXY_RIM: u16 = 0x1401;
+/// GNPRTB `0x1402` (`DAT_006bb5fc`, 90): the attacker's support below
+/// which a `0x92..0x94` system takes it (`FUN_00518be0`).
+const GNPRTB_GALAXY_RIM_LIMIT: u16 = 0x1402;
+/// GNPRTB `0x1403` (`DAT_006bb694`, -10): the change at a system of
+/// family `0x90..0x92` (`FUN_0055da90` with 1).
+const GNPRTB_GALAXY_CORE: u16 = 0x1403;
+/// GNPRTB `0x1404` (`DAT_006bb628`, 101): its limit.
+const GNPRTB_GALAXY_CORE_LIMIT: u16 = 0x1404;
 /// GNPRTB `0x606` (`DAT_006bb76c`, 50): a minor character's chance to be
 /// hit when a Death Star destroys its system (`FUN_0058d990`).
 const GNPRTB_DESTRUCTION_HIT: u16 = 0x606;
@@ -867,6 +878,9 @@ pub fn apply(world: &mut GameWorld, req: &BombardRequest, outcome: &BombardmentO
         crate::uprising::apply_support_change(world, req.system, req.side, delta);
         sector_support_event(world, req.system, req.side);
     }
+    if outcome.system_destroyed {
+        galaxy_support_event(world, req.system, req.side);
+    }
 }
 
 /// `FUN_0058e320` after civilian damage on a system not destroyed:
@@ -905,10 +919,49 @@ fn sector_support_event(world: &mut GameWorld, system: SystemKey, side: Faction)
         sdprtb(world, SDPRTB_SECTOR_RIM, [-2, -1]),
         sdprtb(world, SDPRTB_SECTOR_RIM_LIMIT, [101, 101]),
     );
+    support_event(world, side, core, rim, |_, s| s.sector == sector);
+}
+
+/// `FUN_0058e320` after a Death Star destroyed `system`: `FUN_0055da90`
+/// builds two filters for the attacker `side`, and `FUN_00518a70` walks
+/// every sector (`FUN_005069d0`, `FUN_00518ff0`) through `FUN_00518b20`,
+/// which hands each of its systems to `FUN_00518be0` as the sector event
+/// does: families `0x90..0x92` move by GNPRTB `0x1403` (-10) below the
+/// attacker's support `0x1404` (101), `0x92..0x94` by `0x1401` (-2) below
+/// `0x1402` (90), for either side, the Alliance's amount negated for an
+/// Imperial attacker.
+///
+/// port: applied at once, as the sector event. The destroyed system is
+/// left out (hyp: `+0x88` bit 3, see [`sector_support_event`]).
+fn galaxy_support_event(world: &mut GameWorld, system: SystemKey, side: Faction) {
+    let core = (
+        gnprtb(world, GNPRTB_GALAXY_CORE),
+        gnprtb(world, GNPRTB_GALAXY_CORE_LIMIT),
+    );
+    let rim = (
+        gnprtb(world, GNPRTB_GALAXY_RIM),
+        gnprtb(world, GNPRTB_GALAXY_RIM_LIMIT),
+    );
+    support_event(world, side, core, rim, |key, _| key != system);
+}
+
+/// `FUN_00518be0` for each system `within` allows: a populated system
+/// standing, by its family (`core` for `0x90..0x92`, `rim` for
+/// `0x92..0x94`, each an amount and a limit), with the attacker's support
+/// below the limit, takes the event `0x373`: the Alliance's support moves
+/// by the amount, negated for an Imperial attacker (`Event373_Fire`,
+/// `FUN_0050c9f0` with side 1).
+fn support_event(
+    world: &mut GameWorld,
+    side: Faction,
+    core: (i32, i32),
+    rim: (i32, i32),
+    within: impl Fn(SystemKey, &crate::world::System) -> bool,
+) {
     let targets: Vec<(SystemKey, i32)> = world
         .systems
         .iter()
-        .filter(|(_, s)| s.sector == sector && s.is_populated && !s.is_destroyed)
+        .filter(|&(key, s)| within(key, s) && s.is_populated && !s.is_destroyed)
         .filter_map(|(key, s)| {
             let explored = s.exploration_status == crate::dat::ExplorationStatus::Explored;
             let (amount, limit) = if explored { core } else { rim };
@@ -1101,6 +1154,10 @@ mod tests {
             (0x800, 4),
             (0x1e19, -20),
             (0x606, 50),
+            (0x1401, -2),
+            (0x1402, 90),
+            (0x1403, -10),
+            (0x1404, 101),
         ])
     }
 
@@ -1894,14 +1951,81 @@ mod tests {
         };
         apply(&mut world, &request(&fx, GENERAL), &quiet);
         assert_eq!(support(&world, core), (50, 50));
-        // A destroyed system takes the galaxy's events instead (not ported).
+        // A destroyed system takes the galaxy's events instead (GNPRTB
+        // 0x1403: the Alliance gains 10, not 3).
         let mut world = fx.world.clone();
         let destroyed = BombardmentOutcome {
             system_destroyed: true,
             ..out
         };
         apply(&mut world, &request(&fx, GENERAL), &destroyed);
-        assert_eq!(support(&world, core), (50, 50));
+        assert_eq!(support(&world, core), (60, 40));
+    }
+
+    #[test]
+    fn a_destroyed_system_moves_the_support_of_every_populated_system_in_the_galaxy() {
+        // FUN_0058e320: with a destroyed system (+0x2c), FUN_0055da90(side,
+        // 1) and (side, 0) build the galaxy events, and FUN_00518a70 walks
+        // every sector (FUN_005069d0, FUN_00518ff0) through FUN_00518b20 to
+        // FUN_00518be0: families 0x90..0x92 move by GNPRTB 0x1403 (-10)
+        // below the attacker's support 0x1404 (101), 0x92..0x94 by 0x1401
+        // (-2) below 0x1402 (90), the same for either side; the amount is
+        // the Alliance's, negated for an Imperial attacker.
+        let mut fx = fixture(1);
+        let sector = fx.world.systems[fx.system].sector;
+        let near = neighbour(&mut fx.world, sector, ExplorationStatus::Explored, 0.5);
+        let other_sector = fx.world.sectors.insert(fx.world.sectors[sector].clone());
+        let core = neighbour(
+            &mut fx.world,
+            other_sector,
+            ExplorationStatus::Explored,
+            0.5,
+        );
+        let rim = neighbour(
+            &mut fx.world,
+            other_sector,
+            ExplorationStatus::Unexplored,
+            0.5,
+        );
+        let loyal = neighbour(
+            &mut fx.world,
+            other_sector,
+            ExplorationStatus::Unexplored,
+            0.05,
+        );
+        let empty = neighbour(
+            &mut fx.world,
+            other_sector,
+            ExplorationStatus::Explored,
+            0.5,
+        );
+        fx.world.systems[empty].is_populated = false;
+        let before = support(&fx.world, fx.system);
+        let destroyed = BombardmentOutcome {
+            system_destroyed: true,
+            civilian_damage: true,
+            ..BombardmentOutcome::default()
+        };
+        let mut world = fx.world.clone();
+        apply(&mut world, &request(&fx, DESTROY_SYSTEM), &destroyed);
+        // The Empire destroyed it: the Alliance gains 10 (core) or 2 (rim)
+        // in every sector.
+        assert_eq!(support(&world, near), (60, 40));
+        assert_eq!(support(&world, core), (60, 40));
+        assert_eq!(support(&world, rim), (52, 48));
+        // The Empire's 95 is not below the rim limit 90.
+        assert_eq!(support(&world, loyal), (5, 95));
+        assert_eq!(support(&world, empty), (50, 50));
+        // The destroyed system takes neither the event nor the -20.
+        assert_eq!(support(&world, fx.system), before);
+        // An Alliance attacker loses 10 and 2.
+        let mut world = fx.world.clone();
+        let mut req = request(&fx, DESTROY_SYSTEM);
+        req.side = Faction::Alliance;
+        apply(&mut world, &req, &destroyed);
+        assert_eq!(support(&world, core), (40, 60));
+        assert_eq!(support(&world, rim), (48, 52));
+        assert_eq!(support(&world, loyal), (3, 97));
     }
 
     #[test]

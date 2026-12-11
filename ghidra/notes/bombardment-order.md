@@ -187,9 +187,9 @@ port:
   production ones; a ship's `+0x24 & 0x30` is 0; the port's unset packed
   word (0) reads as a shield nibble of 0; a Death Star's destruction
   leaves no battery to fire and nothing to bombard.
-- Not ported: the galaxy's support events after a destroyed system
-  (`FUN_0055da90` -> `FUN_00518a70`), the system's bombarded bit (`+0x88`
-  bit `0x40`). The sector's event is ported (2026-11-14, below).
+- Not ported: the system's bombarded bit (`+0x88` bit `0x40`). The
+  sector's event is ported (2026-11-14) and the galaxy's (2026-12-11),
+  both below.
 
 ## The sector event (ported 2026-11-14)
 
@@ -230,6 +230,29 @@ Explored). hyp: `+0x88` bit 3 is a destroyed planet.
 
 Decompiles: `FUN_0055d900.c`, `FUN_00518be0.c`, `FUN_00562fb0.c` in this
 folder.
+
+## The galaxy event (ported 2026-12-11)
+
+With a destroyed system (`+0x2c`) `FUN_0058e320` calls
+`FUN_0055da90(side, 1, filter)` and `FUN_0055da90(side, 0, filter)`, each
+followed by `FUN_00518a70(filter)`:
+
+- `FUN_0055da90` builds the filter as `FUN_0055d900` does (family
+  `0x90..0x92` with 1, `0x92..0x94` with 0; `[3]` = `[5]` = the attacker),
+  but its amount `[6]` and limit `[4]` are GNPRTB, the same for both
+  sides (`FUN_0055cb60`, table `0x3c` through `FUN_0053e390`): with 1
+  `0x1403` (`DAT_006bb694`, -10) below `0x1404` (`DAT_006bb628`, 101);
+  with 0 `0x1401` (`DAT_006bb630`, -2) below `0x1402` (`DAT_006bb5fc`,
+  90).
+- `FUN_00518a70` walks every sector (`FUN_005069d0`, `FUN_00518ff0`) and
+  hands each to `FUN_00518b20`, which hands each system to
+  `FUN_00518be0` as in the sector event.
+
+Ported in `bombardment::galaxy_support_event` (the sector event and it
+share `support_event`). port: applied at once; the destroyed system is
+left out (hyp: `+0x88` bit 3).
+
+Decompiles: `FUN_0055da90.c` in this folder.
 
 ## Port notes
 
