@@ -57,7 +57,11 @@ is the fleet's slot `+0x114` handler `FUN_004fc290`, reached from
 - `fleet_label` (`system_window.rs`) reads the name, so the System window's
   Fleets tab, the Fleet window, the Fleet Finder and the move confirmation
   all show it. A fleet with no number shows "Fleet" (`FUN_004f62d0`).
-- port: Rename (`0x203`) is not ported.
+- Rename (`0x203`) is ported (5bfa9c2e4, 2026-10-06): the Fleet window's
+  in-place edit (`FUN_004ac7a0`, `fleet_window.rs`) issues it, and
+  `GameWorld::rename_fleet` / `rename_ship` store the new name, refusing an
+  empty one (`FUN_004ac950`). (This line said "not ported" until
+  2026-12-11.)
 
 ## Supporting decompiles
 
