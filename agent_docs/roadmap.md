@@ -456,7 +456,9 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   suppress unchanged five-tick stalemates. Seed 42 now reports two decisive
   engagements instead of 603 repeated combat events
   ([F-007D evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-09-10-system-combat-resolution.md)).
-- [ ] Extend stable ordering and versioned random streams through five 5,000-tick campaign seeds.
+- [x] Extend stable ordering and versioned random streams through five 5,000-tick campaign seeds.
+  Done 2026-12-11: seeds 1-5 repeat and resume (a load every 250 days) to
+  the same fingerprints ([evidence](../docs/qa/2026-09-08-full-functionality-audit/evidence/2026-12-11-five-campaign-determinism/README.md)); save v144 keeps the slot maps' free-slot order.
 - [x] Close the F-007E logistics checkpoint: require control for AI production,
   eliminate friendly cycling and production-fed transit fan-in, retain an HQ
   defender, preserve blockaded surface troops, load real `TROOPSD.DAT` class

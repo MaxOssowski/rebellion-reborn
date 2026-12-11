@@ -57,3 +57,45 @@ fn a_dual_ai_campaign_reloaded_every_50_days_ends_as_one_never_reloaded() {
         }
     }
 }
+
+#[test]
+#[ignore = "requires original data/base DAT files; about 5 minutes in release"]
+fn five_dual_ai_campaigns_of_5000_days_repeat_and_resume_alike() {
+    // F-011: three runners per seed in one process, each with its own hash
+    // keys; the third is saved and loaded every 250 days. All three reach
+    // the same fingerprint at every checkpoint.
+    const DAYS: u64 = 5000;
+    const EVERY: u64 = 250;
+    let seeds = [1, 2, 3, 4, 5].map(|seed| {
+        std::thread::spawn(move || {
+            let mut first = dual_ai(seed);
+            let mut again = dual_ai(seed);
+            let mut resumed = dual_ai(seed);
+            let saves = tempfile::tempdir().expect("temporary save directory");
+            for day in 1..=DAYS {
+                for runner in [&mut first, &mut again, &mut resumed] {
+                    runner.run_day(AiPassSchedule::Burst);
+                }
+                if day % EVERY == 0 {
+                    let a = first.fingerprint().expect("fingerprint");
+                    assert_eq!(
+                        a,
+                        again.fingerprint().expect("fingerprint"),
+                        "seed {seed}: a repeat differs on day {day}"
+                    );
+                    assert_eq!(
+                        a,
+                        resumed.fingerprint().expect("fingerprint"),
+                        "seed {seed}: a resumed game differs on day {day}"
+                    );
+                    save_slot(saves.path(), 0, "resume", &resumed.state(), &[]).expect("save");
+                    let (_, state) = load_slot(saves.path(), 0).expect("load");
+                    resumed = CampaignDayRunner::new(state);
+                }
+            }
+        })
+    });
+    for seed in seeds {
+        seed.join().expect("campaign thread");
+    }
+}

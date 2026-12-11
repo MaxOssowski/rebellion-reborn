@@ -854,6 +854,16 @@ cross-runtime proof remain open
   Firefox 160: the native/WASM sweep (3 seeds, two schedules, 200 days, and
   the battle case) and the browser session check both pass, so the replays
   match natively, in Chromium and in Firefox. Both run in the gate batch.
+- 2026-12-11 (`evidence/2026-12-11-five-campaign-determinism/`): seeds 1-5,
+  dual AI, 5,000 days. Two runners per seed, each with its own hash keys,
+  and a third saved and loaded every 250 days reach the same fingerprint at
+  all 20 checkpoints; a second process repeats all 20. The resumed game had
+  parted on day 100 (seed 1) until `df8e65c47` kept each slot map's
+  free-slot order in the save (save v144, `rebellion_core::slot_order`).
+  Kept as the ignored test
+  `save_resume::five_dual_ai_campaigns_of_5000_days_repeat_and_resume_alike`.
+  This closes the stable-ordering item; native against WASM over 5,000 days
+  stays open with the other remaining items.
 - Acceptance: repeated native runs and native-versus-WASM runs produce the same
   versioned state fingerprints for the same seed and command stream, including
   after save/load.
