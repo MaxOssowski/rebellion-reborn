@@ -790,6 +790,7 @@ impl LiveCampaign<'_> {
                 self.ai,
                 self.ai2.as_ref(),
             ),
+            slot_order: rebellion_core::slot_order::SlotOrder::of(self.world),
         }
     }
 

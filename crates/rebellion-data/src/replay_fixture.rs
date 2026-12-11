@@ -32,23 +32,23 @@ pub const SEED42_FIXTURE_ID: &str = "seed42-v1";
 pub const SEED42_ARTIFACT_BYTES: &[u8] = include_bytes!("../tests/fixtures/replay_seed42_v1.json");
 pub const SEED42_ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SEED42_SEED: u64 = 42;
-pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:9ebd7d07c022d5a1";
-pub const SEED42_FINAL_FINGERPRINT: &str = "v1:911d572cbfda3434";
+pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:b5d860b17ae25d98";
+pub const SEED42_FINAL_FINGERPRINT: &str = "v1:fec2a3991ec75136";
 pub const SEED42_FINAL_TICK: u64 = 25;
 pub const SEED42_DATA_INPUTS: usize = 51;
 pub const SEED42_DATA_BYTES: u64 = 50_597;
 pub const SEED42_DATA_FINGERPRINT: &str = "5facb1c7ba0e81ad";
 
 pub const SEED42_CHECKPOINTS: &[(u64, u64, &str)] = &[
-    (1, 0, "v1:95165af9d61e5875"),
-    (2, 0, "v1:eab0f3d18a6897f7"),
-    (3, 5, "v1:c093f151d834f1ee"),
-    (4, 10, "v1:6f6434f5cf94255b"),
-    (5, 15, "v1:b75a1d4f6629c2d5"),
-    (6, 20, "v1:bb858598c1eecee3"),
-    (7, 25, "v1:0af4952c77ec8daf"),
-    (8, 25, "v1:911d572cbfda3434"),
-    (9, 25, "v1:911d572cbfda3434"),
+    (1, 0, "v1:cc3ccb02ff4a2a1c"),
+    (2, 0, "v1:24dbb99d484cdb6a"),
+    (3, 5, "v1:5e4acac8a64c3dd3"),
+    (4, 10, "v1:e9c675465993069a"),
+    (5, 15, "v1:99d742c140a924b0"),
+    (6, 20, "v1:aa3a178a85e67590"),
+    (7, 25, "v1:e1c326c5d3ace755"),
+    (8, 25, "v1:fec2a3991ec75136"),
+    (9, 25, "v1:fec2a3991ec75136"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,6 +214,7 @@ pub fn campaign_initial_state(world: GameWorld, seed: u64) -> anyhow::Result<Sav
     let system_copy_bits = world.object_views.system_bits.clone();
     let system_copy_uprisings = world.object_views.system_uprisings.clone();
     let ai_ship_names = (Default::default(), None, world.ship_names.clone());
+    let slot_order = rebellion_core::slot_order::SlotOrder::of(&world);
     Ok(SaveState {
         world,
         clock: GameClock::new(),
@@ -260,6 +261,7 @@ pub fn campaign_initial_state(world: GameWorld, seed: u64) -> anyhow::Result<Sav
         production_fleets: crate::save::ProductionFleets::default(),
         escape_requests: Vec::new(),
         ai_ship_names,
+        slot_order,
         ai_command_planners: crate::save::AiCommandPlanners::default(),
         ai_sector_links: crate::save::AiSectorLinks::default(),
     })

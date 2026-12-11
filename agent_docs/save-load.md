@@ -1,6 +1,6 @@
 ---
 title: "Save/Load System"
-description: "Native and browser save v143, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
+description: "Native and browser save v144, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
 category: "agent-docs"
 created: 2026-03-15
 updated: 2026-11-27
@@ -11,10 +11,10 @@ tags: [save-load, bincode, migration, serialization, wasm, determinism]
 
 `crates/rebellion-data/src/save.rs` owns native files and browser storage.
 `crates/rebellion-app/src/main.rs` converts between a live campaign and the
-serializable snapshot. The current format is v143 (v141: a special force's
+serializable snapshot. The current format is v144 (v141: a special force's
 `on_hidden_mission`; v142: `MissionKind::Autorouting`; v143: module `0xe`
-and the AI's ship names). v116 to v142 still load (below); no other version
-does.
+and the AI's ship names; v144: the free slots' reuse order). v116 to v143
+still load (below); no other version does.
 
 v139 keeps v138's layout. A v138 or older save was made before every
 system rolled its energy and raw materials (`RimSystem_vtbc`
@@ -23,7 +23,7 @@ systems hold 0/0. `decode_body` rolls each system left without energy
 from a stream seeded by its id (`seeds::roll_missing_resources`), and a
 side's explored copy still showing 0/0 takes the new values.
 
-## Native format (v143)
+## Native format (v144)
 
 ```text
 [magic: 8 bytes "OPENREB\0"]
@@ -95,6 +95,7 @@ Every mutable campaign subsystem required by the app is serialized:
 | `production_fleets` | `(Vec<((SystemKey, ProductionArea), FleetKey)>, Vec<(u64, FleetKey)>)` (v138): each production area whose Destination (`0x214`) is a fleet (`ManufacturingState::destination_fleet`; a shipyard or training manager may name one, `FUN_00537180`), and each product's fleet target (`Product::target_fleet`) by id. The manufacturing and product encodings skip them; the loaders put them back (`save::restore_production_fleets`). An older save has none |
 | `escape_requests` | `Vec<CharacterKey>` (v140, the last field): each captive whose escape roll (`FUN_00561990`) hit while it was on a mission, a jailer's Move included (EscapeRequest, `+0xac` bit 9). `FUN_004ef0c0` frees it once it leaves the mission (`MissionState::escape_requests`). The mission encoding skips it; the loaders put it back. An older save has none |
 | `ai_ship_names` | `(ModuleE, Option<ModuleE>, ShipNames)` (v143, the last field): module `0xe` of `ai` then `ai2` (`FUN_004d2810`: the ships named this cycle, the walk's record, where it resumes, and each size list's next name) and the names it gives, read from the player's TEXTSTRA at load (`GameWorld::ship_names`). The AI's and the world's own encodings skip them; the loaders put them back (`save::restore_ship_names`). A v142 or older save ran no module `0xe` and has no names, so its ships keep the names they have |
+| `slot_order` | `rebellion_core::slot_order::SlotOrder` (v144, the last field): each world map that gains and loses entries (characters, fleets, regiments, special forces, the three facility maps) and its free slots in the order it reuses them, as the key each held last. A slot map hands out the slot freed last, but its serde encoding rebuilds the free list highest first, so before v144 a loaded game gave its next regiment or facility another key than the game that went on, and a dual-AI campaign reloaded every 50 days ended differently (seed 1, day 100; `tests/save_resume.rs`). The loaders rebuild each map with the same keys and this order (`save::restore_slot_order`). A v143 or older save has none, and its maps reuse their free slots highest first |
 | `ai_day` | `rebellion_core::ai_schedule::AiDay` (v132, the last field): the current day's AI passes (the passes the day has, those run, the bombardment stream's state, and the day's end owed: the loyalty watch and the days it closes). The app runs one pass a sub-tick, so a save made within a day resumes at its next pass. A v131 or older save was made between days and loads with a finished day |
 | `system_copy_uprisings` | `SystemCopyUprisings` (v131): each side's copies' uprising bit (`+0x88` bit 2) by the system's id (`ObjectViews::system_uprisings`, `ghidra/notes/fog-of-war.md`). The views' own encoding skips it; the loaders put it back. A v130 or older save's copies take each system's own bit at load (`object_views::seed_uprisings`) |
 

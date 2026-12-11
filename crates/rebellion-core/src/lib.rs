@@ -69,6 +69,7 @@ pub mod scrap;
 pub mod serde_ordered;
 pub mod ship_condition;
 pub mod side_resources;
+pub mod slot_order;
 pub mod squadrons;
 pub mod story_events;
 pub mod tactical;

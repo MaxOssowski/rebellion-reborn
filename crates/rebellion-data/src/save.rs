@@ -60,6 +60,7 @@ use rebellion_core::movement::MovementState;
 use rebellion_core::production_cycle::ProductionState;
 use rebellion_core::repair::RepairState;
 use rebellion_core::research::ResearchState;
+use rebellion_core::slot_order::SlotOrder;
 use rebellion_core::tick::GameClock;
 use rebellion_core::troop_transport::TroopTransportState;
 use rebellion_core::uprising::UprisingState;
@@ -75,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 143;
+pub const SAVE_VERSION: u32 = 144;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -181,7 +182,11 @@ pub const V139: u32 = 139;
 /// (`SaveState::ai_ship_names`), its last field.
 pub const V142: u32 = 142;
 
-/// Whether a save of `version` loads (the current one, or v116 to v142
+/// v143: the save without the free slots' reuse order
+/// (`SaveState::slot_order`), its last field.
+pub const V143: u32 = 143;
+
+/// Whether a save of `version` loads (the current one, or v116 to v143
 /// through their migrations).
 #[must_use]
 pub fn version_loads(version: u32) -> bool {
@@ -368,6 +373,11 @@ fn migrate_body(
         // keep the names they have.
         body.extend(bincode::serialize(&AiShipNames::default())?);
     }
+    if version <= V143 {
+        // An older save kept no reuse order: its maps reuse their free
+        // slots highest first.
+        body.extend(bincode::serialize(&SlotOrder::default())?);
+    }
     Ok((body, tuning))
 }
 
@@ -530,6 +540,7 @@ pub fn decode_body(
     state.world.object_views.system_bits = state.system_copy_bits.clone();
     state.world.object_views.system_uprisings = state.system_copy_uprisings.clone();
     state.restore_command_planners();
+    restore_slot_order(&mut state.world, &state.slot_order);
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -703,6 +714,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V143 {
+            fields.remove("slot_order");
+        }
         if version <= V142 {
             fields.remove("ai_ship_names");
         }
@@ -985,6 +999,18 @@ pub struct SaveState {
     /// the world, whose own encodings skip it ([`restore_ship_names`]). An
     /// older save has a fresh module and no names.
     pub ai_ship_names: AiShipNames,
+    // ── v144: the free slots' reuse order ───────────────────────────────
+    /// Each world map's free slots in the order it reuses them, which the
+    /// maps' own encoding loses (port: [`SlotOrder`]). It stays the last
+    /// field; the loaders give the world's maps this order
+    /// ([`restore_slot_order`]). An older save has none, and its maps reuse
+    /// their free slots highest first.
+    pub slot_order: SlotOrder,
+}
+
+/// Give `world`'s maps the free slot order `saved` keeps.
+pub fn restore_slot_order(world: &mut GameWorld, saved: &SlotOrder) {
+    saved.restore(world);
 }
 
 /// [`SaveState::ai_ship_names`]: module `0xe` of `ai` and of `ai2`, and the
@@ -1867,6 +1893,7 @@ pub(crate) mod tests {
             production_fleets: ProductionFleets::default(),
             escape_requests: Vec::new(),
             ai_ship_names: AiShipNames::default(),
+            slot_order: SlotOrder::default(),
         }
     }
 
@@ -2368,9 +2395,15 @@ pub(crate) mod tests {
             + ship_names_tail()
     }
 
-    /// The length of the fresh module `0xe` and empty names v143 added.
+    /// The length of the fresh module `0xe` and empty names v143 added,
+    /// and what came after.
     fn ship_names_tail() -> usize {
-        bincode::serialize(&AiShipNames::default()).unwrap().len()
+        bincode::serialize(&AiShipNames::default()).unwrap().len() + slot_order_tail()
+    }
+
+    /// The length of the empty reuse order v144 added.
+    fn slot_order_tail() -> usize {
+        bincode::serialize(&SlotOrder::default()).unwrap().len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3104,6 +3137,123 @@ pub(crate) mod tests {
             fingerprint_as(&state, SAVE_VERSION).unwrap(),
             fingerprint_as(&fresh, SAVE_VERSION).unwrap()
         );
+    }
+
+    /// `state` written as a v143 file: no reuse order. `state` holds none.
+    fn write_v143(saves_dir: &std::path::Path, state: &SaveState) -> usize {
+        assert_eq!(state.slot_order, SlotOrder::default());
+        write_old(saves_dir, state, V143, slot_order_tail())
+    }
+
+    /// Regiments 1 to 5 of `state`'s world, then 2, 4 and 1 disbanded in
+    /// that order: the next regiment takes 1's slot, a reloaded map's 4's.
+    fn with_freed_regiments(state: &mut SaveState) -> Vec<rebellion_core::ids::TroopKey> {
+        let keys: Vec<_> = (0..5)
+            .map(|n| {
+                state.world.troops.insert(rebellion_core::world::TroopUnit {
+                    class_dat_id: rebellion_core::ids::DatId::new(0x1000_0001),
+                    is_alliance: true,
+                    regiment_strength: n,
+                })
+            })
+            .collect();
+        for i in [1, 3, 0] {
+            state.world.troops.remove(keys[i]);
+        }
+        state.slot_order = SlotOrder::of(&state.world);
+        keys
+    }
+
+    #[test]
+    fn a_loaded_save_reuses_free_slots_in_the_order_the_saved_game_would() {
+        use slotmap::Key as _;
+        // port: rebellion_core::slot_order. The next regiment takes the
+        // slot the game freed last, after a load as before it.
+        let saves_dir = tmp_dir("slot_order");
+        let mut state = minimal_save_state();
+        let keys = with_freed_regiments(&mut state);
+        save_slot(&saves_dir, 0, "Order", &state, &[]).unwrap();
+
+        let (meta, mut loaded) = load_slot(&saves_dir, 0).unwrap();
+
+        let unit = || rebellion_core::world::TroopUnit {
+            class_dat_id: rebellion_core::ids::DatId::new(0x1000_0001),
+            is_alliance: false,
+            regiment_strength: 9,
+        };
+        let next: Vec<_> = (0..3).map(|_| loaded.world.troops.insert(unit())).collect();
+        let before: Vec<_> = (0..3).map(|_| state.world.troops.insert(unit())).collect();
+        assert_eq!(next, before);
+        assert_eq!(
+            next[0].data().as_ffi() & 0xffff_ffff,
+            keys[0].data().as_ffi() & 0xffff_ffff
+        );
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&{
+                let (_, again) = load_slot(&saves_dir, 0).unwrap();
+                again
+            })
+            .unwrap()
+        );
+    }
+
+    #[test]
+    fn the_fingerprint_covers_the_reuse_order() {
+        let plain = minimal_save_state();
+        let mut ordered = minimal_save_state();
+        with_freed_regiments(&mut ordered);
+        let mut reordered = ordered.clone();
+        reordered.slot_order.troops.reverse();
+
+        assert_ne!(
+            compute_state_fingerprint(&ordered).unwrap(),
+            compute_state_fingerprint(&reordered).unwrap()
+        );
+        assert_ne!(
+            fingerprint_as(&plain, SAVE_VERSION).unwrap(),
+            fingerprint_as(&plain, V143).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_v143_save_loads_and_reuses_free_slots_highest_first() {
+        use slotmap::Key as _;
+        // v144 keeps the reuse order (SaveState::slot_order); a v143 save
+        // kept none, and its maps take their free slots highest first.
+        let saves_dir = tmp_dir("v143_slot_order");
+        let mut state = minimal_save_state();
+        let keys = with_freed_regiments(&mut state);
+        state.slot_order = SlotOrder::default();
+        write_v143(&saves_dir, &state);
+
+        let (meta, mut loaded) = load_slot(&saves_dir, 0).expect("a v143 save migrates");
+
+        assert_eq!(loaded.slot_order, SlotOrder::default());
+        let next = loaded
+            .world
+            .troops
+            .insert(rebellion_core::world::TroopUnit {
+                class_dat_id: rebellion_core::ids::DatId::new(0x1000_0001),
+                is_alliance: false,
+                regiment_strength: 9,
+            });
+        assert_eq!(
+            next.data().as_ffi() & 0xffff_ffff,
+            keys[3].data().as_ffi() & 0xffff_ffff
+        );
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
+        assert_eq!(
+            fingerprint_as(&state, V143).unwrap(),
+            fingerprint_as(&loaded_again(&saves_dir), V143).unwrap()
+        );
+    }
+
+    fn loaded_again(saves_dir: &std::path::Path) -> SaveState {
+        load_slot(saves_dir, 0).unwrap().1
     }
 
     #[test]
