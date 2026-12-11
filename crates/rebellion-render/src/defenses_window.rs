@@ -1004,7 +1004,7 @@ fn page_rows(
             crate::viewed_contents::SystemSight::Frozen(view) => {
                 let travellers = crate::viewed_contents::frozen_extras(world, fog, player, system)
                     .map_or(&[][..], |extras| extras.travellers.as_slice());
-                return frozen_rows(world, view, travellers, side, system, page);
+                return frozen_rows(world, view, travellers, player, side, system, page);
             }
             crate::viewed_contents::SystemSight::Hidden => return Vec::new(),
         }
@@ -1024,6 +1024,7 @@ fn frozen_rows(
     world: &GameWorld,
     view: &rebellion_core::object_views::SystemView,
     travellers: &[rebellion_core::object_views::TravellerCopy],
+    player: Faction,
     side: u8,
     system: SystemKey,
     page: DefensesPage,
@@ -1061,7 +1062,26 @@ fn frozen_rows(
     });
     match page {
         DefensesPage::Personnel => {
+            // A character has one copy per side, in one container
+            // (FUN_005844e0; FUN_00556390 moves it to its destination), so
+            // it lists once, and only in the system its copy stands in: a
+            // copy since seen elsewhere, or seen leaving here again, is not
+            // a second character (user saves 2026-12-11: Han Solo four
+            // times at Bpfassh after three trips there).
+            let here = world.systems.get(system).map(|value| value.dat_id);
+            let mut listed: Vec<rebellion_core::ids::DatId> = Vec::new();
             for id in view.characters.iter().copied().chain(travelling_characters) {
+                if listed.contains(&id) {
+                    continue;
+                }
+                listed.push(id);
+                if world
+                    .object_views
+                    .character(player, id)
+                    .is_some_and(|copy| copy.system != here)
+                {
+                    continue;
+                }
                 let Some(key) = crate::viewed_contents::character_key(world, id) else {
                     continue;
                 };

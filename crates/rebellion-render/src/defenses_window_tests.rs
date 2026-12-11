@@ -1366,6 +1366,69 @@ fn units_seen_leaving_for_a_frozen_system_list_there_en_route() {
 }
 
 #[test]
+fn a_character_seen_on_several_trips_lists_once_and_only_where_its_copy_stands() {
+    // A character has one copy per side, in one container (FUN_005844e0;
+    // FUN_00556390 moves it to its destination). User saves 2026-12-11:
+    // a frozen Bpfassh listed Han Solo four times, the copy's own entry and
+    // three trips seen leaving for it.
+    use rebellion_core::object_views::{CharacterCopy, SystemExtras, TravellerCopy};
+    let (mut world, system, missions) = stocked();
+    world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+    for (n, character) in world.characters.values_mut().enumerate() {
+        if character.name != "Enemy" {
+            character.dat_id = DatId::new(0x3000_0100 + u32::try_from(n).unwrap_or_default());
+        }
+    }
+    freeze(&mut world, system);
+    let id = world.systems[system].dat_id;
+    let enemy = world
+        .characters
+        .values()
+        .find(|character| character.name == "Enemy")
+        .unwrap()
+        .dat_id;
+    world.object_views.alliance_extras.insert(
+        id,
+        SystemExtras {
+            live: false,
+            fleets: Vec::new(),
+            missions: Vec::new(),
+            travellers: [159, 180, 206]
+                .map(|arrival| TravellerCopy::Character { id: enemy, arrival })
+                .to_vec(),
+        },
+    );
+    world.object_views.alliance_characters.insert(
+        enemy,
+        CharacterCopy {
+            system: Some(id),
+            ship: None,
+        },
+    );
+    let enemies = |world: &GameWorld| {
+        labels(
+            world,
+            &FogState::new(Faction::Alliance),
+            &missions,
+            system,
+            DefensesPage::Personnel,
+        )
+        .into_iter()
+        .filter(|label| label == "Enemy")
+        .count()
+    };
+    assert_eq!(enemies(&world), 1);
+    // Its copy since seen in another system leaves this one.
+    world
+        .object_views
+        .alliance_characters
+        .get_mut(&enemy)
+        .unwrap()
+        .system = Some(DatId::new(id.raw() + 1));
+    assert_eq!(enemies(&world), 0);
+}
+
+#[test]
 fn see_everything_lists_the_enemys_live_objects_past_the_fog_and_the_views() {
     // port: the debug "see everything" mode (ObjectViews::see_everything).
     let (mut world, system, missions) = stocked();
