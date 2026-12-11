@@ -241,7 +241,7 @@ cross-runtime proof remain open
 ### F-005: Victory modal is unreachable in normal play
 
 - Severity: P1
-- Status: partially remediated; cutscene policy, loss wording, and browser pass remain
+- Status: remediated (2026-12-11); the original has no result modal
 - Evidence: normal victory handling transitions directly to a cutscene or main
   menu; the compiler reports `VictoryModal` is never constructed.
 - Re-check (2026-10-14, code reading only): the original evidence is stale.
@@ -281,6 +281,24 @@ cross-runtime proof remain open
   film; with Vader and the Emperor captive it ends at once in the
   Alliance's victory (advisor, defeat film, crawl, main menu), as the port
   decides from the word.
+- 2026-12-11: remediated. The open items of 2026-10-14 are settled:
+  - The original has no result modal or dialog: the victory word picks
+    the ending film (`FUN_00425c90`: the Alliance's 105 or 106, the
+    Empire's 108 or 107), and its end, or a skip, resets the game to the
+    main menu (state 3; `ghidra/notes/movie-flow.md`, "End of game").
+    The port follows it since 2026-10-30 and the modal is gone.
+  - The loser sees the defeat film (106, 107), not the winner's wording.
+  - The browser gate `ending.mjs` runs in every gate batch with five
+    cases: each side's defeat and victory, and the Empire's victory with
+    its film missing (END-01-C011). It checks them against the A0
+    captures: the films and their order, the captions, the crawl, the
+    clock held on the deciding day, the main menu after the film, and no
+    film after it.
+  - A new or loaded game starts with no ending left over
+    (`an_ending_left_waiting_does_not_reach_the_next_game`, state 3 per
+    `FUN_00414a80`).
+  - `PanelAction::ForceVictoryCheck` is a debug palette action, not a
+    game route.
 - Acceptance: every win and loss route reaches the result UI, freezes play,
   follows the accepted cutscene policy, and returns cleanly to the menu.
 

@@ -187,7 +187,11 @@ port:
   production ones; a ship's `+0x24 & 0x30` is 0; the port's unset packed
   word (0) reads as a shield nibble of 0; a Death Star's destruction
   leaves no battery to fire and nothing to bombard.
-- Not ported: the system's bombarded bit (`+0x88` bit `0x40`). The
+- Not ported: the system's bombarded bit (`+0x88` bit `0x40`). It lives
+  inside one order: `FUN_0058d990` sets it first (`FUN_0050a660(1)`) and
+  `FUN_0058e320` clears it last (`FUN_0050a660(0)`), with only the side
+  copies' notices between (`FUN_0050ff50`, slot `+0x224`); no reader of
+  the bit was found, and the port carries the order out at once. The
   sector's event is ported (2026-11-14) and the galaxy's (2026-12-11),
   both below.
 

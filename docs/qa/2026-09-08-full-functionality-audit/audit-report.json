@@ -268,14 +268,15 @@
     {
       "id": "F-005",
       "severity": "P1",
-      "status": "partially_remediated",
+      "status": "remediated",
       "title": "Victory modal is unreachable in normal play",
       "evidence": [
         "crates/rebellion-app/src/main.rs:2993",
         "crates/rebellion-app/src/main.rs:5791",
         "2026-10-18: the game is decided by the victory conditions word (FUN_005180e0): VictorySystem::check reads its game-over and win bits. Where the binary differs from the manual and the 2026-09-10 contract, the port follows the binary: no Imperial assault after the HQ is destroyed, a destroyed Coruscant counts for the Alliance, and any captor counts. In 24 campaigns of 1500 days no game ends, as before. Golden unchanged (evidence/2026-10-18-victory-word/).",
         "2026-10-19: in 5 AI-against-AI campaigns of 5000 days at 39a75042, two games end by the word: the Empire wins at day 4172 (Death Star on the Alliance HQ, Luke and Mon Mothma captured), and the Alliance wins at day 4744 (Vader and the Emperor captured, Coruscant taken). They are the port's first AI games to end (evidence/2026-10-19-long-campaigns/).",
-        "2026-11-29 A0 (evidence/2026-11-29-coruscant-destroyed-a0, edited saves): the Death Star destroys an Alliance-held Coruscant through Planetary Bombardment > Destroy System; in a Standard game with the Imperial leaders free the game goes on with no film, and with Vader and the Emperor captive it ends at once in the Alliance victory (advisor, defeat film, crawl, main menu), as the port decides from the word"
+        "2026-11-29 A0 (evidence/2026-11-29-coruscant-destroyed-a0, edited saves): the Death Star destroys an Alliance-held Coruscant through Planetary Bombardment > Destroy System; in a Standard game with the Imperial leaders free the game goes on with no film, and with Vader and the Emperor captive it ends at once in the Alliance victory (advisor, defeat film, crawl, main menu), as the port decides from the word",
+        "2026-12-11 (remediated): the original has no result modal: the victory word picks the ending film (FUN_00425c90: Alliance 105/106, Empire 108/107) and its end or skip resets to the main menu (state 3; ghidra/notes/movie-flow.md); the port follows it since 2026-10-30. The loser sees the defeat film. The browser gate ending.mjs runs in every batch over five cases (each side's defeat and victory, and the Empire's victory with its film missing, END-01-C011) against the A0 captures. A new or loaded game starts with no ending left over (an_ending_left_waiting_does_not_reach_the_next_game). ForceVictoryCheck is a debug palette action."
       ],
       "acceptance": "Every win/loss route reaches the accepted result UI and clean transition sequence."
     },
