@@ -330,7 +330,6 @@ impl AiPassHost for HeadlessPasses<'_> {
             &states.deliveries,
             &states.missions,
             &states.movement,
-            &states.economy,
             &states.troop_transport,
             day,
             &states.research,

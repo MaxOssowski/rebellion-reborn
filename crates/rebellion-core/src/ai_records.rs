@@ -1049,7 +1049,6 @@ pub struct SystemInputs<'a> {
     pub fleets: &'a HashMap<crate::ids::FleetKey, FleetRecord>,
     /// A person's record flags (`+0x30`).
     pub person: &'a dyn Fn(crate::ids::CharacterKey) -> Option<u32>,
-    pub economy: &'a crate::economy::EconomyState,
     pub uprisings: &'a crate::uprising::UprisingState,
     pub manufacturing: &'a crate::manufacturing::ManufacturingState,
     pub research: &'a crate::research::ResearchState,
@@ -1238,14 +1237,15 @@ impl SystemRecord {
             return Some(record(f28, 0x80, f30, v));
         }
         f2c |= 0x800_0000;
-        let economy = inputs.economy.per_system.get(&system);
         let energy = i32::from(sys.total_energy);
         // The facilities ordered for the system or on their way to it
         // exist there from the order (`FUN_0052a140`), so the original's
         // mode-3 walks below count them, and its energy and raw materials
         // in use (`FUN_0050ad80`, `FUN_0050ad60`, mode 3) do too; only their
-        // usable bit (`+0x50` bit 0) is clear. port: the economy's totals
-        // hold the finished facilities, so the record takes the others off.
+        // usable bit (`+0x50` bit 0) is clear. The record counts them itself,
+        // in an unpopulated system too, where the economy's daily totals
+        // (`FUN_0050b0b0`) are not kept. port: the world holds the finished
+        // facilities only, so the record adds the others.
         let unfinished: Vec<crate::manufacturing::FacilityBuild> =
             crate::build_selection::facilities_on_the_way(
                 world,
@@ -1267,10 +1267,9 @@ impl SystemRecord {
             .count();
         v[1] = energy;
         let count = |n: usize| i32::try_from(n).unwrap_or(i32::MAX);
-        v[15] = energy - economy.map_or(0, |e| int(e.energy_allocated)) - count(unfinished.len());
-        v[14] = i32::from(sys.raw_materials)
-            - economy.map_or(0, |e| int(e.raw_material_allocated))
-            - count(unfinished_mines);
+        let (energy_used, raw_used) = crate::economy::calculate_resource_allocation(world, sys);
+        v[15] = energy - int(energy_used) - count(unfinished.len());
+        v[14] = i32::from(sys.raw_materials) - int(raw_used) - count(unfinished_mines);
         if crate::blockade::BlockadeSystem::system_is_blockaded(world, sys) {
             f28 |= 2;
         }
@@ -3078,28 +3077,19 @@ mod tests {
     }
 
     /// A world for the system records: an Alliance system with energy 10
-    /// (2 used) and raw materials 5 (1 used), support 50, two defensive
-    /// regiments, an idle shipyard, a 0x24 shield and a 0x22 battery.
+    /// (3 used: the yard and the two defenses) and raw materials 4 (none
+    /// used), support 50, two defensive regiments, an idle shipyard, a 0x24
+    /// shield and a 0x22 battery.
     struct SystemFixture {
         world: GameWorld,
         system: crate::ids::SystemKey,
-        economy: crate::economy::EconomyState,
     }
 
     fn system_fixture() -> SystemFixture {
         let mut world = GameWorld::default();
         let system = system(&mut world);
         world.systems[system].total_energy = 10;
-        world.systems[system].raw_materials = 5;
-        let mut economy = crate::economy::EconomyState::default();
-        economy.per_system.insert(
-            system,
-            crate::economy::SystemEconomy {
-                energy_allocated: 2,
-                raw_material_allocated: 1,
-                ..crate::economy::SystemEconomy::default()
-            },
-        );
+        world.systems[system].raw_materials = 4;
         let class = |maintenance| BuildableClass {
             is_alliance: true,
             is_empire: true,
@@ -3164,11 +3154,7 @@ mod tests {
                 });
             world.systems[system].defense_facilities.push(defense);
         }
-        SystemFixture {
-            world,
-            system,
-            economy,
-        }
+        SystemFixture { world, system }
     }
 
     fn system_record(fixture: &SystemFixture, is_alliance: bool, marks: u32) -> SystemRecord {
@@ -3192,7 +3178,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &fixture.economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -3226,8 +3211,8 @@ mod tests {
         // fleets (0x40), own (0x201).
         assert_eq!(r.summary, 0x800_0000 | 0x1000_0000 | 2 | 0x40 | 0x201);
         let v = &r.values;
-        // Support 50, energy 10, free raw 4 and energy 8.
-        assert_eq!((v[0], v[1], v[14], v[15]), (50, 10, 4, 8));
+        // Support 50, energy 10, free raw 4 and energy 7.
+        assert_eq!((v[0], v[1], v[14], v[15]), (50, 10, 4, 7));
         // A shipyard, maintenance 4 in all and in shipyards.
         assert_eq!((v[4], v[33], v[34]), (1, 4, 4));
         // The shield (7) and the battery (9), maintenance 1 each.
@@ -3380,7 +3365,6 @@ mod tests {
                 classes: &classes,
                 fleets: &fleets,
                 person: &|_| None,
-                economy: &fixture.economy,
                 uprisings: &uprisings,
                 manufacturing: &manufacturing,
                 research: &research,
@@ -3592,7 +3576,6 @@ mod tests {
                 classes: &classes,
                 fleets: &fleets,
                 person: &|_| None,
-                economy: &fixture.economy,
                 uprisings: &uprisings,
                 manufacturing: &manufacturing,
                 research: &research,
@@ -3834,7 +3817,6 @@ mod tests {
         }
         let classes = ClassRecords::build(&world);
         let fleets = HashMap::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
@@ -3844,7 +3826,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -3932,7 +3913,6 @@ mod tests {
                 classes: &classes,
                 fleets,
                 person,
-                economy: &fixture.economy,
                 uprisings: &uprisings,
                 manufacturing,
                 research: &research,
@@ -4280,7 +4260,6 @@ mod tests {
                 classes: &classes,
                 fleets: &fleets,
                 person: &|_| None,
-                economy: &fixture.economy,
                 uprisings: &uprisings,
                 manufacturing: &manufacturing,
                 research: &research,
@@ -4405,7 +4384,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &fixture.economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -4462,10 +4440,40 @@ mod tests {
         assert_eq!(r.kind & 0x28, 0x20);
         assert_eq!(r.values[22], 0);
 
-        fixture.economy.per_system.clear();
         fixture.world.systems[fixture.system].raw_materials = 0;
         let r = system_record(&fixture, true, 0);
         assert_eq!(r.state & (0x40 | 0x80 | 0x100), 0x100);
+    }
+
+    #[test]
+    fn an_unpopulated_system_record_counts_its_mine_in_the_raw_materials_in_use() {
+        // FUN_00433e40 takes the energy and raw materials in use from
+        // FUN_0050ad80 and FUN_0050ad60 for every system; the economy keeps
+        // no daily totals for an unpopulated one (FUN_0050b0b0 runs for the
+        // populated only), so its built mine must still fill the slot.
+        let mut fixture = system_fixture();
+        let system = fixture.system;
+        fixture.world.systems[system].is_populated = false;
+        fixture.world.systems[system].raw_materials = 1;
+        let mine =
+            fixture
+                .world
+                .production_facilities
+                .insert(crate::world::ProductionFacilityInstance {
+                    class_dat_id: DatId::new(0x2c00_0001),
+                    side: crate::dat::Faction::Alliance,
+                    is_mine: true,
+                });
+        fixture.world.systems[system]
+            .production_facilities
+            .push(mine);
+
+        let r = system_record(&fixture, true, 0);
+
+        // Energy 10 less the yard, the two defenses and the mine; no raw
+        // materials left, so no room for a mine (0x40, 0x80).
+        assert_eq!((r.values[14], r.values[15]), (0, 6));
+        assert_eq!(r.state & (0x40 | 0x80), 0);
     }
 
     #[test]
@@ -4491,7 +4499,7 @@ mod tests {
             (0x7c, 1),
             (0x8c, 50),
             (0x90, 10),
-            (0x94, 8),
+            (0x94, 7),
             (0x98, 4),
             (0x9c, 2),
             (0xb4, 1),
@@ -4531,7 +4539,7 @@ mod tests {
 
         let at = |offset| r.values[sector_at(offset)];
         assert_eq!((at(0x80), at(0x84)), (1, 1));
-        assert_eq!(at(0x110), 10 - 8);
+        assert_eq!(at(0x110), 10 - 7);
         assert_eq!((at(0x128), at(0x11c)), (1, 2));
         assert_eq!(at(0x134), opponent.values[0x34]);
         for bit in [8, 0x10, 0x400, 0x40_0000, 0x8_0000] {
@@ -4650,7 +4658,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &fixture.economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -4807,7 +4814,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &fixture.economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -5339,12 +5345,8 @@ mod tests {
         let fixture = system_fixture();
         assert_eq!(system_record(&fixture, false, 0).state & 0x60, 0);
         let mut fixture = system_fixture();
-        fixture
-            .economy
-            .per_system
-            .get_mut(&fixture.system)
-            .unwrap()
-            .energy_allocated = 10;
+        // The yard and the two defenses take all of it.
+        fixture.world.systems[fixture.system].total_energy = 3;
         let r = system_record(&fixture, true, 0);
         assert_eq!(r.values[15], 0);
         assert_eq!(r.state & 0x60, 0);
@@ -5487,19 +5489,7 @@ mod tests {
             });
             world.systems[system].ground_units.push(t);
         }
-        let mut economy = crate::economy::EconomyState::default();
-        economy.per_system.insert(
-            system,
-            crate::economy::SystemEconomy {
-                raw_material_allocated: 0,
-                ..crate::economy::SystemEconomy::default()
-            },
-        );
-        SystemFixture {
-            world,
-            system,
-            economy,
-        }
+        SystemFixture { world, system }
     }
 
     #[test]

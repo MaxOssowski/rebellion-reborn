@@ -1079,7 +1079,6 @@ mod tests {
         f.world.systems[f.empty].total_energy = 3;
         let classes = crate::ai_records::ClassRecords::build(&f.world);
         let fleets = std::collections::HashMap::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = ResearchState::new();
@@ -1090,7 +1089,6 @@ mod tests {
                 classes: &classes,
                 fleets: &fleets,
                 person: &|_| None,
-                economy: &economy,
                 uprisings: &uprisings,
                 manufacturing: &manufacturing,
                 research: &research,

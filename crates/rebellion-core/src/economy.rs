@@ -725,7 +725,10 @@ fn smuggling_percent(
     clippy::cast_possible_truncation,
     reason = "Retain the existing simulation rounding, saturation and fixed-width arithmetic semantics."
 )]
-fn calculate_resource_allocation(world: &GameWorld, sys: &crate::world::System) -> (u32, u32) {
+pub(crate) fn calculate_resource_allocation(
+    world: &GameWorld,
+    sys: &crate::world::System,
+) -> (u32, u32) {
     let energy_output = (sys
         .defense_facilities
         .iter()

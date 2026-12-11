@@ -1589,7 +1589,6 @@ struct ModuleInputs<'a> {
 /// What phase 4 reads to refresh the side's records ([`AISystem::records`]).
 struct RecordInputs<'a> {
     world: &'a GameWorld,
-    economy: &'a crate::economy::EconomyState,
     uprisings: &'a crate::uprising::UprisingState,
     manufacturing: &'a ManufacturingState,
     research: &'a ResearchState,
@@ -1685,7 +1684,6 @@ impl AISystem {
         deliveries: &crate::delivery::DeliveryState,
         mission_state: &MissionState,
         movement: &crate::movement::MovementState,
-        economy: &crate::economy::EconomyState,
         troop_transport: &crate::troop_transport::TroopTransportState,
         tick: u64,
         research_state: &ResearchState,
@@ -1729,7 +1727,6 @@ impl AISystem {
             &planner,
             &RecordInputs {
                 world,
-                economy,
                 uprisings,
                 manufacturing: mfg_state,
                 research: research_state,
@@ -1922,7 +1919,6 @@ impl AISystem {
             classes: &classes,
             fleets: &fleets,
             person: &person,
-            economy: inputs.economy,
             uprisings: inputs.uprisings,
             manufacturing: inputs.manufacturing,
             research: inputs.research,
@@ -5472,7 +5468,6 @@ mod tests {
     ) -> Vec<AIAction> {
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
         let movement = crate::movement::MovementState::new();
@@ -5487,7 +5482,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world,
-            economy: &economy,
             uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -5777,7 +5771,6 @@ mod tests {
             state.record_claims = claims.iter().copied().collect();
             let missions = MissionState::new();
             let busy = HashSet::new();
-            let economy = crate::economy::EconomyState::default();
             let uprisings = crate::uprising::UprisingState::default();
             let manufacturing = ManufacturingState::new();
             let research = ResearchState::new();
@@ -5787,7 +5780,6 @@ mod tests {
             let inputs = RecordInputs {
                 en_route: &[],
                 world: &world,
-                economy: &economy,
                 uprisings: &uprisings,
                 manufacturing: &manufacturing,
                 research: &research,
@@ -5824,7 +5816,6 @@ mod tests {
         strategy_pass(&mut state, &world, 1);
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
@@ -5834,7 +5825,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world: &world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -6230,7 +6220,6 @@ mod tests {
                 .map(|&o| {
                     state.note_mission_results(&[result(id, o)]);
                     let missions_state = MissionState::new();
-                    let economy = crate::economy::EconomyState::default();
                     let manufacturing = ManufacturingState::new();
                     let research = ResearchState::new();
                     let movement = crate::movement::MovementState::new();
@@ -6240,7 +6229,6 @@ mod tests {
                     let inputs = RecordInputs {
                         en_route: &[],
                         world,
-                        economy: &economy,
                         uprisings,
                         manufacturing: &manufacturing,
                         research: &research,
@@ -7597,7 +7585,6 @@ mod tests {
         let state = AIState::new(AiFaction::Empire);
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
         let movement = crate::movement::MovementState::new();
@@ -7606,7 +7593,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world: &world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -9921,7 +9907,6 @@ mod tests {
     fn galaxy_of(state: &AIState, world: &GameWorld) -> crate::ai_records::Galaxy {
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
@@ -9932,7 +9917,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -10938,7 +10922,6 @@ mod tests {
             &crate::delivery::DeliveryState::new(),
             &MissionState::new(),
             &crate::movement::MovementState::new(),
-            &crate::economy::EconomyState::default(),
             &crate::troop_transport::TroopTransportState::new(),
             7,
             &ResearchState::new(),
@@ -12291,7 +12274,6 @@ mod tests {
         assert_eq!(state.ship_holds, HashMap::from([(id, named)]));
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
@@ -12300,7 +12282,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world: &world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -12956,7 +12937,6 @@ mod tests {
         world.characters[minor].dat_id = DatId(0x3800_0001);
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
@@ -12965,7 +12945,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world: &world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -12998,7 +12977,6 @@ mod tests {
         let _ = add_system(&mut world, sector, 0.5, 0.5);
         let missions = MissionState::new();
         let busy = HashSet::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = ManufacturingState::new();
         let research = ResearchState::new();
@@ -13007,7 +12985,6 @@ mod tests {
         let inputs = RecordInputs {
             en_route: &[],
             world: &world,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,

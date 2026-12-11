@@ -1457,7 +1457,6 @@ pub(crate) mod tests {
     pub(crate) fn rebuild(fx: &mut Fx) {
         let classes = ClassRecords::build(&fx.world);
         let fleets = HashMap::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
@@ -1469,7 +1468,6 @@ pub(crate) mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &person,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,

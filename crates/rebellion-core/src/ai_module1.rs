@@ -1499,7 +1499,6 @@ pub(crate) mod tests {
     pub(crate) fn records_of(f: &Fixture, state: &AIState) -> Galaxy {
         let classes = ClassRecords::build(&f.world);
         let fleets = HashMap::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = ResearchState::new();
@@ -1509,7 +1508,6 @@ pub(crate) mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
@@ -2659,8 +2657,9 @@ pub(crate) mod tests {
     #[test]
     fn the_tallies_sum_the_side_s_mines_and_refineries() {
         // FUN_0041b7e0: +0x1d0 += sector +0xa8, +0x1d4 += +0xac; the two
-        // own systems (+0x7c) give +0x1ac, their free energy (10 each,
-        // +0x94) +0x1e8 and raw materials (5 each, +0x98) +0x1ec.
+        // own systems (+0x7c) give +0x1ac, their free energy (10 each less
+        // the two facilities on each, +0x94) +0x1e8 and raw materials (5
+        // each less a mine, +0x98) +0x1ec.
         let mut f = fixture();
         for (raw, is_mine, at) in [
             (MINE_CLASS, true, f.yard),
@@ -2709,8 +2708,8 @@ pub(crate) mod tests {
                 garrison_goal: 0,
                 planet_regiments: 0,
                 weakest_enemy: 0,
-                free_energy: 20,
-                free_raw: 10,
+                free_energy: 16,
+                free_raw: 8,
                 own_systems: 2,
                 open_sectors: 0,
                 planner_balance: 0,

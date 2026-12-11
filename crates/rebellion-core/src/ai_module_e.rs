@@ -305,7 +305,6 @@ mod tests {
     fn galaxy(fx: &Fx) -> Galaxy {
         let classes = ClassRecords::build(&fx.world);
         let fleets = HashMap::new();
-        let economy = crate::economy::EconomyState::default();
         let uprisings = crate::uprising::UprisingState::default();
         let manufacturing = crate::manufacturing::ManufacturingState::new();
         let research = crate::research::ResearchState::new();
@@ -315,7 +314,6 @@ mod tests {
             classes: &classes,
             fleets: &fleets,
             person: &|_| None,
-            economy: &economy,
             uprisings: &uprisings,
             manufacturing: &manufacturing,
             research: &research,
