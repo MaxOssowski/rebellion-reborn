@@ -2311,7 +2311,7 @@ cross-runtime proof remain open
 ### F-032: Fleet transit time and bombardment rest on an invented formula and a misread
 
 - Severity: P1
-- Status: partially remediated (transit)
+- Status: remediated (2026-12-11)
 - Evidence:
   - movement.rs computes ceil(distance * DISTANCE_SCALE 2 / slowest
     hyperdrive) with MIN_TRANSIT_TICKS 10 and DEFAULT_FIGHTER_HYPERDRIVE 60,
@@ -2407,6 +2407,12 @@ cross-runtime proof remain open
   event after civilian damage was ported.
   `bombardment::tests::a_destroyed_system_moves_the_support_of_every_populated_system_in_the_galaxy`
   fails without it (`ghidra/notes/bombardment-order.md`, "The galaxy event").
+- 2026-12-11: remediated. The acceptance below is met: transit follows
+  `FUN_0055d8c0` per object with a failing-without test (2026-09-28);
+  `bombardment.rs` was rebuilt on `FUN_0058d770` (2026-10-16) and now
+  carries both support events; `fog.rs` is tagged `port:` (its set only
+  records where a side's fleets have stood; what a side sees is
+  `object_views`). b340 green.
 - Acceptance: Transit follows FUN_0055d8c0 per object with a failing-without
   test; bombardment.rs is removed or rebuilt on a recovered function; fog.rs
   is tagged port:.

@@ -1996,7 +1996,7 @@
     {
       "id": "F-032",
       "severity": "P1",
-      "status": "partially_remediated",
+      "status": "remediated",
       "title": "Fleet transit time and bombardment rest on an invented formula and a misread",
       "evidence": [
         "movement.rs computes ceil(distance * DISTANCE_SCALE 2 / slowest hyperdrive) with MIN_TRANSIT_TICKS 10 and DEFAULT_FIGHTER_HYPERDRIVE 60, none sourced",
@@ -2010,7 +2010,8 @@
         "2026-10-21 (D2, save v103, evidence/2026-10-21-ship-hit-counters/): ShipInstance::subsystem_hits keeps +0x64; a battle starts from it (FUN_0040b8a0) and writes it back (FUN_0040cfc0, primary then backup hyperdrive); movement::ship_speed follows FUN_00500820. 20 campaigns change (battles 2080 -> 2146); golden regenerated for v103 (v1:0c1f7f5edba92404 -> v1:c117ed614a9dd901).",
         "2026-10-21 (D3, evidence/2026-10-21-ship-hit-repair/): repair mends subsystem hits. A ship with any hit counts as Damaged (FUN_00501c00); each fire, on a 0..99 roll under damage_control (class +0xd8), lowers one hit chosen evenly (FUN_00501c50, repair::repair_hit). port: the draws come from SplitMix64 seeded by day and ship id. All 24 campaigns change (battles 2146 -> 2025).",
         "2026-10-21 (D4, evidence/2026-10-21-ai-recharge-hits/): the AI's ship record (FUN_00484630) scales its attack and shield figures by the ship's recharge after hits, rate - hits x rate / GNPRTB 2048 (FUN_004738d0, FUN_004738f0, FUN_00473910, FUN_00500f60, FUN_00500fa0). 14 campaigns change (battles 2025 -> 1855).",
-        "2026-12-11: a Death Star's destroyed system moves support across the galaxy (FUN_0058e320 -> FUN_0055da90 -> FUN_00518a70): every populated system with the attacker's support below GNPRTB 0x1404 (101) or 0x1402 (90) moves by 0x1403 (-10) or 0x1401 (-2) against the attacker, by family; bombardment::tests::a_destroyed_system_moves_the_support_of_every_populated_system_in_the_galaxy fails without it."
+        "2026-12-11: a Death Star's destroyed system moves support across the galaxy (FUN_0058e320 -> FUN_0055da90 -> FUN_00518a70): every populated system with the attacker's support below GNPRTB 0x1404 (101) or 0x1402 (90) moves by 0x1403 (-10) or 0x1401 (-2) against the attacker, by family; bombardment::tests::a_destroyed_system_moves_the_support_of_every_populated_system_in_the_galaxy fails without it.",
+        "2026-12-11: remediated. The acceptance is met: transit follows FUN_0055d8c0 per object with a failing-without test (2026-09-28); bombardment.rs was rebuilt on FUN_0058d770 (2026-10-16) and now carries both support events; fog.rs is tagged port: (its set only records where a side's fleets have stood; what a side sees is object_views). b340 green."
       ],
       "acceptance": "Transit follows FUN_0055d8c0 per object with a failing-without test; bombardment.rs is removed or rebuilt on a recovered function; fog.rs is tagged port:."
     },
