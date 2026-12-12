@@ -600,12 +600,12 @@ fn listed_members(
         .into_iter()
         .map(|(member, side, hidden)| (member, side, hidden, false))
         .collect();
-    // The player's copy's explored bit (ghidra/notes/fog-of-war.md).
-    if !rebellion_core::object_views::shown_explored(world, player, system) {
-        return members;
-    }
-    let opposing_visible =
-        crate::system_window::opposing_contents_visible(world, fog, player, system);
+    // The player's copy's explored bit (ghidra/notes/fog-of-war.md): at an
+    // unexplored system only the player's own members, as its Missions
+    // icon counts them (user report 2026-12-12: a Recon's mission showed
+    // there with no row).
+    let opposing_visible = rebellion_core::object_views::shown_explored(world, player, system)
+        && crate::system_window::opposing_contents_visible(world, fog, player, system);
     let own = crate::fleet_window::faction_side(player);
     for (member, side, hidden) in crate::quadrant_icons::transit_members(world, transits, system) {
         if (opposing_visible || side == own) && !members.iter().any(|(m, ..)| *m == member) {

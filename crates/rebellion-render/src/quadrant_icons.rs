@@ -129,17 +129,23 @@ pub fn quadrant_side(
 }
 
 /// The characters and special forces at `system` the player sees, each with
-/// its side and whether it is on a hidden mission; none at an unexplored
-/// system.
+/// its side and whether it is on a hidden mission; at an unexplored system
+/// only the player's own, as its Missions icon counts them
+/// ([`SystemContents::own_only`]).
 pub(crate) fn visible_members(
     world: &GameWorld,
     fog: &FogState,
     player: Faction,
     system: SystemKey,
 ) -> Vec<(MissionMember, u8, bool)> {
-    SystemContents::new(world, fog, player, system)
-        .map(|contents| contents.members().collect())
-        .unwrap_or_default()
+    SystemContents::new(world, fog, player, system).map_or_else(
+        || {
+            SystemContents::own_only(world, player, system)
+                .members()
+                .collect()
+        },
+        |contents| contents.members().collect(),
+    )
 }
 
 /// The player's visible missions at `system`, which a mission icon's Abort

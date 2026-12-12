@@ -256,6 +256,60 @@ fn each_visible_mission_gets_one_row_with_its_sides_mini_and_name() {
 }
 
 #[test]
+fn an_unexplored_system_lists_the_players_own_mission_and_members_only() {
+    // The Missions icon of an unexplored system lights for the player's
+    // own members there or on their way (quadrant_icons, user report
+    // 2026-11-27 from the original); its window lists that mission and
+    // its members, the other side's still unseen (user report
+    // 2026-12-12: a Recon's mission showed no kind and no member).
+    let (mut world, system) = world(ControlKind::Uncontrolled);
+    world.systems[system].exploration_status = ExplorationStatus::Unexplored;
+    let probe = world.characters.insert(Character {
+        dat_id: DatId::new(832),
+        name: "Probe".into(),
+        is_alliance: true,
+        current_system: None,
+        recruited: true,
+        ..Default::default()
+    });
+    let spy = character(&mut world, system, "Spy", false);
+    let mut missions = MissionState::new();
+    let recon = send(
+        &mut missions,
+        MissionKind::Reconnaissance,
+        true,
+        &[probe],
+        &[],
+        system,
+        None,
+    );
+    send(
+        &mut missions,
+        MissionKind::Espionage,
+        false,
+        &[spy],
+        &[],
+        system,
+        None,
+    );
+    let transit = rebellion_core::missions::MemberTransit {
+        member: MissionMember::Character(probe),
+        mission_id: recon,
+        to: system,
+        arrival: 9,
+        abode: None,
+    };
+    let listed = listed_members(&world, &unseen(), &[transit], Faction::Alliance, system);
+    assert_eq!(listed, [(MissionMember::Character(probe), 1, false, true)]);
+    // On arrival, still unexplored: listed there.
+    world.characters[probe].current_system = Some(system);
+    let rows = mission_rows(&world, &unseen(), &missions, Faction::Alliance, system);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].mission, recon);
+    assert_eq!(rows[0].side, 1);
+}
+
+#[test]
 fn hidden_missions_and_unseen_enemies_get_no_row() {
     // FUN_004a1590 skips role +0x78 bit 8 (a hidden mission). port: the
     // other side's members show only where the System window shows
