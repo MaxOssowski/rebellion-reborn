@@ -1174,6 +1174,17 @@ impl MissionTargetPick {
     }
 }
 
+/// Whether `kind`'s members are on a hidden mission: its MISSNSD record's
+/// flag (`+0x5c`, `FUN_00520b70`), which sets their role's `+0x78` bit 8,
+/// so the Missions window and its icon skip them (`FUN_004a1590`,
+/// `FUN_004a1f60`): a Move shows only as its members in hyperspace.
+#[must_use]
+pub fn kind_hidden(world: &GameWorld, kind: MissionKind) -> bool {
+    kind.record_id()
+        .and_then(|id| world.mission_record(id))
+        .is_some_and(|record| record.hidden)
+}
+
 /// The missions the player's dialog lists for a team, decoys, and target,
 /// in MISSNSD order (`FUN_004f5380` -> `FUN_005422f0`): every record that is
 /// not hidden, whose member rules admit the members, and whose class
@@ -3981,6 +3992,12 @@ impl MissionSystem {
             if !matches!(mission.phase, PHASE_TRANSIT | PHASE_TIMER) {
                 mission.ready = true;
             }
+            // A timer due today fires the same day: the scheduler's phase 5
+            // serves each due head until none is left (FUN_0051df30,
+            // FUN_0054edc0), and FUN_00522a10 sets the ready bit.
+            if mission.phase == PHASE_TIMER && mission.timer_due.is_some_and(|due| due <= now) {
+                mission.ready = true;
+            }
         }
     }
 
@@ -4183,7 +4200,7 @@ impl MissionSystem {
                     .record_id()
                     .and_then(|id| world.mission_record(id))
                 {
-                    Some(record) => crate::uprising::one_roll_timer_delay(
+                    Some(record) => crate::uprising::mission_timer_delay(
                         i32::try_from(record.timer_min_days).unwrap_or(i32::MAX),
                         i32::try_from(record.timer_spread_days).unwrap_or(i32::MAX),
                         draws.next(),
@@ -8920,8 +8937,9 @@ mod tests {
             member,
             to: Some(home)
         }));
-        // FUN_00586130 makes the 0-day timer at least one tick.
-        let advance = step(&mut state, &world, arrival + 1, &[]);
+        // The 0-day timer fires the day it is armed (FUN_00586130 adds no
+        // floor; FUN_0054edc0 serves a head whose day is today), so the
+        // member is free the day it lands.
         assert!(advance
             .effects
             .contains(&MissionEffect::MemberAvailable { member }));
@@ -9023,6 +9041,24 @@ mod tests {
     }
 
     #[test]
+    fn a_kind_is_hidden_when_its_record_says_so() {
+        // FUN_00520b70 reads the record's hidden flag (+0x5c): MISSNSD
+        // marks Move hidden; a kind with no record is not.
+        let mut world = minimal_world();
+        assert!(!kind_hidden(&world, MissionKind::Move));
+        world.mission_records = vec![
+            move_record(),
+            crate::world::MissionRecord {
+                dat_id: MissionKind::Diplomacy.record_id().unwrap(),
+                hidden: false,
+                ..move_record()
+            },
+        ];
+        assert!(kind_hidden(&world, MissionKind::Move));
+        assert!(!kind_hidden(&world, MissionKind::Diplomacy));
+    }
+
+    #[test]
     fn a_special_force_on_a_move_is_on_a_hidden_mission_until_it_ends() {
         // FUN_00520b70 reads the Move record's hidden flag (+0x5c) into the
         // member's role bit 8, a special force's as a character's (the
@@ -9104,36 +9140,42 @@ mod tests {
             .expect("a free traveller");
         assert!(world.characters[traveller].on_hidden_mission);
         step(&mut state, &world, 1, &[]);
+        let id = state.missions()[0].id;
 
         let advance = step(&mut state, &world, 20, &[0.5]);
         assert_eq!(
             advance.effects,
-            vec![MissionEffect::MemberMoved {
-                member: MissionMember::Character(traveller),
-                to: Some(to)
-            }]
+            vec![
+                MissionEffect::MemberMoved {
+                    member: MissionMember::Character(traveller),
+                    to: Some(to)
+                },
+                MissionEffect::MemberAvailable {
+                    member: MissionMember::Character(traveller)
+                }
+            ]
         );
         // FUN_004955b0: a Move's landing is reported (notification 0x200).
         assert_eq!(
             advance.arrivals,
             vec![PersonnelArrival {
-                mission_id: state.missions()[0].id,
+                mission_id: id,
                 faction: MissionFaction::Alliance,
                 system: to,
                 members: vec![MissionMember::Character(traveller)],
                 tick: 20,
             }]
         );
-        // FUN_00586130 makes the 0-day timer at least one tick.
-        assert_eq!(state.missions()[0].timer_due, Some(21));
-
-        let advance = step(&mut state, &world, 21, &[0.0]);
+        // The 0-day timer is due the day it is armed: FUN_00586130 adds no
+        // floor (rand(0..=spread) + min), the scheduler's head is due when
+        // today >= its day +0x40 (FUN_0054edc0), and phase 5 serves due
+        // items until none is left (FUN_0051df30). So the member is free
+        // the day it lands (user report 2026-12-12: a returning hero could
+        // take no new mission until the next day).
         assert!(advance.results.is_empty());
         assert_eq!(advance.ended.len(), 1);
         assert_eq!(advance.ended[0].end_code, 1);
-        assert!(advance.effects.contains(&MissionEffect::MemberAvailable {
-            member: MissionMember::Character(traveller)
-        }));
+        assert!(state.missions().is_empty());
     }
 
     #[test]
@@ -9275,14 +9317,14 @@ mod tests {
                     to: Some(to)
                 },
                 MissionEffect::MemberBoarded { member, fleet },
+                // The 0-day timer fires the day it lands (FUN_0054edc0).
+                MissionEffect::MemberAvailable { member },
             ]
         );
+        assert_eq!(advance.ended[0].end_code, 1);
         apply_advance_effects(&mut world, &advance.effects);
         assert_eq!(world.characters[traveller].current_fleet, Some(fleet));
         assert_eq!(world.fleets[fleet].characters, vec![traveller]);
-
-        let advance = step(&mut state, &world, 21, &[0.0]);
-        assert_eq!(advance.ended[0].end_code, 1);
     }
 
     #[test]
@@ -9357,11 +9399,13 @@ mod tests {
                 .map(|mission| (mission.id, mission.phase))
                 .collect::<Vec<_>>()
         };
-        // It stands at the timer (phase 8), still alive.
-        assert_eq!(phases(&state), vec![(other, 0), (id, PHASE_TIMER)]);
-        // Started once: the mission has left phase 0.
+        // Its 0-day timer fires at once (FUN_0054edc0 serves a head dated
+        // today), so the Move has ended and its member is free.
+        assert_eq!(phases(&state), vec![(other, 0)]);
+        assert!(!world.characters[traveller].on_mission);
+        // Started once: nothing is left to start.
         assert!(start(&mut state, &world).effects.is_empty());
-        assert_eq!(phases(&state), vec![(other, 0), (id, PHASE_TIMER)]);
+        assert_eq!(phases(&state), vec![(other, 0)]);
     }
 
     #[test]
@@ -9603,6 +9647,7 @@ mod tests {
                     to: Some(elsewhere)
                 },
                 MissionEffect::MemberBoarded { member, fleet },
+                MissionEffect::MemberAvailable { member },
             ]
         );
     }

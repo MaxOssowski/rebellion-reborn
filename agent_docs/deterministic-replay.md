@@ -212,7 +212,8 @@ must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
 `v1:d1e71f2ecdaa82df` -> `v1:f693a701b1affcb1` (2026-12-12, save v145: the special forces'
-copies). Any save layout or
+copies; the same night the tick-20 checkpoint moved to `v1:2c39bf2570029fb4`
+when a mission's 0-day timer began to fire the day it is armed). Any save layout or
 simulation change moves every fingerprint; regenerate the golden only for a
 named cause and name it in the commit. The v13 goldens did not reproduce
 even at their own commit `e8d4945`; that cause remains open. The unit tests use

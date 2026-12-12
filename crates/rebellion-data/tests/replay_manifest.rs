@@ -93,7 +93,7 @@ fn original_campaign_replay_matches_after_save_reload() {
             (3, 5, "v1:035dd410bde6f324".into()),
             (4, 10, "v1:10736d3aeb427c96".into()),
             (5, 15, "v1:76cb7c326214deee".into()),
-            (6, 20, "v1:27c45c6d1e1d87d3".into()),
+            (6, 20, "v1:2c39bf2570029fb4".into()),
             (7, 25, "v1:a829e42577c79c96".into()),
             (8, 25, "v1:f693a701b1affcb1".into()),
             (9, 25, "v1:f693a701b1affcb1".into()),

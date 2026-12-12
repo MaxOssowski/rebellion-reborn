@@ -374,6 +374,21 @@ impl<'a> SystemContents<'a> {
         }
     }
 
+    /// Whether the player's copy holds mission `id` as one of a hidden
+    /// kind ([`rebellion_core::missions::kind_hidden`]).
+    fn copied_hidden(&self, id: u64) -> bool {
+        self.world
+            .systems
+            .get(self.system)
+            .and_then(|value| {
+                self.world
+                    .object_views
+                    .system_details(self.player, value.dat_id)
+            })
+            .and_then(|details| details.missions.iter().find(|copy| copy.id == id))
+            .is_some_and(|copy| rebellion_core::missions::kind_hidden(self.world, copy.kind))
+    }
+
     /// The system's side bits `(+0x24 >> 6) & 3`, as the player's frozen
     /// copy holds them when it has one.
     fn side(&self) -> u8 {
@@ -722,6 +737,9 @@ fn mission_side(contents: &SystemContents<'_>, missions: &MissionState) -> u8 {
                 // As seen then, though it may have ended since (the copy
                 // stays until the side sees the system: FUN_004f82d0).
                 .filter(|(_, side)| *side == other)
+                // Nor a copied Move: its members are on a hidden mission
+                // (role +0x78 bit 8), which FUN_004a1f60 skips.
+                .filter(|(id, _)| !contents.copied_hidden(*id))
                 .map(|(id, _)| *id),
         );
     }

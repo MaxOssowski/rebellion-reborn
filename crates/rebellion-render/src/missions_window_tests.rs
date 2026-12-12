@@ -1181,6 +1181,56 @@ fn the_tabs_key_pixels_show_the_background_at_their_strip_position() {
 }
 
 #[test]
+fn a_frozen_copy_lists_no_row_for_the_other_sides_move() {
+    // FUN_004a1590 skips a member on a hidden mission (role +0x78 bit 8),
+    // which a Move's MISSNSD record sets (+0x5c, FUN_00520b70): a copied
+    // Move shows only as its member in hyperspace, not as a mission (user
+    // save 2026-12-12, two Guerrillas listed as Move at Bortras).
+    let (mut world, system) = world(ControlKind::Controlled(Faction::Empire));
+    world.mission_records = vec![rebellion_core::world::MissionRecord {
+        dat_id: MissionKind::Move.record_id().unwrap(),
+        timer_min_days: 0,
+        timer_spread_days: 0,
+        repeats: false,
+        hidden: true,
+        detection_phases: false,
+        can_resign: false,
+        leave_rule: 0,
+        rules: Default::default(),
+        members: Default::default(),
+    }];
+    let agent = character(&mut world, system, "Agent", false);
+    world.characters[agent].dat_id = DatId::new(833);
+    let mut missions = MissionState::new();
+    send(
+        &mut missions,
+        MissionKind::Move,
+        false,
+        &[agent],
+        &[],
+        system,
+        None,
+    );
+    let movement = rebellion_core::movement::MovementState::default();
+    let transport = rebellion_core::troop_transport::TroopTransportState::default();
+    let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
+    let extras =
+        rebellion_core::object_views::SystemExtras::of(&world, &movement, &missions, system, false);
+    let details = rebellion_core::object_views::SystemDetails::of(
+        &world, &movement, &missions, &transport, system,
+    );
+    assert_eq!(details.missions.len(), 1);
+    let dat_id = world.systems[system].dat_id;
+    world.object_views.alliance_systems.insert(dat_id, copy);
+    world.object_views.alliance_extras.insert(dat_id, extras);
+    world.object_views.alliance_details.insert(dat_id, details);
+    world.characters[agent].current_system = None;
+    let unseen = FogState::new(Faction::Alliance);
+    let ended = MissionState::new();
+    assert!(mission_rows(&world, &unseen, &ended, Faction::Alliance, system).is_empty());
+}
+
+#[test]
 fn a_frozen_copy_lists_the_other_sides_missions_as_seen_with_their_members() {
     // FUN_004a1590 and FUN_004a1ba0 over the player's copy
     // (FUN_004f2d10, FUN_004f9a60): the Empire's Diplomacy aimed at the

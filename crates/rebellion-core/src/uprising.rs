@@ -629,6 +629,15 @@ pub(crate) fn one_roll_timer_delay(min: i32, spread: i32, roll: f64) -> u64 {
     timer_delay(min, spread, &mut Rolls::new(std::slice::from_ref(&roll)))
 }
 
+/// A mission's timer `0x38b` delay, `min + rand(0..=spread)` days from one
+/// roll (`FUN_00586130`), with no floor: a 0-day timer is due the day it
+/// is armed (`FUN_0051d8a0` dates it today; `FUN_0054edc0` serves a head
+/// whose day is not past).
+pub(crate) fn mission_timer_delay(min: i32, spread: i32, roll: f64) -> u64 {
+    let delay = min + Rolls::new(std::slice::from_ref(&roll)).draw(spread.max(0));
+    u64::try_from(delay).unwrap_or(0)
+}
+
 /// The side holding `sys`, if it is the Alliance or the Empire.
 pub(crate) fn holder(sys: &System) -> Option<Faction> {
     sys.control.faction().filter(|f| *f != Faction::Neutral)

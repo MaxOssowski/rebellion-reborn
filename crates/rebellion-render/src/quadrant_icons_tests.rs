@@ -412,6 +412,62 @@ fn a_frozen_copys_other_side_mission_lights_the_missions_icon_as_seen() {
 }
 
 #[test]
+fn a_frozen_copys_other_side_move_lights_no_missions_icon() {
+    // FUN_004a1f60 skips a member on a hidden mission (role +0x78 bit 8),
+    // which a Move's MISSNSD record sets (+0x5c, FUN_00520b70) (user save
+    // 2026-12-12, Bortras).
+    use rebellion_core::missions::MissionKind;
+    let (mut world, system) = world(ControlKind::Controlled(Faction::Empire));
+    world.mission_records = vec![rebellion_core::world::MissionRecord {
+        dat_id: MissionKind::Move.record_id().unwrap(),
+        timer_min_days: 0,
+        timer_spread_days: 0,
+        repeats: false,
+        hidden: true,
+        detection_phases: false,
+        can_resign: false,
+        leave_rule: 0,
+        rules: Default::default(),
+        members: Default::default(),
+    }];
+    let agent = add_character(&mut world, system, false);
+    let mut missions = MissionState::new();
+    missions.dispatch(rebellion_core::missions::MissionRequest::single(
+        MissionKind::Move,
+        rebellion_core::missions::MissionFaction::Empire,
+        agent,
+        system,
+        None,
+        0,
+    ));
+    let movement = rebellion_core::movement::MovementState::default();
+    let transport = rebellion_core::troop_transport::TroopTransportState::default();
+    let copy = rebellion_core::object_views::SystemView::of(&world, &world.systems[system], false);
+    let extras =
+        rebellion_core::object_views::SystemExtras::of(&world, &movement, &missions, system, false);
+    let details = rebellion_core::object_views::SystemDetails::of(
+        &world, &movement, &missions, &transport, system,
+    );
+    assert_eq!(extras.missions.len(), 1);
+    let id = world.systems[system].dat_id;
+    world.object_views.alliance_systems.insert(id, copy);
+    world.object_views.alliance_extras.insert(id, extras);
+    world.object_views.alliance_details.insert(id, details);
+    world.characters[agent].current_system = None;
+    let ended = MissionState::new();
+    assert_eq!(
+        missions_side(
+            &world,
+            &FogState::new(Faction::Alliance),
+            &ended,
+            Faction::Alliance,
+            system,
+        ),
+        3
+    );
+}
+
+#[test]
 fn a_frozen_copy_lights_the_icons_as_it_was_seen() {
     // The galaxy view reads the player's side's copy (FUN_004f2d10);
     // FUN_004f9a60 froze it with an Imperial mine and shield, so both

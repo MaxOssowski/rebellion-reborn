@@ -679,7 +679,12 @@ fn copied_missions(
             details
                 .missions
                 .iter()
-                .filter(|mission| mission.side != own)
+                // A copied member on a hidden mission (a Move) has no row
+                // (FUN_004a1590 skips role +0x78 bit 8).
+                .filter(|mission| {
+                    mission.side != own
+                        && !rebellion_core::missions::kind_hidden(world, mission.kind)
+                })
                 .cloned()
                 .collect()
         })
