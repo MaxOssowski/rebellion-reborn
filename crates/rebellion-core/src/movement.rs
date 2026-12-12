@@ -837,8 +837,24 @@ pub fn apply_fleet_arrival(
     if let Some(origin) = world.systems.get_mut(arrival.origin) {
         origin.fleets.retain(|&fleet| fleet != arrival.fleet);
     }
-    if let Some(fleet) = world.fleets.get_mut(arrival.fleet) {
-        fleet.location = arrival.system;
+    let crew = world
+        .fleets
+        .get_mut(arrival.fleet)
+        .map(|fleet| {
+            fleet.location = arrival.system;
+            fleet.characters.clone()
+        })
+        .unwrap_or_default();
+    // Those aboard stand where their fleet stands: the original walks up
+    // the containers (ship, fleet, system; FUN_004f7640). port: a fleet
+    // member's `current_system` caches that walk, so it follows the fleet
+    // (the Personnel Finder's place and the AI's target check read it).
+    for member in crew {
+        if let Some(character) = world.characters.get_mut(member) {
+            if character.current_fleet == Some(arrival.fleet) {
+                character.current_system = Some(arrival.system);
+            }
+        }
     }
     if let Some(destination) = world.systems.get_mut(arrival.system) {
         destination.fleets.push(arrival.fleet);
@@ -1553,6 +1569,40 @@ mod tests {
         assert!(world.fleets.contains_key(stationed));
         assert!(world.fleets.contains_key(arriving));
         assert_eq!(world.systems[destination].fleets, vec![stationed, arriving]);
+    }
+
+    #[test]
+    fn a_character_aboard_an_arriving_fleet_stands_at_its_destination() {
+        // FUN_004f7640 walks a character's containers up to the system: one
+        // aboard a fleet stands where the fleet stands (user save 5, day
+        // 300: Jiriss still read Xyquine after his fleet reached Averam).
+        let (mut world, origin, destination) = make_transit_world(0, 0, 30, 40);
+        let ship_key = world.capital_ship_classes.insert(test_ship_class(80));
+        let fleet = add_test_fleet(&mut world, origin, ship_key);
+        let character = world.characters.insert(test_character("Admiral", 0));
+        world.characters[character].move_to(Some(fleet), Some(origin));
+        world.fleets[fleet].characters.push(character);
+        let arrival = ArrivalEvent {
+            fleet,
+            tick: 5,
+            origin,
+            system: destination,
+            join: None,
+        };
+
+        apply_fleet_arrival(
+            &mut world,
+            &MovementState::new(),
+            &mut TroopTransportState::default(),
+            &arrival,
+        )
+        .unwrap();
+
+        let c = &world.characters[character];
+        assert_eq!(
+            (c.current_fleet, c.current_system),
+            (Some(fleet), Some(destination))
+        );
     }
 
     #[test]

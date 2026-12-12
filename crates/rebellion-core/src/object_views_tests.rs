@@ -620,12 +620,20 @@ fn a_system_copy_holds_its_squadrons_special_forces_and_characters() {
         current_system: Some(chandrila),
         ..Default::default()
     });
-    fleet(&mut setup.world, chandrila, true);
+    let watcher = fleet(&mut setup.world, chandrila, true);
     // A killed character is not copied.
     setup.world.characters.insert(crate::world::Character {
         dat_id: DatId::new(0x3000_0002),
         current_system: Some(chandrila),
         is_killed: true,
+        ..Default::default()
+    });
+    // Nor one aboard a fleet there: it is in the fleet's container, not
+    // the system's (FUN_004f7640).
+    setup.world.characters.insert(crate::world::Character {
+        dat_id: DatId::new(0x3000_0003),
+        current_system: Some(chandrila),
+        current_fleet: Some(watcher),
         ..Default::default()
     });
     step(&mut setup);

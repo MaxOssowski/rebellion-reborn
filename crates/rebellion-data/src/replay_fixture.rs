@@ -32,23 +32,23 @@ pub const SEED42_FIXTURE_ID: &str = "seed42-v1";
 pub const SEED42_ARTIFACT_BYTES: &[u8] = include_bytes!("../tests/fixtures/replay_seed42_v1.json");
 pub const SEED42_ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SEED42_SEED: u64 = 42;
-pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:d1e71f2ecdaa82df";
-pub const SEED42_FINAL_FINGERPRINT: &str = "v1:f693a701b1affcb1";
+pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:1dfd30756d8c7bd2";
+pub const SEED42_FINAL_FINGERPRINT: &str = "v1:c05a2e28c7c64b6c";
 pub const SEED42_FINAL_TICK: u64 = 25;
 pub const SEED42_DATA_INPUTS: usize = 51;
 pub const SEED42_DATA_BYTES: u64 = 50_597;
 pub const SEED42_DATA_FINGERPRINT: &str = "5facb1c7ba0e81ad";
 
 pub const SEED42_CHECKPOINTS: &[(u64, u64, &str)] = &[
-    (1, 0, "v1:62d09be82fb82a7f"),
-    (2, 0, "v1:79db0e1ecd089bd1"),
-    (3, 5, "v1:035dd410bde6f324"),
-    (4, 10, "v1:10736d3aeb427c96"),
-    (5, 15, "v1:76cb7c326214deee"),
-    (6, 20, "v1:2c39bf2570029fb4"),
-    (7, 25, "v1:a829e42577c79c96"),
-    (8, 25, "v1:f693a701b1affcb1"),
-    (9, 25, "v1:f693a701b1affcb1"),
+    (1, 0, "v1:263e513f45c85c72"),
+    (2, 0, "v1:49f10deaed4d150e"),
+    (3, 5, "v1:6de4e60d519ba9a6"),
+    (4, 10, "v1:073a8f023c2b1a4e"),
+    (5, 15, "v1:73b9d2e7cda40a40"),
+    (6, 20, "v1:affa399594ee6536"),
+    (7, 25, "v1:06a7644fefa74679"),
+    (8, 25, "v1:c05a2e28c7c64b6c"),
+    (9, 25, "v1:c05a2e28c7c64b6c"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

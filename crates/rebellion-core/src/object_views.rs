@@ -809,8 +809,11 @@ impl SystemView {
             characters: world
                 .characters
                 .values()
+                // A character aboard a fleet is in the fleet's container,
+                // not the system's (FUN_004f7640): the copy's fleets hold it.
                 .filter(|character| {
                     !character.is_killed
+                        && character.current_fleet.is_none()
                         && character.current_system.is_some_and(|at| {
                             world
                                 .systems
