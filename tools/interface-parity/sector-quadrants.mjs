@@ -72,6 +72,9 @@ const QUADRANTS_HEADQUARTERS_LIVE = 149;
 // its way in (CMD-03-C018, A0 2026-11-19-edited-saves-10 c-01, c-05).
 const QUADRANTS_REGIMENT_QUEUED = 150;
 const QUADRANTS_REGIMENT_EN_ROUTE = 151;
+// QuadrantsUnexploredMission (161): QUADRANTS with the second system
+// unexplored in the player's copy, the player's agent on its way there.
+const QUADRANTS_UNEXPLORED_MISSION = 162;
 // A0 captures these cases read, by path under .artifacts/a0-vm, with the
 // SHA-256 of each (its directory's SHA256SUMS).
 const A0_FILES = {
@@ -3498,6 +3501,31 @@ const cases = [
         assert.equal(best.differ, 0, `Jerjerrod's en route mini differs from A0: ${JSON.stringify(best)}`);
       }
       return { at, window, checks, still, a0, whole };
+    },
+  },
+  {
+    name: "missions-unexplored",
+    scenario: QUADRANTS_UNEXPLORED_MISSION,
+    // User report 2026-12-12: a Recon's mission lit the Missions icon of
+    // the unexplored planet it went to, but its window showed no kind and
+    // no member. The icon counts the player's own members at an
+    // unexplored system (user report 2026-11-27 from the original); the
+    // window lists that mission and its member, en route, and nothing of
+    // the other side's.
+    async run(page, faction, setup) {
+      const [left, top] = quadrant(setup, "second", "missions");
+      const at = { x: Math.round(left) + 24, y: Math.round(top) + 9 };
+      await doubleClick(page, at);
+      const dat = setup.second_dat_id;
+      const opened = await until(page, "the unexplored system's missions icon opens its window",
+        (o, value) => o.missions_windows.some((window) => window.system_dat_id === value), dat);
+      const window = missionsWindow(opened, dat);
+      assert.deepEqual(window.rows, [
+        ["Diplomacy", faction.side, DIPLOMACY_MINI[faction.side]],
+      ], JSON.stringify(window));
+      assert.equal(window.members.length, 1, JSON.stringify(window));
+      assert.deepEqual(window.member_art[0][1], [11500, 11501], JSON.stringify(window));
+      return { rows: window.rows, members: window.members };
     },
   },
   {

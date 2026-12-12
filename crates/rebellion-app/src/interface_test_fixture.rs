@@ -42,7 +42,7 @@ const FIXTURE_ABSENT: u32 = 0;
 /// How far right of the galaxy view's centre the targeting scenario puts its
 /// target system, clear of the system window it opens on the left.
 #[cfg(test)]
-const SCENARIO_COUNT: u8 = 161;
+const SCENARIO_COUNT: u8 = 162;
 
 extern "C" {
     fn open_rebellion_interface_fixture_code() -> u32;
@@ -717,6 +717,12 @@ pub enum Scenario {
     /// `0x40`/`0x91`); selected with the agent, its jailer, the pair moves
     /// (manual p. 96). See [`place_captive`].
     CaptiveTransport = 160,
+    /// `Quadrants` with the second system unexplored in the player's copy:
+    /// the player's agent on its way there still lights the Missions icon
+    /// (`SystemContents::own_only`), and the window lists its mission and
+    /// the agent (user report 2026-12-12: a Recon's mission showed there
+    /// with no kind and no member).
+    QuadrantsUnexploredMission = 161,
 }
 
 impl Scenario {
@@ -883,6 +889,7 @@ impl Scenario {
             158 => Self::TritonStale,
             159 => Self::EndingAssaultCoruscant,
             160 => Self::CaptiveTransport,
+            161 => Self::QuadrantsUnexploredMission,
             _ => return None,
         })
     }
@@ -986,6 +993,7 @@ impl Scenario {
             || self == Self::EnemyRegimentAtRest
             || self == Self::QuadrantsStale
             || self == Self::QuadrantsStaleSeeEverything
+            || self == Self::QuadrantsUnexploredMission
     }
 
     /// The scenarios whose Mission targets an object in a window.
@@ -1844,6 +1852,7 @@ pub fn apply(
             | Scenario::QuadrantsFacility
             | Scenario::QuadrantsStale
             | Scenario::QuadrantsStaleSeeEverything
+            | Scenario::QuadrantsUnexploredMission
     ) {
         place_quadrant_contents(
             request, world, movement, missions, uprisings, sectors, primary,
@@ -1876,6 +1885,14 @@ pub fn apply(
             );
             let id = world.systems[headquarters].dat_id;
             world.object_views.empire_systems.insert(id, view);
+        }
+    }
+    if request.scenario == Scenario::QuadrantsUnexploredMission {
+        // The player's copy of the second system will hold no explored bit
+        // (`+0x88` bit 1, FUN_0050a430): it was never seen nor pushed, and
+        // the app's seeding copies the system's own.
+        if let Some(second) = loading_target(world, primary) {
+            world.systems[second].exploration_status = ExplorationStatus::Unexplored;
         }
     }
     if matches!(
@@ -3904,7 +3921,8 @@ fn quadrant_systems(request: FixtureRequest, world: &GameWorld) -> Option<(Syste
         | Scenario::QuadrantsHeadquartersLive
         | Scenario::QuadrantsFacility
         | Scenario::QuadrantsStale
-        | Scenario::QuadrantsStaleSeeEverything => {
+        | Scenario::QuadrantsStaleSeeEverything
+        | Scenario::QuadrantsUnexploredMission => {
             let primary = world.systems.keys().next()?;
             Some((primary, loading_target(world, primary)?))
         }
@@ -7608,6 +7626,7 @@ fn object_menu_report<'a>(
                 | Scenario::QuadrantsFacility
                 | Scenario::QuadrantsStale
                 | Scenario::QuadrantsStaleSeeEverything
+                | Scenario::QuadrantsUnexploredMission
                 | Scenario::EnemyRegimentFrozen
                 | Scenario::EnemyRegimentAtRest
                 | Scenario::FleetWindowYavin
@@ -9711,6 +9730,7 @@ fn quadrant_setup(
             | Scenario::QuadrantsFacility
             | Scenario::QuadrantsStale
             | Scenario::QuadrantsStaleSeeEverything
+            | Scenario::QuadrantsUnexploredMission
     ) {
         mark_systems(world, primary)
     } else {

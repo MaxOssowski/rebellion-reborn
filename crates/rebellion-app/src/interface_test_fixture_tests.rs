@@ -6695,6 +6695,48 @@ fn the_stale_scenario_freezes_the_second_systems_copy_as_seen() {
     }
 }
 
+#[test]
+fn the_unexplored_mission_scenario_lights_and_aborts_the_players_mission_there() {
+    // The second system stays unexplored in the player's copy after the
+    // app's seeding (main.rs: seed_from_fog after the fixture), and the
+    // player's agent on its way there is on a mission the icon's Abort
+    // names (user report 2026-12-12).
+    for (faction, alliance) in [
+        (CockpitFaction::Alliance, true),
+        (CockpitFaction::Empire, false),
+    ] {
+        let mut applied = apply_quadrants_as(Scenario::QuadrantsUnexploredMission, faction);
+        let primary = applied.world.systems.keys().next().unwrap();
+        let second = loading_target(&applied.world, primary).unwrap();
+        let viewer = Faction::of_alliance(alliance);
+        let mut fog_alliance = FogState::new(Faction::Alliance);
+        let mut fog_empire = FogState::new(Faction::Empire);
+        rebellion_core::fog::FogSystem::seed(&mut fog_alliance, &applied.world);
+        rebellion_core::fog::FogSystem::seed(&mut fog_empire, &applied.world);
+        let movement = MovementState::new();
+        rebellion_core::object_views::seed_from_fog(
+            &mut applied.world,
+            &applied.transport,
+            &movement,
+            [&fog_alliance, &fog_empire],
+        );
+        assert!(!rebellion_core::object_views::shown_explored(
+            &applied.world,
+            viewer,
+            second
+        ));
+        let fog = if alliance { &fog_alliance } else { &fog_empire };
+        let ids = rebellion_render::quadrant_icons::own_visible_missions(
+            &applied.world,
+            fog,
+            &applied.missions,
+            viewer,
+            second,
+        );
+        assert_eq!(ids.len(), 1, "{faction:?}");
+    }
+}
+
 // A0 2026-11-14-quadrants-status-known/18 (6a1269a1765f7c9b): the
 // Alliance's frozen copy of an Imperial Army Regiment on Imperial
 // Chandrila reads "Enroute", "ETA Destination: Day 171" on day 576
@@ -7510,6 +7552,7 @@ fn the_targeting_fleet_move_and_fleet_window_scenarios_report_the_object_menu() 
             Scenario::SquadronBlockaded,
             Scenario::EndingAssaultCoruscant,
             Scenario::CaptiveTransport,
+            Scenario::QuadrantsUnexploredMission,
         ]
     );
 }
