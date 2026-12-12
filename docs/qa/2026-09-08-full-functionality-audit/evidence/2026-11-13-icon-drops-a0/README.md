@@ -124,7 +124,10 @@ The trace is in `ghidra/notes/sector-icon-menus.md` and
     - the icon stays, drawn unselected;
     - the menu after is Move grey, Confirmed Move grey, Encyclopedia white,
       Status grey, Scrap white;
-    - the Defenses window counts are `[1, 0, 0, 0, 1]`;
+    - the Defenses window counts are `[1, 0, 0, 0, 1]` (since
+      2026-12-12 `[0, 0, 0, 0, 1]`: the player's Move steps to phase 4
+      and departs when given, FUN_00522980, as in the original; commit
+      158055b8a, gate rerun after batch b343);
     - on the Alliance side, both menus against A0 `00` and `21`, relative
       to each menu's corner, with the arrow's 22 by 40 pixels masked:
       - the row kinds;

@@ -2531,17 +2531,19 @@ const cases = [
       await frames(page, 2);
       await page.waitForTimeout(300);
       // The agent's part is one Move mission (FUN_0053c810), dispatched;
-      // its members depart in the mission's phase 4 (FUN_00556430,
-      // FUN_00556390), which the paused fixture does not reach, so the
-      // agent is still listed here. A0 07..11 (day 355, two days on) show
-      // Jerijador's lists empty and its shields kept.
+      // CreateMoveOrder (FUN_00547ba0) sets phase 1 (FUN_00521980) and
+      // FUN_00522980 steps it on at once to phase 4, where its members
+      // depart (FUN_00556430, FUN_00556390), so the agent has left the
+      // list when the order is given, as A0 21's greyed moves show the team
+      // gone. A0 07..11 (day 355, two days on) show Jerijador's lists empty
+      // and its shields kept.
       assert.ok(consoleLines.slice(logged).some(({ text }) => /members_move members=1 .*result=Ok/.test(text)),
         JSON.stringify(consoleLines.slice(logged).map(({ text }) => text).filter((text) => text.includes("[interface]"))));
-      // The Defenses window: the regiment gone, the agent on its Move, the
-      // battery there.
+      // The Defenses window: the regiment gone, the agent gone on its
+      // Move, the battery there.
       const { window } = await openDefenses(page, setup, "primary");
       await stableScreen(page, directory, "defenses-window-after-drop");
-      assert.deepEqual(window.counts, [1, 0, 0, 0, 1], JSON.stringify(window));
+      assert.deepEqual(window.counts, [0, 0, 0, 0, 1], JSON.stringify(window));
       result.counts = window.counts;
       return result;
     },
