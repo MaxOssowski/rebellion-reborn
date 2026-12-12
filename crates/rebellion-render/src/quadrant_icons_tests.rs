@@ -868,6 +868,12 @@ fn a_recon_team_lights_the_missions_icon_of_the_unexplored_system_it_goes_to() {
     );
     let fog = FogState::new(player);
     assert_eq!(missions_side(&world, &fog, &missions, player, system), 1);
+    // Its Abort names the Recon (user report 2026-12-12: the window
+    // showed no mission there).
+    assert_eq!(
+        own_visible_missions(&world, &fog, &missions, player, system),
+        [missions.missions()[0].id]
+    );
     for quadrant in [Quadrant::System, Quadrant::Defenses, Quadrant::Fleets] {
         assert_eq!(side(&world, &missions, player, system, quadrant), None);
     }

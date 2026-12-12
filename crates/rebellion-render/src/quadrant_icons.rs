@@ -152,7 +152,8 @@ pub(crate) fn visible_members(
 /// (`0x250`) acts on: `FUN_00512700` kind `0x40` gives the members on a
 /// visible mission (`+0x78` bit 8 clear), `FUN_00553350` keeps the order's
 /// side, and event `0x261` resolves each to its mission (`FUN_00505a10`).
-/// Distinct, in mission order.
+/// Distinct, in mission order. At an unexplored system, the player's own,
+/// whose members light its Missions icon there ([`SystemContents::own_only`]).
 #[must_use]
 pub fn own_visible_missions(
     world: &GameWorld,
@@ -161,9 +162,8 @@ pub fn own_visible_missions(
     player: Faction,
     system: SystemKey,
 ) -> Vec<u64> {
-    let Some(contents) = SystemContents::new(world, fog, player, system) else {
-        return Vec::new();
-    };
+    let contents = SystemContents::new(world, fog, player, system)
+        .unwrap_or_else(|| SystemContents::own_only(world, player, system));
     let keys = mission_keys(missions);
     let own = contents.player_side;
     let mut ids: Vec<u64> = contents
