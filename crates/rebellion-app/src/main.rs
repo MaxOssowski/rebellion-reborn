@@ -822,6 +822,7 @@ impl LiveCampaign<'_> {
             escape_requests: self.missions.escape_requests().to_vec(),
             ai_ship_names: rebellion_data::save::ship_names(self.world, self.ai, self.ai2.as_ref()),
             slot_order: rebellion_core::slot_order::SlotOrder::of(self.world),
+            force_copies: self.world.object_views.force_copies.clone(),
         }
     }
 
@@ -881,6 +882,7 @@ impl LiveCampaign<'_> {
         self.world.object_views = state.object_views;
         self.world.object_views.system_bits = state.system_copy_bits;
         self.world.object_views.system_uprisings = state.system_copy_uprisings;
+        self.world.object_views.force_copies = state.force_copies;
         *self.ai_day = state.ai_day;
         *self.day_rolls = state.day_rolls;
         self.world.products = state.products;

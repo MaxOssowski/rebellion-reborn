@@ -2393,3 +2393,218 @@ fn a_campaign_start_gives_each_side_a_copy_of_the_other_sides_core_systems() {
         .unwrap();
     assert!(!copy.live);
 }
+
+/// An Imperial special force of `class`. port: test data.
+fn imperial_force(world: &mut GameWorld, class: u32) -> crate::ids::SpecialForceKey {
+    world.special_forces.insert(crate::world::SpecialForceUnit {
+        class_dat_id: DatId::new(class),
+        is_alliance: false,
+        skills: [0; 8],
+        on_mission: false,
+        on_hidden_mission: false,
+    })
+}
+
+fn alliance_copy_of(setup: &Setup, at: SystemKey) -> SystemView {
+    let id = setup.world.systems[at].dat_id;
+    setup
+        .world
+        .object_views
+        .system(Faction::Alliance, id)
+        .cloned()
+        .unwrap()
+}
+
+#[test]
+fn a_special_force_seen_on_another_planet_leaves_the_frozen_copy_that_held_it() {
+    // A side keeps one copy of an object, in one container (FUN_005844e0);
+    // once the unit is seen elsewhere its copy is there, not also in the
+    // frozen system copy that held it (user saves 2026-12-11, the same for
+    // a character).
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let spy = imperial_force(&mut setup.world, 0x3c00_0007);
+    setup.world.systems[chandrila].special_forces.push(spy);
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    fleet(&mut setup.world, coruscant, true);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).special_forces,
+        [(DatId::new(0x3c00_0007), false)]
+    );
+    // The watcher leaves: Chandrila's copy freezes holding the unit.
+    setup.world.fleets.remove(watcher);
+    day(&mut setup, &missions);
+    assert!(!alliance_copy_of(&setup, chandrila).live);
+    assert_eq!(alliance_copy_of(&setup, chandrila).special_forces.len(), 1);
+    // Unseen, it goes to Coruscant, where the Alliance sees it.
+    setup.world.systems[chandrila].special_forces.clear();
+    setup.world.systems[coruscant].special_forces.push(spy);
+    day(&mut setup, &missions);
+    assert_eq!(alliance_copy_of(&setup, coruscant).special_forces.len(), 1);
+    assert!(alliance_copy_of(&setup, chandrila)
+        .special_forces
+        .is_empty());
+}
+
+#[test]
+fn a_special_force_seen_leaving_twice_for_one_system_is_one_trip_there() {
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let kuat = system(
+        &mut setup.world,
+        3,
+        "Kuat",
+        ControlKind::Controlled(Faction::Empire),
+    );
+    let mut missions = crate::missions::MissionState::new();
+    let spy = imperial_force(&mut setup.world, 0x3c00_0007);
+    setup.world.systems[chandrila].special_forces.push(spy);
+    fleet(&mut setup.world, chandrila, true);
+    fleet(&mut setup.world, kuat, true);
+    day(&mut setup, &missions);
+    let trip = |arrival| crate::missions::MemberTransit {
+        member: crate::missions::MissionMember::SpecialForce(spy),
+        mission_id: 0,
+        to: coruscant,
+        arrival,
+        abode: None,
+    };
+    // Seen leaving Chandrila for unseen Coruscant.
+    setup.world.systems[chandrila].special_forces.clear();
+    missions.push_transit(trip(50));
+    day(&mut setup, &missions);
+    // It comes back to Kuat, which the Alliance sees, then leaves again.
+    missions = crate::missions::MissionState::new();
+    setup.world.systems[kuat].special_forces.push(spy);
+    day(&mut setup, &missions);
+    setup.world.systems[kuat].special_forces.clear();
+    missions.push_transit(trip(90));
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_extras(&setup, coruscant).unwrap().travellers,
+        [TravellerCopy::SpecialForce {
+            class: DatId::new(0x3c00_0007),
+            is_alliance: false,
+            arrival: 90,
+        }]
+    );
+}
+
+#[test]
+fn two_special_forces_of_one_class_seen_leaving_together_are_two_trips() {
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let mut missions = crate::missions::MissionState::new();
+    let units = [
+        imperial_force(&mut setup.world, 0x3c00_0007),
+        imperial_force(&mut setup.world, 0x3c00_0007),
+    ];
+    setup.world.systems[chandrila].special_forces.extend(units);
+    fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    setup.world.systems[chandrila].special_forces.clear();
+    for unit in units {
+        missions.push_transit(crate::missions::MemberTransit {
+            member: crate::missions::MissionMember::SpecialForce(unit),
+            mission_id: 0,
+            to: coruscant,
+            arrival: 50,
+            abode: None,
+        });
+    }
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_extras(&setup, coruscant).unwrap().travellers.len(),
+        2
+    );
+}
+
+#[test]
+fn a_special_force_gone_from_a_seen_planet_unseen_loses_its_copy() {
+    // FUN_004f9a60: the live system copy is rebuilt without it, so the side
+    // holds no copy of it there and does not see it leave later.
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let mut missions = crate::missions::MissionState::new();
+    let spy = imperial_force(&mut setup.world, 0x3c00_0007);
+    let guard = imperial_force(&mut setup.world, 0x3c00_0006);
+    setup.world.systems[chandrila]
+        .special_forces
+        .extend([spy, guard]);
+    fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    let copies = &setup.world.object_views.force_copies;
+    assert!(copies.place(Faction::Alliance, spy).is_some());
+    // It slips away with no trip the side sees; the guard stays.
+    setup.world.systems[chandrila]
+        .special_forces
+        .retain(|unit| *unit != spy);
+    day(&mut setup, &missions);
+    let copies = &setup.world.object_views.force_copies;
+    assert_eq!(copies.place(Faction::Alliance, spy), None);
+    let here = ForcePlace::Planet(setup.world.systems[chandrila].dat_id);
+    assert_eq!(copies.place(Faction::Alliance, guard), Some(here));
+    missions.push_transit(crate::missions::MemberTransit {
+        member: crate::missions::MissionMember::SpecialForce(spy),
+        mission_id: 0,
+        to: coruscant,
+        arrival: 50,
+        abode: None,
+    });
+    day(&mut setup, &missions);
+    assert!(alliance_extras(&setup, coruscant).is_none_or(|extras| extras.travellers.is_empty()));
+}
+
+#[test]
+fn each_special_force_takes_an_id_of_its_family_and_a_dead_ones_copy_goes() {
+    // port: ids as number_regiments gives them (family byte, running number).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    let first = imperial_force(&mut setup.world, 0x3c00_0007);
+    let second = imperial_force(&mut setup.world, 0x3c00_0006);
+    setup.world.systems[chandrila]
+        .special_forces
+        .extend([first, second]);
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    let copies = &setup.world.object_views.force_copies;
+    assert_eq!(copies.ids[&first], DatId::new(0x3c00_0001));
+    assert_eq!(copies.ids[&second], DatId::new(0x3c00_0002));
+    assert_eq!(copies.alliance.len(), 2);
+    // Out of the side's sight, the second dies: its id and copy go with it.
+    setup.world.fleets.remove(watcher);
+    setup.world.special_forces.remove(second);
+    setup.world.systems[chandrila]
+        .special_forces
+        .retain(|unit| *unit != second);
+    day(&mut setup, &missions);
+    let copies = &setup.world.object_views.force_copies;
+    assert_eq!(copies.ids.len(), 1);
+    assert_eq!(copies.alliance.len(), 1);
+    assert!(copies.alliance.contains_key(&DatId::new(0x3c00_0001)));
+}
+
+#[test]
+fn a_dead_special_forces_copy_goes_from_both_sides() {
+    // port: number_special_forces drops the copies of units that are gone.
+    let mut world = GameWorld::default();
+    let kept = imperial_force(&mut world, 0x3c00_0007);
+    let dead = imperial_force(&mut world, 0x3c00_0007);
+    number_special_forces(&mut world);
+    let place = ForcePlace::Planet(DatId::new(0x9000_0001));
+    for side in [Faction::Alliance, Faction::Empire] {
+        world.object_views.force_copies.set(side, kept, place);
+        world.object_views.force_copies.set(side, dead, place);
+    }
+    world.special_forces.remove(dead);
+    number_special_forces(&mut world);
+    let copies = &world.object_views.force_copies;
+    for side in [Faction::Alliance, Faction::Empire] {
+        assert_eq!(copies.places(side).collect::<Vec<_>>(), [(kept, place)]);
+    }
+    assert_eq!(copies.alliance.len(), 1);
+    assert_eq!(copies.empire.len(), 1);
+}

@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::dat::Faction;
 use crate::fog::FogState;
-use crate::ids::{DatId, SystemKey, TroopKey};
+use crate::ids::{DatId, SpecialForceKey, SystemKey, TroopKey};
 use crate::movement::MovementState;
 use crate::troop_transport::{RegimentLeg, TroopTransportState};
 use crate::world::GameWorld;
@@ -207,6 +207,106 @@ pub struct ObjectViews {
     /// encoding skips it.
     #[serde(skip)]
     pub system_uprisings: SystemCopyUprisings,
+    /// Each special force's object id and where each side's copy of an
+    /// other-side one stands (v145). Saved apart
+    /// (`SaveState::force_copies`), so the views' own encoding skips it.
+    #[serde(skip)]
+    pub force_copies: ForceCopies,
+}
+
+/// Where a side's copy of an other-side special force stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ForcePlace {
+    /// On the planet of the system (its id), in the side's copy of it.
+    Planet(DatId),
+    /// Seen leaving for the system `to`, which the side did not see: in
+    /// hyperspace there until day `arrival` (`FUN_00556390`, `+0x50` bit 4;
+    /// the system's [`TravellerCopy`]).
+    Travelling { to: DatId, arrival: u64 },
+}
+
+/// Each special force's object id (as a regiment's, [`number_regiments`])
+/// and where each side's copy of an other-side one stands, by that id: a
+/// side keeps one copy of an object, in one container (`FUN_005844e0`).
+/// port: the system copies and trips hold special forces by class; this
+/// keeps which unit each is ([`move_force_copy`]). A unit absent here has
+/// no copy the side placed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForceCopies {
+    #[serde(
+        serialize_with = "crate::serde_ordered::serialize_hash_map",
+        deserialize_with = "crate::serde_ordered::deserialize_hash_map"
+    )]
+    pub ids: HashMap<SpecialForceKey, DatId>,
+    /// The last running number given.
+    pub last_id: u32,
+    #[serde(
+        serialize_with = "crate::serde_ordered::serialize_hash_map",
+        deserialize_with = "crate::serde_ordered::deserialize_hash_map"
+    )]
+    pub alliance: HashMap<DatId, ForcePlace>,
+    #[serde(
+        serialize_with = "crate::serde_ordered::serialize_hash_map",
+        deserialize_with = "crate::serde_ordered::deserialize_hash_map"
+    )]
+    pub empire: HashMap<DatId, ForcePlace>,
+}
+
+impl ForceCopies {
+    fn side(&self, side: Faction) -> Option<&HashMap<DatId, ForcePlace>> {
+        match side {
+            Faction::Alliance => Some(&self.alliance),
+            Faction::Empire => Some(&self.empire),
+            Faction::Neutral => None,
+        }
+    }
+
+    fn side_mut(&mut self, side: Faction) -> Option<&mut HashMap<DatId, ForcePlace>> {
+        match side {
+            Faction::Alliance => Some(&mut self.alliance),
+            Faction::Empire => Some(&mut self.empire),
+            Faction::Neutral => None,
+        }
+    }
+
+    /// Where `side`'s copy of the special force `key` stands.
+    #[must_use]
+    pub fn place(&self, side: Faction, key: SpecialForceKey) -> Option<ForcePlace> {
+        let id = self.ids.get(&key)?;
+        self.side(side)?.get(id).copied()
+    }
+
+    /// Puts `side`'s copy of `key` at `place`; returns where it stood. A
+    /// unit without an id takes no copy.
+    pub fn set(
+        &mut self,
+        side: Faction,
+        key: SpecialForceKey,
+        place: ForcePlace,
+    ) -> Option<ForcePlace> {
+        let id = *self.ids.get(&key)?;
+        self.side_mut(side)?.insert(id, place)
+    }
+
+    /// Drops `side`'s copy of `key`.
+    pub fn remove(&mut self, side: Faction, key: SpecialForceKey) {
+        if let Some(id) = self.ids.get(&key).copied() {
+            if let Some(map) = self.side_mut(side) {
+                map.remove(&id);
+            }
+        }
+    }
+
+    /// `side`'s copies, by unit.
+    pub fn places(
+        &self,
+        side: Faction,
+    ) -> impl Iterator<Item = (SpecialForceKey, ForcePlace)> + '_ {
+        let map = self.side(side);
+        self.ids
+            .iter()
+            .filter_map(move |(key, id)| Some((*key, *map?.get(id)?)))
+    }
 }
 
 /// Each side's copies' uprising bit (`+0x88` bit 2), which the mode-1 sync
@@ -1508,19 +1608,28 @@ pub fn advance_extras(
                     .collect()
             })
             .unwrap_or_default();
-        let held_before = |is_character: bool, id: DatId| {
+        let held_before = |id: DatId| {
             world.object_views.systems(side).is_some_and(|views| {
                 seen_live.iter().any(|system| {
-                    views.get(system).is_some_and(|view| {
-                        if is_character {
-                            view.characters.contains(&id)
-                        } else {
-                            view.special_forces.iter().any(|(class, _)| *class == id)
-                        }
-                    })
+                    views
+                        .get(system)
+                        .is_some_and(|view| view.characters.contains(&id))
                 })
             })
         };
+        // A special force by its own copy: on the planet of a system whose
+        // copy was live the day before (ForceCopies).
+        let force_held_before = |key: SpecialForceKey| {
+            world
+                .object_views
+                .force_copies
+                .place(side, key)
+                .is_some_and(|place| match place {
+                    ForcePlace::Planet(system) => seen_live.contains(&system),
+                    ForcePlace::Travelling { .. } => false,
+                })
+        };
+        let mut force_trips: Vec<(SpecialForceKey, ForcePlace)> = Vec::new();
         let mut travellers: Vec<(SystemKey, TravellerCopy)> = Vec::new();
         for transit in squadrons.transits() {
             let crate::squadrons::SquadronPlace::Planet(to) = transit.to else {
@@ -1553,7 +1662,7 @@ pub fn advance_extras(
                     let Some(character) = world.characters.get(key) else {
                         continue;
                     };
-                    if character.is_alliance != alliance && held_before(true, character.dat_id) {
+                    if character.is_alliance != alliance && held_before(character.dat_id) {
                         travellers.push((
                             transit.to,
                             TravellerCopy::Character {
@@ -1567,7 +1676,17 @@ pub fn advance_extras(
                     let Some(unit) = world.special_forces.get(key) else {
                         continue;
                     };
-                    if unit.is_alliance != alliance && held_before(false, unit.class_dat_id) {
+                    if unit.is_alliance != alliance && force_held_before(key) {
+                        let Some(to) = world.systems.get(transit.to) else {
+                            continue;
+                        };
+                        force_trips.push((
+                            key,
+                            ForcePlace::Travelling {
+                                to: to.dat_id,
+                                arrival: transit.arrival,
+                            },
+                        ));
                         travellers.push((
                             transit.to,
                             TravellerCopy::SpecialForce {
@@ -1678,10 +1797,145 @@ pub fn advance_extras(
                 continue;
             };
             let entry = extras.entry(id).or_default();
-            if !entry.travellers.contains(&traveller) {
+            // A special force is copied leaving once (its copy moves into
+            // the destination), so two of one class on one trip are two.
+            if matches!(traveller, TravellerCopy::SpecialForce { .. })
+                || !entry.travellers.contains(&traveller)
+            {
                 entry.travellers.push(traveller);
             }
         }
+        for (key, place) in force_trips {
+            move_force_copy(world, side, key, place);
+        }
+        place_special_forces(world, movement, side);
+    }
+}
+
+/// Moves `side`'s copy of the special force `key` to `place`, out of the
+/// copy that held it: a side keeps one copy of an object, in one container
+/// (`FUN_005844e0`; `FUN_00556390` moves it to its destination), so the
+/// frozen system copy or the trip it stood in no longer lists it (user
+/// saves 2026-12-11: a character listed once per trip; the same for a
+/// special force). port: the copies hold special forces by class, so one
+/// entry of its class and side leaves.
+fn move_force_copy(world: &mut GameWorld, side: Faction, key: SpecialForceKey, place: ForcePlace) {
+    let Some(unit) = world.special_forces.get(key) else {
+        return;
+    };
+    let (class, is_alliance) = (unit.class_dat_id, unit.is_alliance);
+    let Some(old) = world.object_views.force_copies.set(side, key, place) else {
+        return;
+    };
+    if old == place {
+        return;
+    }
+    match old {
+        ForcePlace::Planet(system) => {
+            if let Some(view) = world
+                .object_views
+                .systems_mut(side)
+                .and_then(|views| views.get_mut(&system))
+            {
+                if let Some(at) = view
+                    .special_forces
+                    .iter()
+                    .position(|entry| *entry == (class, is_alliance))
+                {
+                    view.special_forces.remove(at);
+                }
+            }
+        }
+        ForcePlace::Travelling { to, arrival } => {
+            if let Some(extras) = world
+                .object_views
+                .extras_mut(side)
+                .and_then(|extras| extras.get_mut(&to))
+            {
+                let trip = TravellerCopy::SpecialForce {
+                    class,
+                    is_alliance,
+                    arrival,
+                };
+                if let Some(at) = extras.travellers.iter().position(|entry| *entry == trip) {
+                    extras.travellers.remove(at);
+                }
+            }
+        }
+    }
+}
+
+/// `side`'s copies of the other side's special forces on the planets it
+/// sees now (`FUN_004f9a60`: live there): each moves there
+/// ([`move_force_copy`]); a copy of a seen planet whose unit is gone is
+/// dropped, as the rebuilt system copy drops it.
+pub fn place_special_forces(world: &mut GameWorld, movement: &MovementState, side: Faction) {
+    number_special_forces(world);
+    let alliance = side == Faction::Alliance;
+    let mut seen: Vec<(DatId, SpecialForceKey)> = Vec::new();
+    let mut watched: Vec<DatId> = Vec::new();
+    for (key, system) in &world.systems {
+        if !system_seen(world, movement, side, key) {
+            continue;
+        }
+        watched.push(system.dat_id);
+        seen.extend(
+            system
+                .special_forces
+                .iter()
+                .filter(|unit| {
+                    world
+                        .special_forces
+                        .get(**unit)
+                        .is_some_and(|value| value.is_alliance != alliance)
+                })
+                .map(|unit| (system.dat_id, *unit)),
+        );
+    }
+    let gone: Vec<SpecialForceKey> = world
+        .object_views
+        .force_copies
+        .places(side)
+        .filter(|(key, place)| {
+            matches!(place, ForcePlace::Planet(system) if watched.contains(system))
+                && !seen.iter().any(|(_, unit)| unit == key)
+        })
+        .map(|(key, _)| key)
+        .collect();
+    for key in gone {
+        world.object_views.force_copies.remove(side, key);
+    }
+    for (system, key) in seen {
+        move_force_copy(world, side, key, ForcePlace::Planet(system));
+    }
+}
+
+/// Gives each special force without one an object id, as
+/// [`number_regiments`] does for regiments, and drops the ids and copies of
+/// those that are gone. port: the running number is the port's (its own
+/// counter, so the regiments' numbers stay as they were); the family byte
+/// sits in bits 24..31 as in every `DatId`.
+pub fn number_special_forces(world: &mut GameWorld) {
+    let forces = &world.special_forces;
+    let copies = &mut world.object_views.force_copies;
+    copies.ids.retain(|key, _| forces.contains_key(*key));
+    let ids = &copies.ids;
+    copies
+        .alliance
+        .retain(|id, _| ids.values().any(|value| value == id));
+    copies
+        .empire
+        .retain(|id, _| ids.values().any(|value| value == id));
+    let mut keys: Vec<SpecialForceKey> = forces
+        .keys()
+        .filter(|key| !copies.ids.contains_key(key))
+        .collect();
+    keys.sort_by_key(|key| slotmap::Key::data(key).as_ffi());
+    for key in keys {
+        copies.last_id += 1;
+        let family = u32::from(forces[key].class_dat_id.family());
+        let id = DatId::new(family << 24 | (copies.last_id & 0x00FF_FFFF));
+        copies.ids.insert(key, id);
     }
 }
 

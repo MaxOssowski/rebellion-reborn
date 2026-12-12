@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 144;
+pub const SAVE_VERSION: u32 = 145;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -186,7 +186,11 @@ pub const V142: u32 = 142;
 /// (`SaveState::slot_order`), its last field.
 pub const V143: u32 = 143;
 
-/// Whether a save of `version` loads (the current one, or v116 to v143
+/// v144: the save without the special forces' ids and copies
+/// (`SaveState::force_copies`), its last field.
+pub const V144: u32 = 144;
+
+/// Whether a save of `version` loads (the current one, or v116 to v144
 /// through their migrations).
 #[must_use]
 pub fn version_loads(version: u32) -> bool {
@@ -394,6 +398,13 @@ fn migrate_body(
         // slots highest first.
         body.extend(bincode::serialize(&SlotOrder::default())?);
     }
+    if version <= V144 {
+        // An older save kept no special force ids: its copies are placed
+        // from the planets each side sees ([`decode_body`]).
+        body.extend(bincode::serialize(
+            &rebellion_core::object_views::ForceCopies::default(),
+        )?);
+    }
     Ok((body, tuning))
 }
 
@@ -557,6 +568,7 @@ pub fn decode_body(
     state.world.object_views.system_uprisings = state.system_copy_uprisings.clone();
     state.restore_command_planners();
     restore_slot_order(&mut state.world, &state.slot_order);
+    state.world.object_views.force_copies = state.force_copies.clone();
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -597,6 +609,21 @@ pub fn decode_body(
         // system's uprising bit now.
         rebellion_core::object_views::seed_uprisings(&mut state.world, &state.uprising);
         state.system_copy_uprisings = state.world.object_views.system_uprisings.clone();
+    }
+    if version <= V144 {
+        // port: an older save's copies held special forces by class only;
+        // each side's copy of a unit it sees now is placed where it is.
+        for side in [
+            rebellion_core::dat::Faction::Alliance,
+            rebellion_core::dat::Faction::Empire,
+        ] {
+            rebellion_core::object_views::place_special_forces(
+                &mut state.world,
+                &state.movement,
+                side,
+            );
+        }
+        state.force_copies = state.world.object_views.force_copies.clone();
     }
     if version <= V138 {
         let config = state.campaign_config;
@@ -734,6 +761,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V144 {
+            fields.remove("force_copies");
+        }
         if version <= V143 {
             fields.remove("slot_order");
         }
@@ -1026,6 +1056,13 @@ pub struct SaveState {
     /// ([`restore_slot_order`]). An older save has none, and its maps reuse
     /// their free slots highest first.
     pub slot_order: SlotOrder,
+    // ── v145: the special forces' copies ────────────────────────────────
+    /// Each special force's object id and where each side's copy of an
+    /// other-side one stands (`ObjectViews::force_copies`). It stays the
+    /// last field; the loaders put it back into the world's views, whose
+    /// own encoding skips it. An older save has none: its copies are placed
+    /// from the planets each side sees now.
+    pub force_copies: rebellion_core::object_views::ForceCopies,
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -1913,6 +1950,7 @@ pub(crate) mod tests {
             escape_requests: Vec::new(),
             ai_ship_names: AiShipNames::default(),
             slot_order: SlotOrder::default(),
+            force_copies: rebellion_core::object_views::ForceCopies::default(),
         }
     }
 
@@ -2424,9 +2462,17 @@ pub(crate) mod tests {
         bincode::serialize(&AiShipNames::default()).unwrap().len() + slot_order_tail()
     }
 
-    /// The length of the empty reuse order v144 added.
+    /// The length of the empty reuse order v144 added, and what came
+    /// after.
     fn slot_order_tail() -> usize {
-        bincode::serialize(&SlotOrder::default()).unwrap().len()
+        bincode::serialize(&SlotOrder::default()).unwrap().len() + force_copies_tail()
+    }
+
+    /// The length of the empty special force copies v145 added.
+    fn force_copies_tail() -> usize {
+        bincode::serialize(&rebellion_core::object_views::ForceCopies::default())
+            .unwrap()
+            .len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3312,6 +3358,104 @@ pub(crate) mod tests {
 
     fn loaded_again(saves_dir: &std::path::Path) -> SaveState {
         load_slot(saves_dir, 0).unwrap().1
+    }
+
+    /// An Imperial special force on system A, which the Alliance holds
+    /// (so sees), and its key.
+    fn with_imperial_force(state: &mut SaveState) -> rebellion_core::ids::SpecialForceKey {
+        let unit = state
+            .world
+            .special_forces
+            .insert(rebellion_core::world::SpecialForceUnit {
+                class_dat_id: rebellion_core::ids::DatId::new(0x3c00_0007),
+                is_alliance: false,
+                skills: [0; 8],
+                on_mission: false,
+                on_hidden_mission: false,
+            });
+        let (a, _) = state
+            .world
+            .systems
+            .iter()
+            .find(|(_, value)| value.name == "A")
+            .unwrap();
+        state.world.systems[a].special_forces.push(unit);
+        unit
+    }
+
+    #[test]
+    fn a_save_keeps_the_special_forces_copies() {
+        // SaveState::force_copies (v145): the views' own encoding skips it.
+        use rebellion_core::object_views::{place_special_forces, ForcePlace};
+        let saves_dir = tmp_dir("force_copies");
+        let mut state = minimal_save_state();
+        let unit = with_imperial_force(&mut state);
+        place_special_forces(
+            &mut state.world,
+            &state.movement,
+            rebellion_core::dat::Faction::Alliance,
+        );
+        state.force_copies = state.world.object_views.force_copies.clone();
+        let place = state
+            .force_copies
+            .place(rebellion_core::dat::Faction::Alliance, unit);
+        assert_eq!(
+            place,
+            Some(ForcePlace::Planet(rebellion_core::ids::DatId::new(
+                0x9000_0000
+            )))
+        );
+        save_slot(&saves_dir, 0, "Forces", &state, &[]).unwrap();
+
+        let (meta, loaded) = load_slot(&saves_dir, 0).unwrap();
+        assert_eq!(loaded.force_copies, state.force_copies);
+        assert_eq!(loaded.world.object_views.force_copies, state.force_copies);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut fresh = state.clone();
+        fresh.force_copies = rebellion_core::object_views::ForceCopies::default();
+        assert_eq!(
+            fingerprint_as(&state, V144).unwrap(),
+            fingerprint_as(&fresh, V144).unwrap()
+        );
+        assert_ne!(
+            fingerprint_as(&state, SAVE_VERSION).unwrap(),
+            fingerprint_as(&fresh, SAVE_VERSION).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_v144_save_places_the_copies_of_the_special_forces_each_side_sees() {
+        // port: a v144 save's copies held special forces by class only; the
+        // loader places each side's copy of a unit it sees where it stands.
+        let saves_dir = tmp_dir("v144_force_copies");
+        let mut state = minimal_save_state();
+        let unit = with_imperial_force(&mut state);
+        write_old(&saves_dir, &state, V144, force_copies_tail());
+
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v144 save migrates");
+        assert_eq!(
+            loaded
+                .force_copies
+                .place(rebellion_core::dat::Faction::Alliance, unit),
+            Some(rebellion_core::object_views::ForcePlace::Planet(
+                rebellion_core::ids::DatId::new(0x9000_0000)
+            ))
+        );
+        // The Empire's own unit takes no copy of its side's.
+        assert_eq!(
+            loaded
+                .force_copies
+                .place(rebellion_core::dat::Faction::Empire, unit),
+            None
+        );
+        assert_eq!(loaded.world.object_views.force_copies, loaded.force_copies);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
     }
 
     #[test]

@@ -1174,6 +1174,7 @@ impl ReplayRuntime {
             escape_requests,
             ai_ship_names,
             slot_order,
+            force_copies,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1190,6 +1191,7 @@ impl ReplayRuntime {
         world.object_views = object_views;
         world.object_views.system_bits = system_copy_bits;
         world.object_views.system_uprisings = system_copy_uprisings;
+        world.object_views.force_copies = force_copies;
         world.products = products;
         let mut manufacturing = manufacturing;
         crate::save::restore_production_fleets(
@@ -1465,6 +1467,7 @@ impl ReplayRuntime {
                 self.states.ai2.as_ref(),
             ),
             slot_order: rebellion_core::slot_order::SlotOrder::of(&self.world),
+            force_copies: self.world.object_views.force_copies.clone(),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1803,6 +1806,7 @@ mod tests {
             escape_requests: Vec::new(),
             ai_ship_names: crate::save::AiShipNames::default(),
             slot_order: rebellion_core::slot_order::SlotOrder::default(),
+            force_copies: rebellion_core::object_views::ForceCopies::default(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }
