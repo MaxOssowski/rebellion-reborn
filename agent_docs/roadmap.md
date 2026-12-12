@@ -645,8 +645,8 @@ acceptance. Their JSON ledgers provide stable finding and feature IDs.
   character can reach one (`ghidra/notes/mission-lifecycle.md`).
 - [x] Let the player move characters (F-040, 2026-10-20): the menu's Move
   and Confirmed Move (with its transit window), a Move aboard a fleet (save
-  v92), and the Fleet window's Personnel menu and drag. Open: the drag out
-  of a Defenses or system window (`0x214`, unresolved for characters).
+  v92), and the Fleet window's Personnel menu and drag. The drag out of
+  the Defenses window followed (`6046df4dc`).
 - [x] Gate uncited simulation rules with `tools/provenance-scan`; its baseline
   may only shrink (F-031; 130 items after F-032 transit, empty on
   2026-10-21 with `combat.rs`'s items tagged `hyp:` for F-033).
