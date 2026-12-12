@@ -3513,6 +3513,14 @@ struct StepContext<'a> {
     missions: &'a VecDeque<ActiveMission>,
 }
 
+/// port: the draw window of a mission started when ordered
+/// ([`MissionSystem::start_now`]), from a stream seeded by its id and the
+/// day, in place of the day's window.
+fn start_window(id: u64, now: u64) -> [f64; ROLLS_PER_MISSION] {
+    let mut seed = crate::mission_detection::MissionRng::seeded(0.5, id ^ now.rotate_left(32));
+    std::array::from_fn(|_| seed.uniform())
+}
+
 impl MissionSystem {
     /// Step every mission through the ticks in `tick_events`
     /// (`ghidra/notes/mission-lifecycle.md`, "Phase stepping").
@@ -3622,21 +3630,87 @@ impl MissionSystem {
                     state.missions.push_back(mission);
                 }
             }
-            // The Return orders step at once, as the original's new missions
-            // do (FUN_00522980 sets the ready bit after each phase change).
-            for mut order in orders {
-                let mut draws = MissionRolls {
-                    rolls: &[],
-                    next: 0,
-                    stream: crate::mission_detection::MissionRng::seeded(0.5, order.id),
-                };
-                Self::run(&mut order, &ctx, state, &mut out, now, &mut draws);
-                if order.phase == PHASE_END {
-                    Self::finish(&order, world, state, &mut out, now);
-                } else {
-                    state.missions.push_back(order);
-                }
+            Self::run_orders(orders, &ctx, state, &mut out, now);
+        }
+        out
+    }
+
+    /// The Return orders step at once, as the original's new missions do
+    /// (`FUN_00522980` sets the ready bit after each phase change).
+    fn run_orders(
+        orders: Vec<ActiveMission>,
+        ctx: &StepContext<'_>,
+        state: &mut MissionState,
+        out: &mut MissionAdvance,
+        now: u64,
+    ) {
+        for mut order in orders {
+            let mut draws = MissionRolls {
+                rolls: &[],
+                next: 0,
+                stream: crate::mission_detection::MissionRng::seeded(0.5, order.id),
+            };
+            Self::run(&mut order, ctx, state, out, now, &mut draws);
+            if order.phase == PHASE_END {
+                Self::finish(&order, ctx.world, state, out, now);
+            } else {
+                state.missions.push_back(order);
             }
+        }
+    }
+
+    /// Steps mission `id`, which the player's order just queued, through
+    /// its creation phases at once, as the original does: `CreateMoveOrder`
+    /// (`FUN_00547ba0`) sets phase 1 (`FUN_00521980`), whose handler and
+    /// `FUN_00522980` step every phase but 4 and 8 on at once
+    /// (`ghidra/notes/mission-lifecycle.md`, "Phase stepping"). So its
+    /// members leave when the order is given, and within one system land in
+    /// their container then (`FUN_00556390`; `ghidra/notes/move-order.md`).
+    /// The caller applies the returned effects
+    /// ([`apply_advance_effects`]). A mission not in phase 0 is left alone.
+    ///
+    /// port: the queued missions of the AI and the story still take their
+    /// creation steps in the day's advance. The draws come from a stream
+    /// seeded by the day and the mission's id, in place of the day's window.
+    pub fn start_now(
+        state: &mut MissionState,
+        world: &GameWorld,
+        uprisings: &crate::uprising::UprisingState,
+        research: &ResearchState,
+        id: u64,
+        now: u64,
+    ) -> MissionAdvance {
+        let mut out = MissionAdvance::default();
+        let Some(index) = state
+            .missions
+            .iter()
+            .position(|mission| mission.id == id && mission.phase == 0)
+        else {
+            return out;
+        };
+        let missions = state.missions.clone();
+        let Some(mut mission) = state.missions.remove(index) else {
+            return out;
+        };
+        let ctx = StepContext {
+            world,
+            uprisings,
+            research,
+            missions: &missions,
+        };
+        let window = start_window(id, now);
+        let mut draws = MissionRolls {
+            rolls: &window,
+            next: 0,
+            stream: crate::mission_detection::MissionRng::seeded(window[STREAM_SEED_ROLL], id),
+        };
+        let ordered = mission.ordered_tick.min(now);
+        Self::run(&mut mission, &ctx, state, &mut out, ordered, &mut draws);
+        if mission.phase == PHASE_END {
+            let orders = Self::finish(&mission, world, state, &mut out, now);
+            Self::run_orders(orders, &ctx, state, &mut out, now);
+        } else {
+            state.missions.insert(index, mission);
         }
         out
     }
@@ -9209,6 +9283,102 @@ mod tests {
 
         let advance = step(&mut state, &world, 21, &[0.0]);
         assert_eq!(advance.ended[0].end_code, 1);
+    }
+
+    #[test]
+    fn a_players_move_to_a_fleet_in_its_own_system_lands_when_ordered() {
+        // CreateMoveOrder (FUN_00547ba0) sets phase 1 (FUN_00521980), and
+        // FUN_00522980 steps every phase but 4 and 8 on at once; phase 4's
+        // FUN_00556390 puts the member in its container then, within one
+        // system with no transit (ghidra/notes/move-order.md). User report
+        // 2026-12-11: a character moved from a planet to a fleet there
+        // stayed on the planet until the day turned.
+        let mut world = minimal_world();
+        world.mission_records = vec![move_record()];
+        let here = system_at(&mut world, 0);
+        world.systems[here].control =
+            crate::world::ControlKind::Controlled(crate::dat::Faction::Alliance);
+        let fleet = world.fleets.insert(crate::world::Fleet {
+            location: here,
+            is_alliance: true,
+            ..Default::default()
+        });
+        let traveller = agent_at(&mut world, here, true);
+        let waiting = agent_at(&mut world, here, true);
+        let mut state = MissionState::new();
+        let other = state
+            .dispatch_guarded(
+                MissionRequest::single(
+                    MissionKind::Move,
+                    MissionFaction::Alliance,
+                    waiting,
+                    here,
+                    None,
+                    7,
+                ),
+                &mut world,
+            )
+            .expect("a free traveller");
+        assert!(state.set_target_fleet(other, fleet));
+        let id = state
+            .dispatch_guarded(
+                MissionRequest::single(
+                    MissionKind::Move,
+                    MissionFaction::Alliance,
+                    traveller,
+                    here,
+                    None,
+                    7,
+                ),
+                &mut world,
+            )
+            .expect("a free traveller");
+        assert!(state.set_target_fleet(id, fleet));
+        let start = |state: &mut MissionState, world: &GameWorld| {
+            MissionSystem::start_now(
+                state,
+                world,
+                &UprisingState::default(),
+                &ResearchState::default(),
+                id,
+                7,
+            )
+        };
+        let advance = start(&mut state, &world);
+        apply_advance_effects(&mut world, &advance.effects);
+        assert_eq!(world.characters[traveller].current_fleet, Some(fleet));
+        assert_eq!(world.fleets[fleet].characters, vec![traveller]);
+        // Only the mission named starts; the other waits for the day.
+        assert_eq!(world.characters[waiting].current_fleet, None);
+        let phases = |state: &MissionState| {
+            state
+                .missions
+                .iter()
+                .map(|mission| (mission.id, mission.phase))
+                .collect::<Vec<_>>()
+        };
+        // It stands at the timer (phase 8), still alive.
+        assert_eq!(phases(&state), vec![(other, 0), (id, PHASE_TIMER)]);
+        // Started once: the mission has left phase 0.
+        assert!(start(&mut state, &world).effects.is_empty());
+        assert_eq!(phases(&state), vec![(other, 0), (id, PHASE_TIMER)]);
+    }
+
+    #[test]
+    fn a_started_mission_s_draws_follow_its_id_and_day() {
+        // Our helper: one window per (id, day), and distinct pairs draw
+        // apart, even an id whose high bits meet the day's.
+        assert_eq!(start_window(3, 9), start_window(3, 9));
+        let pairs = [(1, 1), (2, 1), (1, 2), (1 << 32, 1), (0, 1)];
+        for (i, &a) in pairs.iter().enumerate() {
+            for &b in &pairs[i + 1..] {
+                assert_ne!(
+                    start_window(a.0, a.1),
+                    start_window(b.0, b.1),
+                    "{a:?} {b:?}"
+                );
+            }
+        }
     }
 
     #[test]

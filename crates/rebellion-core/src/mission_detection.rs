@@ -135,6 +135,12 @@ impl MissionRng {
         }
     }
 
+    /// port: a uniform draw in [0, 1) from the top 53 bits of one step.
+    #[expect(clippy::cast_precision_loss, reason = "53 bits fit an f64's mantissa")]
+    pub(crate) fn uniform(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+
     /// port: one SplitMix64 step.
     fn next_u64(&mut self) -> u64 {
         self.state = self.state.wrapping_add(0x9e37_79b9_7f4a_7c15);
@@ -2408,6 +2414,18 @@ mod tests {
         let first = |roll, id| MissionRng::seeded(roll, id).next_u64();
         assert_ne!(first(0.0, 1), first(0.0, 0));
         assert_ne!(first(0.5, 1), first(0.0, 1));
+    }
+
+    #[test]
+    fn a_uniform_draw_takes_the_top_53_bits_of_one_step() {
+        // Our helper: the published first output 0xe220a8397b1dcdaf, its
+        // top 53 bits over 2^53; draws stay in [0, 1) around a half.
+        let mut rng = MissionRng::seeded(0.0, 0);
+        assert!((rng.uniform() - 0.883_310_808_213_642_6).abs() < 1e-15);
+        let draws: Vec<f64> = (0..1000).map(|_| rng.uniform()).collect();
+        assert!(draws.iter().all(|draw| (0.0..1.0).contains(draw)));
+        let mean = draws.iter().sum::<f64>() / 1000.0;
+        assert!((0.45..0.55).contains(&mean), "{mean}");
     }
 
     #[test]

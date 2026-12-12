@@ -1294,6 +1294,8 @@ impl ReplayRuntime {
                         victory: &mut self.states.victory,
                         manufacturing: &mut self.states.manufacturing,
                         missions: &mut self.states.missions,
+                        uprisings: &self.states.uprising,
+                        research: &self.states.research,
                         tick: self.states.clock.tick,
                     },
                     actor == ReplayActor::Alliance,

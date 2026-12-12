@@ -86,6 +86,8 @@ pub(super) fn apply_panel_action(
     campaign_config: CampaignConfig,
     blockade_state: &mut BlockadeState,
     event_state: &EventState,
+    uprising_state: &rebellion_core::uprising::UprisingState,
+    research_state: &rebellion_core::research::ResearchState,
     mod_runtime: &mut rebellion_data::mods::ModRuntime,
     message_texts: &std::collections::HashMap<u16, String>,
     assault_summaries: &mut rebellion_render::assault_summary::AssaultSummaryState,
@@ -498,36 +500,49 @@ pub(super) fn apply_panel_action(
             let has_target = request.target_character.is_some() || request.target_object.is_some();
             let has_decoys = !request.decoys.is_empty();
             // The shared order (rebellion_data::player_command).
-            if let Err(refused) =
-                rebellion_data::player_command::dispatch_mission(world, mission_state, request)
-            {
-                // FUN_00487c90 shows no text; the side's advisor schedules a
-                // reaction (`mission-dialog.md`, "Refusal"). The line is the
-                // port's, for a game without the advisor's messages.
-                let (status, decoys_without_target) =
-                    refusal_status(refused, has_target, has_decoys);
-                let text = match refused {
-                    rebellion_core::missions::MissionRefusal::EmptyTeam => {
-                        format!("{char_name} is a prisoner and cannot lead a mission")
-                    }
-                    rebellion_core::missions::MissionRefusal::MemberUnavailable(_) => {
-                        format!("{char_name} cannot join this mission")
-                    }
-                    rebellion_core::missions::MissionRefusal::TargetUnavailable => {
-                        "This target cannot be sabotaged".to_string()
-                    }
-                    rebellion_core::missions::MissionRefusal::MembersNotAllowed => {
-                        format!("{char_name} cannot undertake this mission")
-                    }
-                };
-                *refusal = Some(RefusedOrder {
-                    status,
-                    decoys_without_target,
-                    text,
-                });
-                return;
-            }
+            let started =
+                rebellion_data::player_command::dispatch_mission(world, mission_state, request);
+            let id = match started {
+                Ok(id) => id,
+                Err(refused) => {
+                    // FUN_00487c90 shows no text; the side's advisor schedules a
+                    // reaction (`mission-dialog.md`, "Refusal"). The line is the
+                    // port's, for a game without the advisor's messages.
+                    let (status, decoys_without_target) =
+                        refusal_status(refused, has_target, has_decoys);
+                    let text = match refused {
+                        rebellion_core::missions::MissionRefusal::EmptyTeam => {
+                            format!("{char_name} is a prisoner and cannot lead a mission")
+                        }
+                        rebellion_core::missions::MissionRefusal::MemberUnavailable(_) => {
+                            format!("{char_name} cannot join this mission")
+                        }
+                        rebellion_core::missions::MissionRefusal::TargetUnavailable => {
+                            "This target cannot be sabotaged".to_string()
+                        }
+                        rebellion_core::missions::MissionRefusal::MembersNotAllowed => {
+                            format!("{char_name} cannot undertake this mission")
+                        }
+                    };
+                    *refusal = Some(RefusedOrder {
+                        status,
+                        decoys_without_target,
+                        text,
+                    });
+                    return;
+                }
+            };
             keep!(command);
+            start_order(
+                world,
+                mission_state,
+                uprising_state,
+                research_state,
+                msg_log,
+                message_texts,
+                id,
+                tick,
+            );
             let sys_name = world
                 .systems
                 .get(target)
@@ -686,8 +701,18 @@ pub(super) fn apply_panel_action(
                 fleet.and_then(|key| fleet_label(world, key)),
                 result,
             );
-            if result.is_ok() {
+            if let Ok(id) = result {
                 keep!(command);
+                start_order(
+                    world,
+                    mission_state,
+                    uprising_state,
+                    research_state,
+                    msg_log,
+                    message_texts,
+                    id,
+                    clock.tick,
+                );
             }
             if result.is_err() {
                 msg_log.refuse(
@@ -753,8 +778,18 @@ pub(super) fn apply_panel_action(
                 world.systems.get(system).map(|s| s.name.as_str()),
                 fleet.and_then(|key| fleet_label(world, key)),
             );
-            if result.is_ok() {
+            if let Ok(id) = result {
                 keep!(command);
+                start_order(
+                    world,
+                    mission_state,
+                    uprising_state,
+                    research_state,
+                    msg_log,
+                    message_texts,
+                    id,
+                    clock.tick,
+                );
             }
             if result.is_err() {
                 msg_log.refuse(
@@ -794,8 +829,18 @@ pub(super) fn apply_panel_action(
                 world.systems.get(system).map(|s| s.name.as_str()),
                 fleet.and_then(|key| fleet_label(world, key)),
             );
-            if result.is_ok() {
+            if let Ok(id) = result {
                 keep!(command);
+                start_order(
+                    world,
+                    mission_state,
+                    uprising_state,
+                    research_state,
+                    msg_log,
+                    message_texts,
+                    id,
+                    clock.tick,
+                );
             }
             if result.is_err() {
                 msg_log.refuse(
@@ -1115,6 +1160,42 @@ pub(super) fn apply_panel_action(
 /// A Move of members through the shared order
 /// (`rebellion_data::player_command::move_members`), its refusal as the
 /// app logs it: "1/0x28" for a place of the other side.
+/// The player's mission `id` steps through its creation phases at once
+/// (`MissionSystem::start_now`: `FUN_00522980` steps every phase but 4 and
+/// 8 on), with the messages the day's step gives for what it did.
+#[expect(clippy::too_many_arguments, reason = "the order's states")]
+fn start_order(
+    world: &mut GameWorld,
+    mission_state: &mut MissionState,
+    uprisings: &rebellion_core::uprising::UprisingState,
+    research: &rebellion_core::research::ResearchState,
+    msg_log: &mut MessageLog,
+    texts: &std::collections::HashMap<u16, String>,
+    id: u64,
+    tick: u64,
+) {
+    let advance = rebellion_core::missions::MissionSystem::start_now(
+        mission_state,
+        world,
+        uprisings,
+        research,
+        id,
+        tick,
+    );
+    let force_changes = crate::day_messages::advance_force_changes(world, &advance.effects);
+    rebellion_core::missions::apply_advance_effects(world, &advance.effects);
+    crate::day_messages::push_advance_messages(
+        msg_log,
+        world,
+        &advance.effects,
+        &force_changes,
+        tick,
+        texts,
+    );
+    crate::day_messages::push_foiled_missions(msg_log, world, &advance.ended, texts);
+    crate::day_messages::push_personnel_arrivals(msg_log, world, &advance.arrivals, texts);
+}
+
 fn move_members_result(
     world: &mut GameWorld,
     mission_state: &mut MissionState,

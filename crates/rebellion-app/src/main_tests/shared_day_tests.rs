@@ -400,6 +400,8 @@ fn the_app_s_orders_land_in_the_session_log_and_replay_to_the_same_state() {
             state.campaign_config,
             &mut state.blockade,
             &state.events,
+            &state.uprising,
+            &state.research,
             &mut mod_runtime,
             &message_texts,
             &mut assault_summaries,

@@ -8935,6 +8935,8 @@ async fn main() {
                         campaign_config,
                         &mut blockade_state,
                         &event_state,
+                        &uprising_state,
+                        &research_state,
                         &mut mod_runtime,
                         &message_texts,
                         &mut assault_summary_state,

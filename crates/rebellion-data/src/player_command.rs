@@ -875,6 +875,24 @@ pub fn dispatch_mission(
     missions.dispatch_guarded(request, world)
 }
 
+/// The player's mission `id` steps through its creation phases at once
+/// ([`MissionSystem::start_now`](rebellion_core::missions::MissionSystem::start_now)),
+/// and what they did reaches the world.
+pub fn start_mission(
+    world: &mut GameWorld,
+    missions: &mut MissionState,
+    uprisings: &rebellion_core::uprising::UprisingState,
+    research: &rebellion_core::research::ResearchState,
+    id: u64,
+    tick: u64,
+) -> rebellion_core::missions::MissionAdvance {
+    let advance = rebellion_core::missions::MissionSystem::start_now(
+        missions, world, uprisings, research, id, tick,
+    );
+    rebellion_core::missions::apply_advance_effects(world, &advance.effects);
+    advance
+}
+
 /// A production Destination for one area, or for every area when `area`
 /// is `None` (the app's `PanelAction::SetDestination`).
 pub fn set_destination(
@@ -1520,6 +1538,8 @@ pub struct CommandStates<'a> {
     pub victory: &'a mut VictoryState,
     pub manufacturing: &'a mut ManufacturingState,
     pub missions: &'a mut MissionState,
+    pub uprisings: &'a rebellion_core::uprising::UprisingState,
+    pub research: &'a rebellion_core::research::ResearchState,
     pub tick: u64,
 }
 
@@ -1823,7 +1843,7 @@ fn apply_order(
                 .collect::<Result<Vec<_>, _>>()?;
             let system = system_key(world, *system)?;
             let fleet = fleet.map(|serial| fleet_key(world, serial)).transpose()?;
-            move_members(
+            let id = move_members(
                 world,
                 states.missions,
                 faction(is_alliance),
@@ -1832,8 +1852,16 @@ fn apply_order(
                 fleet,
                 states.tick,
             )
-            .map(|_| ())
-            .map_err(refused)
+            .map_err(refused)?;
+            start_mission(
+                world,
+                states.missions,
+                states.uprisings,
+                states.research,
+                id,
+                states.tick,
+            );
+            Ok(())
         }
         PlayerCommand::MoveProducts {
             products,
@@ -1889,9 +1917,16 @@ fn apply_order(
                 target_object: target_object.map(|id| target_key(world, id)).transpose()?,
                 tick: states.tick,
             };
-            dispatch_mission(world, states.missions, request)
-                .map(|_| ())
-                .map_err(refused)
+            let id = dispatch_mission(world, states.missions, request).map_err(refused)?;
+            start_mission(
+                world,
+                states.missions,
+                states.uprisings,
+                states.research,
+                id,
+                states.tick,
+            );
+            Ok(())
         }
     }
 }
@@ -2122,6 +2157,23 @@ mod tests {
         troop_transport: &'a mut TroopTransportState,
         blockade: &'a mut BlockadeState,
         victory: &'a mut VictoryState,
+        uprisings: &'a rebellion_core::uprising::UprisingState,
+        research: &'a rebellion_core::research::ResearchState,
+    }
+
+    impl Live<'_> {
+        /// The app's step after a mission order: it starts at once.
+        fn start(&mut self, id: u64) {
+            let tick = self.clock.tick;
+            start_mission(
+                self.world,
+                self.missions,
+                self.uprisings,
+                self.research,
+                id,
+                tick,
+            );
+        }
     }
 
     /// Run `app` on a live runner's states, as the app's loop does, then
@@ -2140,10 +2192,34 @@ mod tests {
             troop_transport: &mut states.troop_transport,
             blockade: &mut states.blockade,
             victory: &mut states.victory,
+            uprisings: &states.uprising,
+            research: &states.research,
         };
         app(&mut live);
         after_order(live.world, live.manufacturing, live.troop_transport);
         runner
+    }
+
+    /// A mission order replayed by the Alliance steps its creation phases
+    /// when given (`FUN_00547ba0` -> `FUN_00521980`, `FUN_00522980`): no
+    /// mission more waits in phase 0 for the day.
+    fn starts_at_once(initial: &SaveState, command: PlayerCommand) {
+        let waiting = |missions: &MissionState| {
+            missions
+                .missions()
+                .iter()
+                .filter(|mission| mission.phase == 0)
+                .count()
+        };
+        let mut replay = CampaignDayRunner::new(initial.clone());
+        let before = waiting(&replay.parts_mut().1.missions);
+        let len = replay.parts_mut().1.missions.len();
+        replay
+            .apply_as(ReplayActor::Alliance, &ReplayCommand::Player { command })
+            .unwrap();
+        let missions = &replay.parts_mut().1.missions;
+        assert_eq!(missions.len(), len + 1, "the order made a mission");
+        assert_eq!(waiting(missions), before);
     }
 
     fn same_as_app_for(
@@ -2549,10 +2625,13 @@ mod tests {
         for kind in [MissionKind::Diplomacy, MissionKind::Espionage] {
             let request = alliance_mission(&initial, kind).expect("an Alliance mission that goes");
             let command = dispatch_mission_command(&initial.world, &request).unwrap();
+            starts_at_once(&initial, command.clone());
             same_as_app(
                 &initial,
                 |state| {
-                    dispatch_mission(&mut state.world, &mut state.missions, request).unwrap();
+                    let id =
+                        dispatch_mission(&mut state.world, &mut state.missions, request).unwrap();
+                    state.start(id);
                 },
                 command,
             );
@@ -2939,7 +3018,7 @@ mod tests {
             &initial,
             |state| {
                 let tick = state.clock.tick;
-                move_members(
+                let id = move_members(
                     &mut state.world,
                     &mut state.missions,
                     MissionFaction::Alliance,
@@ -2949,7 +3028,12 @@ mod tests {
                     tick,
                 )
                 .unwrap();
+                state.start(id);
             },
+            move_members_command(world, &members, to, None).unwrap(),
+        );
+        starts_at_once(
+            &initial,
             move_members_command(world, &members, to, None).unwrap(),
         );
         // A place of the other side is refused before any mission.
