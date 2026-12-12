@@ -197,6 +197,12 @@ pub struct ObjectViews {
     /// day's step takes them before a save can be made.
     #[serde(skip)]
     pub pushes: Vec<(Faction, SystemKey)>,
+    /// The day's squadron landings (`squadrons::SquadronTransits::advance`):
+    /// the system each left, the system it landed in, its class and count,
+    /// taken by the next [`advance_extras`]. Not saved: the day's step takes
+    /// them before a save can be made.
+    #[serde(skip)]
+    pub squadron_landings: Vec<SquadronLanding>,
     /// Each side's copies' explored and destroyed bits, by the system's id
     /// (v127). Saved apart (`SaveState::system_copy_bits`, the save's last
     /// field), so the views' own encoding skips it.
@@ -827,6 +833,15 @@ pub struct FleetCopy {
     pub name: String,
     pub is_alliance: bool,
     pub ships: Vec<DatId>,
+}
+
+/// Squadrons that landed today ([`ObjectViews::squadron_landings`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SquadronLanding {
+    pub origin: SystemKey,
+    pub at: SystemKey,
+    pub class: crate::ids::FighterKey,
+    pub count: u32,
 }
 
 /// A unit the side saw leave for a system it does not see: frozen in
@@ -1809,6 +1824,43 @@ pub fn advance_extras(
             move_force_copy(world, side, key, place);
         }
         place_special_forces(world, movement, side);
+        move_squadron_copies(world, movement, side);
+    }
+    world.object_views.squadron_landings.clear();
+}
+
+/// Takes the squadrons `side` saw land today out of the frozen copy of the
+/// system they left: a side keeps one copy of an object, in one container
+/// (`FUN_005844e0`; `FUN_00556390` moves it to its destination), as for a
+/// special force ([`move_force_copy`]). port: the copies hold squadrons by
+/// class and count, so `count` of the class leave the copy; only a landing
+/// in a system the side sees moves them.
+fn move_squadron_copies(world: &mut GameWorld, movement: &MovementState, side: Faction) {
+    let alliance = side == Faction::Alliance;
+    let landings: Vec<(DatId, DatId, u32)> = world
+        .object_views
+        .squadron_landings
+        .iter()
+        .filter(|landing| system_seen(world, movement, side, landing.at))
+        .filter_map(|landing| {
+            let class = world.fighter_classes.get(landing.class)?;
+            let origin = world.systems.get(landing.origin)?;
+            (class.is_alliance != alliance).then_some((origin.dat_id, class.dat_id, landing.count))
+        })
+        .collect();
+    let Some(views) = world.object_views.systems_mut(side) else {
+        return;
+    };
+    for (origin, class, count) in landings {
+        let Some(view) = views.get_mut(&origin).filter(|view| !view.live) else {
+            continue;
+        };
+        if let Some(at) = view.fighters.iter().position(|entry| entry.0 == class) {
+            view.fighters[at].1 = view.fighters[at].1.saturating_sub(count);
+            if view.fighters[at].1 == 0 {
+                view.fighters.remove(at);
+            }
+        }
     }
 }
 

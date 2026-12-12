@@ -2608,3 +2608,110 @@ fn a_dead_special_forces_copy_goes_from_both_sides() {
     assert_eq!(copies.alliance.len(), 1);
     assert_eq!(copies.empire.len(), 1);
 }
+
+#[test]
+fn squadrons_seen_arriving_leave_the_frozen_copy_of_the_planet_they_left() {
+    // A side keeps one copy of an object, in one container (FUN_005844e0;
+    // FUN_00556390 moves it to the squadron's destination): squadrons that
+    // left a frozen system unseen and are seen where they land are no
+    // longer also in the frozen copy (the special forces' rule).
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let tie = setup
+        .world
+        .fighter_classes
+        .insert(crate::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            is_alliance: false,
+            ..Default::default()
+        });
+    setup.world.systems[chandrila]
+        .fighters
+        .push(crate::world::FighterEntry {
+            class: tie,
+            count: 3,
+            carrier: None,
+            damage: None,
+        });
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    fleet(&mut setup.world, coruscant, true);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).fighters,
+        [(DatId::new(0x1c00_0005), 3)]
+    );
+    setup.world.fleets.remove(watcher);
+    day(&mut setup, &missions);
+    assert!(!alliance_copy_of(&setup, chandrila).live);
+    // Unseen, two of them fly to Coruscant, where the Alliance sees them land.
+    setup.world.systems[chandrila].fighters[0].count = 1;
+    setup
+        .transport
+        .squadrons
+        .push_transit_for_test(crate::squadrons::SquadronTransit {
+            class: tie,
+            count: 2,
+            origin: chandrila,
+            to: crate::squadrons::SquadronPlace::Planet(coruscant),
+            arrival_tick: 5,
+            lost: Vec::new(),
+        });
+    let (arrived, _) = setup.transport.squadrons.advance(&mut setup.world, 5);
+    assert_eq!(arrived.len(), 1);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_copy_of(&setup, coruscant).fighters,
+        [(DatId::new(0x1c00_0005), 2)]
+    );
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).fighters,
+        [(DatId::new(0x1c00_0005), 1)]
+    );
+}
+
+#[test]
+fn squadrons_landing_where_the_side_does_not_look_keep_the_frozen_copy() {
+    // port: only a landing the side sees moves its copy.
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let tie = setup
+        .world
+        .fighter_classes
+        .insert(crate::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            is_alliance: false,
+            ..Default::default()
+        });
+    setup.world.systems[chandrila]
+        .fighters
+        .push(crate::world::FighterEntry {
+            class: tie,
+            count: 3,
+            carrier: None,
+            damage: None,
+        });
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    setup.world.fleets.remove(watcher);
+    day(&mut setup, &missions);
+    setup.world.systems[chandrila].fighters[0].count = 1;
+    setup
+        .transport
+        .squadrons
+        .push_transit_for_test(crate::squadrons::SquadronTransit {
+            class: tie,
+            count: 2,
+            origin: chandrila,
+            to: crate::squadrons::SquadronPlace::Planet(coruscant),
+            arrival_tick: 5,
+            lost: Vec::new(),
+        });
+    setup.transport.squadrons.advance(&mut setup.world, 5);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).fighters,
+        [(DatId::new(0x1c00_0005), 3)]
+    );
+}
