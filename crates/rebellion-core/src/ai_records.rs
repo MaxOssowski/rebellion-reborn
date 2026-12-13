@@ -2922,6 +2922,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()
@@ -3357,6 +3358,7 @@ mod tests {
                     to,
                     arrival_tick: 5,
                     lost: Vec::new(),
+                    ids: Vec::new(),
                 });
         }
         let fleets = HashMap::new();
@@ -3447,6 +3449,7 @@ mod tests {
                     lost: 1,
                     repair: None,
                 }),
+                ids: Vec::new(),
             });
 
         let r = system_record(&fixture, true, 0);
@@ -4964,6 +4967,7 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             characters: vec![officer],
             is_alliance: true,
@@ -5014,6 +5018,7 @@ mod tests {
                     lost: 1,
                     repair: None,
                 }),
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()

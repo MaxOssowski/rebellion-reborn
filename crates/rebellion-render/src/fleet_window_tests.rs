@@ -310,6 +310,7 @@ fn a_selected_ship_lists_and_counts_what_it_carries() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let troops: Vec<_> = (0..3).map(|_| add_troop(&mut world, system)).collect();
     let mut transport = TroopTransportState::default();
@@ -492,6 +493,7 @@ fn units_on_their_way_aboard_are_listed_with_the_en_route_mark_and_light_their_t
                 to: SquadronPlace::Fleet(to),
                 arrival_tick: 9,
                 lost: Vec::new(),
+                ids: Vec::new(),
             })
             .unwrap(),
         );
@@ -1349,6 +1351,7 @@ fn a_mission_released_on_a_fleet_windows_lists_targets_the_object_under_the_poin
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let officer = world.characters.insert(rebellion_core::world::Character {
         name: "Tarkin".into(),
@@ -2230,6 +2233,7 @@ fn a_squadron_dragged_out_of_the_fighters_tab_drops_its_entry() {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
 
     let (actions, release, held) = drag_from_tab(
@@ -2935,6 +2939,7 @@ fn a_right_click_on_a_fleet_entry_or_a_squadron_opens_its_menu() {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             });
     }
     let mut state = opened(&world, system);
@@ -3050,6 +3055,7 @@ fn a_menu_on_one_of_several_selected_squadrons_of_a_class_takes_them_all() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let mut state = opened(&world, system);
     if let Some(window) = state.window_mut(system) {
@@ -3573,6 +3579,7 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
             to: SquadronPlace::Fleet(fleet),
             arrival_tick: 9,
             lost: Vec::new(),
+            ids: Vec::new(),
         })
         .unwrap(),
     );
@@ -3711,6 +3718,7 @@ fn squadrons_fill_the_ships_fighter_capacities_in_fleet_order() {
         count: 2,
         carrier: None,
         damage: None,
+        ids: Vec::new(),
     }];
     let transport = TroopTransportState::default();
     let squadrons = ship_cargo(&world, &transport, fleet)
@@ -4070,6 +4078,7 @@ fn a_selected_ship_is_framed_named_and_shows_three_tabs_lit_by_its_own_cargo() {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     assert!(!tab_enabled(
         &world,
@@ -4640,6 +4649,7 @@ fn a_squadron_with_losses_lists_with_the_damaged_mark() {
                 lost: 2,
                 repair: None,
             }),
+            ids: Vec::new(),
         });
     let transport = TroopTransportState::default();
     let selected = Some(FleetWindowEntry::Fleet(fleet));
@@ -5319,6 +5329,7 @@ fn the_other_tabs_light_with_squadrons_and_characters_aboard() {
             count: 0,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     assert!(!lit(&world, FleetWindowTab::Fighters));
     world.fleets[fleet].fighters[0].count = 1;
@@ -5671,6 +5682,7 @@ fn a_frozen_copy_lists_the_other_sides_fleets_as_seen_after_they_have_died() {
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     world.fleets[imperial].capital_ships[0].hull_current = 40;
     // A second ship at full hull is not damaged (100 of 100).

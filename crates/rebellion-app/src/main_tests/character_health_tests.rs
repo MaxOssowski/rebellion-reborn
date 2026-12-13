@@ -535,6 +535,7 @@ fn a_squadron_back_at_full_strength_reports_to_its_side_by_its_container() {
         count: 1,
         carrier: None,
         damage: None,
+        ids: Vec::new(),
     };
     world.systems[system].fighters.push(entry.clone());
     let fleet = world.fleets.insert(Fleet {

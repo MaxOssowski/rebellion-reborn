@@ -826,6 +826,10 @@ impl LiveCampaign<'_> {
             // The caller that saves fills it from its log
             // (`MessageLog::save_text`).
             message_log: String::new(),
+            squadron_ids: rebellion_core::squadrons::squadron_ids(
+                self.world,
+                &self.troop_transport.squadrons,
+            ),
         }
     }
 
@@ -893,6 +897,11 @@ impl LiveCampaign<'_> {
             self.world,
             &mut self.troop_transport.squadrons,
             &state.squadron_damage,
+        );
+        rebellion_core::squadrons::restore_squadron_ids(
+            self.world,
+            &mut self.troop_transport.squadrons,
+            &state.squadron_ids,
         );
     }
 }

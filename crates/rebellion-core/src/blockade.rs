@@ -1367,6 +1367,7 @@ mod tests {
                 count: squadrons,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });

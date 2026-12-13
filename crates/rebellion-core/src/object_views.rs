@@ -218,6 +218,11 @@ pub struct ObjectViews {
     /// (`SaveState::force_copies`), so the views' own encoding skips it.
     #[serde(skip)]
     pub force_copies: ForceCopies,
+    /// The last running number a squadron's id took
+    /// (`squadrons::number_squadrons`, v147). Saved apart
+    /// (`SaveState::squadron_ids`), so the views' own encoding skips it.
+    #[serde(skip)]
+    pub squadron_last_id: u32,
 }
 
 /// Where a side's copy of an other-side special force stands.

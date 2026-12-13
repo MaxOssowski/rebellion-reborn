@@ -941,12 +941,14 @@ mod tests {
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         setup.world.fleets[target].fighters.push(FighterEntry {
             class: fighter,
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         let admiral = setup.world.characters.insert(Character {
             name: "Admiral".into(),
@@ -1093,6 +1095,7 @@ mod tests {
                 count,
                 carrier: Some(carrier),
                 damage: None,
+                ids: Vec::new(),
             });
         }
         let mut transport = TroopTransportState::default();
@@ -1225,12 +1228,14 @@ mod tests {
                 count: 1,
                 carrier: Some(1),
                 damage: None,
+                ids: Vec::new(),
             },
             FighterEntry {
                 class,
                 count: 2,
                 carrier: Some(2),
                 damage: None,
+                ids: Vec::new(),
             },
         ];
         setup.world.fleets[to].fighters = vec![FighterEntry {
@@ -1238,6 +1243,7 @@ mod tests {
             count: 3,
             carrier: Some(2),
             damage: None,
+            ids: Vec::new(),
         }];
         let mut transport = TroopTransportState::default();
         merge_fleet_into(&mut setup.world, &mut transport, from, to);

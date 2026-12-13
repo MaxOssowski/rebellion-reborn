@@ -359,6 +359,7 @@ mod tests {
                 count: 4,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });
@@ -431,12 +432,14 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             },
             FighterEntry {
                 class: tie,
                 count: 5,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             },
         ];
 

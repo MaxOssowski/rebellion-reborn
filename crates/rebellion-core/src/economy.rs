@@ -1506,6 +1506,7 @@ mod tests {
                 count: 4,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             has_death_star: death_star,
@@ -1524,6 +1525,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         (world, sys)
     }
@@ -2348,6 +2350,7 @@ mod tests {
                 count: 5,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()

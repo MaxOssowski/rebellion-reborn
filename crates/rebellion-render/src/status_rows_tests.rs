@@ -160,6 +160,7 @@ fn carrier_fleet(world: &mut GameWorld, at: SystemKey) -> FleetKey {
             count: 4,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         }],
         characters: vec![character],
         is_alliance: true,
@@ -445,6 +446,7 @@ fn units_on_their_way_aboard_count_as_embarked_on_the_ship_that_seats_them() {
             to: rebellion_core::squadrons::SquadronPlace::Fleet(fleet),
             arrival_tick: 20,
             lost: Vec::new(),
+            ids: Vec::new(),
         })
         .unwrap(),
     );
@@ -827,6 +829,7 @@ fn a_planets_squadron_shows_the_losses_of_the_first_of_its_class() {
         count,
         carrier: None,
         damage: (lost > 0).then_some(rebellion_core::world::SquadronDamage { lost, repair: None }),
+        ids: Vec::new(),
     };
     world.systems[here].fighters = vec![
         entry(other, 1, 0),
@@ -1313,12 +1316,14 @@ fn a_squadron_aboard_a_fleet_is_attached_to_the_ship_that_carries_it() {
             count: 1,
             carrier: Some(ids[1]),
             damage: None,
+            ids: Vec::new(),
         },
         FighterEntry {
             class,
             count: 1,
             carrier: Some(ids[0]),
             damage: None,
+            ids: Vec::new(),
         },
     ];
     let states = States::new();
@@ -2218,6 +2223,7 @@ fn a_travelling_squadron_is_attached_to_its_destination_with_its_eta() {
             to: rebellion_core::squadrons::SquadronPlace::Planet(there),
             arrival_tick: 20,
             lost: Vec::new(),
+            ids: Vec::new(),
         })
         .unwrap(),
     );
@@ -2273,6 +2279,7 @@ fn a_squadron_on_its_way_into_a_fleet_is_attached_to_the_ship_it_boards() {
                 to: SquadronPlace::Fleet(fleet),
                 arrival_tick: arrival,
                 lost: Vec::new(),
+                ids: Vec::new(),
             })
             .unwrap(),
         );
@@ -2682,6 +2689,7 @@ fn the_galaxy_overview_groups_the_sides_objects_by_class_in_family_order() {
         count: 1,
         carrier: None,
         damage: None,
+        ids: Vec::new(),
     });
     let class = |world: &mut GameWorld, id, maintenance_cost| {
         catalog(

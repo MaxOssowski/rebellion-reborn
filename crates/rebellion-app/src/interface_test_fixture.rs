@@ -2500,6 +2500,7 @@ fn place_stale_second(
                 count: 6,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             });
     }
     let yard = world.manufacturing_facilities.insert(
@@ -3634,6 +3635,7 @@ fn place_coruscant(
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         })
         .collect();
     let first = world.insert_fleet(rebellion_core::world::Fleet {
@@ -3750,6 +3752,7 @@ fn place_probe_droid_aboard(
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             })
             .collect(),
         ..Default::default()
@@ -4353,6 +4356,7 @@ fn place_selonia(
         count: 1,
         carrier: None,
         damage: None,
+        ids: Vec::new(),
     };
     let mut withdrawing = fleet(vec![damaged], Vec::new());
     withdrawing.location = origin;

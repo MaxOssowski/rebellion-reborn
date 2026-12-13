@@ -176,6 +176,7 @@ pub fn battle_outcome(
                 docked,
                 dock,
                 in_hangar: fighter.in_hangar,
+                nth: fighter.fleet_squadron_index as usize,
             })
         })
         .collect();
@@ -254,6 +255,11 @@ pub struct TacticalSquadron<F = FleetName> {
     /// The ship it docked on, when it docked on one.
     pub dock: Option<ShipPlace<F>>,
     pub in_hangar: bool,
+    /// Which of the entry's squadrons it is (the battle's
+    /// `fleet_squadron_index`): it keeps that squadron's id
+    /// ([`FighterEntry::ids`]). A session log from before it names none.
+    #[serde(default)]
+    pub nth: usize,
 }
 
 /// A fleet of the battle as the session log names it.
@@ -320,6 +326,7 @@ impl<F: Copy> TacticalOutcome<F> {
                         None => None,
                     },
                     in_hangar: squadron.in_hangar,
+                    nth: squadron.nth,
                 })
             })
             .collect::<Option<Vec<_>>>()?;
@@ -823,6 +830,9 @@ fn commit_squadrons(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) 
         let Some(source) = classes[position].get(fighter.place) else {
             continue;
         };
+        // The battle made one unit per squadron of the entry; the nth keeps
+        // the nth id.
+        let id = source.ids.get(fighter.nth).copied();
         let (class, launched_from) = (source.class, source.carrier);
         if fighter.craft == 0 {
             continue;
@@ -842,6 +852,7 @@ fn commit_squadrons(world: &mut GameWorld, outcome: &TacticalOutcome<FleetKey>) 
             count: 1,
             carrier,
             damage,
+            ids: id.into_iter().collect(),
         };
         let (fleet_key, carrier) = match fighter.dock.filter(|_| fighter.docked) {
             Some(dock) => match ship_id(world, dock) {
@@ -895,6 +906,7 @@ mod tests {
                     place: 1,
                 }),
                 in_hangar: false,
+                nth: 0,
             }],
             fleets,
             attacker_is_alliance: true,
@@ -966,6 +978,7 @@ mod tests {
             docked: false,
             dock: None,
             in_hangar: false,
+            nth: 0,
         }
     }
 
@@ -983,6 +996,7 @@ mod tests {
                 count,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         }
@@ -1014,6 +1028,51 @@ mod tests {
             })
         );
         assert_eq!(fighters[1].craft(12), 9);
+    }
+
+    #[test]
+    fn a_surviving_squadron_keeps_its_own_id_and_a_lost_one_takes_its_id_away() {
+        // FUN_0040c780 walks the squadron objects (FUN_0040d260 on each);
+        // one with no craft back is destroyed (FUN_00503370), so its
+        // object, and its id, are gone. The battle made one unit per
+        // squadron (fleet_squadron_index), which `nth` names.
+        let mut world = GameWorld::default();
+        let fleet = Fleet {
+            is_alliance: true,
+            ..wing(&mut world, 3)
+        };
+        let fleet = world.fleets.insert(fleet);
+        let ids = [0x1c00_0001, 0x1c00_0002, 0x1c00_0003].map(rebellion_core::ids::DatId::new);
+        world.fleets[fleet].fighters[0].ids = ids.to_vec();
+        let mut result = outcome(vec![fleet]);
+        result.squadrons = vec![
+            TacticalSquadron {
+                nth: 0,
+                ..squadron(fleet, 0)
+            },
+            TacticalSquadron {
+                nth: 1,
+                ..squadron(fleet, 12)
+            },
+            TacticalSquadron {
+                nth: 2,
+                ..squadron(fleet, 5)
+            },
+        ];
+
+        commit_losses(&mut world, &result);
+
+        let fighters = &world.fleets[fleet].fighters;
+        let whole = fighters
+            .iter()
+            .find(|entry| entry.damage.is_none())
+            .unwrap();
+        let damaged = fighters
+            .iter()
+            .find(|entry| entry.damage.is_some())
+            .unwrap();
+        assert_eq!(whole.ids, vec![ids[1]]);
+        assert_eq!(damaged.ids, vec![ids[2]]);
     }
 
     #[test]

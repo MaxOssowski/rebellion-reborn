@@ -599,6 +599,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });

@@ -1802,6 +1802,7 @@ mod tests {
                 count,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             })
             .collect();
         classes
@@ -1873,6 +1874,7 @@ mod tests {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         rebuild(&mut fx);
         p.base = Some(at);

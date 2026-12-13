@@ -1456,6 +1456,7 @@ mod tests {
             count: 4,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         defense(
             &mut fx.world,
@@ -1666,6 +1667,7 @@ mod tests {
             count: 4,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         let with_squadrons = resolve(
             &fx2.world,

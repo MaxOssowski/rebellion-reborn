@@ -6100,6 +6100,7 @@ mod combat_application_tests {
                     lost: 2,
                     repair: None,
                 }),
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()

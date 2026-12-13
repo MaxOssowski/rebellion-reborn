@@ -1786,6 +1786,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         let movement = MovementState::new();
 
@@ -2000,6 +2001,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         assert_eq!(fleet_transit_ticks(&fleet, &world, origin, dest), None);
         let key = world.fleets.insert(fleet);

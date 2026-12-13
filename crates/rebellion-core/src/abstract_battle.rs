@@ -3061,6 +3061,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()
@@ -3081,6 +3082,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });
@@ -3112,18 +3114,21 @@ mod tests {
                 count: 2,
                 carrier: Some(5),
                 damage: None,
+                ids: Vec::new(),
             },
             FighterEntry {
                 class: jumper,
                 count: 1,
                 carrier: Some(5),
                 damage: None,
+                ids: Vec::new(),
             },
             FighterEntry {
                 class: escort,
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             },
         ];
         let FleetBattle { session, .. } = BattleSession::new_for_fleets(
@@ -3404,6 +3409,7 @@ mod tests {
                 lost: 5,
                 repair: None,
             }),
+            ids: Vec::new(),
         }];
         let FleetBattle { session, .. } = BattleSession::new_for_fleets(
             &world,
@@ -4281,6 +4287,7 @@ mod tests {
             count: 0,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         assert!(!retreat_offered(&world, battle, false));
         world.systems[battle].fighters[0].count = 1;

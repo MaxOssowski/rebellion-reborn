@@ -1638,6 +1638,7 @@ fn the_battle_alert_lists_a_side_s_fleets_then_its_planet_squadrons() {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         }],
         vec![leia],
     ));
@@ -1649,12 +1650,14 @@ fn the_battle_alert_lists_a_side_s_fleets_then_its_planet_squadrons() {
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         },
         FighterEntry {
             class: tie,
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         },
     ];
     let rows = battle_alert_rows(
@@ -1788,6 +1791,7 @@ fn the_battle_alert_lists_each_ships_squadrons_under_it() {
         count,
         carrier,
         damage: None,
+        ids: Vec::new(),
     };
     let rebels = world.fleets.insert(Fleet {
         location: system,
@@ -6759,6 +6763,7 @@ fn fighter_roster_expands_each_strategic_squadron_with_exact_dat_stats() {
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         }],
         is_alliance: true,
         ..Default::default()

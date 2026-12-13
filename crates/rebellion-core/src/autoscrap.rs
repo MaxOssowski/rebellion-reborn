@@ -544,6 +544,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()
@@ -572,6 +573,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
 
         // Neither the other side's objects nor those without upkeep count
@@ -598,12 +600,14 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             });
             f.world.systems[f.here].fighters.push(FighterEntry {
                 class,
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             });
         }
         let enemy_ship = f.world.capital_ship_classes.insert(CapitalShipClass {
@@ -619,6 +623,7 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });
@@ -748,6 +753,7 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()

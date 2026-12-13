@@ -627,6 +627,7 @@ fn a_staged_spare_holding_anything_else_stays_when_its_products_go() {
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 }),
             2 => s.world.fleets[spare]
                 .special_forces

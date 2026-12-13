@@ -1649,6 +1649,8 @@ pub fn close_simulation_day(
     // ── 13f. Each side's views of the other side's objects ──────────────
     // After movement, control and missions (FUN_004f9a60 per object;
     // ghidra/notes/per-side-object-views.md).
+    // Each squadron made or landed without an id takes one first.
+    rebellion_core::squadrons::number_squadrons(world, &mut states.troop_transport.squadrons);
     // The fleet, mission and traveller copies first: they read the day
     // before's system copies for who was seen leaving.
     rebellion_core::object_views::advance_extras(

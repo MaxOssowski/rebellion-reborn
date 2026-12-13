@@ -816,6 +816,7 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
         );
         let mut production = ProductionState::new();
@@ -915,6 +916,7 @@ mod tests {
             count,
             carrier: Some(58),
             damage: None,
+            ids: Vec::new(),
         };
         let mut pair = crate::world::ShipInstance::make(class, 10, true, 2);
         pair[0].id = 58;
@@ -1033,18 +1035,21 @@ mod tests {
                     count: 2,
                     carrier: Some(7),
                     damage: None,
+                    ids: Vec::new(),
                 },
                 crate::world::FighterEntry {
                     class: fighter,
                     count: 1,
                     carrier: Some(8),
                     damage: None,
+                    ids: Vec::new(),
                 },
                 crate::world::FighterEntry {
                     class: fighter,
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 },
             ],
             is_alliance: true,
@@ -1186,6 +1191,7 @@ mod tests {
                 count: 2,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             characters: vec![captain, agent],
             is_alliance: true,
@@ -1369,12 +1375,14 @@ mod tests {
                     count: 0,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 },
                 crate::world::FighterEntry {
                     class: a_wing,
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 },
             ],
             is_alliance: true,
@@ -1452,12 +1460,14 @@ mod tests {
                 count: 0,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             },
             crate::world::FighterEntry {
                 class: a_wing,
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             },
         ];
         assert_eq!(

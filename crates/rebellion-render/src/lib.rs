@@ -2355,6 +2355,7 @@ mod interaction_tests {
                     count,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 }],
                 is_alliance,
                 ..Default::default()
@@ -2367,6 +2368,7 @@ mod interaction_tests {
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 });
         }
         // FUN_00503550 walks the system's direct children only
@@ -3392,6 +3394,7 @@ mod interaction_tests {
             count: 2,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         let view = SystemView::of(&world, &world.systems[key], false);
         world.object_views.alliance_systems.insert(system_id, view);
@@ -3525,6 +3528,7 @@ mod interaction_tests {
                     count: 3,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 }],
                 is_alliance: alliance,
                 ..Default::default()

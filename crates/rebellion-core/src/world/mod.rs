@@ -1132,6 +1132,16 @@ pub struct FighterEntry {
     /// skips it.
     #[serde(skip)]
     pub damage: Option<SquadronDamage>,
+    /// The object ids of the entry's squadrons, at most `count` of them: in
+    /// the original each squadron is an object of its own (`FightSquad`,
+    /// families `0x1c..0x1f`), and a side keeps one copy of each
+    /// (`FUN_005844e0`). port: an entry holds whole squadrons alike, so
+    /// any of its ids may leave with any of them; one without an id yet
+    /// takes it at the day's numbering (`squadrons::number_squadrons`).
+    /// The save keeps them in its own field (`SaveState::squadron_ids`,
+    /// v147), so the world's own encoding skips them.
+    #[serde(skip)]
+    pub ids: Vec<DatId>,
 }
 
 /// A squadron's losses (`FightSquad` `+0x60` `SquadSizeDamage`): the craft

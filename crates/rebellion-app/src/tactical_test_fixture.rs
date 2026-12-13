@@ -734,6 +734,7 @@ pub(crate) fn apply(
                             count: 1,
                             carrier: None,
                             damage: None,
+                            ids: Vec::new(),
                         })
                         .collect()
                 })
@@ -1421,6 +1422,7 @@ fn coruscant_chase_fleets(
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         })
         .to_vec();
     let attacker = world.fleets.insert(Fleet {
@@ -1485,6 +1487,7 @@ fn yavin_multi_ship_fleets(
             count,
             carrier: Some(carrier),
             damage: None,
+            ids: Vec::new(),
         })
         .to_vec();
     let attacker = world.fleets.insert(Fleet {

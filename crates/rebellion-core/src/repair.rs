@@ -778,6 +778,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: Some(SquadronDamage { lost, repair: None }),
+            ids: Vec::new(),
         };
         match place {
             SquadronPlace::Fleet(fleet) => world.fleets[fleet].fighters.push(entry),

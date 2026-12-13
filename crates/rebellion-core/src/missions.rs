@@ -787,6 +787,7 @@ pub fn destroy_target(world: &mut GameWorld, target: MissionTarget) {
                     .find(|entry| entry.class == class && entry.count > 0)
                 {
                     entry.count -= 1;
+                    entry.ids.truncate(entry.count as usize);
                 }
                 fleet.fighters.retain(|entry| entry.count > 0);
                 crate::scrap::disband_if_empty(world, key);
@@ -13179,6 +13180,7 @@ mod tests {
                 count: 1,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             }],
             ..Default::default()
         });
@@ -13246,12 +13248,14 @@ mod tests {
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 },
                 FighterEntry {
                     class: tie,
                     count: 0,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 },
             ],
             ..Default::default()
@@ -13270,6 +13274,7 @@ mod tests {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
         assert!(ship.state(&world).is_some());
         assert!(squadron.state(&world).is_some());

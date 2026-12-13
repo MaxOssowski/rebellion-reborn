@@ -1880,6 +1880,7 @@ fn create_group(
                                 count: 1,
                                 carrier: Some(ship),
                                 damage: None,
+                                ids: Vec::new(),
                             });
                         }
                     }

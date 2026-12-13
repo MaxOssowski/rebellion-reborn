@@ -782,6 +782,7 @@ mod tests {
                     count: 1,
                     carrier: None,
                     damage: None,
+                    ids: Vec::new(),
                 }],
                 control: ControlKind::Controlled(Faction::Empire),
                 ..Default::default()

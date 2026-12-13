@@ -867,6 +867,7 @@ mod tests {
                 count: 4,
                 carrier: None,
                 damage: None,
+                ids: Vec::new(),
             });
         let mut tactical = TacticalState::default();
         begin_player_battle(
@@ -1182,6 +1183,7 @@ mod tests {
             count: 2,
             carrier: Some(id),
             damage: None,
+            ids: Vec::new(),
         }];
         let mut session =
             BattleSession::new(&world, system, attacker, defender, true, 23, 0x1111_0009);
@@ -1263,6 +1265,7 @@ mod tests {
                     count,
                     carrier: Some(carrier),
                     damage: None,
+                    ids: Vec::new(),
                 });
         }
         let mut session =

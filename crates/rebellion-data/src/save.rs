@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 146;
+pub const SAVE_VERSION: u32 = 147;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -194,7 +194,11 @@ pub const V144: u32 = 144;
 /// last field.
 pub const V145: u32 = 145;
 
-/// Whether a save of `version` loads (the current one, or v116 to v145
+/// v146: the save without the squadrons' ids (`SaveState::squadron_ids`),
+/// its last field.
+pub const V146: u32 = 146;
+
+/// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
 #[must_use]
 pub fn version_loads(version: u32) -> bool {
@@ -413,6 +417,13 @@ fn migrate_body(
         // An older save kept no message log: it loads with an empty one.
         body.extend(bincode::serialize(&String::new())?);
     }
+    if version <= V146 {
+        // An older save kept no squadron ids: its squadrons take theirs at
+        // the next day's numbering.
+        body.extend(bincode::serialize(
+            &rebellion_core::squadrons::SquadronIds::default(),
+        )?);
+    }
     Ok((body, tuning))
 }
 
@@ -577,6 +588,11 @@ pub fn decode_body(
     state.restore_command_planners();
     restore_slot_order(&mut state.world, &state.slot_order);
     state.world.object_views.force_copies = state.force_copies.clone();
+    rebellion_core::squadrons::restore_squadron_ids(
+        &mut state.world,
+        &mut state.troop_transport.squadrons,
+        &state.squadron_ids,
+    );
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -773,6 +789,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V146 {
+            fields.remove("squadron_ids");
+        }
         if version <= V145 {
             fields.remove("message_log");
         }
@@ -1085,6 +1104,13 @@ pub struct SaveState {
     /// in a headless runner's save. It stays the last field. An older save
     /// has none and loads with an empty Message Index.
     pub message_log: String,
+    // ── v147: the squadrons' ids ────────────────────────────────────────
+    /// Each squadron's object id (`FighterEntry::ids`,
+    /// `SquadronTransit::ids`) and the last running number given. It stays
+    /// the last field; the loaders put the ids back into the world and the
+    /// transits, whose own encodings skip them. An older save has none: its
+    /// squadrons take theirs at the next day's numbering.
+    pub squadron_ids: rebellion_core::squadrons::SquadronIds,
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -1974,6 +2000,7 @@ pub(crate) mod tests {
             slot_order: SlotOrder::default(),
             force_copies: rebellion_core::object_views::ForceCopies::default(),
             message_log: String::new(),
+            squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
         }
     }
 
@@ -2500,9 +2527,17 @@ pub(crate) mod tests {
             + message_log_tail()
     }
 
-    /// The length of the empty message log v146 added.
+    /// The length of the empty message log v146 added, and what came
+    /// after.
     fn message_log_tail() -> usize {
-        bincode::serialize(&String::new()).unwrap().len()
+        bincode::serialize(&String::new()).unwrap().len() + squadron_ids_tail()
+    }
+
+    /// The length of the empty squadron ids v147 added.
+    fn squadron_ids_tail() -> usize {
+        bincode::serialize(&rebellion_core::squadrons::SquadronIds::default())
+            .unwrap()
+            .len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3549,6 +3584,50 @@ pub(crate) mod tests {
         write_old(&saves_dir, &state, V145, message_log_tail());
         let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v145 save migrates");
         assert!(loaded.message_log.is_empty());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_the_squadrons_ids() {
+        // SaveState::squadron_ids (v147): each squadron object keeps its
+        // id across a save, as the original's objects keep theirs.
+        let saves_dir = tmp_dir("squadron_ids");
+        let mut state = minimal_save_state();
+        state.squadron_ids = rebellion_core::squadrons::SquadronIds {
+            last_id: 9,
+            records: Vec::new(),
+        };
+        save_slot(&saves_dir, 0, "Squadrons", &state, &[]).expect("save");
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        assert_eq!(loaded.squadron_ids.last_id, 9);
+        assert_eq!(loaded.world.object_views.squadron_last_id, 9);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut fresh = loaded.clone();
+        fresh.squadron_ids = rebellion_core::squadrons::SquadronIds::default();
+        assert_ne!(
+            compute_state_fingerprint(&fresh).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v146_save_loads_with_no_squadron_ids() {
+        // port: a v146 save kept no squadron ids; its squadrons take theirs
+        // at the next day's numbering.
+        let saves_dir = tmp_dir("v146_squadron_ids");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V146, squadron_ids_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v146 save migrates");
+        assert_eq!(
+            loaded.squadron_ids,
+            rebellion_core::squadrons::SquadronIds::default()
+        );
         assert_eq!(
             meta.state_fingerprint,
             compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
@@ -4624,6 +4703,7 @@ pub(crate) mod tests {
                 count: 2,
                 carrier: Some(7),
                 damage: None,
+                ids: Vec::new(),
             }],
             is_alliance: true,
             ..Default::default()

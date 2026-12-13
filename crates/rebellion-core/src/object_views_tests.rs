@@ -602,6 +602,7 @@ fn a_system_copy_holds_its_squadrons_special_forces_and_characters() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let force = setup
         .world
@@ -778,6 +779,7 @@ fn a_squadron_seen_leaving_for_an_unseen_system_is_copied_there_en_route() {
             to: crate::squadrons::SquadronPlace::Planet(coruscant),
             arrival_tick: 171,
             lost: Vec::new(),
+            ids: Vec::new(),
         });
     day(&mut setup, &missions);
     let extras = alliance_extras(&setup, coruscant).unwrap();
@@ -1283,6 +1285,7 @@ fn a_frozen_copy_keeps_a_fleet_as_seen_after_it_has_moved_and_died() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         }],
         characters: vec![vader],
         ..Default::default()
@@ -1926,6 +1929,7 @@ fn a_new_game_gives_each_side_a_full_copy_of_every_core_system_and_a_bare_one_of
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let yard =
         setup
@@ -2641,6 +2645,7 @@ fn squadrons_seen_arriving_leave_the_frozen_copy_of_the_planet_they_left() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let watcher = fleet(&mut setup.world, chandrila, true);
     fleet(&mut setup.world, coruscant, true);
@@ -2664,6 +2669,7 @@ fn squadrons_seen_arriving_leave_the_frozen_copy_of_the_planet_they_left() {
             to: crate::squadrons::SquadronPlace::Planet(coruscant),
             arrival_tick: 5,
             lost: Vec::new(),
+            ids: Vec::new(),
         });
     let (arrived, _) = setup.transport.squadrons.advance(&mut setup.world, 5);
     assert_eq!(arrived.len(), 1);
@@ -2699,6 +2705,7 @@ fn squadrons_landing_where_the_side_does_not_look_keep_the_frozen_copy() {
             count: 3,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     let watcher = fleet(&mut setup.world, chandrila, true);
     day(&mut setup, &missions);
@@ -2715,6 +2722,7 @@ fn squadrons_landing_where_the_side_does_not_look_keep_the_frozen_copy() {
             to: crate::squadrons::SquadronPlace::Planet(coruscant),
             arrival_tick: 5,
             lost: Vec::new(),
+            ids: Vec::new(),
         });
     setup.transport.squadrons.advance(&mut setup.world, 5);
     day(&mut setup, &missions);

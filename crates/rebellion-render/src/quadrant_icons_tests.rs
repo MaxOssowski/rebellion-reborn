@@ -294,6 +294,7 @@ fn each_kind_in_a_frozen_copy_lights_the_defenses_icon_alone() {
             count: 1,
             carrier: None,
             damage: None,
+            ids: Vec::new(),
         });
     frozen(&mut world, system);
     empty(&mut world, system);
@@ -586,6 +587,7 @@ fn a_regiment_or_squadron_on_its_way_lights_its_destinations_defenses_icon() {
             to: SquadronPlace::Planet(to),
             arrival_tick: 9,
             lost: Vec::new(),
+            ids: Vec::new(),
         }]
     };
     let defenses = |travellers| {
