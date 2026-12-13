@@ -167,11 +167,14 @@ set none; the others have no recovered class.
 
 ## Open
 
-1. Original classes the port never posts: Near Uprising, loyalty changes,
-   Facility Lost, Personnel Arrive, Injured and Healed, Captured, Enemy
-   Mission Foiled, Informants, Smuggling, Recruitment Done, Research
-   Exhausted, repairs, and the story lines listed as missing in
-   `story-message-classes.md`.
+1. Closed 2026-12-13: the port now references every TEXTSTRA message
+   text (`0x7000`-`0x72ff`) that `REBEXE.EXE` names. A byte search of the
+   executable finds no `0x70b8`-`0x70bd` (Fleet Returning, Units cannot
+   Embark, Headquarters Rerouted) and no `0x71af`, so those are cut texts.
+   `0x71f0`/`0x71f1` are chat, which is out of scope. `0x70d3`/`0x70d7` (a
+   diplomacy mission lowered support) cannot show: no code sets outcome 1
+   (`FUN_005740a0`, `FUN_00574120`, `FUN_00521880`). The messages in the
+   VM's saves (`saves-w8`) all have port builders.
 2. Mission Failed (`FUN_00491500`): which outcomes go there and not to the
    report, and the `0x416` / `0x417` condition.
 3. The Mission Report cases `0x55`, `0x58`, `0x61`-`0x63` and `0x69`, read
