@@ -2967,15 +2967,18 @@ async fn main() {
                     // Escape in their own key slots, as the Fleet Finder.
                 } else if assault_summary_state.window_count() > 0 {
                     // The Assault Summary's key slot closes it (FUN_0044e180).
-                } else if let Some(index) = message_index.take() {
-                    // port: Escape closes the Message Index as its Close
-                    // button (0x28) does; no traced key slot is recovered.
-                    apply_message_index_actions(
-                        index.close(),
-                        &mut msg_log,
-                        &mut clock,
-                        &mut advice_saved_speed,
-                    );
+                } else if let Some(index) = message_index.as_mut() {
+                    // The index's key slot (FUN_0046a4d0, 0x1b): the list
+                    // closes the window, a shown message goes back to it.
+                    if index.escape() {
+                        let closing = message_index.take().map(|index| index.close());
+                        apply_message_index_actions(
+                            closing.unwrap_or_default(),
+                            &mut msg_log,
+                            &mut clock,
+                            &mut advice_saved_speed,
+                        );
+                    }
                 } else if fleet_window_state.renaming() {
                     // The rename edit answers Escape by closing unissued.
                 } else if object_menu.is_some() {

@@ -1044,6 +1044,78 @@ impl MessageIndexState {
         Some(MessageIndexAction::DeleteSelected(ids))
     }
 
+    /// Delete (`0x91`, `FUN_00467f10`) in mode 2, which the Delete key
+    /// posts while its button is hidden (`FUN_0046a4d0` case `0x2e`): the
+    /// shown message goes, its next row (older, vt `+0xc`) shows, else its
+    /// previous one (vt `+0x10`), and with neither the list comes back
+    /// (`FUN_00468fb0(0x65)`).
+    pub fn delete_viewed(&mut self, rows: &[&GameMessage]) -> Vec<MessageIndexAction> {
+        let Some(viewed) = self
+            .viewing
+            .filter(|_| self.mode == IndexMode::SingleMessage)
+        else {
+            return Vec::new();
+        };
+        let at = rows.iter().position(|row| row.id == viewed);
+        let neighbour = at
+            .and_then(|at| {
+                rows.get(at + 1)
+                    .or_else(|| at.checked_sub(1).and_then(|before| rows.get(before)))
+            })
+            .map(|row| row.id);
+        self.selected.remove(&viewed);
+        let mut actions = vec![MessageIndexAction::DeleteSelected(vec![viewed])];
+        match neighbour {
+            // FUN_00469de0 shows it and sets Display's face itself.
+            Some(id) => {
+                self.viewing = Some(id);
+                self.carried_display = None;
+                actions.push(MessageIndexAction::MessageDisplayed(id));
+            }
+            None => self.return_to_list(),
+        }
+        actions
+    }
+
+    /// The window's key slot (`FUN_0046a4d0`): Delete (`0x2e`) posts
+    /// `0x91` in either mode; Left and Right (`0x25`/`0x27`) press the
+    /// previous or next visible category, and with none the first, so Left
+    /// stays on All and Right wraps from Advice to All. Escape is
+    /// [`Self::escape`]; Enter (`0xd`, mode 2 buttons `0x97`/`0x98`) is not
+    /// ported. Every category control is visible (`FUN_004665f0`).
+    pub fn press_key(&mut self, key: egui::Key, rows: &[&GameMessage]) -> Vec<MessageIndexAction> {
+        match key {
+            egui::Key::Delete => match self.mode {
+                IndexMode::List => self.delete_selected(rows).into_iter().collect(),
+                IndexMode::SingleMessage => self.delete_viewed(rows),
+            },
+            egui::Key::ArrowLeft | egui::Key::ArrowRight => {
+                const FIRST: u16 = 0x79;
+                const LAST: u16 = 0x82;
+                let next = if key == egui::Key::ArrowLeft {
+                    self.category.checked_sub(1).filter(|c| *c >= FIRST)
+                } else {
+                    Some(self.category + 1).filter(|c| *c <= LAST)
+                };
+                self.set_category(next.unwrap_or(FIRST))
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Escape in the key slot (`FUN_0046a4d0` case `0x1b`): mode 1 closes
+    /// the window (vt `+0x30`, returns `true`); mode 2 posts `0x65`, back
+    /// to the list.
+    pub fn escape(&mut self) -> bool {
+        match self.mode {
+            IndexMode::List => true,
+            IndexMode::SingleMessage => {
+                self.return_to_list();
+                false
+            }
+        }
+    }
+
     /// The Display Message button (`0x65`, `FUN_00468fb0`): in mode 1 it
     /// shows the first selected message, and an empty selection stays put;
     /// in mode 2 it returns to the list.
@@ -1468,6 +1540,25 @@ pub fn draw_message_index(
 
     if scale <= 0.0 {
         return actions;
+    }
+
+    // The key slot (FUN_0046a4d0) while no text box holds the keys;
+    // Escape is answered in the app's Escape order.
+    if ctx.memory(|memory| memory.focused().is_none()) {
+        let keys: Vec<egui::Key> = ctx.input(|input| {
+            [
+                egui::Key::Delete,
+                egui::Key::ArrowLeft,
+                egui::Key::ArrowRight,
+            ]
+            .into_iter()
+            .filter(|key| input.key_pressed(*key))
+            .collect()
+        });
+        for key in keys {
+            let rows = filtered_messages(log, state.category, player_is_alliance);
+            actions.extend(state.press_key(key, &rows));
+        }
     }
 
     let rows = filtered_messages(log, state.category, player_is_alliance);

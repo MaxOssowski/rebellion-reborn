@@ -2099,3 +2099,134 @@ fn egui_category_switch_resets_state_and_emits_actions() {
     assert!(state.selected.is_empty());
     assert_eq!(state.category, 0x82);
 }
+
+// ── Keys (FUN_0046a4d0) ─────────────────────────────────────────────
+
+fn key_event(key: egui::Key) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: egui::Modifiers::default(),
+    }
+}
+
+#[test]
+fn the_delete_key_deletes_the_chosen_rows_in_the_list() {
+    // FUN_0046a4d0 case 0x2e posts 0x91 (FUN_00467f10 mode 1).
+    let log = test_log();
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    apply_click(&mut state, 1, &rows, egui::Modifiers::NONE);
+    let deleted = rows[1].id;
+    let result = drive(
+        &log,
+        &mut state,
+        vec![(egui::Pos2::ZERO, vec![key_event(egui::Key::Delete)])],
+    );
+    assert_eq!(
+        result.actions,
+        [MessageIndexAction::DeleteSelected(vec![deleted])]
+    );
+    assert_eq!(state.selected, BTreeSet::from([rows[2].id]));
+}
+
+#[test]
+fn the_delete_key_on_a_shown_message_shows_the_next_then_the_previous_then_the_list() {
+    // FUN_00467f10 case 0x91 in mode 2: the next row (vt +0xc), else the
+    // previous (vt +0x10), else FUN_00468fb0(0x65); the key works while
+    // the button is hidden (FUN_00468fb0, FUN_0046a4d0 case 0x2e).
+    let log = test_log();
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    apply_click(&mut state, 0, &rows, egui::Modifiers::NONE);
+    state.toggle_display();
+
+    let actions = state.press_key(egui::Key::Delete, &rows);
+    assert_eq!(
+        actions,
+        [
+            MessageIndexAction::DeleteSelected(vec![rows[0].id]),
+            MessageIndexAction::MessageDisplayed(rows[1].id),
+        ]
+    );
+    assert_eq!(state.mode(), IndexMode::SingleMessage);
+
+    // At the list's last row the previous one shows.
+    let last = rows.len() - 1;
+    state.viewing = Some(rows[last].id);
+    let actions = state.press_key(egui::Key::Delete, &rows);
+    assert_eq!(
+        actions[1],
+        MessageIndexAction::MessageDisplayed(rows[last - 1].id)
+    );
+
+    // The only message: back to the list.
+    let only = &rows[..1];
+    state.viewing = Some(only[0].id);
+    let actions = state.press_key(egui::Key::Delete, only);
+    assert_eq!(
+        actions,
+        [MessageIndexAction::DeleteSelected(vec![only[0].id])]
+    );
+    assert_eq!(state.mode(), IndexMode::List);
+    assert_eq!(state.viewing, None);
+}
+
+#[test]
+fn left_and_right_step_the_categories_left_stays_on_all_and_right_wraps() {
+    // FUN_0046a4d0 cases 0x25/0x27: the previous or next visible control,
+    // else the first (FUN_005f5060); FUN_004665f0 orders 0x79..0x82.
+    let mut state = MessageIndexState::new();
+    assert!(state.press_key(egui::Key::ArrowLeft, &[]).is_empty());
+    assert_eq!(state.category(), 0x79);
+    state.press_key(egui::Key::ArrowRight, &[]);
+    assert_eq!(state.category(), 0x7a);
+    state.press_key(egui::Key::ArrowLeft, &[]);
+    assert_eq!(state.category(), 0x79);
+    state.set_category(0x81);
+    // Into Advice drops the speed as its tab does (FUN_004697b0).
+    assert_eq!(
+        state.press_key(egui::Key::ArrowRight, &[]),
+        [MessageIndexAction::AdviceShown]
+    );
+    assert_eq!(state.category(), 0x82);
+    assert_eq!(
+        state.press_key(egui::Key::ArrowRight, &[]),
+        [MessageIndexAction::AdviceHidden]
+    );
+    assert_eq!(state.category(), 0x79);
+}
+
+#[test]
+fn the_window_reads_the_arrow_keys() {
+    let log = test_log();
+    let mut state = MessageIndexState::new();
+    drive(
+        &log,
+        &mut state,
+        vec![(egui::Pos2::ZERO, vec![key_event(egui::Key::ArrowRight)])],
+    );
+    assert_eq!(state.category(), 0x7a);
+}
+
+#[test]
+fn escape_closes_the_list_and_takes_a_shown_message_back_to_it() {
+    // FUN_0046a4d0 case 0x1b: mode 1 vt +0x30 (close), else post 0x65.
+    let log = test_log();
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    apply_click(&mut state, 0, &rows, egui::Modifiers::NONE);
+    state.toggle_display();
+    assert!(!state.escape());
+    assert_eq!(state.mode(), IndexMode::List);
+    assert!(state.escape());
+}
+
+#[test]
+fn other_keys_do_nothing() {
+    let mut state = MessageIndexState::new();
+    assert!(state.press_key(egui::Key::Enter, &[]).is_empty());
+    assert_eq!(state.category(), 0x79);
+}
