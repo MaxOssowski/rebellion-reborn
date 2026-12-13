@@ -1081,8 +1081,7 @@ impl MessageIndexState {
     /// `0x91` in either mode; Left and Right (`0x25`/`0x27`) press the
     /// previous or next visible category, and with none the first, so Left
     /// stays on All and Right wraps from Advice to All. Escape is
-    /// [`Self::escape`]; Enter (`0xd`, mode 2 buttons `0x97`/`0x98`) is not
-    /// ported. Every category control is visible (`FUN_004665f0`).
+    /// [`Self::escape`], Enter (`0xd`) [`Self::enter`]. Every category control is visible (`FUN_004665f0`).
     pub fn press_key(&mut self, key: egui::Key, rows: &[&GameMessage]) -> Vec<MessageIndexAction> {
         match key {
             egui::Key::Delete => match self.mode {
@@ -1099,8 +1098,34 @@ impl MessageIndexState {
                 };
                 self.set_category(next.unwrap_or(FIRST))
             }
+            egui::Key::Enter => self.enter(rows),
             _ => Vec::new(),
         }
+    }
+
+    /// Enter in the key slot (`FUN_0046a4d0` case `0xd`), mode 2 only. It
+    /// presses a control through `FUN_00603710`, which posts its command
+    /// whether or not the control shows: `0x97` for kinds 3 and 4, which
+    /// `FUN_00467f10` handles as Display (`0x67`), and `0x98` for kind 5, a
+    /// Mission Report's continue answer, then `0x65` back to the list.
+    /// Other kinds (port: [`GameMessage::plain`]) do nothing. port: a
+    /// kind-5 report without a question reads as kind 3 here.
+    fn enter(&mut self, rows: &[&GameMessage]) -> Vec<MessageIndexAction> {
+        if self.mode != IndexMode::SingleMessage {
+            return Vec::new();
+        }
+        if let Some((message, _)) = viewed_question(rows, self) {
+            let mut actions = vec![MessageIndexAction::ContinueMission { message }];
+            actions.extend(self.toggle_display());
+            return actions;
+        }
+        let Some(message) = display_message(rows, self) else {
+            return Vec::new();
+        };
+        if message.plain || message.rail == Some(MessageRail::Advice) {
+            return Vec::new();
+        }
+        display_actions(message.encyclopedia, display_target(rows, self))
     }
 
     /// Escape in the key slot (`FUN_0046a4d0` case `0x1b`): mode 1 closes
@@ -1328,6 +1353,28 @@ pub fn display_kind(rows: &[&GameMessage], state: &MessageIndexState) -> Option<
         Some(DisplayKind::Object)
     } else {
         None
+    }
+}
+
+/// Display (`0x67`) and its mode-2 twin `0x97` (`FUN_00467f10`): kind 4
+/// opens the Encyclopedia on `+0x60` (`FUN_0041d6b0`); kinds 3 and 5 go
+/// to the object (`FUN_00429440`); then the window closes (`0x28`).
+fn display_actions(
+    encyclopedia: Option<u32>,
+    target: Option<(SystemKey, Option<u64>)>,
+) -> Vec<MessageIndexAction> {
+    if let Some(object) = encyclopedia {
+        vec![
+            MessageIndexAction::Encyclopedia(object),
+            MessageIndexAction::Close,
+        ]
+    } else if let Some((system, mission)) = target {
+        vec![
+            MessageIndexAction::Display { system, mission },
+            MessageIndexAction::Close,
+        ]
+    } else {
+        Vec::new()
     }
 }
 
@@ -1619,18 +1666,7 @@ pub fn draw_message_index(
             }
         }
         Some(0x66) => actions.push(MessageIndexAction::ToggleSilent(posting)),
-        Some(0x67) => {
-            // FUN_00467f10: kind 4 opens the Encyclopedia on +0x60
-            // (FUN_0041d6b0); kinds 3 and 5 go to the object
-            // (FUN_00429440); then close (0x28).
-            if let Some(object) = encyclopedia {
-                actions.push(MessageIndexAction::Encyclopedia(object));
-                actions.push(MessageIndexAction::Close);
-            } else if let Some((system, mission)) = target {
-                actions.push(MessageIndexAction::Display { system, mission });
-                actions.push(MessageIndexAction::Close);
-            }
-        }
+        Some(0x67) => actions.extend(display_actions(encyclopedia, target)),
         Some(0x90) => state.select_all(&rows),
         Some(0x28) => actions.push(MessageIndexAction::Close),
         Some(0x65) => actions.extend(state.toggle_display()),

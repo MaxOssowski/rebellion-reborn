@@ -2227,6 +2227,76 @@ fn escape_closes_the_list_and_takes_a_shown_message_back_to_it() {
 #[test]
 fn other_keys_do_nothing() {
     let mut state = MessageIndexState::new();
-    assert!(state.press_key(egui::Key::Enter, &[]).is_empty());
+    assert!(state.press_key(egui::Key::Tab, &[]).is_empty());
     assert_eq!(state.category(), 0x79);
+}
+
+#[test]
+fn enter_on_a_shown_message_presses_its_display_or_its_continue_answer() {
+    // FUN_0046a4d0 case 0xd, mode 2: kinds 3/4 press 0x97, handled as
+    // Display (FUN_00467f10 case 0x67/0x97); kind 5 presses 0x98, the
+    // continue answer (vt +0x38), then 0x65. FUN_00603710 posts the
+    // command though the control is hidden.
+    use rebellion_core::ids::SystemKey;
+    let system = SystemKey::default();
+    let mut log = MessageLog::new();
+    log.push(
+        GameMessage::at_system(1, "Fleet arrived", MessageCategory::Mission, system)
+            .on_rail(MessageRail::Fleet, RailAudience::Both),
+    );
+    let mut entry = GameMessage::new(2, "Research", MessageCategory::Event)
+        .on_rail(MessageRail::Fleet, RailAudience::Both);
+    entry.encyclopedia = Some(0x42);
+    log.push(entry);
+    let mut question = GameMessage::new(3, "Question", MessageCategory::Event)
+        .on_rail(MessageRail::Fleet, RailAudience::Both);
+    question.continue_question = Some(9);
+    log.push(question);
+    let mut plain = GameMessage::at_system(4, "Plain", MessageCategory::Event, system)
+        .on_rail(MessageRail::Fleet, RailAudience::Both);
+    plain.plain = true;
+    log.push(plain);
+    let rows = filtered_messages(&log, 0x7b, true);
+    let show = |text: &str| {
+        let mut state = MessageIndexState::new();
+        state.set_category(0x7b);
+        let id = rows.iter().find(|row| row.text == text).unwrap().id;
+        state.selected = BTreeSet::from([id]);
+        state.toggle_display();
+        (state, id)
+    };
+
+    let (mut state, _) = show("Fleet arrived");
+    assert_eq!(
+        state.press_key(egui::Key::Enter, &rows),
+        [
+            MessageIndexAction::Display {
+                system,
+                mission: None
+            },
+            MessageIndexAction::Close
+        ]
+    );
+    let (mut state, _) = show("Research");
+    assert_eq!(
+        state.press_key(egui::Key::Enter, &rows),
+        [
+            MessageIndexAction::Encyclopedia(0x42),
+            MessageIndexAction::Close
+        ]
+    );
+    let (mut state, id) = show("Question");
+    assert_eq!(
+        state.press_key(egui::Key::Enter, &rows),
+        [MessageIndexAction::ContinueMission { message: id }]
+    );
+    assert_eq!(state.mode(), IndexMode::List);
+    let (mut state, _) = show("Plain");
+    assert!(state.press_key(egui::Key::Enter, &rows).is_empty());
+
+    // Mode 1 ignores Enter.
+    let mut list = MessageIndexState::new();
+    list.set_category(0x7b);
+    list.selected = BTreeSet::from([rows[0].id]);
+    assert!(list.press_key(egui::Key::Enter, &rows).is_empty());
 }

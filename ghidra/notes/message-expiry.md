@@ -124,8 +124,8 @@ So a loaded game keeps its Message Index. Each message keeps its `+0x38` stamp a
 The same key slot handles three more keys:
 - Escape: in mode 1 it closes the window (vt `+0x30`). Otherwise it posts `0x65`, back to the list.
 - Left and Right: they press the previous or next visible category control. With none, they press the first (`FUN_005f5060`). So Left stays on All, and Right wraps from Advice to All.
-- Enter in mode 2: it presses `0x97` for message kinds 3 and 4, or `0x98` for kind 5 (`FUN_00604500`). This is not ported; which controls these are is still open.
+- Enter in mode 2: it presses `0x97` for message kinds 3 and 4, or `0x98` for kind 5 (`FUN_00604500`). `FUN_00603710` posts the control's command even while the control is hidden. `FUN_00467f10` handles `0x97` as Display (`0x67`), and `0x98` in mode 2 as the Mission Report's continue answer (vt `+0x38`, then `0x65`). Enter does nothing in mode 1 or in mode 3.
 
 Other keys go to the galaxy (`param_1[8]` vt `+0x14`).
 
-**Port, 2026-12-13 (a765c3cd4).** `MessageIndexState::press_key` handles Delete, Left and Right. `MessageIndexState::delete_viewed` handles mode 2. `MessageIndexState::escape` runs in the app's Escape order.
+**Port, 2026-12-13 (a765c3cd4).** `MessageIndexState::press_key` handles Delete, Left and Right. `MessageIndexState::delete_viewed` handles mode 2. `MessageIndexState::escape` runs in the app's Escape order. Enter is `MessageIndexState::enter` (port: a kind-5 report without a question reads as kind 3).
