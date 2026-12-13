@@ -640,6 +640,10 @@ pub fn decode_body(
         rebellion_core::products::reconcile(&mut state.world, &state.manufacturing);
     }
     state.products = state.world.products.clone();
+    // port: a save made before fleet arrivals moved their crews
+    // (movement::apply_fleet_arrival) can hold a crew member at the system
+    // where it boarded; with the field kept, this changes nothing.
+    rebellion_core::movement::sync_crew_systems(&mut state.world);
     if version <= V127 {
         // Its withdraw percents were copied into regiments aboard fleets,
         // which the original never rolls (ghidra/notes/move-order.md,
@@ -3452,6 +3456,37 @@ pub(crate) mod tests {
             None
         );
         assert_eq!(loaded.world.object_views.force_copies, loaded.force_copies);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
+    }
+
+    #[test]
+    fn loading_a_save_puts_a_fleets_crew_where_the_fleet_stands() {
+        // port: a save made before fleet arrivals moved their crews can hold
+        // a crew member at the system where it boarded (user save 5:
+        // Ackbar); FUN_004f7640 reads it where its fleet is.
+        let saves_dir = tmp_dir("crew_systems");
+        let mut state = minimal_save_state();
+        let mut keys = state.world.systems.keys();
+        let (boarded, there) = (keys.next().unwrap(), keys.next().unwrap());
+        let fleet = state.world.fleets.insert(rebellion_core::world::Fleet {
+            location: there,
+            ..Default::default()
+        });
+        let admiral = state
+            .world
+            .characters
+            .insert(rebellion_core::world::Character {
+                current_fleet: Some(fleet),
+                current_system: Some(boarded),
+                ..Default::default()
+            });
+        state.world.fleets[fleet].characters.push(admiral);
+        save_slot(&saves_dir, 0, "Crew", &state, &[]).expect("save");
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        assert_eq!(loaded.world.characters[admiral].current_system, Some(there));
         assert_eq!(
             meta.state_fingerprint,
             compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()

@@ -1075,10 +1075,14 @@ fn frozen_rows(
                     continue;
                 }
                 listed.push(id);
+                // Nor one the side last saw aboard a ship there: it is in
+                // the fleet's container, not the planet's (FUN_004f7640);
+                // a copy made before the copies skipped crews still lists
+                // it.
                 if world
                     .object_views
                     .character(player, id)
-                    .is_some_and(|copy| copy.system != here)
+                    .is_some_and(|copy| copy.system != here || copy.ship.is_some())
                 {
                     continue;
                 }

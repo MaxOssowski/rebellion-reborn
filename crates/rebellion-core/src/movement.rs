@@ -40,7 +40,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::dat::Faction;
-use crate::ids::{FleetKey, SystemKey};
+use crate::ids::{CharacterKey, FleetKey, SystemKey};
 use crate::tick::TickEvent;
 use crate::troop_transport::TroopTransportState;
 use crate::world::{CapitalShipClass, FighterClass, Fleet, GameWorld};
@@ -786,6 +786,31 @@ pub fn listed_location(
         .get(fleet)
         .map(|order| order.destination)
         .or_else(|| world.fleets.get(fleet).map(|value| value.location))
+}
+
+/// Sets each fleet member's `current_system` to its fleet's location: the
+/// original walks a character's containers up to the system (`FUN_004f7640`),
+/// and the field caches that walk ([`apply_fleet_arrival`] keeps it). port: a
+/// save made before the arrival kept it can still hold the system where the
+/// character boarded; loading one runs this.
+pub fn sync_crew_systems(world: &mut GameWorld) {
+    let crews: Vec<(CharacterKey, FleetKey, SystemKey)> = world
+        .fleets
+        .iter()
+        .flat_map(|(fleet, value)| {
+            value
+                .characters
+                .iter()
+                .map(move |character| (*character, fleet, value.location))
+        })
+        .collect();
+    for (character, fleet, system) in crews {
+        if let Some(value) = world.characters.get_mut(character) {
+            if value.current_fleet == Some(fleet) {
+                value.current_system = Some(system);
+            }
+        }
+    }
 }
 
 /// Rebuild `System.fleets` so it contains each orbiting fleet exactly once and
@@ -1569,6 +1594,26 @@ mod tests {
         assert!(world.fleets.contains_key(stationed));
         assert!(world.fleets.contains_key(arriving));
         assert_eq!(world.systems[destination].fleets, vec![stationed, arriving]);
+    }
+
+    #[test]
+    fn syncing_crews_puts_each_member_where_its_fleet_stands() {
+        // FUN_004f7640: a crew member stands where its fleet stands; one
+        // whose fleet is another (stale list) keeps its own place.
+        let (mut world, origin, destination) = make_transit_world(0, 0, 30, 40);
+        let ship_key = world.capital_ship_classes.insert(test_ship_class(80));
+        let fleet = add_test_fleet(&mut world, destination, ship_key);
+        let other = add_test_fleet(&mut world, origin, ship_key);
+        let aboard = world.characters.insert(test_character("Admiral", 0));
+        world.characters[aboard].move_to(Some(fleet), Some(origin));
+        let elsewhere = world.characters.insert(test_character("General", 0));
+        world.characters[elsewhere].move_to(Some(other), Some(origin));
+        world.fleets[fleet].characters.extend([aboard, elsewhere]);
+
+        sync_crew_systems(&mut world);
+
+        assert_eq!(world.characters[aboard].current_system, Some(destination));
+        assert_eq!(world.characters[elsewhere].current_system, Some(origin));
     }
 
     #[test]

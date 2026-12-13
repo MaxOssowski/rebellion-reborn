@@ -1429,6 +1429,44 @@ fn a_character_seen_on_several_trips_lists_once_and_only_where_its_copy_stands()
 }
 
 #[test]
+fn a_frozen_copy_lists_no_character_its_side_last_saw_aboard_a_ship() {
+    // A character aboard a fleet is in the fleet's container, not the
+    // planet's (FUN_004f7640). A copy made before the copies skipped crews
+    // still names it; the side's copy of it says aboard a ship there.
+    use rebellion_core::object_views::CharacterCopy;
+    let (mut world, system, missions) = stocked();
+    world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+    for (n, character) in world.characters.values_mut().enumerate() {
+        if character.name != "Enemy" {
+            character.dat_id = DatId::new(0x3000_0100 + u32::try_from(n).unwrap_or_default());
+        }
+    }
+    freeze(&mut world, system);
+    let id = world.systems[system].dat_id;
+    let enemy = world
+        .characters
+        .values()
+        .find(|character| character.name == "Enemy")
+        .unwrap()
+        .dat_id;
+    world.object_views.alliance_characters.insert(
+        enemy,
+        CharacterCopy {
+            system: Some(id),
+            ship: Some("Star Destroyer".into()),
+        },
+    );
+    let personnel = labels(
+        &world,
+        &FogState::new(Faction::Alliance),
+        &missions,
+        system,
+        DefensesPage::Personnel,
+    );
+    assert!(!personnel.contains(&"Enemy".to_owned()), "{personnel:?}");
+}
+
+#[test]
 fn see_everything_lists_the_enemys_live_objects_past_the_fog_and_the_views() {
     // port: the debug "see everything" mode (ObjectViews::see_everything).
     let (mut world, system, missions) = stocked();
