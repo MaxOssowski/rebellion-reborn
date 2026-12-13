@@ -113,3 +113,19 @@ The original's saves hold the messages' texts. Examples:
 So a loaded game keeps its Message Index. Each message keeps its `+0x38` stamp against the saved scheduler sub-tick, so it expires on the same schedule as before the save.
 
 **Port, 2026-12-13, save v146.** The log is saved in `SaveState::message_log`, written by `MessageLog::save_text` and read by `MessageLog::from_save_text`. A message's system goes into the save by its id. Before this the port started every loaded game with an empty index, so a load cleared every message.
+
+## Every way a message leaves the index
+
+- **Expiry**: the walk above (`FUN_0048a2a0`).
+- **Delete**: the button `0x91` in mode 1 deletes every chosen row (`FUN_00467f10`). The Delete key posts `0x91` in either mode (`FUN_0046a4d0` case `0x2e`). In mode 2 the button is hidden (`FUN_00468fb0`), but the key still works there. It deletes the shown message, then shows the next row (vt `+0xc`), else the previous row (vt `+0x10`). With neither, the window goes back to the list (`FUN_00468fb0(0x65)`).
+- **Never filed**: a kind 3/4/5/8 message with no title (`FUN_00583c40` returns 0) is destroyed, not filed (`FUN_0048a060`).
+- **Nothing else**: filing gives every message a new key (`FUN_005f5440`). No message replaces an older one, and the list has no length limit.
+
+The same key slot handles three more keys:
+- Escape: in mode 1 it closes the window (vt `+0x30`). Otherwise it posts `0x65`, back to the list.
+- Left and Right: they press the previous or next visible category control. With none, they press the first (`FUN_005f5060`). So Left stays on All, and Right wraps from Advice to All.
+- Enter in mode 2: it presses `0x97` for message kinds 3 and 4, or `0x98` for kind 5 (`FUN_00604500`). This is not ported; which controls these are is still open.
+
+Other keys go to the galaxy (`param_1[8]` vt `+0x14`).
+
+**Port, 2026-12-13 (a765c3cd4).** `MessageIndexState::press_key` handles Delete, Left and Right. `MessageIndexState::delete_viewed` handles mode 2. `MessageIndexState::escape` runs in the app's Escape order.
