@@ -211,10 +211,10 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:1dfd30756d8c7bd2` -> `v1:c05a2e28c7c64b6c` (2026-12-13: a system copy
-no longer lists the characters aboard its fleets, and those aboard an
-arriving fleet stand at its destination; before, 2026-12-12, save v145 and
-the 0-day mission timer, it ran `v1:d1e71f2ecdaa82df` -> `v1:f693a701b1affcb1`). Any save layout or
+`v1:9443dd8918748d1d` -> `v1:61592ed656e1b8d1` (2026-12-13, save v146: the
+message log, empty in the headless runner; the same day, before it, the
+fleet crews left the system copies:
+`v1:1dfd30756d8c7bd2` -> `v1:c05a2e28c7c64b6c`). Any save layout or
 simulation change moves every fingerprint; regenerate the golden only for a
 named cause and name it in the commit. The v13 goldens did not reproduce
 even at their own commit `e8d4945`; that cause remains open. The unit tests use

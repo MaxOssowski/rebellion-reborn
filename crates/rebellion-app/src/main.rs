@@ -823,6 +823,9 @@ impl LiveCampaign<'_> {
             ai_ship_names: rebellion_data::save::ship_names(self.world, self.ai, self.ai2.as_ref()),
             slot_order: rebellion_core::slot_order::SlotOrder::of(self.world),
             force_copies: self.world.object_views.force_copies.clone(),
+            // The caller that saves fills it from its log
+            // (`MessageLog::save_text`).
+            message_log: String::new(),
         }
     }
 
@@ -8675,7 +8678,7 @@ async fn main() {
                     msg_log.push(GameMessage::new(clock.tick, text, MessageCategory::Event));
                 }
                 PanelAction::SaveGame { slot, name } => {
-                    let state = LiveCampaign {
+                    let mut state = LiveCampaign {
                         world: &mut world,
                         clock: &mut clock,
                         manufacturing: &mut mfg_state,
@@ -8712,6 +8715,9 @@ async fn main() {
                         day_rolls: &mut day_rolls,
                     }
                     .snapshot();
+                    // The message manager is saved with the game
+                    // (MessageManager_Load, FUN_00488a30).
+                    state.message_log = msg_log.save_text(&world);
                     let active_mods = mod_runtime.enabled_mod_list();
                     match rebellion_data::save::save_slot(
                         &saves_dir,
@@ -8800,11 +8806,13 @@ async fn main() {
                                 ai_day: &mut ai_day,
                                 day_rolls: &mut day_rolls,
                             };
+                            let saved_log = state.message_log.clone();
                             campaign.restore(state);
-                            let restored_fingerprint =
-                                rebellion_data::save::compute_state_fingerprint(
-                                    &campaign.snapshot(),
-                                );
+                            let restored_fingerprint = {
+                                let mut restored = campaign.snapshot();
+                                restored.message_log.clone_from(&saved_log);
+                                rebellion_data::save::compute_state_fingerprint(&restored)
+                            };
                             game_speed_ui = GameSpeedUiState::default();
                             macroquad::logging::info!(
                                 "[campaign] loaded configuration={}",
@@ -8858,7 +8866,10 @@ async fn main() {
                             );
                             tactical_state = TacticalState::new();
                             dual_ai_mode = secondary_ai_state.is_some();
-                            msg_log = MessageLog::default();
+                            // The loaded game keeps its messages
+                            // (MessageManager_Load, FUN_00488a30).
+                            msg_log = MessageLog::from_save_text(&saved_log, &world);
+                            msg_log.set_now(clock.sub_tick());
                             msg_log.push(GameMessage::new(
                                 clock.tick,
                                 format!("Loaded save ‘{}’ from slot {}", meta.name, slot + 1),

@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 145;
+pub const SAVE_VERSION: u32 = 146;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -190,7 +190,11 @@ pub const V143: u32 = 143;
 /// (`SaveState::force_copies`), its last field.
 pub const V144: u32 = 144;
 
-/// Whether a save of `version` loads (the current one, or v116 to v144
+/// v145: the save without the message log (`SaveState::message_log`), its
+/// last field.
+pub const V145: u32 = 145;
+
+/// Whether a save of `version` loads (the current one, or v116 to v145
 /// through their migrations).
 #[must_use]
 pub fn version_loads(version: u32) -> bool {
@@ -404,6 +408,10 @@ fn migrate_body(
         body.extend(bincode::serialize(
             &rebellion_core::object_views::ForceCopies::default(),
         )?);
+    }
+    if version <= V145 {
+        // An older save kept no message log: it loads with an empty one.
+        body.extend(bincode::serialize(&String::new())?);
     }
     Ok((body, tuning))
 }
@@ -765,6 +773,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V145 {
+            fields.remove("message_log");
+        }
         if version <= V144 {
             fields.remove("force_copies");
         }
@@ -1067,6 +1078,13 @@ pub struct SaveState {
     /// own encoding skips it. An older save has none: its copies are placed
     /// from the planets each side sees now.
     pub force_copies: rebellion_core::object_views::ForceCopies,
+    // ── v146: the message log ───────────────────────────────────────────
+    /// The message manager (`MessageManager_Load`, `FUN_00488a30`: its
+    /// messages, the categories' posting options, its counters), as the
+    /// interactive game's log writes it (`MessageLog::save_text`); empty
+    /// in a headless runner's save. It stays the last field. An older save
+    /// has none and loads with an empty Message Index.
+    pub message_log: String,
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -1955,6 +1973,7 @@ pub(crate) mod tests {
             ai_ship_names: AiShipNames::default(),
             slot_order: SlotOrder::default(),
             force_copies: rebellion_core::object_views::ForceCopies::default(),
+            message_log: String::new(),
         }
     }
 
@@ -2472,11 +2491,18 @@ pub(crate) mod tests {
         bincode::serialize(&SlotOrder::default()).unwrap().len() + force_copies_tail()
     }
 
-    /// The length of the empty special force copies v145 added.
+    /// The length of the empty special force copies v145 added, and what
+    /// came after.
     fn force_copies_tail() -> usize {
         bincode::serialize(&rebellion_core::object_views::ForceCopies::default())
             .unwrap()
             .len()
+            + message_log_tail()
+    }
+
+    /// The length of the empty message log v146 added.
+    fn message_log_tail() -> usize {
+        bincode::serialize(&String::new()).unwrap().len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3487,6 +3513,42 @@ pub(crate) mod tests {
         save_slot(&saves_dir, 0, "Crew", &state, &[]).expect("save");
         let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
         assert_eq!(loaded.world.characters[admiral].current_system, Some(there));
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_the_message_log() {
+        // MessageManager_Load (FUN_00488a30): the message manager is saved
+        // with the game, so a loaded game keeps its Message Index.
+        let saves_dir = tmp_dir("message_log");
+        let mut state = minimal_save_state();
+        state.message_log = "{\"messages\":[]}".to_owned();
+        save_slot(&saves_dir, 0, "Messages", &state, &[]).expect("save");
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        assert_eq!(loaded.message_log, state.message_log);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut emptied = loaded.clone();
+        emptied.message_log.clear();
+        assert_ne!(
+            compute_state_fingerprint(&emptied).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v145_save_loads_with_an_empty_message_log() {
+        // port: a v145 save kept no message log.
+        let saves_dir = tmp_dir("v145_message_log");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V145, message_log_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v145 save migrates");
+        assert!(loaded.message_log.is_empty());
         assert_eq!(
             meta.state_fingerprint,
             compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()

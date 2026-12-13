@@ -21,7 +21,7 @@
 
 use egui_macroquad::egui::{self, Color32, RichText, ScrollArea};
 use rebellion_core::ids::SystemKey;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 // ---------------------------------------------------------------------------
 // MessageId
@@ -41,7 +41,7 @@ pub type MessageId = u64;
 /// What kind of event produced this message.
 ///
 /// Determines the color used in the UI and which filter toggle controls it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum MessageCategory {
     /// Ship, troop, or facility construction completed.
@@ -91,7 +91,7 @@ impl MessageCategory {
 /// Each message class stores one of these masks at `+0x34`; a posted message
 /// lights its category's rail control until that category is read. See
 /// `docs/qa/2026-09-10-interface-parity-audit/evidence/2026-09-24-message-index-recovery.md`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum MessageRail {
     PopularSupport,
     Fleet,
@@ -144,7 +144,7 @@ impl MessageRail {
 
 /// Which faction's Message Index receives a message. The original keeps one
 /// list per faction (`+0x78` and `+0x84` on the manager at `DAT_006be3a8`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum RailAudience {
     Alliance,
     Empire,
@@ -179,7 +179,7 @@ impl RailAudience {
 
 /// A message's picture (`FUN_0046a320`): STRATEGY bitmaps, the background
 /// (`+0x2e`) with the foreground (`+0x2c`) blitted keyed and centred on it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MessagePicture {
     pub background: u32,
     pub foreground: Option<u32>,
@@ -1073,6 +1073,198 @@ fn category_toggle(ui: &mut egui::Ui, label: &str, category: MessageCategory, en
     }
 }
 
+// ---------------------------------------------------------------------------
+// Saved with the game
+// ---------------------------------------------------------------------------
+
+/// The message manager as a save holds it (`MessageManager_Load`,
+/// `FUN_00488a30`): its list of messages, the categories' posting options
+/// and its counters. A message's system is saved by its id, not its key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct SavedMessageLog {
+    messages: Vec<SavedMessage>,
+    next_id: MessageId,
+    expiry_due: bool,
+    posting: (u32, std::collections::BTreeMap<u16, u32>),
+    voice_draws: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct SavedMessage {
+    id: MessageId,
+    tick: u64,
+    text: String,
+    category: MessageCategory,
+    system: Option<rebellion_core::ids::DatId>,
+    system_name: Option<String>,
+    rail: Option<MessageRail>,
+    audience: RailAudience,
+    unread: bool,
+    picture: Option<MessagePicture>,
+    title: Option<String>,
+    assault_report: Option<SavedAssaultReport>,
+    sounds: crate::message_sound::MessageSounds,
+    advisor_event: [u32; 2],
+    continue_question: Option<u64>,
+    mission: Option<u64>,
+    unplaced_target: bool,
+    plain: bool,
+    encyclopedia: Option<u32>,
+    lifetime: SavedLifetime,
+    posted: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct SavedAssaultReport {
+    system: rebellion_core::ids::DatId,
+    assault: bool,
+    attacker: rebellion_core::dat::Faction,
+    defender: Option<rebellion_core::dat::Faction>,
+    taken: bool,
+    attackers: rebellion_core::assault_report::ReportForces,
+    system_forces: rebellion_core::assault_report::ReportForces,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+enum SavedLifetime {
+    Days,
+    Kept,
+    WhileIdle {
+        system: rebellion_core::ids::DatId,
+        area: rebellion_core::manufacturing::ProductionArea,
+    },
+}
+
+impl MessageLog {
+    /// The log as the save holds it, as JSON text: the original saves its
+    /// message manager with the game (`MessageManager_Load`, `FUN_00488a30`;
+    /// its messages' texts stand in the original's saves), so a loaded game
+    /// keeps its Message Index. The messages' systems are saved by id.
+    #[must_use]
+    pub fn save_text(&self, world: &rebellion_core::world::GameWorld) -> String {
+        let id_of = |key: SystemKey| world.systems.get(key).map(|system| system.dat_id);
+        let saved = SavedMessageLog {
+            messages: self
+                .messages
+                .iter()
+                .map(|msg| SavedMessage {
+                    id: msg.id,
+                    tick: msg.tick,
+                    text: msg.text.clone(),
+                    category: msg.category,
+                    system: msg.system.and_then(id_of),
+                    system_name: msg.system_name.clone(),
+                    rail: msg.rail,
+                    audience: msg.audience,
+                    unread: msg.unread,
+                    picture: msg.picture,
+                    title: msg.title.clone(),
+                    assault_report: msg.assault_report.as_ref().and_then(|report| {
+                        Some(SavedAssaultReport {
+                            system: id_of(report.system)?,
+                            assault: report.assault,
+                            attacker: report.attacker,
+                            defender: report.defender,
+                            taken: report.taken,
+                            attackers: report.attackers.clone(),
+                            system_forces: report.system_forces.clone(),
+                        })
+                    }),
+                    sounds: msg.sounds,
+                    advisor_event: msg.advisor_event,
+                    continue_question: msg.continue_question,
+                    mission: msg.mission,
+                    unplaced_target: msg.unplaced_target,
+                    plain: msg.plain,
+                    encyclopedia: msg.encyclopedia,
+                    lifetime: match msg.lifetime {
+                        MessageLifetime::Days => SavedLifetime::Days,
+                        MessageLifetime::Kept => SavedLifetime::Kept,
+                        MessageLifetime::WhileIdle { system, area } => {
+                            id_of(system).map_or(SavedLifetime::Days, |system| {
+                                SavedLifetime::WhileIdle { system, area }
+                            })
+                        }
+                    },
+                    posted: msg.posted,
+                })
+                .collect(),
+            next_id: self.next_id,
+            expiry_due: self.expiry_due,
+            posting: self.posting.clone(),
+            voice_draws: self.voice_draws,
+        };
+        serde_json::to_string(&saved).unwrap_or_default()
+    }
+
+    /// The log a save's [`Self::save_text`] holds; an empty or unreadable
+    /// text (a save from before the log was saved) gives an empty log.
+    #[must_use]
+    pub fn from_save_text(text: &str, world: &rebellion_core::world::GameWorld) -> Self {
+        let mut log = Self::new();
+        let Ok(saved) = serde_json::from_str::<SavedMessageLog>(text) else {
+            return log;
+        };
+        let key_of = |id: rebellion_core::ids::DatId| {
+            world
+                .systems
+                .iter()
+                .find(|(_, system)| system.dat_id == id)
+                .map(|(key, _)| key)
+        };
+        log.messages = saved
+            .messages
+            .into_iter()
+            .map(|msg| GameMessage {
+                id: msg.id,
+                tick: msg.tick,
+                text: msg.text,
+                category: msg.category,
+                system: msg.system.and_then(key_of),
+                system_name: msg.system_name,
+                rail: msg.rail,
+                audience: msg.audience,
+                unread: msg.unread,
+                picture: msg.picture,
+                title: msg.title,
+                assault_report: msg.assault_report.and_then(|report| {
+                    Some(Box::new(rebellion_core::assault_report::AssaultReport {
+                        system: key_of(report.system)?,
+                        assault: report.assault,
+                        attacker: report.attacker,
+                        defender: report.defender,
+                        taken: report.taken,
+                        attackers: report.attackers,
+                        system_forces: report.system_forces,
+                    }))
+                }),
+                sounds: msg.sounds,
+                advisor_event: msg.advisor_event,
+                continue_question: msg.continue_question,
+                mission: msg.mission,
+                unplaced_target: msg.unplaced_target,
+                plain: msg.plain,
+                encyclopedia: msg.encyclopedia,
+                lifetime: match msg.lifetime {
+                    SavedLifetime::Days => MessageLifetime::Days,
+                    SavedLifetime::Kept => MessageLifetime::Kept,
+                    SavedLifetime::WhileIdle { system, area } => {
+                        key_of(system).map_or(MessageLifetime::Days, |system| {
+                            MessageLifetime::WhileIdle { system, area }
+                        })
+                    }
+                },
+                posted: msg.posted,
+            })
+            .collect();
+        log.next_id = saved.next_id.max(1);
+        log.expiry_due = saved.expiry_due;
+        log.posting = saved.posting;
+        log.voice_draws = saved.voice_draws;
+        log
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1434,6 +1626,105 @@ mod tests {
         log.set_now(311);
         log.expire(&|_, _| true);
         assert_eq!(texts(&log), ["advice", "jedi", "assault"]);
+    }
+
+    #[test]
+    fn the_saved_log_comes_back_with_its_messages_systems_and_expiry() {
+        // MessageManager_Load (FUN_00488a30) reads the manager's list,
+        // posting options and counters back; the original's saves hold the
+        // messages' texts. A message's system is saved by its id, and its
+        // posting sub-tick (+0x38) dates its expiry after the load as before.
+        use rebellion_core::ids::DatId;
+        use rebellion_core::manufacturing::ProductionArea;
+        let mut world = rebellion_core::world::GameWorld::default();
+        let mut system = |id: u32| {
+            world.systems.insert(rebellion_core::world::System {
+                dat_id: DatId::new(0x9000_0000 | id),
+                ..Default::default()
+            })
+        };
+        let (yavin, hoth) = (system(1), system(2));
+        // The load builds the world anew: its keys need not be the same.
+        let mut loaded_world = rebellion_core::world::GameWorld::default();
+        let hoth_after = loaded_world.systems.insert(world.systems[hoth].clone());
+        let yavin_after = loaded_world.systems.insert(world.systems[yavin].clone());
+        let report = rebellion_core::assault_report::AssaultReport {
+            system: hoth,
+            assault: true,
+            attacker: rebellion_core::dat::Faction::Empire,
+            defender: Some(rebellion_core::dat::Faction::Alliance),
+            taken: true,
+            attackers: Default::default(),
+            system_forces: Default::default(),
+        };
+        let mut log = MessageLog::new();
+        log.set_now(100);
+        log.push(
+            GameMessage::at_system(7, "fleet", MessageCategory::Mission, yavin)
+                .on_rail(MessageRail::Fleet, RailAudience::Alliance)
+                .with_title("Fleet Arrived")
+                .with_picture(MessagePicture {
+                    background: 0x42f,
+                    foreground: Some(3),
+                }),
+        );
+        log.push(
+            GameMessage::new(7, "assault", MessageCategory::Combat)
+                .on_rail(MessageRail::Conflict, RailAudience::Both)
+                .with_assault_report(report.clone()),
+        );
+        log.push(
+            GameMessage::new(7, "idle", MessageCategory::Manufacturing)
+                .on_rail(MessageRail::Manufacturing, RailAudience::Empire)
+                .with_lifetime(MessageLifetime::WhileIdle {
+                    system: hoth,
+                    area: ProductionArea::Shipyard,
+                }),
+        );
+        log.toggle_silent(Some(0x80));
+        let text = log.save_text(&world);
+
+        let mut loaded = MessageLog::from_save_text(&text, &loaded_world);
+        let texts = |log: &MessageLog| -> Vec<String> {
+            log.messages().iter().map(|msg| msg.text.clone()).collect()
+        };
+        assert_eq!(texts(&loaded), ["fleet", "assault", "idle"]);
+        let fleet = &loaded.messages()[0];
+        assert_eq!(fleet.system, Some(yavin_after));
+        assert_eq!(fleet.title.as_deref(), Some("Fleet Arrived"));
+        assert_eq!(fleet.audience, RailAudience::Alliance);
+        assert!(fleet.unread);
+        assert_eq!(fleet.posted, 100);
+        assert_eq!(fleet.id, log.messages()[0].id);
+        let reported = loaded.messages()[1].assault_report.as_deref().unwrap();
+        assert_eq!(reported.system, hoth_after);
+        assert!(reported.taken);
+        assert_eq!(
+            loaded.messages()[2].lifetime,
+            MessageLifetime::WhileIdle {
+                system: hoth_after,
+                area: ProductionArea::Shipyard,
+            }
+        );
+        assert_eq!(loaded.posting_option(Some(0x80)), SILENT);
+        // A message filed after the load takes a new id.
+        loaded.set_now(150);
+        let next = loaded.push(GameMessage::new(8, "later", MessageCategory::Event));
+        assert!(log.messages().iter().all(|msg| msg.id < next));
+        // 300 sub-ticks after posting, as before the save.
+        loaded.set_now(400);
+        loaded.expire(&|_, _| true);
+        assert_eq!(texts(&loaded), ["fleet", "assault", "idle", "later"]);
+        loaded.set_now(401);
+        loaded.expire(&|_, _| true);
+        assert_eq!(texts(&loaded), ["assault", "idle", "later"]);
+    }
+
+    #[test]
+    fn a_save_without_a_log_loads_an_empty_one() {
+        // port: a save from before the log was saved (v145 and older).
+        let world = rebellion_core::world::GameWorld::default();
+        assert!(MessageLog::from_save_text("", &world).messages().is_empty());
     }
 
     #[test]

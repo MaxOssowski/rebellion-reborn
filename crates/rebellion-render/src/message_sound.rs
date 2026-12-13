@@ -20,7 +20,7 @@ pub const STRATEGY_DIRECTORY: &str = "strategy-dll";
 
 /// A message's display sounds: `+0x30` (STRATEGY.DLL) and `+0x32` (the
 /// side's sprite DLL), 0 for none.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub struct MessageSounds {
     pub strategy: u16,
     pub sprite: u16,

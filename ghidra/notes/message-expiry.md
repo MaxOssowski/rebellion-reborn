@@ -95,3 +95,21 @@ message only while three things hold:
   (`pictures::idle_yard`).
 - **port:** a message that reaches no rail is a port log line. It expires
   on the base rule, but its filing makes no expiry due.
+
+## Saved with the game (read 2026-12-13)
+
+`MessageManager_Load` (`FUN_00488a30`) reads the manager back from the save in this order:
+- its `+8` flags;
+- the message list `+0x10`;
+- the tree `+0x1c` (the categories' posting options, which `FUN_0048a1c0` looks up);
+- the advice list;
+- `+0x40`;
+- the unread mask `+0x50`, which lights the rail at once.
+
+The original's saves hold the messages' texts. Examples:
+- `saves-w8/w8-21.sav`: "An enemy Espionage mission to Gentes has been foiled by our forces.";
+- `w8-22.sav`: "Luke Skywalker was captured by the Empire at Yavin.".
+
+So a loaded game keeps its Message Index. Each message keeps its `+0x38` stamp against the saved scheduler sub-tick, so it expires on the same schedule as before the save.
+
+**Port, 2026-12-13, save v146.** The log is saved in `SaveState::message_log`, written by `MessageLog::save_text` and read by `MessageLog::from_save_text`. A message's system goes into the save by its id. Before this the port started every loaded game with an empty index, so a load cleared every message.

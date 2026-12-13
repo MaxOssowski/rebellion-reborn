@@ -1175,6 +1175,7 @@ impl ReplayRuntime {
             ai_ship_names,
             slot_order,
             force_copies,
+            message_log: _,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1468,6 +1469,7 @@ impl ReplayRuntime {
             ),
             slot_order: rebellion_core::slot_order::SlotOrder::of(&self.world),
             force_copies: self.world.object_views.force_copies.clone(),
+            message_log: String::new(),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1807,6 +1809,7 @@ mod tests {
             ai_ship_names: crate::save::AiShipNames::default(),
             slot_order: rebellion_core::slot_order::SlotOrder::default(),
             force_copies: rebellion_core::object_views::ForceCopies::default(),
+            message_log: String::new(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }

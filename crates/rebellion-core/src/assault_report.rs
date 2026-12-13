@@ -16,7 +16,7 @@ use crate::world::{ControlKind, GameWorld};
 
 /// The Assault Summary's unit categories (`FUN_0044e500`), in the order of
 /// their buttons (`0x97..0x9c`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum ReportCategory {
     /// `0x97`, "Capital Ships" `0x1928`: families `0x14..0x1b`.
     CapitalShips,
@@ -61,7 +61,7 @@ impl ReportCategory {
 
 /// One unit the report lists: its id (the class's, or the character's),
 /// for the row's picture, and its name.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReportUnit {
     pub category: ReportCategory,
     pub dat_id: DatId,
@@ -73,7 +73,9 @@ pub struct ReportUnit {
     /// A hurt character (`+0x94`), whose mini takes the damage mark.
     pub injured: bool,
     /// The object an assault or a bombardment can destroy; `None` for
-    /// squadrons and personnel.
+    /// squadrons and personnel. Not saved: the report has filed its
+    /// losses by then.
+    #[serde(skip)]
     target: Option<Loss>,
 }
 
@@ -102,7 +104,7 @@ enum Loss {
 
 /// One side's columns: Operational (Survivors), Captured, Destroyed
 /// (Killed).
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct ReportForces {
     pub operational: Vec<ReportUnit>,
     pub captured: Vec<ReportUnit>,
