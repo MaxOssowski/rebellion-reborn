@@ -2294,9 +2294,103 @@ fn enter_on_a_shown_message_presses_its_display_or_its_continue_answer() {
     let (mut state, _) = show("Plain");
     assert!(state.press_key(egui::Key::Enter, &rows).is_empty());
 
-    // Mode 1 ignores Enter.
+    // In mode 1 the list takes Enter: FUN_006083c0 posts 0x309, the
+    // double click, which FUN_00467f10 turns into 0x65.
     let mut list = MessageIndexState::new();
     list.set_category(0x7b);
     list.selected = BTreeSet::from([rows[0].id]);
-    assert!(list.press_key(egui::Key::Enter, &rows).is_empty());
+    assert_eq!(
+        list.press_key(egui::Key::Enter, &rows),
+        [MessageIndexAction::MessageDisplayed(rows[0].id)]
+    );
+    assert_eq!(list.mode(), IndexMode::SingleMessage);
+}
+
+fn many_rows_log(count: u64) -> MessageLog {
+    let mut log = MessageLog::new();
+    for at in 0..count {
+        log.push(
+            GameMessage::new(at, &format!("Message {at}"), MessageCategory::Mission)
+                .on_rail(MessageRail::Fleet, RailAudience::Both),
+        );
+    }
+    log
+}
+
+#[test]
+fn the_row_keys_move_the_topmost_chosen_row_and_keep_the_others() {
+    // FUN_006083c0 WM_KEYDOWN: from the topmost chosen row, Up/Down a row
+    // (none at the end: no change), Page Up/Down nine (194 / 21), Home and
+    // End the ends; FUN_00609500 keeps the other chosen rows in mode 1.
+    let log = many_rows_log(30);
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    state.selected = BTreeSet::from([rows[0].id]);
+    state.press_key(egui::Key::ArrowUp, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[0].id]));
+    state.press_key(egui::Key::ArrowDown, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[1].id]));
+    state.press_key(egui::Key::PageDown, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[10].id]));
+    state.press_key(egui::Key::PageUp, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[1].id]));
+    state.press_key(egui::Key::PageUp, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[0].id]));
+    state.press_key(egui::Key::End, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[29].id]));
+    state.press_key(egui::Key::ArrowDown, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[29].id]));
+    state.press_key(egui::Key::PageDown, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[29].id]));
+    state.press_key(egui::Key::Home, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[0].id]));
+
+    // Two chosen: only the topmost moves.
+    state.selected = BTreeSet::from([rows[3].id, rows[7].id]);
+    state.press_key(egui::Key::ArrowUp, &rows);
+    assert_eq!(state.selected, BTreeSet::from([rows[2].id, rows[7].id]));
+}
+
+#[test]
+fn the_row_keys_scroll_the_new_row_into_view() {
+    // FUN_00609ed0: a row below the view scrolls to its bottom, one above
+    // to its top.
+    let log = many_rows_log(30);
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    state.selected = BTreeSet::from([rows[8].id]);
+    state.press_key(egui::Key::ArrowDown, &rows);
+    assert_eq!(state.scroll_offset, 10 * 21 - 194);
+    state.press_key(egui::Key::End, &rows);
+    assert_eq!(state.scroll_offset, 30 * 21 - 194);
+    state.press_key(egui::Key::Home, &rows);
+    assert_eq!(state.scroll_offset, 0);
+}
+
+#[test]
+fn the_row_keys_do_nothing_on_a_shown_message_or_an_empty_list() {
+    let log = many_rows_log(3);
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    assert!(state.press_key(egui::Key::ArrowDown, &[]).is_empty());
+    assert!(state.press_key(egui::Key::Enter, &[]).is_empty());
+    state.selected = BTreeSet::from([rows[0].id]);
+    state.toggle_display();
+    state.press_key(egui::Key::ArrowDown, &rows);
+    assert_eq!(state.viewing, Some(rows[0].id));
+    assert_eq!(state.selected, BTreeSet::from([rows[0].id]));
+}
+
+#[test]
+fn enter_on_a_list_with_nothing_chosen_chooses_and_shows_the_first_row() {
+    // FUN_006083c0 case 0xd: with no chosen row it starts from the first,
+    // chooses it and posts 0x309.
+    let log = many_rows_log(3);
+    let rows = make_rows(&log);
+    let mut state = MessageIndexState::new();
+    assert_eq!(
+        state.press_key(egui::Key::Enter, &rows),
+        [MessageIndexAction::MessageDisplayed(rows[0].id)]
+    );
+    assert_eq!(state.selected, BTreeSet::from([rows[0].id]));
 }

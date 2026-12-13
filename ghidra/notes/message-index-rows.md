@@ -326,12 +326,45 @@ From `FUN_004697b0.c`:
 
 ## Open
 
-- The CoolDragList's internal selection rules: single click, Ctrl-click toggle,
-  Shift-click range. The list control vtable `0x0066e0f0` handles these in
-  `FUN_006083c0`; untraced.
+- The click rules of `FUN_006083c0` are read below; the port's clicks still
+  follow the manual. Open: whether the port defers a click on a chosen row to
+  the release, as the original does.
 - Column widths and their visual contents. The 4-column data list carries
   message data, but the visual rendering of columns in the 346x21 item is in
   the item draw function (`FUN_004c7e10`, also open in `fleet-window.md`).
-- The exact `0x91` delete handler in the window procedure.
-- Mode 2 scroll-through: how `0x96` and `0x9a` advance through the filtered
-  list in single-message mode.
+
+## The list control's input (`FUN_006083c0`, read 2026-12-13)
+
+The list (vtable `0x0066e0f0`) has the focus in mode 1: `FUN_00467f10` ends its cases with `SetFocus` on it. In mode 2 the text control has the focus.
+
+**Keys (`WM_KEYDOWN`).** The start row is the topmost chosen row (walk vt `+8`, vt `+0xc`), else the first row.
+
+| Key | Effect |
+|---|---|
+| Up `0x26` / Down `0x28` | The row above or below. At the end of the list nothing changes. |
+| Page Up `0x21` / Page Down `0x22` | Steps `+0x3c / +0xd0` rows, the list's height over its pitch (`194 / 21 = 9`). It stops at the ends. |
+| Home `0x24` / End `0x23` | The first or last row. |
+| Enter `0xd` | Chooses the start row and posts `0x309`, the double click. `FUN_00467f10` case `0x6e` turns that into `0x65` while a row is chosen. |
+| Shift, Ctrl, Alt | Go to the default procedure. |
+| Any other key | Goes on to the window's key slot (`FUN_0046a4d0`). |
+
+A move unchooses the start row, then chooses the new one with `FUN_00609500(id, 1)`. That call clears the other chosen rows only when the list's bit `0x10000` is set. Mode 1 clears that bit (`FUN_00468fb0`), so the other chosen rows stay. `FUN_00609ed0` then scrolls the row into view: a row above the view moves to the view's top, a row below it to the view's bottom. The Shift anchor `+0xf8` is unchanged.
+
+**Clicks.**
+
+*Button down* (`0x201`, `0x204`):
+- On a chosen row, the list only sets bit `0x10` (a possible drag). The choice waits for the release (`0x202`).
+- With Ctrl (`MK_CONTROL`, 8), the row's choice flips.
+- With Shift (`MK_SHIFT`, 4), the rows from the anchor `+0xf8` are chosen (`FUN_00609590`). The anchor is set first when bit 2 is clear.
+- Otherwise every row is unchosen (`FUN_006094b0`) and the clicked row is chosen.
+- In each case the list then posts `0x29b`. A click on a row that was already chosen posts `0x29d` instead.
+
+*Release* (`0x202`):
+- A drag farther than 5 pixels out of the list posts `0x29a`, the drop.
+- Otherwise a click deferred by bit `0x10` applies the rules above.
+
+*Double click* (`0x203`): posts `0x309`.
+
+**The chosen rows.** `FUN_00609410` collects them into a list made by `FUN_0060a790(1)` (vtable `0x0066e148`). In mode 1 its compare sorts by the item key `+0xc`, rising (`FUN_0060a890`). So "the first chosen" message, which `0x65` shows, is the oldest chosen one. The port reads the same as `selected.first()`.
+
+**Port, 2026-12-13.** `MessageIndexState::list_key` handles the keys.

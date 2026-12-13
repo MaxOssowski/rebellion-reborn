@@ -89,14 +89,13 @@ const TEXT_AREA_WIDTH: f32 = 395.0;
 const QUESTION_TEXT_AREA_WIDTH: f32 = 320.0;
 const TEXT_AREA_HEIGHT: f32 = 80.0;
 
-/// Visible rows the list shows at once: `194 / 21 = 9`.
-#[expect(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    reason = "Nine whole rows of 21 in a list 194 tall."
-)]
 /// A row in whole pixels.
 const ROW_PIXELS: usize = 21;
+/// The list's height in whole pixels.
+const LIST_PIXELS: usize = 194;
+/// The rows a page key steps: the list's height over its row pitch
+/// (`FUN_006083c0`: `+0x3c / +0xd0`), `194 / 21 = 9`.
+const PAGE_ROWS: usize = LIST_PIXELS / ROW_PIXELS;
 /// The list's bar width (RCDATA `0x299d`, 12) and arrow step. hyp: the
 /// step is the Finders' 10 (`FUN_00607ea0`'s argument there).
 const BAR_WIDTH: f32 = 12.0;
@@ -1081,7 +1080,9 @@ impl MessageIndexState {
     /// `0x91` in either mode; Left and Right (`0x25`/`0x27`) press the
     /// previous or next visible category, and with none the first, so Left
     /// stays on All and Right wraps from Advice to All. Escape is
-    /// [`Self::escape`], Enter (`0xd`) [`Self::enter`]. Every category control is visible (`FUN_004665f0`).
+    /// [`Self::escape`], Enter (`0xd`) [`Self::enter`] in mode 2; in mode 1
+    /// the list takes Enter and the row keys first ([`Self::list_key`]).
+    /// Every category control is visible (`FUN_004665f0`).
     pub fn press_key(&mut self, key: egui::Key, rows: &[&GameMessage]) -> Vec<MessageIndexAction> {
         match key {
             egui::Key::Delete => match self.mode {
@@ -1098,9 +1099,75 @@ impl MessageIndexState {
                 };
                 self.set_category(next.unwrap_or(FIRST))
             }
+            egui::Key::Enter if self.mode == IndexMode::List => {
+                self.list_key(key, rows);
+                self.toggle_display().into_iter().collect()
+            }
             egui::Key::Enter => self.enter(rows),
+            egui::Key::ArrowUp
+            | egui::Key::ArrowDown
+            | egui::Key::PageUp
+            | egui::Key::PageDown
+            | egui::Key::Home
+            | egui::Key::End
+                if self.mode == IndexMode::List =>
+            {
+                self.list_key(key, rows);
+                Vec::new()
+            }
             _ => Vec::new(),
         }
+    }
+
+    /// The list's own key slot in mode 1 (`FUN_006083c0`, `WM_KEYDOWN`),
+    /// which has the focus there (`FUN_00467f10` sets it). It starts from
+    /// the topmost chosen row, else the first. Up and Down (`0x26`/`0x28`)
+    /// take the row above or below, and none at the end leaves the list
+    /// alone; Page Up and Page Down (`0x21`/`0x22`) step a list's height of
+    /// rows (`+0x3c / +0xd0`, nine), stopping at the ends; Home and End
+    /// (`0x24`/`0x23`) take the first and last row. The start row is
+    /// unchosen and the new one chosen (`FUN_00609500`, which keeps the
+    /// other chosen rows: mode 1 clears the list's single-choice bit
+    /// `0x10000`, `FUN_00468fb0`), and the list scrolls it into view
+    /// (`FUN_00609ed0`). The Shift anchor (`+0xf8`) stays. Enter (`0xd`)
+    /// chooses the start row and posts `0x309`, the double click, which
+    /// `FUN_00467f10` turns into `0x65` while a row is chosen; other keys go
+    /// on to the window's slot ([`Self::press_key`]).
+    fn list_key(&mut self, key: egui::Key, rows: &[&GameMessage]) {
+        if rows.is_empty() {
+            return;
+        }
+        let start = rows
+            .iter()
+            .position(|row| self.selected.contains(&row.id))
+            .unwrap_or(0);
+        let last = rows.len() - 1;
+        let target = match key {
+            egui::Key::Enter => Some(start),
+            egui::Key::ArrowUp => start.checked_sub(1),
+            egui::Key::ArrowDown => (start < last).then_some(start + 1),
+            egui::Key::PageUp => Some(start.saturating_sub(PAGE_ROWS)),
+            egui::Key::PageDown => Some((start + PAGE_ROWS).min(last)),
+            egui::Key::Home => Some(0),
+            egui::Key::End => Some(last),
+            _ => None,
+        };
+        let Some(target) = target else {
+            return;
+        };
+        self.selected.remove(&rows[start].id);
+        self.selected.insert(rows[target].id);
+        self.last_clicked = None;
+        // FUN_00609ed0: a row above the view scrolls to its top, one below
+        // to its bottom.
+        let top = target * ROW_PIXELS;
+        let bottom = top + ROW_PIXELS;
+        if top < self.scroll_offset {
+            self.scroll_offset = top;
+        } else if bottom > self.scroll_offset + LIST_PIXELS {
+            self.scroll_offset = bottom - LIST_PIXELS;
+        }
+        self.scroll_offset = self.scroll_offset.min(max_scroll(rows.len()));
     }
 
     /// Enter in the key slot (`FUN_0046a4d0` case `0xd`), mode 2 only. It

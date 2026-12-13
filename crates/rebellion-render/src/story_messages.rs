@@ -1429,8 +1429,10 @@ pub struct ReportFacts<'a> {
 /// add `0x70e6` "\nPersonnel are returning to {1:1}." when the walk finds
 /// a member (`ReportFacts::returning`).
 ///
-/// port: a diplomacy failure reads "no effect" (outcome 2); the port's
-/// result does not tell a fall in support (outcome 1, `0x70d3`). An
+/// A diplomacy failure reads "no effect" (outcome 2). The fall in
+/// support (outcome 1, `0x70d3` / `0x70d7`) never shows: `FUN_005740a0`
+/// sets 3 and `FUN_00574120` turns 0 into 2, and no caller of the setter
+/// `FUN_00521880` passes 1. An
 /// espionage report lists no further systems (`FUN_00494df0`, `0x710e`).
 /// A failed assassination reads `0x70fa`; the `0x70ff` of a target with
 /// `+0x50` bit 9 is no shipped text. hyp: a research's `+0xac` is a level
