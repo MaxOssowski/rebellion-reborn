@@ -441,6 +441,13 @@ games, so each comparison pairs systems in the same situation.
    the day-14 view (e-44) no longer lists the team (it likely left Yavin and
    the Empire's copy of a departed unit was dropped); the port's handling of
    a departed unit's copy is not compared with A0.
+   port (2026-12-14): the push's copy of the team had no copy record (the
+   records were placed for the systems seen now only), so a team seen
+   elsewhere later stayed in the frozen Yavin copy as well. Its records are
+   now placed for every system whose copy the side takes that day: seen
+   now, seen the day before, or pushed, as the squadrons' (one copy per
+   side, `FUN_005844e0`). The day-14 frame still needs a game where the
+   team leaves Yavin.
 4. **"All Defenses" is not in the GID menu.** Match: the port's Defense
    submenu (`cockpit.rs` `gid_submenu_items`) holds the same five rows, and
    a click on a category row selects nothing. `gid-a0.mjs` compares the

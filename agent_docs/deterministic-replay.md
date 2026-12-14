@@ -211,10 +211,13 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:b4689debab670e29` -> `v1:5af58d35c4778f36` (2026-12-14, save v148: each
-side's squadron copies; with the v147 fingerprint the run still gives the
-v147 golden `v1:069f8565d851302a` -> `v1:321485301c8beda1`, and with the
-v146 one the v146 golden, so neither stage moved the simulation). Any save layout or
+`v1:243059e512c93d0c` -> `v1:40b721e8a5ab2761` (2026-12-14: the special
+forces in the systems whose copies a side takes that day, pushed ones such
+as the Empire's Yavin at the start included, have their copy records; before
+it `v1:b4689debab670e29` -> `v1:5af58d35c4778f36`, save v148: each side's
+squadron copies; with the v147 fingerprint that run still gave the v147
+golden `v1:069f8565d851302a` -> `v1:321485301c8beda1`, and with the v146 one
+the v146 golden, so neither save stage moved the simulation). Any save layout or
 simulation change moves every fingerprint; regenerate the golden only for a
 named cause and name it in the commit. The v13 goldens did not reproduce
 even at their own commit `e8d4945`; that cause remains open. The unit tests use

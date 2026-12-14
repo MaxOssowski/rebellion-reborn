@@ -1952,7 +1952,7 @@ pub fn advance_extras(
                 add_squadron_traveller(&mut extras.entry(id).or_default().travellers, traveller);
             }
         }
-        place_special_forces(world, movement, side);
+        place_forces_in(world, side, &copied);
         place_squadrons(world, movement, squadrons, side, &copied);
     }
 }
@@ -2222,12 +2222,26 @@ fn move_force_copy(world: &mut GameWorld, side: Faction, key: SpecialForceKey, p
 /// ([`move_force_copy`]); a copy of a seen planet whose unit is gone is
 /// dropped, as the rebuilt system copy drops it.
 pub fn place_special_forces(world: &mut GameWorld, movement: &MovementState, side: Faction) {
+    let seen: Vec<DatId> = world
+        .systems
+        .iter()
+        .filter(|(key, _)| system_seen(world, movement, side, *key))
+        .map(|(_, system)| system.dat_id)
+        .collect();
+    place_forces_in(world, side, &seen);
+}
+
+/// [`place_special_forces`] over the systems whose copies `side` takes
+/// today (`copied`: seen now, seen the day before, or pushed, as for the
+/// squadrons, [`place_squadrons`]): each unit on such a planet has its copy
+/// there, and a copy there whose unit is gone is dropped.
+fn place_forces_in(world: &mut GameWorld, side: Faction, copied: &[DatId]) {
     number_special_forces(world);
     let alliance = side == Faction::Alliance;
     let mut seen: Vec<(DatId, SpecialForceKey)> = Vec::new();
     let mut watched: Vec<DatId> = Vec::new();
-    for (key, system) in &world.systems {
-        if !system_seen(world, movement, side, key) {
+    for system in world.systems.values() {
+        if !copied.contains(&system.dat_id) {
             continue;
         }
         watched.push(system.dat_id);
