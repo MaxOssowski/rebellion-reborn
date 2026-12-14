@@ -3216,3 +3216,38 @@ fn a_special_force_that_left_on_the_last_day_a_system_was_seen_takes_no_other_un
         [(DatId::new(0x3c00_0007), false)]
     );
 }
+
+#[test]
+fn a_character_seen_in_a_new_system_leaves_the_frozen_copy_that_held_it() {
+    // A side keeps one copy of each character (FUN_005844e0): the copy the
+    // live system copy takes is the one the frozen copy held.
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let vader = DatId::new(0x3000_0001);
+    let piett = DatId::new(0x3000_0004);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    setup.world.characters.insert(crate::world::Character {
+        dat_id: piett,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    setup.world.fleets.remove(watcher);
+    day(&mut setup, &missions);
+    assert!(!alliance_copy_of(&setup, chandrila).live);
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).characters,
+        [vader, piett]
+    );
+    setup.world.characters[key].current_system = Some(coruscant);
+    fleet(&mut setup.world, coruscant, true);
+    day(&mut setup, &missions);
+    assert_eq!(alliance_copy_of(&setup, coruscant).characters, [vader]);
+    assert_eq!(alliance_copy_of(&setup, chandrila).characters, [piett]);
+}

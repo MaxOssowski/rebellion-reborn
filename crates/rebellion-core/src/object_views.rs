@@ -2796,6 +2796,7 @@ pub fn advance(
         .map(|(side, id, _)| (*side, *id))
         .collect();
     apply_systems(world, systems);
+    drop_characters_copied_elsewhere(world, &synced);
     // Every push level syncs explored (System_SyncExplored FUN_0050fc80).
     for (side, id) in pushed {
         if let Some(mut bits) = world.object_views.system_bits.get(side, id) {
@@ -2805,6 +2806,42 @@ pub fn advance(
     }
     synced.dedup();
     synced
+}
+
+/// A side keeps one copy of each character (`FUN_005844e0`), its own
+/// included: the copies `synced` took leave every other system copy of
+/// that side, so a frozen copy loses the characters a synced copy now
+/// holds, on its planet or aboard its fleets.
+fn drop_characters_copied_elsewhere(world: &mut GameWorld, synced: &[(Faction, DatId)]) {
+    for side in [Faction::Alliance, Faction::Empire] {
+        let taken: Vec<DatId> = synced
+            .iter()
+            .filter(|(at, _)| *at == side)
+            .map(|(_, id)| *id)
+            .collect();
+        let mut placed = std::collections::HashSet::new();
+        for id in &taken {
+            if let Some(view) = world.object_views.system(side, *id) {
+                placed.extend(view.characters.iter().copied());
+            }
+            if let Some(details) = world.object_views.system_details(side, *id) {
+                for fleet in &details.fleets {
+                    placed.extend(fleet.characters.iter().copied());
+                }
+            }
+        }
+        if placed.is_empty() {
+            continue;
+        }
+        if let Some(views) = world.object_views.systems_mut(side) {
+            for (id, view) in views.iter_mut() {
+                if !taken.contains(id) {
+                    view.characters
+                        .retain(|character| !placed.contains(character));
+                }
+            }
+        }
+    }
 }
 
 /// The day's step ([`advance`]) and the uprising bit of each copy it

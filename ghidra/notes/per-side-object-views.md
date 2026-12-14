@@ -211,3 +211,12 @@ once, by its own copy, so two squadrons on two trips arriving the same day
 are two and a trip seen on two days is copied once. The copies of a system
 whose copies are taken today (seen now, seen the day before, or pushed) are
 rebuilt from the live system, so a copy there is placed, not taken from.
+
+port (2026-12-14): the same one-copy rule holds for characters, a side's
+own included (copy 1 and copy 2 exist for every object). The port's
+system copies list characters by id, so when the day's step syncs a
+system's copy, every character it holds, on the planet or aboard a copied
+fleet, leaves the other system copies of that side
+(`object_views::drop_characters_copied_elsewhere`). Found by a campaign
+check (seed 12, day 888): the Alliance's frozen Yavin copy still listed
+six heroes the live F'tral copy held.
