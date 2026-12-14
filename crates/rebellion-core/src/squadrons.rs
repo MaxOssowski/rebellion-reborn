@@ -867,22 +867,6 @@ impl SquadronTransits {
                         &transit.lost,
                         &transit.ids,
                     );
-                    let at = match transit.to {
-                        SquadronPlace::Planet(system) => Some(system),
-                        SquadronPlace::Fleet(fleet) => {
-                            world.fleets.get(fleet).map(|value| value.location)
-                        }
-                    };
-                    if let Some(at) = at {
-                        world.object_views.squadron_landings.push(
-                            crate::object_views::SquadronLanding {
-                                origin: transit.origin,
-                                at,
-                                class: transit.class,
-                                count: transit.count,
-                            },
-                        );
-                    }
                     arrived.push(transit);
                 }
                 None => lost.push(transit),

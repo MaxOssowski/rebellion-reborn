@@ -197,12 +197,6 @@ pub struct ObjectViews {
     /// day's step takes them before a save can be made.
     #[serde(skip)]
     pub pushes: Vec<(Faction, SystemKey)>,
-    /// The day's squadron landings (`squadrons::SquadronTransits::advance`):
-    /// the system each left, the system it landed in, its class and count,
-    /// taken by the next [`advance_extras`]. Not saved: the day's step takes
-    /// them before a save can be made.
-    #[serde(skip)]
-    pub squadron_landings: Vec<SquadronLanding>,
     /// Each side's copies' explored and destroyed bits, by the system's id
     /// (v127). Saved apart (`SaveState::system_copy_bits`, the save's last
     /// field), so the views' own encoding skips it.
@@ -223,6 +217,81 @@ pub struct ObjectViews {
     /// (`SaveState::squadron_ids`), so the views' own encoding skips it.
     #[serde(skip)]
     pub squadron_last_id: u32,
+    /// Where each side's copy of each other-side squadron stands, by the
+    /// squadron's id (v148). Saved apart (`SaveState::squadron_copies`),
+    /// so the views' own encoding skips it.
+    #[serde(skip)]
+    pub squadron_copies: SquadronCopies,
+}
+
+/// Where a side's copy of an other-side squadron stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SquadronCopyPlace {
+    /// On the planet of the system (its id), in the side's copy of it.
+    Planet(DatId),
+    /// Aboard the fleet `serial` in orbit at `system`, in the side's copy
+    /// of that system's fleets ([`FleetDetail`]).
+    Aboard { system: DatId, serial: u64 },
+    /// Seen leaving for the system `to`, which the side did not see: in
+    /// hyperspace there until day `arrival` (`FUN_00556390`, `+0x50` bit 4;
+    /// the system's [`TravellerCopy`]).
+    Travelling { to: DatId, arrival: u64 },
+}
+
+/// Where each side's copy of each other-side squadron stands, by the
+/// squadron's id ([`crate::world::FighterEntry::ids`]): a side keeps one
+/// copy of an object, in one container (`FUN_005844e0`; `FUN_00556390`
+/// moves it to its destination). port: the system, fleet and trip copies
+/// hold squadrons by class and count; this keeps which squadron each is
+/// ([`move_squadron_copy`]). A squadron absent here has no copy the side
+/// placed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SquadronCopies {
+    #[serde(
+        serialize_with = "crate::serde_ordered::serialize_hash_map",
+        deserialize_with = "crate::serde_ordered::deserialize_hash_map"
+    )]
+    pub alliance: HashMap<DatId, SquadronCopyPlace>,
+    #[serde(
+        serialize_with = "crate::serde_ordered::serialize_hash_map",
+        deserialize_with = "crate::serde_ordered::deserialize_hash_map"
+    )]
+    pub empire: HashMap<DatId, SquadronCopyPlace>,
+}
+
+impl SquadronCopies {
+    fn side(&self, side: Faction) -> Option<&HashMap<DatId, SquadronCopyPlace>> {
+        match side {
+            Faction::Alliance => Some(&self.alliance),
+            Faction::Empire => Some(&self.empire),
+            Faction::Neutral => None,
+        }
+    }
+
+    fn side_mut(&mut self, side: Faction) -> Option<&mut HashMap<DatId, SquadronCopyPlace>> {
+        match side {
+            Faction::Alliance => Some(&mut self.alliance),
+            Faction::Empire => Some(&mut self.empire),
+            Faction::Neutral => None,
+        }
+    }
+
+    /// Where `side`'s copy of the squadron `id` stands.
+    #[must_use]
+    pub fn place(&self, side: Faction, id: DatId) -> Option<SquadronCopyPlace> {
+        self.side(side)?.get(&id).copied()
+    }
+
+    /// Puts `side`'s copy of the squadron `id` at `place`; returns where it
+    /// stood.
+    pub fn set(
+        &mut self,
+        side: Faction,
+        id: DatId,
+        place: SquadronCopyPlace,
+    ) -> Option<SquadronCopyPlace> {
+        self.side_mut(side)?.insert(id, place)
+    }
 }
 
 /// Where a side's copy of an other-side special force stands.
@@ -841,15 +910,6 @@ pub struct FleetCopy {
     pub name: String,
     pub is_alliance: bool,
     pub ships: Vec<DatId>,
-}
-
-/// Squadrons that landed today ([`ObjectViews::squadron_landings`]).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SquadronLanding {
-    pub origin: SystemKey,
-    pub at: SystemKey,
-    pub class: crate::ids::FighterKey,
-    pub count: u32,
 }
 
 /// A unit the side saw leave for a system it does not see: frozen in
@@ -1597,6 +1657,23 @@ pub fn advance_extras(
         let Some(old) = world.object_views.extras(side) else {
             continue;
         };
+        // The systems whose copies are taken today: seen now, seen the day
+        // before (their copies take today's state once more,
+        // compute_systems), or pushed (Event319_Handle).
+        let copied: Vec<DatId> = world
+            .systems
+            .iter()
+            .filter(|(key, system)| {
+                system_seen(world, movement, side, *key)
+                    || old.get(&system.dat_id).is_some_and(|extras| extras.live)
+                    || world
+                        .object_views
+                        .pushes
+                        .iter()
+                        .any(|(pushed, at)| *pushed == side && at == key)
+            })
+            .map(|(_, system)| system.dat_id)
+            .collect();
         for (key, system) in &world.systems {
             let live = system_seen(world, movement, side, key);
             let previous = old.get(&system.dat_id);
@@ -1654,6 +1731,12 @@ pub fn advance_extras(
         };
         let mut force_trips: Vec<(SpecialForceKey, ForcePlace)> = Vec::new();
         let mut travellers: Vec<(SystemKey, TravellerCopy)> = Vec::new();
+        // A squadron seen leaving is copied leaving once: its copy moves
+        // into the trip (SquadronCopies), so two trips of one class to one
+        // system on one day are two, and a squadron seen leaving again is
+        // not copied twice.
+        let mut squadron_trips: Vec<(DatId, DatId, bool, SquadronCopyPlace)> = Vec::new();
+        let mut squadron_travellers: Vec<(SystemKey, TravellerCopy)> = Vec::new();
         for transit in squadrons.transits() {
             let crate::squadrons::SquadronPlace::Planet(to) = transit.to else {
                 continue;
@@ -1661,20 +1744,47 @@ pub fn advance_extras(
             let Some(class) = world.fighter_classes.get(transit.class) else {
                 continue;
             };
-            if class.is_alliance != alliance
-                && system_seen(world, movement, side, transit.origin)
-                && !system_seen(world, movement, side, to)
+            if class.is_alliance == alliance
+                || !system_seen(world, movement, side, transit.origin)
+                || system_seen(world, movement, side, to)
             {
-                travellers.push((
-                    to,
-                    TravellerCopy::Squadron {
-                        class: class.dat_id,
-                        is_alliance: class.is_alliance,
-                        count: transit.count,
-                        arrival: transit.arrival_tick,
-                    },
-                ));
+                continue;
             }
+            let Some(to_id) = world.systems.get(to).map(|value| value.dat_id) else {
+                continue;
+            };
+            let copy = |count| TravellerCopy::Squadron {
+                class: class.dat_id,
+                is_alliance: class.is_alliance,
+                count,
+                arrival: transit.arrival_tick,
+            };
+            if transit.ids.is_empty() {
+                // port: squadrons not numbered yet (a fixture's) are copied
+                // by class, once per trip.
+                travellers.push((to, copy(transit.count)));
+                continue;
+            }
+            let trip = SquadronCopyPlace::Travelling {
+                to: to_id,
+                arrival: transit.arrival_tick,
+            };
+            let leaving: Vec<DatId> = transit
+                .ids
+                .iter()
+                .copied()
+                .filter(|id| world.object_views.squadron_copies.place(side, *id) != Some(trip))
+                .collect();
+            if leaving.is_empty() {
+                continue;
+            }
+            let count = u32::try_from(leaving.len()).unwrap_or(u32::MAX);
+            squadron_travellers.push((to, copy(count)));
+            squadron_trips.extend(
+                leaving
+                    .into_iter()
+                    .map(|id| (id, class.dat_id, class.is_alliance, trip)),
+            );
         }
         for transit in missions.en_route() {
             if transit.abode.is_some() || system_seen(world, movement, side, transit.to) {
@@ -1831,44 +1941,226 @@ pub fn advance_extras(
         for (key, place) in force_trips {
             move_force_copy(world, side, key, place);
         }
-        place_special_forces(world, movement, side);
-        move_squadron_copies(world, movement, side);
-    }
-    world.object_views.squadron_landings.clear();
-}
-
-/// Takes the squadrons `side` saw land today out of the frozen copy of the
-/// system they left: a side keeps one copy of an object, in one container
-/// (`FUN_005844e0`; `FUN_00556390` moves it to its destination), as for a
-/// special force ([`move_force_copy`]). port: the copies hold squadrons by
-/// class and count, so `count` of the class leave the copy; only a landing
-/// in a system the side sees moves them.
-fn move_squadron_copies(world: &mut GameWorld, movement: &MovementState, side: Faction) {
-    let alliance = side == Faction::Alliance;
-    let landings: Vec<(DatId, DatId, u32)> = world
-        .object_views
-        .squadron_landings
-        .iter()
-        .filter(|landing| system_seen(world, movement, side, landing.at))
-        .filter_map(|landing| {
-            let class = world.fighter_classes.get(landing.class)?;
-            let origin = world.systems.get(landing.origin)?;
-            (class.is_alliance != alliance).then_some((origin.dat_id, class.dat_id, landing.count))
-        })
-        .collect();
-    let Some(views) = world.object_views.systems_mut(side) else {
-        return;
-    };
-    for (origin, class, count) in landings {
-        let Some(view) = views.get_mut(&origin).filter(|view| !view.live) else {
-            continue;
-        };
-        if let Some(at) = view.fighters.iter().position(|entry| entry.0 == class) {
-            view.fighters[at].1 = view.fighters[at].1.saturating_sub(count);
-            if view.fighters[at].1 == 0 {
-                view.fighters.remove(at);
+        for (id, class, is_alliance, trip) in squadron_trips {
+            move_squadron_copy(world, side, id, (class, is_alliance), trip, &copied);
+        }
+        if let Some(extras) = world.object_views.extras_mut(side) {
+            for (to, traveller) in squadron_travellers {
+                let Some(id) = world.systems.get(to).map(|value| value.dat_id) else {
+                    continue;
+                };
+                add_squadron_traveller(&mut extras.entry(id).or_default().travellers, traveller);
             }
         }
+        place_special_forces(world, movement, side);
+        place_squadrons(world, movement, squadrons, side, &copied);
+    }
+}
+
+/// Adds `traveller`, squadrons seen leaving, to `travellers`: to the copy
+/// of squadrons of its class and side on the same trip, else as a new one.
+fn add_squadron_traveller(travellers: &mut Vec<TravellerCopy>, traveller: TravellerCopy) {
+    let TravellerCopy::Squadron {
+        class,
+        is_alliance,
+        count,
+        arrival,
+    } = traveller
+    else {
+        return;
+    };
+    for held in travellers.iter_mut() {
+        if let TravellerCopy::Squadron {
+            class: held_class,
+            is_alliance: held_side,
+            count: held_count,
+            arrival: held_arrival,
+        } = held
+        {
+            if (*held_class, *held_side, *held_arrival) == (class, is_alliance, arrival) {
+                *held_count = held_count.saturating_add(count);
+                return;
+            }
+        }
+    }
+    travellers.push(traveller);
+}
+
+/// Moves `side`'s copy of the squadron `id`, of `class` (its class id and
+/// side), to `place`, out of the copy that held it: a side keeps one copy
+/// of an object, in one container (`FUN_005844e0`; `FUN_00556390` moves it
+/// to its destination), so the frozen system, fleet or trip copy it stood
+/// in no longer lists it, as for a special force ([`move_force_copy`]).
+/// port: those copies hold squadrons by class and count, so one of its
+/// class leaves; a copy of a system the side sees now is rebuilt from the
+/// live system and is left alone: one of `copied`, the systems whose copies
+/// are taken today.
+fn move_squadron_copy(
+    world: &mut GameWorld,
+    side: Faction,
+    id: DatId,
+    class: (DatId, bool),
+    place: SquadronCopyPlace,
+    copied: &[DatId],
+) {
+    let Some(old) = world.object_views.squadron_copies.set(side, id, place) else {
+        return;
+    };
+    if old == place {
+        return;
+    }
+    let seen_now = |system: DatId| copied.contains(&system);
+    let take_one = |fighters: &mut Vec<(DatId, u32)>| {
+        if let Some(at) = fighters.iter().position(|entry| entry.0 == class.0) {
+            fighters[at].1 = fighters[at].1.saturating_sub(1);
+            if fighters[at].1 == 0 {
+                fighters.remove(at);
+            }
+        }
+    };
+    match old {
+        SquadronCopyPlace::Planet(system) => {
+            if seen_now(system) {
+                return;
+            }
+            if let Some(view) = world
+                .object_views
+                .systems_mut(side)
+                .and_then(|views| views.get_mut(&system))
+            {
+                take_one(&mut view.fighters);
+            }
+        }
+        SquadronCopyPlace::Aboard { system, serial } => {
+            if seen_now(system) {
+                return;
+            }
+            if let Some(fleet) = world
+                .object_views
+                .details_mut(side)
+                .and_then(|details| details.get_mut(&system))
+                .and_then(|copy| copy.fleets.iter_mut().find(|fleet| fleet.serial == serial))
+            {
+                take_one(&mut fleet.fighters);
+            }
+        }
+        SquadronCopyPlace::Travelling { to, arrival } => {
+            if let Some(extras) = world
+                .object_views
+                .extras_mut(side)
+                .and_then(|extras| extras.get_mut(&to))
+            {
+                let held = extras.travellers.iter().position(|entry| {
+                    matches!(entry, TravellerCopy::Squadron {
+                        class: held_class,
+                        is_alliance,
+                        arrival: held_arrival,
+                        ..
+                    } if (*held_class, *is_alliance, *held_arrival) == (class.0, class.1, arrival))
+                });
+                if let Some(at) = held {
+                    if let TravellerCopy::Squadron { count, .. } = &mut extras.travellers[at] {
+                        *count = count.saturating_sub(1);
+                        if *count == 0 {
+                            extras.travellers.remove(at);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `side`'s copies of the other side's squadrons in the systems whose
+/// copies it takes today (`copied`; `FUN_004f9a60`: live there, through
+/// the inherited seen bit `FUN_004f7bf0`): on the planet, or aboard a fleet
+/// in orbit. Each moves there ([`move_squadron_copy`]). A copy in such a
+/// system whose squadron is no longer there is dropped, as the rebuilt copy
+/// drops it, and so is the copy of a squadron that is gone. port: the
+/// squadrons need their ids (`squadrons::number_squadrons`, the day's
+/// step).
+fn place_squadrons(
+    world: &mut GameWorld,
+    movement: &MovementState,
+    transits: &crate::squadrons::SquadronTransits,
+    side: Faction,
+    copied: &[DatId],
+) {
+    let alliance = side == Faction::Alliance;
+    let mut seen: Vec<(DatId, (DatId, bool), SquadronCopyPlace)> = Vec::new();
+    let class_of = |world: &GameWorld, key| {
+        world
+            .fighter_classes
+            .get(key)
+            .map(|class: &crate::world::FighterClass| (class.dat_id, class.is_alliance))
+    };
+    for (key, system) in &world.systems {
+        if !copied.contains(&system.dat_id) {
+            continue;
+        }
+        for entry in &system.fighters {
+            let Some(class) = class_of(world, entry.class).filter(|class| class.1 != alliance)
+            else {
+                continue;
+            };
+            seen.extend(
+                entry
+                    .ids
+                    .iter()
+                    .map(|id| (*id, class, SquadronCopyPlace::Planet(system.dat_id))),
+            );
+        }
+        for (fleet_key, fleet) in &world.fleets {
+            if fleet.location != key
+                || fleet.is_alliance == alliance
+                || movement.is_in_transit(fleet_key)
+            {
+                continue;
+            }
+            let place = SquadronCopyPlace::Aboard {
+                system: system.dat_id,
+                serial: world.fleet_serial(fleet_key),
+            };
+            for entry in &fleet.fighters {
+                let Some(class) = class_of(world, entry.class) else {
+                    continue;
+                };
+                seen.extend(entry.ids.iter().map(|id| (*id, class, place)));
+            }
+        }
+    }
+    let living: std::collections::HashSet<DatId> = world
+        .fleets
+        .values()
+        .flat_map(|fleet| fleet.fighters.iter())
+        .chain(
+            world
+                .systems
+                .values()
+                .flat_map(|system| system.fighters.iter()),
+        )
+        .flat_map(|entry| entry.ids.iter().copied())
+        .chain(
+            transits
+                .transits()
+                .iter()
+                .flat_map(|transit| transit.ids.iter().copied()),
+        )
+        .collect();
+    let seen_ids: std::collections::HashSet<DatId> = seen.iter().map(|(id, ..)| *id).collect();
+    if let Some(copies) = world.object_views.squadron_copies.side_mut(side) {
+        copies.retain(|id, place| {
+            let watched = match place {
+                SquadronCopyPlace::Planet(system) | SquadronCopyPlace::Aboard { system, .. } => {
+                    copied.contains(system)
+                }
+                SquadronCopyPlace::Travelling { .. } => false,
+            };
+            living.contains(id) && (!watched || seen_ids.contains(id))
+        });
+    }
+    for (id, class, place) in seen {
+        move_squadron_copy(world, side, id, class, place, copied);
     }
 }
 

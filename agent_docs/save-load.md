@@ -1,6 +1,6 @@
 ---
 title: "Save/Load System"
-description: "Native and browser save v147, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
+description: "Native and browser save v148, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
 category: "agent-docs"
 created: 2026-03-15
 updated: 2026-12-14
@@ -11,12 +11,12 @@ tags: [save-load, bincode, migration, serialization, wasm, determinism]
 
 `crates/rebellion-data/src/save.rs` owns native files and browser storage.
 `crates/rebellion-app/src/main.rs` converts between a live campaign and the
-serializable snapshot. The current format is v147 (v141: a special force's
+serializable snapshot. The current format is v148 (v141: a special force's
 `on_hidden_mission`; v142: `MissionKind::Autorouting`; v143: module `0xe`
 and the AI's ship names; v144: the free slots' reuse order; v145: the
 special forces' ids and each side's copies of them; v146: the message
-log; v147: the squadrons' ids). v116 to v146 still load (below); no other
-version does.
+log; v147: the squadrons' ids; v148: each side's squadron copies). v116
+to v147 still load (below); no other version does.
 
 v139 keeps v138's layout. A v138 or older save was made before every
 system rolled its energy and raw materials (`RimSystem_vtbc`
@@ -25,7 +25,7 @@ systems hold 0/0. `decode_body` rolls each system left without energy
 from a stream seeded by its id (`seeds::roll_missing_resources`), and a
 side's explored copy still showing 0/0 takes the new values.
 
-## Native format (v147)
+## Native format (v148)
 
 ```text
 [magic: 8 bytes "OPENREB\0"]
@@ -101,6 +101,7 @@ Every mutable campaign subsystem required by the app is serialized:
 | `force_copies` | `rebellion_core::object_views::ForceCopies` (v145, the last field): each special force's object id (its class family and a running number of its own) and, for each side, where its copy of each other-side unit stands: on a seen planet or on a trip to a system it did not see (`ObjectViews::force_copies`). A side keeps one copy of an object, in one container (`FUN_005844e0`), so a unit seen elsewhere leaves the frozen system copy or trip that held it (`object_views::move_force_copy`). The views' own encoding skips it; the loaders put it back. A v144 or older save has none: at load each side's copy of a unit on a planet it sees is placed there (`object_views::place_special_forces`) |
 | `message_log` | `String` (v146, the last field): the message manager as the interactive game's `MessageLog::save_text` writes it, JSON of its messages (text, title, rail, side, unread mark, picture, sounds, assault report, lifetime, posting sub-tick), the categories' posting options and its counters. A message's system is saved by its id. The original saves its message manager with the game (`MessageManager_Load`, `FUN_00488a30`; the messages' texts stand in its saves), so a loaded game keeps its Message Index and each message expires 300 sub-ticks after it was posted, as before the save. Empty in a headless runner's save. A v145 or older save has none and loads with an empty log |
 | `squadron_ids` | `rebellion_core::squadrons::SquadronIds` (v147, the last field): the last running number a squadron's id took and, for each fleet's, planet's and transit's squadrons that have ids, where they stand (the place and entry index, as `squadron_damage` names them) and their ids (`FighterEntry::ids`, `SquadronTransit::ids`). In the original each squadron is an object of its own (`FightSquad`, families `0x1c..0x1f`); the port's entries hold alike squadrons by count, so an entry keeps the ids of its squadrons, its class family over a running number of the port's. The day's step numbers the squadrons without one (`squadrons::number_squadrons`, before the side copies), so a save, a load and a run without either give the same ids. The world's and the transits' own encodings skip them; the loaders put them back (`squadrons::restore_squadron_ids`). A v146 or older save has none: its squadrons take theirs at the next day's numbering |
+| `squadron_copies` | `rebellion_core::object_views::SquadronCopies` (v148, the last field): for each side, where its copy of each other-side squadron stands, by the squadron's id: on a planet, aboard a fleet in orbit (the system and the fleet's serial) or on a trip to a system it did not see (`ObjectViews::squadron_copies`). A side keeps one copy of an object, in one container (`FUN_005844e0`; `FUN_00556390` moves it to its destination), so a squadron seen elsewhere leaves the frozen system, fleet or trip copy that held it (`object_views::move_squadron_copy`), two squadrons on two trips are two, and one seen leaving again is not copied twice. The views' own encoding skips it; the loaders put it back. A v147 or older save has none: each side's copies of the squadrons it sees are placed at the next day's step |
 | `ai_day` | `rebellion_core::ai_schedule::AiDay` (v132, the last field): the current day's AI passes (the passes the day has, those run, the bombardment stream's state, and the day's end owed: the loyalty watch and the days it closes). The app runs one pass a sub-tick, so a save made within a day resumes at its next pass. A v131 or older save was made between days and loads with a finished day |
 | `system_copy_uprisings` | `SystemCopyUprisings` (v131): each side's copies' uprising bit (`+0x88` bit 2) by the system's id (`ObjectViews::system_uprisings`, `ghidra/notes/fog-of-war.md`). The views' own encoding skips it; the loaders put it back. A v130 or older save's copies take each system's own bit at load (`object_views::seed_uprisings`) |
 

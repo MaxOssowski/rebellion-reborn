@@ -830,6 +830,7 @@ impl LiveCampaign<'_> {
                 self.world,
                 &self.troop_transport.squadrons,
             ),
+            squadron_copies: self.world.object_views.squadron_copies.clone(),
         }
     }
 
@@ -890,6 +891,7 @@ impl LiveCampaign<'_> {
         self.world.object_views.system_bits = state.system_copy_bits;
         self.world.object_views.system_uprisings = state.system_copy_uprisings;
         self.world.object_views.force_copies = state.force_copies;
+        self.world.object_views.squadron_copies = state.squadron_copies;
         *self.ai_day = state.ai_day;
         *self.day_rolls = state.day_rolls;
         self.world.products = state.products;

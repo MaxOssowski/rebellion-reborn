@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 147;
+pub const SAVE_VERSION: u32 = 148;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -197,6 +197,10 @@ pub const V145: u32 = 145;
 /// v146: the save without the squadrons' ids (`SaveState::squadron_ids`),
 /// its last field.
 pub const V146: u32 = 146;
+
+/// v147: the save without each side's squadron copies
+/// (`SaveState::squadron_copies`), its last field.
+pub const V147: u32 = 147;
 
 /// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
@@ -424,6 +428,13 @@ fn migrate_body(
             &rebellion_core::squadrons::SquadronIds::default(),
         )?);
     }
+    if version <= V147 {
+        // An older save kept no squadron copies: each side's copies of the
+        // squadrons it sees are placed at the next day's step.
+        body.extend(bincode::serialize(
+            &rebellion_core::object_views::SquadronCopies::default(),
+        )?);
+    }
     Ok((body, tuning))
 }
 
@@ -593,6 +604,7 @@ pub fn decode_body(
         &mut state.troop_transport.squadrons,
         &state.squadron_ids,
     );
+    state.world.object_views.squadron_copies = state.squadron_copies.clone();
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -789,6 +801,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V147 {
+            fields.remove("squadron_copies");
+        }
         if version <= V146 {
             fields.remove("squadron_ids");
         }
@@ -1111,6 +1126,14 @@ pub struct SaveState {
     /// transits, whose own encodings skip them. An older save has none: its
     /// squadrons take theirs at the next day's numbering.
     pub squadron_ids: rebellion_core::squadrons::SquadronIds,
+    // ── v148: each side's squadron copies ───────────────────────────────
+    /// Where each side's copy of each other-side squadron stands, by the
+    /// squadron's id (`ObjectViews::squadron_copies`): on a planet, aboard
+    /// a fleet in orbit, or on a trip. It stays the last field; the views'
+    /// own encoding skips it, and the loaders put it back. An older save
+    /// has none: each side's copies of the squadrons it sees are placed at
+    /// the next day's step.
+    pub squadron_copies: rebellion_core::object_views::SquadronCopies,
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -2001,6 +2024,7 @@ pub(crate) mod tests {
             force_copies: rebellion_core::object_views::ForceCopies::default(),
             message_log: String::new(),
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
+            squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
         }
     }
 
@@ -2533,9 +2557,18 @@ pub(crate) mod tests {
         bincode::serialize(&String::new()).unwrap().len() + squadron_ids_tail()
     }
 
-    /// The length of the empty squadron ids v147 added.
+    /// The length of the empty squadron ids v147 added, and what came
+    /// after.
     fn squadron_ids_tail() -> usize {
         bincode::serialize(&rebellion_core::squadrons::SquadronIds::default())
+            .unwrap()
+            .len()
+            + squadron_copies_tail()
+    }
+
+    /// The length of the empty squadron copies v148 added.
+    fn squadron_copies_tail() -> usize {
+        bincode::serialize(&rebellion_core::object_views::SquadronCopies::default())
             .unwrap()
             .len()
     }
@@ -3628,6 +3661,57 @@ pub(crate) mod tests {
             loaded.squadron_ids,
             rebellion_core::squadrons::SquadronIds::default()
         );
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_each_side_s_squadron_copies() {
+        // SaveState::squadron_copies (v148): a side's one copy of each
+        // squadron (FUN_005844e0) stays where it stood across a save; the
+        // views' own encoding skips it.
+        use rebellion_core::object_views::SquadronCopyPlace;
+        let saves_dir = tmp_dir("squadron_copies");
+        let mut state = minimal_save_state();
+        let id = rebellion_core::ids::DatId::new(0x1c00_0003);
+        let place = SquadronCopyPlace::Travelling {
+            to: rebellion_core::ids::DatId::new(0x9000_0002),
+            arrival: 40,
+        };
+        state.squadron_copies.empire.insert(id, place);
+        save_slot(&saves_dir, 0, "Copies", &state, &[]).expect("save");
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        assert_eq!(
+            loaded
+                .world
+                .object_views
+                .squadron_copies
+                .place(rebellion_core::dat::Faction::Empire, id),
+            Some(place)
+        );
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut fresh = loaded.clone();
+        fresh.squadron_copies = Default::default();
+        assert_ne!(
+            compute_state_fingerprint(&fresh).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v147_save_loads_with_no_squadron_copies() {
+        // port: a v147 save kept no squadron copies; each side's copies of
+        // the squadrons it sees are placed at the next day's step.
+        let saves_dir = tmp_dir("v147_squadron_copies");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V147, squadron_copies_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v147 save migrates");
+        assert_eq!(loaded.squadron_copies, Default::default());
         assert_eq!(
             meta.state_fingerprint,
             compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()

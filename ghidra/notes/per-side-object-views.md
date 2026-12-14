@@ -196,3 +196,18 @@ day-34 save: the Alliance's copies of Luke, Leia, Han and Chewbacca stay in
 its copy of Jabba's Palace after the masters reach Coruscant
 (`jabba-palace.md`). port: `object_views::record_own_captives`.
 
+
+port (v147, v148): each squadron is an object of its own in the original
+(`FightSquad`, families `0x1c..0x1f`), but the port's squadrons are entries
+of a class and a count. Each entry now keeps its squadrons' ids
+(`FighterEntry::ids`, `SquadronTransit::ids`; `squadrons::number_squadrons`
+at the day's step), and `ObjectViews::squadron_copies` keeps where each
+side's copy of each other-side squadron stands: on a planet, aboard a fleet
+in orbit, or on a trip (`FUN_005844e0`: one copy per side; `FUN_00556390`
+moves it to its destination). When the copy moves
+(`object_views::move_squadron_copy`), one of its class leaves the frozen
+system, fleet or trip copy that held it. A side copies a squadron leaving
+once, by its own copy, so two squadrons on two trips arriving the same day
+are two and a trip seen on two days is copied once. The copies of a system
+whose copies are taken today (seen now, seen the day before, or pushed) are
+rebuilt from the live system, so a copy there is placed, not taken from.

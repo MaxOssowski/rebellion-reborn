@@ -1177,6 +1177,7 @@ impl ReplayRuntime {
             force_copies,
             message_log: _,
             squadron_ids,
+            squadron_copies,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1194,6 +1195,7 @@ impl ReplayRuntime {
         world.object_views.system_bits = system_copy_bits;
         world.object_views.system_uprisings = system_copy_uprisings;
         world.object_views.force_copies = force_copies;
+        world.object_views.squadron_copies = squadron_copies;
         world.products = products;
         let mut manufacturing = manufacturing;
         crate::save::restore_production_fleets(
@@ -1480,6 +1482,7 @@ impl ReplayRuntime {
                 &self.world,
                 &self.states.troop_transport.squadrons,
             ),
+            squadron_copies: self.world.object_views.squadron_copies.clone(),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1821,6 +1824,7 @@ mod tests {
             force_copies: rebellion_core::object_views::ForceCopies::default(),
             message_log: String::new(),
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
+            squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }
