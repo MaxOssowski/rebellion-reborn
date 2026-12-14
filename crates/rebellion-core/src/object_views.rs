@@ -2584,6 +2584,9 @@ pub fn setup(world: &mut GameWorld) {
 /// A new campaign's first views, in the app and the headless runners
 /// alike: the setup push ([`setup`], `FUN_0051b990` at setup stage `0x18`)
 /// and the Empire's push of Yavin, taken at once by the day's view step.
+/// The squadrons take their ids first, so the copies the push makes
+/// record where each one stands (`squadron_copies`, `FUN_005844e0`); no
+/// squadron is in transit before the first day.
 pub fn start(
     world: &mut GameWorld,
     movement: &MovementState,
@@ -2591,6 +2594,7 @@ pub fn start(
     transport: &TroopTransportState,
     uprisings: &crate::uprising::UprisingState,
 ) {
+    crate::squadrons::number_squadrons(world, &mut crate::squadrons::SquadronTransits::default());
     setup(world);
     advance_extras(world, movement, missions, transport);
     advance_with_uprisings(world, transport, movement, uprisings);

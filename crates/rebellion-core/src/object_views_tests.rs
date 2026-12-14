@@ -3107,3 +3107,36 @@ fn a_squadron_lost_on_its_trip_leaves_no_copy() {
     day(&mut setup, &missions);
     assert_eq!(alliance_place(&setup, id), None);
 }
+
+#[test]
+fn squadrons_in_a_push_taken_at_the_start_leave_its_copy_when_seen_elsewhere() {
+    // A push taken at the start (the Empire's of Yavin, FUN_0051b990)
+    // copies the system with its squadrons; one copy per side
+    // (FUN_005844e0): seen later on Coruscant, the squadron leaves it.
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let tie = imperial_tie(&mut setup.world);
+    planet_ties(&mut setup.world, chandrila, tie, 1);
+    setup
+        .world
+        .object_views
+        .pushes
+        .push((Faction::Alliance, chandrila));
+    start(
+        &mut setup.world,
+        &setup.movement,
+        &missions,
+        &setup.transport,
+        &crate::uprising::UprisingState::default(),
+    );
+    assert_eq!(
+        alliance_copy_of(&setup, chandrila).fighters,
+        [(DatId::new(0x1c00_0005), 1)]
+    );
+    let entry = setup.world.systems[chandrila].fighters.remove(0);
+    setup.world.systems[coruscant].fighters.push(entry);
+    fleet(&mut setup.world, coruscant, true);
+    day(&mut setup, &missions);
+    assert_eq!(alliance_copy_of(&setup, chandrila).fighters, []);
+}
