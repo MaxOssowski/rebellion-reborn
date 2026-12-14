@@ -160,7 +160,7 @@ pub fn apparent_system<'a>(
 ) -> Option<std::borrow::Cow<'a, rebellion_core::world::System>> {
     use std::borrow::Cow;
     let value = world.systems.get(system)?;
-    if sees_everything(world) || value.control.is_controlled_by(player) {
+    if sees_everything(world) {
         return Some(Cow::Borrowed(value));
     }
     let explored = |yes: bool| {
@@ -170,6 +170,23 @@ pub fn apparent_system<'a>(
             rebellion_core::dat::ExplorationStatus::Unexplored
         }
     };
+    // The side's own system is explored to it (`side_explored`): its copy
+    // is live, and the map's tracks read the copy's explored bit
+    // (`FUN_0045c240`, `+0x88` bit 1). The port's shared field, the
+    // master's, can stay clear on a Rim system taken by a landing. With no
+    // copy (a test's or a fixture's world) the system's own bit.
+    if value.control.is_controlled_by(player) {
+        let status = world
+            .object_views
+            .system(player, value.dat_id)
+            .map_or(value.exploration_status, |_| explored(true));
+        if value.exploration_status == status {
+            return Some(Cow::Borrowed(value));
+        }
+        let mut shown = value.clone();
+        shown.exploration_status = status;
+        return Some(Cow::Owned(shown));
+    }
     match world.object_views.system(player, value.dat_id) {
         Some(view) if !view.live => {
             let mut shown = value.clone();
@@ -462,5 +479,26 @@ mod tests {
         bare.systems[at].exploration_status = ExplorationStatus::Unexplored;
         let shown = apparent_system(&bare, Faction::Alliance, at).unwrap();
         assert_eq!(shown.exploration_status, ExplorationStatus::Unexplored);
+    }
+
+    #[test]
+    fn a_system_the_side_took_unexplored_shows_explored_to_it() {
+        // The owner's copy is live and explored (side_explored); the map's
+        // tracks read that bit (FUN_0045c240, FUN_0045c450). User save
+        // 14.12: Pzob, neutral and unpopulated, taken by assault, kept the
+        // master's bit clear and lost its energy and raw material tracks.
+        let mut world = GameWorld::default();
+        let at = system(&mut world, 7);
+        world.systems[at].dat_id = DatId::new(0x9200_0007);
+        world.systems[at].exploration_status = ExplorationStatus::Unexplored;
+        world.systems[at].control = ControlKind::Controlled(Faction::Alliance);
+        world.systems[at].total_energy = 12;
+        rebellion_core::object_views::setup(&mut world);
+        let shown = apparent_system(&world, Faction::Alliance, at).unwrap();
+        assert_eq!(shown.exploration_status, ExplorationStatus::Explored);
+        assert_eq!(shown.total_energy, 12);
+        // The other side sees it through its own copy's bit.
+        let other = apparent_system(&world, Faction::Empire, at).unwrap();
+        assert_eq!(other.exploration_status, ExplorationStatus::Unexplored);
     }
 }
