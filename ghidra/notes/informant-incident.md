@@ -55,9 +55,40 @@ INFORMTB's rows (threshold, code): (1,1) (2,2) (3,3) (4,4) (5,7) (6,8)
 | 3 | units `0x10..0x20` and defense facilities `0x22..0x28` |
 | 4 | managers `0xa0..0xb0` and facilities `0x28..0x30` |
 | 7 | fleets `0x08..0x10` and all objects twice (`1..0xff`) |
-| 8 | everything, through the side's slot `+0x24` |
+| 8 | the system's own fields (slot `+0x24`); of its children only fleets `0x08..0x10`, units `0x10..0x20`, facilities `0x20..0x30` and managers `0xa0..0xb0`; each fleet's children all (`1..0xff`); each capital ship's children `0x10..0x20` only (read 2026-12-15, below) |
 | 9 | characters and special forces `0x30..0x40` |
-| 10 | everything (`1..0xff`), through slot `+0x24` |
+| 10 | the system's own fields (slot `+0x24`) and all its children, each fleet's and each capital ship's (`1..0xff`) |
+
+## Levels 8 and 10 in the machine code (read 2026-12-15)
+
+Reconnaissance pushes level 8 (`FUN_0056bee0`), Espionage level 10
+(`FUN_00573610`). `FUN_0050d5a0` fills three range lists before the walk
+(objdump of REBEXE.EXE; each range is stored by `FUN_00520580` into the
+list `ecx` names):
+
+- `[esp+0x68]`, four entries: the system's direct children, synced by
+  `FUN_004f7e30` per range;
+- `[esp+0x18]`, one entry: each fleet's children (the walk
+  `FUN_004ffe70(system, 4)`);
+- `[esp+0x38]`, one entry: each capital ship's children
+  (`GetFleetCapitalShips`).
+
+Level 8 (`0x50d9d0..0x50db64`): `[esp+0x68]` = `0x20..0x30`, `0x10..0x20`,
+`0xa0..0xb0`, `0x08..0x10`; `[esp+0x18]` = `1..0xff`; `[esp+0x38]` =
+`0x10..0x20`. Level 10: `1..0xff` in all three. Both take the system's own
+fields through slot `+0x24` (the `test ebx, ebx` branch at `0x50dd3f`;
+level 8 leaves `ebx` = `0x10`). Level 8's store to `[esp+0x34]` is never
+read.
+
+So a Reconnaissance does not copy the system's characters (`0x30..0x3c`),
+special forces (`0x3c..0x40`) or missions (`0x40..0x7f`) on the planet,
+nor anything aboard a capital ship but its regiments and squadrons; an
+Espionage copies all of them. Fleets, their ships and squadrons, the
+planet's regiments, squadrons, defenses, facilities and production are the
+same at both levels.
+
+Port (2026-12-15): not yet. Every push copies the whole system
+(`object_views::queue_push`).
 
 ## Port (2026-10-17)
 
