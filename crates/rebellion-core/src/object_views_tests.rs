@@ -3292,3 +3292,177 @@ fn a_squadron_joining_a_fleet_in_a_watched_system_shows_in_its_full_copy() {
     day(&mut setup, &missions);
     assert_eq!(fleet_copy(&setup), [(DatId::new(0x1c00_0005), 1)]);
 }
+
+#[test]
+fn a_reconnaissance_copies_the_systems_forces_but_not_its_people_or_missions() {
+    // Event319_Handle (FUN_0050d5a0) level 8 (FUN_0056bee0) copies the
+    // system's children 0x08..0x30 and 0xa0..0xb0 and the regiments and
+    // squadrons aboard capital ships, not its characters (0x30..0x3c),
+    // special forces (0x3c..0x40) or missions (0x40..0x7f); level 10
+    // (FUN_00573610) copies all (ghidra/notes/informant-incident.md).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    battery(&mut setup.world, chandrila);
+    let force = setup
+        .world
+        .special_forces
+        .insert(crate::world::SpecialForceUnit {
+            class_dat_id: DatId::new(0x3c00_0002),
+            is_alliance: false,
+            skills: [0; 8],
+            on_mission: false,
+            on_hidden_mission: false,
+        });
+    setup.world.systems[chandrila].special_forces.push(force);
+    let vader = DatId::new(0x3000_0001);
+    setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    let imperial = setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    let piett = DatId::new(0x3000_0004);
+    let aboard = setup.world.characters.insert(crate::world::Character {
+        dat_id: piett,
+        current_system: Some(chandrila),
+        current_fleet: Some(imperial),
+        ..Default::default()
+    });
+    setup.world.fleets[imperial].characters.push(aboard);
+    let mut missions = crate::missions::MissionState::new();
+    let agent = setup.world.characters.insert(crate::world::Character {
+        dat_id: DatId::new(0x3000_0009),
+        is_empire: true,
+        current_system: Some(setup.coruscant),
+        ..Default::default()
+    });
+    missions.dispatch(crate::missions::MissionRequest::single(
+        crate::missions::MissionKind::Diplomacy,
+        crate::missions::MissionFaction::Empire,
+        agent,
+        chandrila,
+        None,
+        0,
+    ));
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Recon);
+    day(&mut setup, &missions);
+    let view = alliance_system_view(&setup).unwrap();
+    assert!(!view.live);
+    assert_eq!(view.defense_facilities.len(), 1);
+    assert!(view.characters.is_empty());
+    assert!(view.special_forces.is_empty());
+    assert!(alliance_view(&setup).is_some());
+    let extras = alliance_extras(&setup, chandrila).unwrap();
+    assert_eq!(extras.fleets.len(), 1);
+    assert!(extras.missions.is_empty());
+    let details = alliance_details(&setup, chandrila).unwrap();
+    assert_eq!(details.fleets.len(), 1);
+    assert!(details.fleets[0].characters.is_empty());
+    assert!(details.missions.is_empty());
+    let views = &setup.world.object_views;
+    assert!(views.character(Faction::Alliance, vader).is_none());
+    assert!(views.character(Faction::Alliance, piett).is_none());
+    assert!(views.force_copies.place(Faction::Alliance, force).is_none());
+
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Full);
+    day(&mut setup, &missions);
+    let view = alliance_system_view(&setup).unwrap();
+    assert_eq!(view.characters, [vader]);
+    assert_eq!(view.special_forces, [(DatId::new(0x3c00_0002), false)]);
+    assert_eq!(
+        alliance_extras(&setup, chandrila).unwrap().missions.len(),
+        1
+    );
+    let details = alliance_details(&setup, chandrila).unwrap();
+    assert_eq!(details.fleets[0].characters, [piett]);
+    assert_eq!(details.missions.len(), 1);
+    let views = &setup.world.object_views;
+    assert!(views.character(Faction::Alliance, vader).is_some());
+    assert!(views.character(Faction::Alliance, piett).is_some());
+    assert!(views.force_copies.place(Faction::Alliance, force).is_some());
+}
+
+#[test]
+fn a_reconnaissance_keeps_the_people_and_missions_a_copy_already_held() {
+    // Level 8 leaves the copy's characters, special forces and missions as
+    // they were (FUN_0050d5a0 syncs none of their families).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    let vader = DatId::new(0x3000_0001);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    let first = setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    let second = setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    let piett = DatId::new(0x3000_0004);
+    let aboard = setup.world.characters.insert(crate::world::Character {
+        dat_id: piett,
+        current_system: Some(chandrila),
+        current_fleet: Some(second),
+        ..Default::default()
+    });
+    setup.world.fleets[second].characters.push(aboard);
+    setup
+        .world
+        .object_views
+        .queue_push(Faction::Alliance, chandrila);
+    day(&mut setup, &missions);
+    setup.world.characters[key].current_system = Some(setup.coruscant);
+    setup.world.fleets[second].characters.clear();
+    setup.world.fleets[first].characters.push(aboard);
+    setup.world.characters[aboard].current_fleet = Some(first);
+    // A character and squadrons the copy saw on their way in.
+    let id = setup.world.systems[chandrila].dat_id;
+    let coming = TravellerCopy::Character {
+        id: DatId::new(0x3000_0007),
+        arrival: 9,
+    };
+    let extras = setup
+        .world
+        .object_views
+        .extras_mut(Faction::Alliance)
+        .unwrap()
+        .get_mut(&id)
+        .unwrap();
+    extras.travellers = vec![
+        coming.clone(),
+        TravellerCopy::Squadron {
+            class: DatId::new(0x1c00_0005),
+            is_alliance: false,
+            count: 2,
+            arrival: 9,
+        },
+    ];
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Recon);
+    day(&mut setup, &missions);
+    assert_eq!(alliance_system_view(&setup).unwrap().characters, [vader]);
+    let details = alliance_details(&setup, chandrila).unwrap();
+    assert!(details.fleets[0].characters.is_empty());
+    assert_eq!(details.fleets[1].characters, [piett]);
+    // The squadrons on their way in are copied anew: none now.
+    assert_eq!(
+        alliance_extras(&setup, chandrila).unwrap().travellers,
+        [coming]
+    );
+}

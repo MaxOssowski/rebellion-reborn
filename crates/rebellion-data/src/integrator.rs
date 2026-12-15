@@ -1561,7 +1561,9 @@ impl PerceptionIntegrator {
         for effect in &result.effects {
             match effect {
                 // R6: EVT_INFORMANT_INTEL — Espionage resolved with intel.
-                MissionEffect::SystemIntelligenceGathered { system, faction } => {
+                MissionEffect::SystemIntelligenceGathered {
+                    system, faction, ..
+                } => {
                     self.emit(
                         SYS_MISSIONS,
                         EVT_INFORMANT_INTEL,
@@ -2139,12 +2141,19 @@ fn apply_mission_effects_inner(
             MissionEffect::UprisingIncident(event) => {
                 rebellion_core::uprising::apply_uprising_event(world, event);
             }
-            MissionEffect::SystemIntelligenceGathered { system, faction } => {
+            MissionEffect::SystemIntelligenceGathered {
+                system,
+                faction,
+                level,
+            } => {
                 // Event319_Handle explores the side's copy only
                 // (object_views::side_explored, ghidra/notes/fog-of-war.md);
                 // Event319_Handle (FUN_0050d5a0): the side's copies of the
-                // system's objects take their state.
-                world.object_views.queue_push((*faction).into(), *system);
+                // system's objects take their state, as far as its level
+                // reaches.
+                world
+                    .object_views
+                    .queue_push_at((*faction).into(), *system, *level);
             }
             MissionEffect::CharacterRecruited {
                 character,

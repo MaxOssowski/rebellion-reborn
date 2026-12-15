@@ -1113,6 +1113,7 @@ impl Run<'_> {
                 out.push(MissionEffect::SystemIntelligenceGathered {
                     system: self.location,
                     faction,
+                    level: crate::object_views::PushLevel::Full,
                 });
             }
         }
@@ -3099,6 +3100,7 @@ mod tests {
             assert!(out.contains(&MissionEffect::SystemIntelligenceGathered {
                 system: here,
                 faction,
+                level: crate::object_views::PushLevel::Full,
             }));
         }
         // Detected: slot +0x1dc receives 3 in phase 2.

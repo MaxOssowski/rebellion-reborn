@@ -1896,12 +1896,19 @@ pub fn apply_advance_effects(world: &mut GameWorld, effects: &[MissionEffect]) {
                 skill,
                 amount,
             } => raise_skill(world, *character, *skill, *amount),
-            MissionEffect::SystemIntelligenceGathered { system, faction } => {
+            MissionEffect::SystemIntelligenceGathered {
+                system,
+                faction,
+                level,
+            } => {
                 // Event319_Handle explores the side's copy only
                 // (object_views::side_explored, ghidra/notes/fog-of-war.md);
                 // Event319_Handle (FUN_0050d5a0): the side's copies of the
-                // system's objects take their state.
-                world.object_views.queue_push((*faction).into(), *system);
+                // system's objects take their state, as far as its level
+                // reaches.
+                world
+                    .object_views
+                    .queue_push_at((*faction).into(), *system, *level);
             }
             MissionEffect::EncounterBegan {
                 member,
@@ -2666,6 +2673,8 @@ pub enum MissionEffect {
         system: SystemKey,
         /// Faction that gained the intelligence.
         faction: MissionFaction,
+        /// What the push copies (`Event319_Handle` level 8 or another).
+        level: crate::object_views::PushLevel,
     },
 
     /// An Incite Uprising member's success ran the uprising incident
@@ -4886,17 +4895,19 @@ impl MissionSystem {
                         effects.push(MissionEffect::SystemIntelligenceGathered {
                             system: target,
                             faction: mission.faction,
+                            level: crate::object_views::PushLevel::Full,
                         });
                     }
                 }
                 // FUN_0056bee0: observation level 8 for the mission's side
-                // at a system target (Event319_Handle(8, side)). port: the
-                // port reveals the system, as for Espionage's level 10.
+                // at a system target (Event319_Handle(8, side)): no
+                // characters, special forces or missions (PushLevel::Recon).
                 MissionKind::Reconnaissance => {
                     if world.systems.contains_key(target) {
                         effects.push(MissionEffect::SystemIntelligenceGathered {
                             system: target,
                             faction: mission.faction,
+                            level: crate::object_views::PushLevel::Recon,
                         });
                     }
                 }
@@ -7438,6 +7449,7 @@ mod tests {
                 .contains(&MissionEffect::SystemIntelligenceGathered {
                     system: here,
                     faction: MissionFaction::Alliance,
+                    level: crate::object_views::PushLevel::Full,
                 }));
         }
     }
@@ -7466,6 +7478,7 @@ mod tests {
             .contains(&MissionEffect::SystemIntelligenceGathered {
                 system: here,
                 faction: MissionFaction::Alliance,
+                level: crate::object_views::PushLevel::Recon,
             }));
     }
 

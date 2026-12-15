@@ -87,8 +87,12 @@ Espionage copies all of them. Fleets, their ships and squadrons, the
 planet's regiments, squadrons, defenses, facilities and production are the
 same at both levels.
 
-Port (2026-12-15): not yet. Every push copies the whole system
-(`object_views::queue_push`).
+Port (2026-12-15): `object_views::PushLevel::Recon`. A Reconnaissance
+alone (no fuller push that day, the copy neither seen nor live the day
+before) copies the system's fields, fleets, regiments, squadrons and
+facilities, and keeps the copy's planet characters, special forces,
+missions, the characters aboard its fleets, and the characters and
+special forces on their way in, as it held them.
 
 ## Port (2026-10-17)
 
