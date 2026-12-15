@@ -398,6 +398,7 @@ pub fn days_text(value: u32, valid: bool) -> String {
 pub fn draw_build_selection(
     ctx: &egui::Context,
     world: &GameWorld,
+    movement: &rebellion_core::movement::MovementState,
     manufacturing: &ManufacturingState,
     en_route: &[Delivery],
     state: &mut BuildSelectionState,
@@ -411,6 +412,7 @@ pub fn draw_build_selection(
     let window = window_rect(layout);
     let estimate: BuildEstimate = estimate(
         world,
+        movement,
         manufacturing,
         en_route,
         dialog.system,
@@ -1000,6 +1002,7 @@ mod tests {
                 if let Some(action) = draw_build_selection(
                     ctx,
                     world,
+                    &rebellion_core::movement::MovementState::new(),
                     &manufacturing,
                     &[],
                     state,
@@ -1425,6 +1428,7 @@ mod tests {
                         let _ = draw_build_selection(
                             ctx,
                             &world,
+                            &rebellion_core::movement::MovementState::new(),
                             &manufacturing,
                             &[],
                             &mut state,

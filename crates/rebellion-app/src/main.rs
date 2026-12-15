@@ -6887,6 +6887,7 @@ async fn main() {
                     match draw_build_selection(
                         ctx,
                         &world,
+                        &movement_state,
                         &mfg_state,
                         delivery_state.en_route(),
                         &mut build_selection_state,
@@ -6937,6 +6938,7 @@ async fn main() {
                         interface_test_fixture::emit_production(
                             request,
                             &world,
+                            &movement_state,
                             &mfg_state,
                             delivery_state.en_route(),
                             &system_window_state,

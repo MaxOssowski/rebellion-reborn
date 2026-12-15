@@ -473,6 +473,7 @@ pub fn lacks_fleet_room(
 )]
 pub fn estimate(
     world: &GameWorld,
+    movement: &crate::movement::MovementState,
     manufacturing: &ManufacturingState,
     en_route: &[Delivery],
     system: SystemKey,
@@ -484,7 +485,8 @@ pub fn estimate(
     carried: &dyn Fn(crate::ids::FleetKey) -> usize,
 ) -> BuildEstimate {
     let (refined, maintenance) = unit_costs(world, kind).unwrap_or_default();
-    let destination = crate::products::delivery_system(world, manufacturing, system, area);
+    let destination =
+        crate::products::delivery_system_moving(world, movement, manufacturing, system, area);
     let maintenance = maintenance.saturating_mul(count);
     BuildEstimate {
         refined_material: refined.saturating_mul(count),
@@ -741,6 +743,55 @@ mod tests {
         );
     }
 
+    // FUN_00555f90 times the trip between both ends' systems
+    // (FUN_00555b30); a fleet in flight already stands in its move's
+    // destination (FUN_00556390), so a Destination fleet flying away from
+    // the yard is that far away.
+    #[test]
+    fn an_estimate_times_the_trip_to_where_a_flying_destination_fleet_lands() {
+        let mut world = catalog();
+        let home = system(&mut world, 0);
+        let away = system(&mut world, 200);
+        yard(&mut world, home, 0x2900_0002, true);
+        let regiment = BuildableKind::Troop(DatId::new(0x1000_0001));
+        let fleet = world.insert_fleet(crate::world::Fleet {
+            location: home,
+            is_alliance: true,
+            ..Default::default()
+        });
+        let mut manufacturing = ManufacturingState::new();
+        assert!(manufacturing.set_fleet_destination(
+            home,
+            ProductionArea::TrainingFacility,
+            fleet,
+            home
+        ));
+        let mut movement = crate::movement::MovementState::new();
+        let deployment = |movement: &crate::movement::MovementState| {
+            estimate(
+                &world,
+                movement,
+                &manufacturing,
+                &[],
+                home,
+                ProductionArea::TrainingFacility,
+                regiment,
+                1,
+                true,
+                ROOMY,
+                &|_| 0,
+            )
+            .deployment
+        };
+        assert_eq!(deployment(&movement), 0);
+        assert!(movement.order(fleet, home, away, 50));
+        assert_eq!(
+            deployment(&movement),
+            transit_days(&world, regiment, home, away)
+        );
+        assert!(deployment(&movement) > 0);
+    }
+
     // FUN_00538220: both costs times the quantity; FUN_00528d30 the best
     // completion from the manager's yards; FUN_00555f90 the trip to its
     // destination.
@@ -756,6 +807,7 @@ mod tests {
 
         let at_home = estimate(
             &world,
+            &crate::movement::MovementState::new(),
             &manufacturing,
             &[],
             home,
@@ -779,6 +831,7 @@ mod tests {
         manufacturing.set_destination(home, ProductionArea::TrainingFacility, away);
         let sent = estimate(
             &world,
+            &crate::movement::MovementState::new(),
             &manufacturing,
             &[],
             home,
@@ -795,6 +848,7 @@ mod tests {
         // No training facility of the side: nothing can build it.
         let empire = estimate(
             &world,
+            &crate::movement::MovementState::new(),
             &manufacturing,
             &[],
             away,
@@ -820,6 +874,7 @@ mod tests {
         let priced = |count, unallocated| {
             estimate(
                 &world,
+                &crate::movement::MovementState::new(),
                 &manufacturing,
                 &[],
                 home,
@@ -887,6 +942,7 @@ mod tests {
                      count| {
             estimate(
                 world,
+                &crate::movement::MovementState::new(),
                 manufacturing,
                 en_route,
                 home,
@@ -1038,6 +1094,7 @@ mod tests {
         let valid = |manufacturing: &ManufacturingState, count| {
             estimate(
                 &world,
+                &crate::movement::MovementState::new(),
                 manufacturing,
                 &[],
                 home,

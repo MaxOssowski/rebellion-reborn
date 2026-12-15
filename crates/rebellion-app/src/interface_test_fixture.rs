@@ -7800,6 +7800,7 @@ struct FixtureProduction {
 fn production_report(
     request: FixtureRequest,
     world: &GameWorld,
+    movement: &rebellion_core::movement::MovementState,
     manufacturing: &ManufacturingState,
     en_route: &[rebellion_core::delivery::Delivery],
     systems: &SystemWindowState,
@@ -7870,6 +7871,7 @@ fn production_report(
         .unallocated();
         rebellion_core::build_selection::estimate(
             world,
+            movement,
             manufacturing,
             en_route,
             primary,
@@ -7933,6 +7935,7 @@ fn production_report(
 pub fn emit_production(
     request: FixtureRequest,
     world: &GameWorld,
+    movement: &rebellion_core::movement::MovementState,
     manufacturing: &ManufacturingState,
     en_route: &[rebellion_core::delivery::Delivery],
     systems: &SystemWindowState,
@@ -7953,6 +7956,7 @@ pub fn emit_production(
     let Some(report) = production_report(
         request,
         world,
+        movement,
         manufacturing,
         en_route,
         systems,

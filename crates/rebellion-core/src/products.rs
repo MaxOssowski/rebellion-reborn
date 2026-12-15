@@ -622,13 +622,31 @@ pub fn delivery_system(
     system: SystemKey,
     area: ProductionArea,
 ) -> SystemKey {
+    delivery_system_moving(
+        world,
+        &crate::movement::MovementState::new(),
+        manufacturing,
+        system,
+        area,
+    )
+}
+
+/// [`delivery_system`] with the fleets' flights: a fleet Destination in
+/// flight stands at its move's destination, the container the move put it
+/// in at once (`FUN_00556390`; [`container_system_moving`]).
+#[must_use]
+pub fn delivery_system_moving(
+    world: &GameWorld,
+    movement: &crate::movement::MovementState,
+    manufacturing: &ManufacturingState,
+    system: SystemKey,
+    area: ProductionArea,
+) -> SystemKey {
     manufacturing
         .destination_fleet(system, area)
-        .and_then(|fleet| world.fleets.get(fleet))
-        .map_or_else(
-            || manufacturing.destination(system, area).unwrap_or(system),
-            |fleet| fleet.location,
-        )
+        .filter(|fleet| world.fleets.contains_key(*fleet))
+        .and_then(|fleet| container_system_moving(world, movement, Container::Fleet(fleet)))
+        .unwrap_or_else(|| manufacturing.destination(system, area).unwrap_or(system))
 }
 
 /// The `0x300` handler (`Event300_GameObjExistingChanged_Handle`,
