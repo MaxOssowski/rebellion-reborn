@@ -1113,7 +1113,7 @@ impl Run<'_> {
                 out.push(MissionEffect::SystemIntelligenceGathered {
                     system: self.location,
                     faction,
-                    level: crate::object_views::PushLevel::Full,
+                    level: crate::object_views::PushLevel::Encounter,
                 });
             }
         }
@@ -3100,7 +3100,7 @@ mod tests {
             assert!(out.contains(&MissionEffect::SystemIntelligenceGathered {
                 system: here,
                 faction,
-                level: crate::object_views::PushLevel::Full,
+                level: crate::object_views::PushLevel::Encounter,
             }));
         }
         // Detected: slot +0x1dc receives 3 in phase 2.
@@ -3116,7 +3116,9 @@ mod tests {
         assert!(world.characters[luke].heritage_known);
         // The encounter's push (FUN_0055ff60, level 6) explores the sides'
         // copies, not the system's own bit (ghidra/notes/fog-of-war.md).
-        assert!(world.object_views.pushes.iter().any(|(_, at)| *at == here));
+        assert!(world.object_views.partial_pushes.iter().any(
+            |(_, at, level)| *at == here && *level == crate::object_views::PushLevel::Encounter
+        ));
     }
 
     #[test]

@@ -1208,8 +1208,11 @@ fn a_bombardment_pushes_the_system_into_both_sides_copies() {
         &crate::bombardment::BombardmentOutcome::default(),
     );
     assert_eq!(
-        setup.world.object_views.pushes,
-        [(Faction::Alliance, chandrila), (Faction::Empire, chandrila)]
+        setup.world.object_views.partial_pushes,
+        [
+            (Faction::Alliance, chandrila, PushLevel::Bombardment),
+            (Faction::Empire, chandrila, PushLevel::Bombardment)
+        ]
     );
 }
 
@@ -3465,4 +3468,332 @@ fn a_reconnaissance_keeps_the_people_and_missions_a_copy_already_held() {
         alliance_extras(&setup, chandrila).unwrap().travellers,
         [coming]
     );
+}
+
+#[test]
+fn an_encounter_push_copies_the_fleets_and_their_ships_only() {
+    // Event319_Handle (FUN_0050d5a0) level 6 (an encounter FUN_0055ff60,
+    // the Final Battle FUN_0054b040): system children 0x08..0x10 and each
+    // fleet's 1..0xff, no ship children, and of the system's own fields
+    // only explored (FUN_0050fc80) and populated (FUN_0050fbf0)
+    // (ghidra/notes/informant-incident.md).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    battery(&mut setup.world, chandrila);
+    let vader = DatId::new(0x3000_0001);
+    setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    let tie = setup
+        .world
+        .fighter_classes
+        .insert(crate::world::FighterClass {
+            dat_id: DatId::new(0x1c00_0005),
+            ..Default::default()
+        });
+    let imperial = setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    setup.world.fleets[imperial]
+        .fighters
+        .push(crate::world::FighterEntry {
+            class: tie,
+            count: 2,
+            carrier: None,
+            damage: None,
+            ids: Vec::new(),
+        });
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    day(&mut setup, &missions);
+    let view = alliance_system_view(&setup).unwrap();
+    assert!(!view.live);
+    assert!(view.is_populated);
+    assert_eq!(view.control, ControlKind::Uncontrolled);
+    assert!(view.defense_facilities.is_empty());
+    assert!(view.characters.is_empty());
+    assert!(alliance_view(&setup).is_none());
+    assert_eq!(alliance_extras(&setup, chandrila).unwrap().fleets.len(), 1);
+    let details = alliance_details(&setup, chandrila).unwrap();
+    assert_eq!(details.fleets.len(), 1);
+    assert!(details.fleets[0].fighters.is_empty());
+    assert!(setup
+        .world
+        .object_views
+        .character(Faction::Alliance, vader)
+        .is_none());
+
+    // A copy that held the planet keeps it as it was.
+    setup
+        .world
+        .object_views
+        .queue_push(Faction::Alliance, chandrila);
+    day(&mut setup, &missions);
+    setup.world.systems[chandrila].defense_facilities.clear();
+    setup.world.systems[chandrila].control = ControlKind::Uncontrolled;
+    setup.world.fleets[imperial].fighters.clear();
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    day(&mut setup, &missions);
+    let view = alliance_system_view(&setup).unwrap();
+    assert_eq!(view.defense_facilities.len(), 1);
+    assert_eq!(view.control, ControlKind::Controlled(Faction::Empire));
+    assert_eq!(view.characters, [vader]);
+    assert!(alliance_view(&setup).is_some());
+    let details = alliance_details(&setup, chandrila).unwrap();
+    assert_eq!(details.fleets[0].fighters, [(DatId::new(0x1c00_0005), 2)]);
+}
+
+#[test]
+fn a_bombardment_push_copies_the_planet_and_its_people_not_the_fleets() {
+    // Event319_Fire (FUN_005650f0) pushes level 11: the system's own fields
+    // and children 0x10..0x40 and 0xa0..0xb0, no fleet list and no mission
+    // range (ghidra/notes/informant-incident.md).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    battery(&mut setup.world, chandrila);
+    let vader = DatId::new(0x3000_0001);
+    setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    let mut missions = crate::missions::MissionState::new();
+    let agent = setup.world.characters.insert(crate::world::Character {
+        dat_id: DatId::new(0x3000_0009),
+        is_empire: true,
+        current_system: Some(setup.coruscant),
+        ..Default::default()
+    });
+    missions.dispatch(crate::missions::MissionRequest::single(
+        crate::missions::MissionKind::Diplomacy,
+        crate::missions::MissionFaction::Empire,
+        agent,
+        chandrila,
+        None,
+        0,
+    ));
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Bombardment);
+    day(&mut setup, &missions);
+    let view = alliance_system_view(&setup).unwrap();
+    assert_eq!(view.control, ControlKind::Controlled(Faction::Empire));
+    assert_eq!(view.defense_facilities.len(), 1);
+    assert_eq!(view.characters, [vader]);
+    assert!(alliance_view(&setup).is_some());
+    assert!(setup
+        .world
+        .object_views
+        .character(Faction::Alliance, vader)
+        .is_some());
+    let extras = alliance_extras(&setup, chandrila).unwrap();
+    assert!(extras.fleets.is_empty());
+    assert!(extras.missions.is_empty());
+    assert!(alliance_details(&setup, chandrila).is_none());
+}
+
+#[test]
+fn two_partial_pushes_on_one_day_copy_what_either_reaches() {
+    // An encounter (level 6: the fleets) and a bombardment (level 11: the
+    // planet) at one system on one day.
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    battery(&mut setup.world, chandrila);
+    setup.world.insert_fleet(Fleet {
+        location: chandrila,
+        ..Default::default()
+    });
+    let views = &mut setup.world.object_views;
+    views.queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    views.queue_push_at(Faction::Alliance, chandrila, PushLevel::Bombardment);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_system_view(&setup)
+            .unwrap()
+            .defense_facilities
+            .len(),
+        1
+    );
+    assert_eq!(alliance_extras(&setup, chandrila).unwrap().fleets.len(), 1);
+    assert_eq!(alliance_details(&setup, chandrila).unwrap().fleets.len(), 1);
+}
+
+#[test]
+fn each_push_level_copies_its_families() {
+    // FUN_0050d5a0's jump table at 0x50e18c: levels 6, 8, 10 and 11
+    // (ghidra/notes/informant-incident.md).
+    let none = PushScope::default();
+    assert_eq!(
+        PushLevel::Encounter.scope(),
+        PushScope {
+            fleets: true,
+            ..none
+        }
+    );
+    assert_eq!(
+        PushLevel::Recon.scope(),
+        PushScope {
+            fields: true,
+            planet: true,
+            fleets: true,
+            cargo: true,
+            ..none
+        }
+    );
+    assert_eq!(PushLevel::Full.scope(), PushScope::ALL);
+    assert_eq!(
+        PushLevel::Bombardment.scope(),
+        PushScope {
+            fields: true,
+            planet: true,
+            people: true,
+            ..none
+        }
+    );
+    // Two pushes on one day copy what either reaches.
+    let encounter = PushLevel::Encounter.scope();
+    let recon = PushLevel::Recon.scope();
+    let bombardment = PushLevel::Bombardment.scope();
+    assert_eq!(
+        encounter.union(bombardment),
+        PushScope {
+            fields: true,
+            planet: true,
+            people: true,
+            fleets: true,
+            ..none
+        }
+    );
+    assert_eq!(
+        bombardment.union(recon),
+        PushScope {
+            fields: true,
+            planet: true,
+            people: true,
+            fleets: true,
+            cargo: true,
+            ..none
+        }
+    );
+    assert_eq!(recon.union(PushScope::ALL), PushScope::ALL);
+    assert_eq!(bombardment.union(PushScope::ALL), PushScope::ALL);
+}
+
+#[test]
+fn a_level_10_push_is_queued_whole() {
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let views = &mut setup.world.object_views;
+    views.queue_push_at(Faction::Alliance, chandrila, PushLevel::Full);
+    views.queue_push_at(Faction::Empire, chandrila, PushLevel::Recon);
+    assert_eq!(views.pushes, [(Faction::Alliance, chandrila)]);
+    assert_eq!(
+        views.partial_pushes,
+        [(Faction::Empire, chandrila, PushLevel::Recon)]
+    );
+}
+
+#[test]
+fn a_level_10_push_on_the_same_day_copies_all_of_a_partly_pushed_system() {
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    battery(&mut setup.world, chandrila);
+    let views = &mut setup.world.object_views;
+    views.queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    views.queue_push(Faction::Alliance, chandrila);
+    day(&mut setup, &missions);
+    assert_eq!(
+        alliance_system_view(&setup)
+            .unwrap()
+            .defense_facilities
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn an_encounter_push_leaves_the_copys_uprising_bit() {
+    // Level 6 takes the explored and populated bits only (FUN_0050fc80,
+    // FUN_0050fbf0), not the mode-1 sync (slot +0x24) that copies the
+    // uprising bit; level 11 takes it.
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let mut uprisings = crate::uprising::UprisingState::default();
+    revolt(&mut uprisings, chandrila);
+    let take = |setup: &mut Setup, level, uprisings: &crate::uprising::UprisingState| {
+        setup
+            .world
+            .object_views
+            .queue_push_at(Faction::Alliance, chandrila, level);
+        advance_with_uprisings(
+            &mut setup.world,
+            &setup.transport,
+            &setup.movement,
+            uprisings,
+        );
+    };
+    take(&mut setup, PushLevel::Encounter, &uprisings);
+    assert!(!side_uprising(
+        &setup.world,
+        Faction::Alliance,
+        chandrila,
+        &uprisings
+    ));
+    take(&mut setup, PushLevel::Bombardment, &uprisings);
+    assert!(side_uprising(
+        &setup.world,
+        Faction::Alliance,
+        chandrila,
+        &uprisings
+    ));
+}
+
+#[test]
+fn a_character_a_bombardment_copies_leaves_its_older_copy() {
+    // FUN_005844e0: one copy of each character per side; level 11 copies
+    // the planet's characters (0x30..0x3c).
+    let mut setup = setup();
+    let (coruscant, chandrila) = (setup.coruscant, setup.chandrila);
+    let missions = crate::missions::MissionState::new();
+    let vader = DatId::new(0x3000_0001);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(coruscant),
+        ..Default::default()
+    });
+    setup
+        .world
+        .object_views
+        .queue_push(Faction::Alliance, coruscant);
+    day(&mut setup, &missions);
+    setup.world.characters[key].current_system = Some(chandrila);
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Bombardment);
+    day(&mut setup, &missions);
+    let coruscant = setup.world.systems[coruscant].dat_id;
+    let views = &setup.world.object_views;
+    assert!(views
+        .system(Faction::Alliance, coruscant)
+        .unwrap()
+        .characters
+        .is_empty());
+    assert_eq!(alliance_system_view(&setup).unwrap().characters, [vader]);
 }

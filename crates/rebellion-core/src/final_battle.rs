@@ -388,7 +388,11 @@ fn fight(battle: &FinalBattle, missions: &mut MissionState, world: &mut GameWorl
         // FUN_0050d5a0(6, 1) and (6, 2): both sides' copies take the
         // system, explored included (ghidra/notes/fog-of-war.md).
         if let Some(system) = battle.system {
-            crate::object_views::queue_push_both(world, system);
+            crate::object_views::queue_push_both(
+                world,
+                system,
+                crate::object_views::PushLevel::Encounter,
+            );
         }
     }
     let winner = match battle.outcome {
@@ -721,11 +725,12 @@ mod tests {
             // FUN_0050d5a0(6, 1) and (6, 2): both sides' copies, explored
             // included; the system's own bit is not the port's to set
             // (ghidra/notes/fog-of-war.md).
+            let encounter = crate::object_views::PushLevel::Encounter;
             assert_eq!(
-                cast.world.object_views.pushes,
+                cast.world.object_views.partial_pushes,
                 [
-                    (crate::dat::Faction::Alliance, cast.court),
-                    (crate::dat::Faction::Empire, cast.court)
+                    (crate::dat::Faction::Alliance, cast.court, encounter),
+                    (crate::dat::Faction::Empire, cast.court, encounter)
                 ]
             );
         }

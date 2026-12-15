@@ -197,12 +197,11 @@ pub struct ObjectViews {
     /// day's step takes them before a save can be made.
     #[serde(skip)]
     pub pushes: Vec<(Faction, SystemKey)>,
-    /// The day's Reconnaissance pushes (level 8, `FUN_0056bee0`), taken
-    /// with [`Self::pushes`] but without the system's characters, special
-    /// forces and missions ([`PushLevel::Recon`]). Not saved, as
+    /// The day's pushes of a level that copies part of the system
+    /// ([`PushLevel::scope`]), taken with [`Self::pushes`]. Not saved, as
     /// [`Self::pushes`].
     #[serde(skip)]
-    pub recon_pushes: Vec<(Faction, SystemKey)>,
+    pub partial_pushes: Vec<(Faction, SystemKey, PushLevel)>,
     /// Each side's copies' explored and destroyed bits, by the system's id
     /// (v127). Saved apart (`SaveState::system_copy_bits`, the save's last
     /// field), so the views' own encoding skips it.
@@ -489,11 +488,15 @@ impl SystemCopyBitsMap {
 }
 
 /// What an intelligence push copies (`Event319_Handle` `FUN_0050d5a0`'s
-/// range lists, ghidra/notes/informant-incident.md).
+/// level: the jump table at `0x50e18c` fills its range lists,
+/// ghidra/notes/informant-incident.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PushLevel {
-    /// Every level but 8: the system and all its contents.
-    Full,
+    /// Level 6: an encounter (`FUN_0055ff60`) or the Final Battle
+    /// (`FUN_0054b040`). The fleets in the system and their ships
+    /// (children `0x08..0x10`, each fleet's `1..0xff`) and the explored and
+    /// populated bits (`FUN_0050fc80`, `FUN_0050fbf0`), nothing else.
+    Encounter,
     /// Level 8, Reconnaissance (`FUN_0056bee0`): the system's own fields,
     /// its fleets with their ships and squadrons, its regiments,
     /// squadrons, defenses, facilities and production (children
@@ -502,6 +505,102 @@ pub enum PushLevel {
     /// (`0x30..0x3c`), wherever they ride, its special forces
     /// (`0x3c..0x40`) or its missions (`0x40..0x7f`).
     Recon,
+    /// Level 10, Espionage (`FUN_00573610`): the system and all its
+    /// contents (`1..0xff` in all three lists).
+    Full,
+    /// Level 11, a bombardment (`Event319_Fire` `FUN_005650f0`): the
+    /// system's own fields and the planet's contents, its characters and
+    /// special forces included (children `0x10..0x40`, `0xa0..0xb0`), not
+    /// the fleets in orbit or the missions there.
+    Bombardment,
+}
+
+/// The families a push copies ([`PushLevel::scope`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[allow(clippy::struct_excessive_bools)]
+pub struct PushScope {
+    /// The system's own fields (slot `+0x24`). Without them a push takes
+    /// only its explored and populated bits.
+    pub fields: bool,
+    /// The planet's regiments, squadrons, defenses, facilities and
+    /// production (`0x10..0x30`), and the squadrons on their way in.
+    pub planet: bool,
+    /// The planet's characters and special forces (`0x30..0x40`), and
+    /// those on their way in.
+    pub people: bool,
+    /// The missions there (`0x40..0x7f`).
+    pub missions: bool,
+    /// The fleets in orbit and their ships (`0x08..0x10`, each fleet's
+    /// children).
+    pub fleets: bool,
+    /// The regiments and squadrons aboard the ships (each ship's
+    /// `0x10..0x20`).
+    pub cargo: bool,
+    /// The characters aboard the ships (each ship's `0x30..0x3c`).
+    pub crew: bool,
+}
+
+impl PushScope {
+    /// Everything: a live copy's daily sync and level 10.
+    pub const ALL: Self = Self {
+        fields: true,
+        planet: true,
+        people: true,
+        missions: true,
+        fleets: true,
+        cargo: true,
+        crew: true,
+    };
+
+    /// What either push copies.
+    #[must_use]
+    pub const fn union(self, other: Self) -> Self {
+        Self {
+            fields: self.fields || other.fields,
+            planet: self.planet || other.planet,
+            people: self.people || other.people,
+            missions: self.missions || other.missions,
+            fleets: self.fleets || other.fleets,
+            cargo: self.cargo || other.cargo,
+            crew: self.crew || other.crew,
+        }
+    }
+}
+
+impl PushLevel {
+    /// The families the level copies.
+    #[must_use]
+    pub const fn scope(self) -> PushScope {
+        let none = PushScope {
+            fields: false,
+            planet: false,
+            people: false,
+            missions: false,
+            fleets: false,
+            cargo: false,
+            crew: false,
+        };
+        match self {
+            Self::Encounter => PushScope {
+                fleets: true,
+                ..none
+            },
+            Self::Recon => PushScope {
+                fields: true,
+                planet: true,
+                fleets: true,
+                cargo: true,
+                ..none
+            },
+            Self::Full => PushScope::ALL,
+            Self::Bombardment => PushScope {
+                fields: true,
+                planet: true,
+                people: true,
+                ..none
+            },
+        }
+    }
 }
 
 impl ObjectViews {
@@ -523,7 +622,7 @@ impl ObjectViews {
     pub fn queue_push_at(&mut self, side: Faction, system: SystemKey, level: PushLevel) {
         match level {
             PushLevel::Full => self.pushes.push((side, system)),
-            PushLevel::Recon => self.recon_pushes.push((side, system)),
+            _ => self.partial_pushes.push((side, system, level)),
         }
     }
 
@@ -1055,11 +1154,12 @@ impl SystemExtras {
     }
 }
 
-/// Queues the push both sides take of `system` (`Event319_Fire`
-/// `FUN_005650f0`: level 11 for sides 1 and 2, after a bombardment).
-pub fn queue_push_both(world: &mut GameWorld, system: SystemKey) {
+/// Queues the push of `level` both sides take of `system`
+/// (`Event319_Fire` `FUN_005650f0`: level 11 for sides 1 and 2, after a
+/// bombardment; the Final Battle's level 6, `FUN_0054b040`).
+pub fn queue_push_both(world: &mut GameWorld, system: SystemKey, level: PushLevel) {
     for side in [Faction::Alliance, Faction::Empire] {
-        world.object_views.queue_push(side, system);
+        world.object_views.queue_push_at(side, system, level);
     }
 }
 
@@ -1182,6 +1282,19 @@ pub fn character_copies(
     side: Faction,
     system: SystemKey,
 ) -> Vec<(DatId, CharacterCopy)> {
+    character_copies_in(world, movement, side, system, true, true)
+}
+
+/// [`character_copies`] of the characters on the planet (`planet`) and
+/// aboard the fleets in orbit (`aboard`).
+fn character_copies_in(
+    world: &GameWorld,
+    movement: &MovementState,
+    side: Faction,
+    system: SystemKey,
+    planet: bool,
+    aboard: bool,
+) -> Vec<(DatId, CharacterCopy)> {
     let alliance = side == Faction::Alliance;
     let Some(id) = world.systems.get(system).map(|value| value.dat_id) else {
         return Vec::new();
@@ -1191,7 +1304,7 @@ pub fn character_copies(
     };
     let mut copies: Vec<(DatId, CharacterCopy)> = Vec::new();
     for (key, fleet) in &world.fleets {
-        if fleet.location != system || movement.is_in_transit(key) {
+        if !aboard || fleet.location != system || movement.is_in_transit(key) {
             continue;
         }
         for character in fleet
@@ -1211,7 +1324,8 @@ pub fn character_copies(
         }
     }
     for character in world.characters.values().filter(|character| {
-        other(character)
+        planet
+            && other(character)
             && character.current_fleet.is_none()
             && character.current_system == Some(system)
     }) {
@@ -1416,10 +1530,25 @@ fn record_characters(
     side: Faction,
     copies: Vec<(DatId, Vec<(DatId, CharacterCopy)>)>,
 ) {
+    let all = copies
+        .into_iter()
+        .map(|(system, list)| (system, (true, true), list))
+        .collect();
+    record_characters_in(world, side, all);
+}
+
+/// [`record_characters`] of the copies on each system's planet and aboard
+/// its fleets, as its flags (planet, aboard) say: a copy of the other place
+/// stays. port: a copy is aboard when it names a ship or fleet.
+fn record_characters_in(
+    world: &mut GameWorld,
+    side: Faction,
+    copies: Vec<(DatId, (bool, bool), Vec<(DatId, CharacterCopy)>)>,
+) {
     use crate::character_command::CommandKind;
     let states: Vec<(DatId, CharacterCopyState, CommandKind)> = copies
         .iter()
-        .flat_map(|(_, list)| list.iter())
+        .flat_map(|(_, _, list)| list.iter())
         .filter_map(|(id, _)| {
             let character = world
                 .characters
@@ -1436,15 +1565,20 @@ fn record_characters(
         return;
     };
     let mut lost = Vec::new();
-    for (system, _) in &copies {
+    for (system, (planet, aboard), _) in &copies {
         for (id, copy) in map.iter_mut() {
-            if copy.system == Some(*system) {
+            let taken = if copy.ship.is_some() {
+                *aboard
+            } else {
+                *planet
+            };
+            if copy.system == Some(*system) && taken {
                 *copy = CharacterCopy::default();
                 lost.push(*id);
             }
         }
     }
-    for (_, list) in copies {
+    for (_, _, list) in copies {
         map.extend(list);
     }
     if let Some(map) = world.object_views.character_commands_mut(side) {
@@ -1683,16 +1817,12 @@ pub fn advance_extras(
     transport: &TroopTransportState,
 ) {
     let squadrons = &transport.squadrons;
-    let recon_only_all = recon_only_systems(world, movement);
+    let partial = partial_scopes(world, movement);
     for side in [Faction::Alliance, Faction::Empire] {
         let alliance = side == Faction::Alliance;
-        // A Reconnaissance alone copies no characters, special forces or
-        // missions (PushLevel::Recon).
-        let recon_only: Vec<DatId> = recon_only_all
-            .iter()
-            .filter(|(at, _)| *at == side)
-            .map(|(_, id)| *id)
-            .collect();
+        // A push of a level below 10 alone copies part of the system
+        // (PushLevel::scope).
+        let scope = |id: DatId| scope_of(&partial, side, id);
         let mut updates: Vec<(DatId, SystemExtras)> = Vec::new();
         let Some(old) = world.object_views.extras(side) else {
             continue;
@@ -1710,11 +1840,30 @@ pub fn advance_extras(
                         .object_views
                         .pushes
                         .iter()
-                        .chain(&world.object_views.recon_pushes)
-                        .any(|(pushed, at)| *pushed == side && at == key)
+                        .copied()
+                        .chain(
+                            world
+                                .object_views
+                                .partial_pushes
+                                .iter()
+                                .map(|(side, system, _)| (*side, *system)),
+                        )
+                        .any(|(pushed, at)| pushed == side && at == *key)
             })
             .map(|(_, system)| system.dat_id)
             .collect();
+        // The systems whose planet squadrons, squadrons aboard and special
+        // forces are copied today.
+        let family = |take: fn(PushScope) -> bool| -> Vec<DatId> {
+            copied
+                .iter()
+                .copied()
+                .filter(|id| take(scope(*id)))
+                .collect()
+        };
+        let planets = family(|scope| scope.planet);
+        let cargo = family(|scope| scope.cargo);
+        let people = family(|scope| scope.people);
         for (key, system) in &world.systems {
             let live = system_seen(world, movement, side, key);
             let previous = old.get(&system.dat_id);
@@ -1728,30 +1877,23 @@ pub fn advance_extras(
         // The day's pushes copy the system's extras too (Event319_Handle).
         for (pushed, system) in world
             .object_views
-            .recon_pushes
+            .partial_pushes
             .iter()
-            .chain(&world.object_views.pushes)
+            .map(|(side, system, _)| (side, system))
+            .chain(
+                world
+                    .object_views
+                    .pushes
+                    .iter()
+                    .map(|(side, system)| (side, system)),
+            )
         {
             if *pushed == side {
                 if let Some(value) = world.systems.get(*system) {
                     let live = system_seen(world, movement, side, *system);
-                    let mut extras = SystemExtras::of(world, movement, missions, *system, live);
-                    if recon_only.contains(&value.dat_id) {
-                        // The missions and the characters and special
-                        // forces on their way in stay as copied; the
-                        // squadrons on their way in are copied anew.
-                        let held = old.get(&value.dat_id);
-                        extras.missions = held.map(|old| old.missions.clone()).unwrap_or_default();
-                        extras.travellers = held
-                            .map(|old| {
-                                old.travellers
-                                    .iter()
-                                    .filter(|held| !matches!(held, TravellerCopy::Squadron { .. }))
-                                    .cloned()
-                                    .collect()
-                            })
-                            .unwrap_or_default();
-                    }
+                    let extras = SystemExtras::of(world, movement, missions, *system, live);
+                    let extras =
+                        partial_extras(old.get(&value.dat_id), extras, scope(value.dat_id));
                     updates.push((value.dat_id, extras));
                 }
             }
@@ -1904,22 +2046,14 @@ pub fn advance_extras(
                     .systems
                     .iter()
                     .find(|(_, value)| value.dat_id == *id)?;
-                let mut details = SystemDetails::of(world, movement, missions, transport, key);
-                if recon_only.contains(id) {
-                    // Its missions and the characters aboard its fleets
-                    // stay as copied; a fleet new to the copy shows none.
-                    let old = world.object_views.system_details(side, *id);
-                    details.missions = old.map(|old| old.missions.clone()).unwrap_or_default();
-                    for fleet in &mut details.fleets {
-                        fleet.characters = old
-                            .and_then(|old| {
-                                old.fleets.iter().find(|held| held.serial == fleet.serial)
-                            })
-                            .map(|held| held.characters.clone())
-                            .unwrap_or_default();
-                    }
+                let details = SystemDetails::of(world, movement, missions, transport, key);
+                let old = world.object_views.system_details(side, *id);
+                let scope = scope(*id);
+                if !scope.fleets && old.is_none() {
+                    // A copy that never took the fleets takes none now.
+                    return None;
                 }
-                Some((*id, details))
+                Some((*id, partial_details(old, details, scope)))
             })
             .collect();
         // A0 2026-11-14-stale-views/06-kothlis-fleet16-d374-montage: an
@@ -1931,20 +2065,36 @@ pub fn advance_extras(
         // fleet with a serial above the copy's last, in orbit there, takes
         // a copy with its name only; one that flew in from elsewhere does
         // not (hyp: its container change does not reach a frozen copy).
-        let refreshed: std::collections::HashSet<DatId> =
-            details.iter().map(|(id, _)| *id).collect();
+        let refreshed: std::collections::HashSet<DatId> = details
+            .iter()
+            .map(|(id, _)| *id)
+            .filter(|id| scope(*id).fleets)
+            .collect();
         record_own_captives(world, movement, missions, side);
-        // The character copies follow every rebuilt or live system copy.
-        let characters: Vec<(DatId, Vec<(DatId, CharacterCopy)>)> = world
+        // The character copies follow every rebuilt or live system copy,
+        // on the planet and aboard as far as a push reaches.
+        let characters: Vec<(DatId, (bool, bool), Vec<(DatId, CharacterCopy)>)> = world
             .systems
             .iter()
-            .filter(|(key, value)| {
-                (refreshed.contains(&value.dat_id) && !recon_only.contains(&value.dat_id))
-                    || system_seen(world, movement, side, *key)
+            .filter_map(|(key, value)| {
+                let places = if system_seen(world, movement, side, key) {
+                    (true, true)
+                } else if copied.contains(&value.dat_id) {
+                    let scope = scope(value.dat_id);
+                    (scope.people, scope.crew)
+                } else {
+                    return None;
+                };
+                (places != (false, false)).then(|| {
+                    (
+                        value.dat_id,
+                        places,
+                        character_copies_in(world, movement, side, key, places.0, places.1),
+                    )
+                })
             })
-            .map(|(key, value)| (value.dat_id, character_copies(world, movement, side, key)))
             .collect();
-        record_characters(world, side, characters);
+        record_characters_in(world, side, characters);
         let mut made: Vec<(DatId, FleetDetail)> = Vec::new();
         if let Some(map) = world.object_views.details_mut(side) {
             map.extend(details);
@@ -2018,7 +2168,14 @@ pub fn advance_extras(
             move_force_copy(world, side, key, place);
         }
         for (id, class, is_alliance, trip) in squadron_trips {
-            move_squadron_copy(world, side, id, (class, is_alliance), trip, &copied);
+            move_squadron_copy(
+                world,
+                side,
+                id,
+                (class, is_alliance),
+                trip,
+                (planets.as_slice(), cargo.as_slice()),
+            );
         }
         if let Some(extras) = world.object_views.extras_mut(side) {
             for (to, traveller) in squadron_travellers {
@@ -2028,13 +2185,14 @@ pub fn advance_extras(
                 add_squadron_traveller(&mut extras.entry(id).or_default().travellers, traveller);
             }
         }
-        let people: Vec<DatId> = copied
-            .iter()
-            .copied()
-            .filter(|id| !recon_only.contains(id))
-            .collect();
         place_forces_in(world, side, &people);
-        place_squadrons(world, movement, squadrons, side, &copied);
+        place_squadrons(
+            world,
+            movement,
+            squadrons,
+            side,
+            (planets.as_slice(), cargo.as_slice()),
+        );
     }
 }
 
@@ -2082,7 +2240,7 @@ fn move_squadron_copy(
     id: DatId,
     class: (DatId, bool),
     place: SquadronCopyPlace,
-    copied: &[DatId],
+    (planets, cargo): (&[DatId], &[DatId]),
 ) {
     let Some(old) = world.object_views.squadron_copies.set(side, id, place) else {
         return;
@@ -2090,7 +2248,6 @@ fn move_squadron_copy(
     if old == place {
         return;
     }
-    let seen_now = |system: DatId| copied.contains(&system);
     let take_one = |fighters: &mut Vec<(DatId, u32)>| {
         if let Some(at) = fighters.iter().position(|entry| entry.0 == class.0) {
             fighters[at].1 = fighters[at].1.saturating_sub(1);
@@ -2101,7 +2258,7 @@ fn move_squadron_copy(
     };
     match old {
         SquadronCopyPlace::Planet(system) => {
-            if seen_now(system) {
+            if planets.contains(&system) {
                 return;
             }
             if let Some(view) = world
@@ -2113,7 +2270,7 @@ fn move_squadron_copy(
             }
         }
         SquadronCopyPlace::Aboard { system, serial } => {
-            if seen_now(system) {
+            if cargo.contains(&system) {
                 return;
             }
             if let Some(fleet) = world
@@ -2165,7 +2322,7 @@ fn place_squadrons(
     movement: &MovementState,
     transits: &crate::squadrons::SquadronTransits,
     side: Faction,
-    copied: &[DatId],
+    (planets, cargo): (&[DatId], &[DatId]),
 ) {
     let alliance = side == Faction::Alliance;
     let mut seen: Vec<(DatId, (DatId, bool), SquadronCopyPlace)> = Vec::new();
@@ -2176,10 +2333,8 @@ fn place_squadrons(
             .map(|class: &crate::world::FighterClass| (class.dat_id, class.is_alliance))
     };
     for (key, system) in &world.systems {
-        if !copied.contains(&system.dat_id) {
-            continue;
-        }
-        for entry in &system.fighters {
+        let on_planet = planets.contains(&system.dat_id);
+        for entry in system.fighters.iter().filter(|_| on_planet) {
             let Some(class) = class_of(world, entry.class).filter(|class| class.1 != alliance)
             else {
                 continue;
@@ -2192,7 +2347,8 @@ fn place_squadrons(
             );
         }
         for (fleet_key, fleet) in &world.fleets {
-            if fleet.location != key
+            if !cargo.contains(&system.dat_id)
+                || fleet.location != key
                 || fleet.is_alliance == alliance
                 || movement.is_in_transit(fleet_key)
             {
@@ -2232,16 +2388,15 @@ fn place_squadrons(
     if let Some(copies) = world.object_views.squadron_copies.side_mut(side) {
         copies.retain(|id, place| {
             let watched = match place {
-                SquadronCopyPlace::Planet(system) | SquadronCopyPlace::Aboard { system, .. } => {
-                    copied.contains(system)
-                }
+                SquadronCopyPlace::Planet(system) => planets.contains(system),
+                SquadronCopyPlace::Aboard { system, .. } => cargo.contains(system),
                 SquadronCopyPlace::Travelling { .. } => false,
             };
             living.contains(id) && (!watched || seen_ids.contains(id))
         });
     }
     for (id, class, place) in seen {
-        move_squadron_copy(world, side, id, class, place, copied);
+        move_squadron_copy(world, side, id, class, place, (planets, cargo));
     }
 }
 
@@ -2852,28 +3007,44 @@ pub fn advance(
     let mut updates = compute(world, transport, movement);
     let mut systems = compute_systems(world, movement);
     let mut pushed = Vec::new();
-    let recon_only = recon_only_systems(world, movement);
-    // The Reconnaissance pushes first, so a fuller push of the day wins.
-    let recon = std::mem::take(&mut world.object_views.recon_pushes);
+    let partial = partial_scopes(world, movement);
+    // The partial pushes first, so a fuller push of the day wins.
+    let some = std::mem::take(&mut world.object_views.partial_pushes);
     let full = std::mem::take(&mut world.object_views.pushes);
-    for (side, system) in recon.into_iter().chain(full) {
-        updates.extend(push_system(world, transport, movement, side, system));
-        // Event319_Handle copies the system's own fields and contents; a
-        // Reconnaissance alone leaves its characters and special forces
-        // as the copy held them (PushLevel::Recon).
-        if let Some(value) = world.systems.get(system) {
-            let live = system_seen(world, movement, side, system);
-            let mut view = SystemView::of(world, value, live);
-            if recon_only.contains(&(side, value.dat_id)) {
-                let old = world.object_views.system(side, value.dat_id);
-                view.characters = old.map(|old| old.characters.clone()).unwrap_or_default();
-                view.special_forces = old
-                    .map(|old| old.special_forces.clone())
-                    .unwrap_or_default();
-            }
-            systems.push((side, value.dat_id, view));
-            pushed.push((side, value.dat_id));
-        }
+    for (side, system) in some
+        .into_iter()
+        .map(|(side, system, _)| (side, system))
+        .chain(full)
+    {
+        let Some(value) = world.systems.get(system) else {
+            continue;
+        };
+        // Event319_Handle copies the families its level reaches
+        // (PushLevel::scope): the regiments on the planet and aboard, the
+        // system's own fields and the planet's contents.
+        let scope = scope_of(&partial, side, value.dat_id);
+        updates.extend(
+            push_system(world, transport, movement, side, system)
+                .into_iter()
+                .filter(|update| match update {
+                    ViewUpdate::Set {
+                        view: ObjectView::Regiment(view),
+                        ..
+                    } => match view.place {
+                        ViewPlace::Surface(_) => scope.planet,
+                        ViewPlace::Fleet { .. } => scope.cargo,
+                    },
+                    ViewUpdate::Remove { .. } => true,
+                }),
+        );
+        let live = system_seen(world, movement, side, system);
+        let view = partial_view(
+            world.object_views.system(side, value.dat_id),
+            SystemView::of(world, value, live),
+            scope,
+        );
+        systems.push((side, value.dat_id, view));
+        pushed.push((side, value.dat_id));
     }
     apply(world, &updates);
     // A core copy kept frozen by its control sync takes no other field
@@ -2881,20 +3052,24 @@ pub fn advance(
     let mut synced: Vec<(Faction, DatId)> = systems
         .iter()
         .filter(|(side, id, view)| {
+            // A push below level 10 without the system's fields (level 6)
+            // syncs no uprising bit, a new copy's included.
+            let fields = scope_of(&partial, *side, *id).fields;
             view.live
-                || pushed.contains(&(*side, *id))
-                || world
-                    .object_views
-                    .system(*side, *id)
-                    .is_none_or(|old| old.live)
+                || (fields && pushed.contains(&(*side, *id)))
+                || (fields
+                    && world
+                        .object_views
+                        .system(*side, *id)
+                        .is_none_or(|old| old.live))
         })
         .map(|(side, id, _)| (*side, *id))
         .collect();
     apply_systems(world, systems);
-    let people: Vec<(Faction, DatId)> = synced
+    let people: Vec<(Faction, DatId, PushScope)> = synced
         .iter()
-        .copied()
-        .filter(|copy| !recon_only.contains(copy))
+        .chain(&pushed)
+        .map(|(side, id)| (*side, *id, scope_of(&partial, *side, *id)))
         .collect();
     drop_characters_copied_elsewhere(world, &people);
     // Every push level syncs explored (System_SyncExplored FUN_0050fc80).
@@ -2908,45 +3083,176 @@ pub fn advance(
     synced
 }
 
-/// The systems (side, id) pushed today by a Reconnaissance alone
-/// ([`PushLevel::Recon`]) whose copies are not taken in full anyway: not
-/// pushed at a fuller level, not seen today and not live the day before.
-fn recon_only_systems(world: &GameWorld, movement: &MovementState) -> Vec<(Faction, DatId)> {
+/// The copies (side, system id) the day's partial pushes take in part,
+/// with what they take ([`PushLevel::scope`], joined over the day's
+/// pushes): not pushed at level 10, not seen today and not live the day
+/// before, whose copies are taken in full anyway.
+fn partial_scopes(
+    world: &GameWorld,
+    movement: &MovementState,
+) -> Vec<((Faction, DatId), PushScope)> {
     let views = &world.object_views;
-    views
-        .recon_pushes
+    let mut out: Vec<((Faction, DatId), PushScope)> = Vec::new();
+    for (side, system, level) in &views.partial_pushes {
+        if views.pushes.contains(&(*side, *system)) || system_seen(world, movement, *side, *system)
+        {
+            continue;
+        }
+        let Some(id) = world.systems.get(*system).map(|value| value.dat_id) else {
+            continue;
+        };
+        if views.system(*side, id).is_some_and(|old| old.live) {
+            continue;
+        }
+        match out.iter_mut().find(|(at, _)| *at == (*side, id)) {
+            Some((_, scope)) => *scope = scope.union(level.scope()),
+            None => out.push(((*side, id), level.scope())),
+        }
+    }
+    out
+}
+
+/// What `side`'s copy of the system `id` takes today ([`partial_scopes`]):
+/// all of it when no partial push alone reaches it.
+fn scope_of(partial: &[((Faction, DatId), PushScope)], side: Faction, id: DatId) -> PushScope {
+    partial
         .iter()
-        .filter(|push| !views.pushes.contains(push))
-        .filter(|(side, system)| !system_seen(world, movement, *side, *system))
-        .filter_map(|(side, system)| {
-            let id = world.systems.get(*system)?.dat_id;
-            (!views.system(*side, id).is_some_and(|old| old.live)).then_some((*side, id))
-        })
-        .collect()
+        .find(|(at, _)| *at == (side, id))
+        .map_or(PushScope::ALL, |(_, scope)| *scope)
+}
+
+/// The system copy a push of `scope` leaves: `new`'s families it reaches,
+/// `old`'s (or a bare copy's) others. Every level takes the explored and
+/// populated bits (`FUN_0050fc80`, `FUN_0050fbf0`).
+fn partial_view(old: Option<&SystemView>, new: SystemView, scope: PushScope) -> SystemView {
+    if scope == PushScope::ALL {
+        return new;
+    }
+    let mut view = old.cloned().unwrap_or_else(SystemView::bare);
+    view.live = new.live;
+    view.is_populated = new.is_populated;
+    if scope.fields {
+        view.control = new.control;
+        view.popularity_alliance = new.popularity_alliance;
+        view.popularity_empire = new.popularity_empire;
+        view.total_energy = new.total_energy;
+        view.raw_materials = new.raw_materials;
+    }
+    if scope.planet {
+        view.defense_facilities = new.defense_facilities;
+        view.manufacturing_facilities = new.manufacturing_facilities;
+        view.production_facilities = new.production_facilities;
+        view.fighters = new.fighters;
+    }
+    if scope.people {
+        view.characters = new.characters;
+        view.special_forces = new.special_forces;
+    }
+    view
+}
+
+/// The extras a push of `scope` leaves: `new`'s fleets and missions as far
+/// as it reaches, `old`'s others, and `old`'s travellers of the families
+/// it does not reach (those it reaches are copied anew).
+fn partial_extras(old: Option<&SystemExtras>, new: SystemExtras, scope: PushScope) -> SystemExtras {
+    if scope == PushScope::ALL {
+        return new;
+    }
+    let held = old.cloned().unwrap_or_default();
+    SystemExtras {
+        live: new.live,
+        fleets: if scope.fleets {
+            new.fleets
+        } else {
+            held.fleets
+        },
+        missions: if scope.missions {
+            new.missions
+        } else {
+            held.missions
+        },
+        travellers: held
+            .travellers
+            .into_iter()
+            .filter(|traveller| match traveller {
+                TravellerCopy::Squadron { .. } => !scope.planet,
+                TravellerCopy::Character { .. } | TravellerCopy::SpecialForce { .. } => {
+                    !scope.people
+                }
+            })
+            .collect(),
+    }
+}
+
+/// The full copy a push of `scope` leaves: `new`'s fleets and their ships
+/// as far as it reaches, each fleet's squadrons and regiments (`cargo`) and
+/// characters (`crew`) from `old`'s copy of that fleet when it does not
+/// (none for a fleet new to the copy), and `old`'s missions unless it
+/// reaches them.
+fn partial_details(
+    old: Option<&SystemDetails>,
+    new: SystemDetails,
+    scope: PushScope,
+) -> SystemDetails {
+    if scope == PushScope::ALL {
+        return new;
+    }
+    let held = old.cloned().unwrap_or_default();
+    let mut details = new;
+    if scope.fleets {
+        for fleet in &mut details.fleets {
+            let before = held.fleets.iter().find(|copy| copy.serial == fleet.serial);
+            if !scope.cargo {
+                fleet.fighters = before.map(|copy| copy.fighters.clone()).unwrap_or_default();
+                fleet.troops = before.map(|copy| copy.troops.clone()).unwrap_or_default();
+            }
+            if !scope.crew {
+                fleet.characters = before
+                    .map(|copy| copy.characters.clone())
+                    .unwrap_or_default();
+            }
+        }
+    } else {
+        details.fleets = held.fleets;
+        details.last_serial = held.last_serial;
+    }
+    if !scope.missions {
+        details.missions = held.missions;
+    }
+    details
 }
 
 /// A side keeps one copy of each character (`FUN_005844e0`), its own
 /// included: the copies `synced` took leave every other system copy of
 /// that side, so a frozen copy loses the characters a synced copy now
 /// holds, on its planet or aboard its fleets.
-fn drop_characters_copied_elsewhere(world: &mut GameWorld, synced: &[(Faction, DatId)]) {
+fn drop_characters_copied_elsewhere(world: &mut GameWorld, synced: &[(Faction, DatId, PushScope)]) {
     for side in [Faction::Alliance, Faction::Empire] {
-        let taken: Vec<DatId> = synced
+        let taken: Vec<(DatId, PushScope)> = synced
             .iter()
-            .filter(|(at, _)| *at == side)
-            .map(|(_, id)| *id)
+            .filter(|(at, _, scope)| *at == side && (scope.people || scope.crew))
+            .map(|(_, id, scope)| (*id, *scope))
             .collect();
         let mut placed = std::collections::HashSet::new();
-        for id in &taken {
-            if let Some(view) = world.object_views.system(side, *id) {
+        for (id, scope) in &taken {
+            if let Some(view) = world
+                .object_views
+                .system(side, *id)
+                .filter(|_| scope.people)
+            {
                 placed.extend(view.characters.iter().copied());
             }
-            if let Some(details) = world.object_views.system_details(side, *id) {
+            if let Some(details) = world
+                .object_views
+                .system_details(side, *id)
+                .filter(|_| scope.crew)
+            {
                 for fleet in &details.fleets {
                     placed.extend(fleet.characters.iter().copied());
                 }
             }
         }
+        let taken: Vec<DatId> = taken.into_iter().map(|(id, _)| id).collect();
         if placed.is_empty() {
             continue;
         }

@@ -94,6 +94,36 @@ facilities, and keeps the copy's planet characters, special forces,
 missions, the characters aboard its fleets, and the characters and
 special forces on their way in, as it held them.
 
+## Levels 6 and 11 in the machine code (read 2026-12-15)
+
+The level is the index of the jump table at `0x50e18c` (`0x50d6a7`;
+level 6 `0x50d872`, 8 `0x50d9d0`, 10 `0x50dbb6`, 11 `0x50dc76`). After the
+switch (`0x50dd37`) a level that sets `ebx` takes the system's own fields
+through slot `+0x24`; one that sets only `esi` takes its explored bit
+(`System_SyncExplored` `FUN_0050fc80`) and its populated bit
+(`System_SyncPopulated` `FUN_0050fbf0`) and no other field.
+
+- Level 6 (an encounter `FUN_0055ff60`, the Final Battle `FUN_0054b040`,
+  a mission's end `FUN_00592c80`): `esi` = 1, `ebx` = 0. System children
+  `0x08..0x10` (the fleets) only; each fleet's children `1..0xff` (its
+  capital ships); no list for the ships' children. So the copy takes the
+  fleets in the system and their ships, the explored and populated bits,
+  and nothing on the planet: no field (control, support, resources), no
+  regiment, squadron, facility, character, special force or mission, and
+  nothing aboard the ships.
+- Level 11 (a bombardment, `Event319_Fire` `FUN_005650f0` for both
+  sides): `ebx` = 1. System children `0x10..0x40` (regiments, squadrons,
+  defenses, manufacturing, production, characters, special forces) and
+  `0xa0..0xb0`; no fleet list and no mission range. So the copy takes the
+  system's fields and the planet's contents, people included, but not the
+  fleets in orbit or the missions there.
+
+Port (2026-12-15): `object_views::PushLevel::{Encounter, Bombardment}` and
+`PushScope`. A partial push (no level 10 that day, the copy neither seen
+nor live the day before) takes the families its level reaches and keeps
+the copy's others; pushes of one day join. Level 6 syncs no uprising bit.
+port: a character copy counts as aboard when it names a ship or fleet.
+
 ## Port (2026-10-17)
 
 `informant.rs`: `InformantState` (each held system's timer, save v66),
