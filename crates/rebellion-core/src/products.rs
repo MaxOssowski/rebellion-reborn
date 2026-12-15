@@ -218,6 +218,33 @@ pub fn container_system(world: &GameWorld, container: Container) -> Option<Syste
     }
 }
 
+/// [`container_system`] for a fleet that may be in hyperspace: the move puts
+/// the fleet in its destination at once (`FUN_00556390`), so a product in it
+/// stands at the destination for the whole flight.
+#[must_use]
+pub fn container_system_moving(
+    world: &GameWorld,
+    movement: &crate::movement::MovementState,
+    container: Container,
+) -> Option<SystemKey> {
+    match container {
+        Container::Fleet(fleet) => movement.get(fleet).map_or_else(
+            || container_system(world, container),
+            |order| {
+                world
+                    .systems
+                    .contains_key(order.destination)
+                    .then_some(order.destination)
+            },
+        ),
+        Container::System(_) => container_system(world, container),
+    }
+}
+
+fn in_flight(movement: &crate::movement::MovementState, container: Container) -> bool {
+    matches!(container, Container::Fleet(fleet) if movement.is_in_transit(fleet))
+}
+
 /// Whether `fleet` is in no system's fleet list though it stands at one.
 fn unlisted(world: &GameWorld, fleet: FleetKey) -> bool {
     world.fleets.get(fleet).is_some_and(|value| {
@@ -847,6 +874,24 @@ pub fn settle(
     completions: Vec<CompletionEvent>,
     departures: Vec<Departure>,
 ) -> Settled {
+    settle_moving(
+        world,
+        &crate::movement::MovementState::new(),
+        completions,
+        departures,
+    )
+}
+
+/// [`settle`] with the day's fleet moves: a product in a fleet in hyperspace
+/// stands at the fleet's destination (`FUN_00556390`), so it travels there
+/// (`FUN_0052bee0`, EnrouteActive) even when the fleet left from its yard
+/// or flies back to it.
+pub fn settle_moving(
+    world: &mut GameWorld,
+    movement: &crate::movement::MovementState,
+    completions: Vec<CompletionEvent>,
+    departures: Vec<Departure>,
+) -> Settled {
     let mut out = Settled::default();
     let finish = |world: &mut GameWorld,
                   yard: SystemKey,
@@ -864,8 +909,8 @@ pub fn settle(
             if let Some(product) = product {
                 // A facility too: its container is its destination system
                 // (unfinished-facility.md, bit 4 "Enroute").
-                if let Some(at) = container_system(world, product.container) {
-                    if at != yard {
+                if let Some(at) = container_system_moving(world, movement, product.container) {
+                    if at != yard || in_flight(movement, product.container) {
                         let days = crate::delivery::transit_days(world, kind, yard, at);
                         world.products.trips.push((id, tick + u64::from(days)));
                         out.trips.push(Departure {
@@ -883,7 +928,7 @@ pub fn settle(
         let product = id.and_then(|id| world.products.take(id));
         let (at, fleet) = match &product {
             Some(product) => (
-                container_system(world, product.container).unwrap_or(fallback),
+                container_system_moving(world, movement, product.container).unwrap_or(fallback),
                 match product.container {
                     Container::Fleet(fleet) => Some(fleet),
                     Container::System(_) => None,
@@ -938,10 +983,12 @@ pub fn settle(
 /// [`settle`] on an advance's completions and departures, in place.
 pub fn settle_advance(
     world: &mut GameWorld,
+    movement: &crate::movement::MovementState,
     advance: &mut crate::manufacturing::ManufacturingAdvance,
 ) {
-    let settled = settle(
+    let settled = settle_moving(
         world,
+        movement,
         std::mem::take(&mut advance.completions),
         std::mem::take(&mut advance.departures),
     );
@@ -966,13 +1013,30 @@ pub struct Arrived {
 /// usable in its container. port: one that stands in a fleet completes
 /// wherever the fleet is that day.
 pub fn arrive(world: &mut GameWorld, now: u64) -> Arrived {
+    arrive_moving(world, &crate::movement::MovementState::new(), now)
+}
+
+/// [`arrive`] with the day's fleet moves. port: a product whose fleet is
+/// still in hyperspace waits for it, so the fleet takes the ship where it
+/// lands and is not listed at a system it left.
+pub fn arrive_moving(
+    world: &mut GameWorld,
+    movement: &crate::movement::MovementState,
+    now: u64,
+) -> Arrived {
     let mut out = Arrived::default();
     let due: Vec<(u64, u64)> = world
         .products
         .trips
         .iter()
         .copied()
-        .filter(|&(_, day)| day <= now)
+        .filter(|&(id, day)| {
+            day <= now
+                && !world
+                    .products
+                    .get(id)
+                    .is_some_and(|product| in_flight(movement, product.container))
+        })
         .collect();
     for (id, day) in due {
         let Some(product) = world.products.take(id) else {

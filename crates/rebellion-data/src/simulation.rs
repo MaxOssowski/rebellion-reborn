@@ -497,7 +497,7 @@ pub fn day_head(
     );
     // A finished product completes in its container, or travels there
     // from its yard (FUN_0052bee0; rebellion_core::products).
-    rebellion_core::products::settle_advance(world, &mut mfg_advance);
+    rebellion_core::products::settle_advance(world, &states.movement, &mut mfg_advance);
     integrator.apply_build_completions(world, &mfg_advance.completions);
     rebellion_core::products::board(world, &mut states.troop_transport, &mfg_advance.completions);
     integrator.apply_manufacturing_idle(world, &mfg_advance.newly_idle);
@@ -510,7 +510,7 @@ pub fn day_head(
     // A finished product travelling in its container arrives there
     // (event 0x387; rebellion_core::products::arrive); one whose system is
     // gone goes on as a delivery.
-    let arrived = rebellion_core::products::arrive(world, current_tick);
+    let arrived = rebellion_core::products::arrive_moving(world, &states.movement, current_tick);
     integrator.apply_build_completions(world, &arrived.completions);
     rebellion_core::products::board(world, &mut states.troop_transport, &arrived.completions);
     for completion in &arrived.completions {

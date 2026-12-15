@@ -758,7 +758,11 @@ fn a_finished_unit_settles_its_own_product() {
         departures: Vec::new(),
         trips: Vec::new(),
     };
-    settle_advance(&mut s.world, &mut advance);
+    settle_advance(
+        &mut s.world,
+        &crate::movement::MovementState::new(),
+        &mut advance,
+    );
     let left: Vec<(u64, SystemKey)> = s
         .world
         .products
@@ -798,7 +802,11 @@ fn a_departure_settles_where_its_product_stands() {
         departures: vec![departure.clone()],
         trips: Vec::new(),
     };
-    settle_advance(&mut s.world, &mut advance);
+    settle_advance(
+        &mut s.world,
+        &crate::movement::MovementState::new(),
+        &mut advance,
+    );
     assert!(advance.departures.is_empty());
     assert_eq!(advance.completions[0].system, s.yard);
     // With no product, the departure passes through.
@@ -2435,4 +2443,43 @@ fn a_listed_fleet_holding_only_an_unfinished_ship_is_no_presence_for_a_battle_or
         &s.world,
         &s.world.systems[s.yard]
     ));
+}
+
+#[test]
+fn a_ship_finished_after_its_fleet_left_follows_it_and_joins_where_it_lands() {
+    // FUN_00556390: the Move puts the fleet in its destination at once, so
+    // the ship finishing at the yard stands away from its container and
+    // travels there (FUN_0052bee0, EnrouteActive). port: it waits for the
+    // fleet to land (seed 21, day 810: the ship joined the fleet in flight
+    // and listed it at the system it had left).
+    let mut s = setup();
+    s.order(BuildableKind::CapitalShip(s.carrack), 1);
+    let fleet = s.only_fleet();
+    let mut movement = crate::movement::MovementState::new();
+    assert!(movement.order(fleet, s.yard, s.there, 50));
+    let name = s.world.products.all()[0].name.clone();
+    let settled = settle_moving(
+        &mut s.world,
+        &movement,
+        vec![CompletionEvent {
+            system: s.yard,
+            tick: 1,
+            kind: BuildableKind::CapitalShip(s.carrack),
+            name,
+            fleet: None,
+        }],
+        Vec::new(),
+    );
+    assert!(settled.completions.is_empty());
+    assert_eq!(settled.trips.len(), 1);
+    assert_eq!(settled.trips[0].destination, s.there);
+    assert!(arrive_moving(&mut s.world, &movement, 1_000)
+        .completions
+        .is_empty());
+    movement.cancel(fleet);
+    s.world.fleets[fleet].location = s.there;
+    let arrived = arrive_moving(&mut s.world, &movement, 1_000);
+    assert_eq!(arrived.completions.len(), 1);
+    assert_eq!(arrived.completions[0].system, s.there);
+    assert_eq!(arrived.completions[0].fleet, Some(fleet));
 }
