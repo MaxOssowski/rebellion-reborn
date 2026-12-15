@@ -1832,11 +1832,14 @@ pub fn advance_extras(
                 }
             }
         }
-        // The full copies follow the extras (FUN_004f9a60 on each fleet and
-        // mission there).
-        let details: Vec<(DatId, SystemDetails)> = updates
+        // The full copies are taken in every system copied today
+        // (FUN_004f9a60 on each fleet and mission there, and by the
+        // inherited seen bit FUN_004f7bf0 on their squadrons, regiments
+        // and characters), not only when the extras changed: a squadron
+        // that joins a fleet changes no extras.
+        let details: Vec<(DatId, SystemDetails)> = copied
             .iter()
-            .filter_map(|(id, _)| {
+            .filter_map(|id| {
                 let (key, _) = world
                     .systems
                     .iter()

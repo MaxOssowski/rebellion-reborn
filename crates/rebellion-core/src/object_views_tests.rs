@@ -3251,3 +3251,44 @@ fn a_character_seen_in_a_new_system_leaves_the_frozen_copy_that_held_it() {
     assert_eq!(alliance_copy_of(&setup, coruscant).characters, [vader]);
     assert_eq!(alliance_copy_of(&setup, chandrila).characters, [piett]);
 }
+
+#[test]
+fn a_squadron_joining_a_fleet_in_a_watched_system_shows_in_its_full_copy() {
+    // FUN_004f9a60 syncs every live copy each day, a fleet's squadrons
+    // with it (the inherited seen bit, FUN_004f7bf0): a squadron that
+    // joins a fleet the side watches is in the side's copy of that fleet
+    // the next day, though the fleet list is unchanged (consistency
+    // checker, seed 28 day 519: a new squadron joined Fleet 136 at
+    // Palanhi).
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    let tie = imperial_tie(&mut setup.world);
+    let imperial = fleet(&mut setup.world, chandrila, false);
+    fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    let serial = setup.world.fleet_serial(imperial);
+    let fleet_copy = |setup: &Setup| {
+        alliance_details(setup, chandrila)
+            .and_then(|details| {
+                details
+                    .fleets
+                    .into_iter()
+                    .find(|fleet| fleet.serial == serial)
+            })
+            .map(|fleet| fleet.fighters)
+            .unwrap()
+    };
+    assert_eq!(fleet_copy(&setup), []);
+    setup.world.fleets[imperial]
+        .fighters
+        .push(crate::world::FighterEntry {
+            class: tie,
+            count: 1,
+            carrier: None,
+            damage: None,
+            ids: Vec::new(),
+        });
+    day(&mut setup, &missions);
+    assert_eq!(fleet_copy(&setup), [(DatId::new(0x1c00_0005), 1)]);
+}
