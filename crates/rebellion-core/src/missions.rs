@@ -411,6 +411,39 @@ pub const PHASE_OUTCOME: u8 = 10;
 /// The last phase (`FUN_005227d0`).
 pub const PHASE_END: u8 = 0xb;
 
+/// Slot `+0x284` of every agent class (`FUN_00592c80`,
+/// `Mission_RaiseObservationLevel6`): when the mission's target `+0x78` is a
+/// system (`FUN_00521070`, family `0x90..0x97`), its side takes a level-6
+/// push there (`Event319_Handle(6, side)`, [`PushLevel::Encounter`]).
+/// `FUN_00592f50` runs it in phase 10 after the effect and on entering
+/// phase `0xb`; its gate `FUN_00520af0` passes in both (the phase is not
+/// below 5). A target character, object, abode or fleet is no system, and
+/// the Move class (`FUN_00524b70`) and the port's Autoscrap have no such
+/// slot (ghidra/notes/informant-incident.md).
+///
+/// [`PushLevel::Encounter`]: crate::object_views::PushLevel::Encounter
+fn observe_target(mission: &ActiveMission, world: &GameWorld, out: &mut MissionAdvance) {
+    let agent = !matches!(
+        mission.kind,
+        MissionKind::Move
+            | MissionKind::Return
+            | MissionKind::Autorouting
+            | MissionKind::Adrift
+            | MissionKind::Autoscrap
+    );
+    let at_system = mission.target_character.is_none()
+        && mission.target_object.is_none()
+        && mission.target_abode.is_none()
+        && mission.target_fleet.is_none();
+    if agent && at_system && world.systems.contains_key(mission.target_system) {
+        out.effects.push(MissionEffect::SystemIntelligenceGathered {
+            system: mission.target_system,
+            faction: mission.faction,
+            level: crate::object_views::PushLevel::Encounter,
+        });
+    }
+}
+
 impl ActiveMission {
     /// A new mission in phase 0 with its ready bit set, as creation leaves it
     /// (`FUN_0054bac0` -> `FUN_00522130(this, 1)`).
@@ -4245,6 +4278,8 @@ impl MissionSystem {
                 let result = Self::roll_members(mission, ctx, now, &mut draws.stream, &out.results);
                 mission.succeeded = result.outcome == MissionOutcome::Success;
                 out.results.push(result);
+                // FUN_00592f50: slot +0x284 after the effect (+0x280).
+                observe_target(mission, world, out);
             }
             PHASE_END => {
                 validate(mission, state);
@@ -4261,9 +4296,8 @@ impl MissionSystem {
                         now,
                     ));
                 }
-                // Slot +0x284 (FUN_00592c80) raises observation level 6 at
-                // the target for the mission's side. port: left to the
-                // detection work of F-019 phase 3.
+                // FUN_00592f50: slot +0x284 on entering phase 0xb.
+                observe_target(mission, world, out);
             }
             _ => {}
         }
@@ -8585,6 +8619,42 @@ mod tests {
         ));
         state.next_id = 1;
         (world, state, envoy, home, away)
+    }
+
+    #[test]
+    fn a_mission_ending_at_a_system_gives_its_side_a_look_at_the_fleets_there() {
+        // FUN_00592f50 runs slot +0x284 (FUN_00592c80) on entering phase
+        // 0xb: Event319_Handle(6, side) at the target when the target +0x78
+        // is a system (FUN_00521070, 0x90..0x97).
+        let (world, mut state, _, _, away) = ending_at(crate::dat::Faction::Empire, 1);
+        let advance = step(&mut state, &world, 5, &[]);
+        let push = MissionEffect::SystemIntelligenceGathered {
+            system: away,
+            faction: MissionFaction::Alliance,
+            level: crate::object_views::PushLevel::Encounter,
+        };
+        assert!(advance.effects.contains(&push));
+        // A mission aimed at a character, an object, an abode or a fleet
+        // pushes nothing, nor does an order of the Move class.
+        type Aim = fn(&mut ActiveMission, &GameWorld);
+        let aims: [Aim; 5] = [
+            |mission, world| mission.target_character = world.characters.keys().next(),
+            |mission, _| {
+                mission.target_object = Some(MissionTarget::Troop(Default::default()));
+            },
+            |mission, _| mission.target_abode = Some(Default::default()),
+            |mission, _| mission.target_fleet = Some(Default::default()),
+            |mission, _| mission.kind = MissionKind::Return,
+        ];
+        for aim in aims {
+            let (world, mut state, _, _, _) = ending_at(crate::dat::Faction::Empire, 1);
+            aim(state.missions.back_mut().expect("the mission"), &world);
+            let advance = step(&mut state, &world, 5, &[]);
+            assert!(!advance
+                .effects
+                .iter()
+                .any(|effect| matches!(effect, MissionEffect::SystemIntelligenceGathered { .. })));
+        }
     }
 
     #[test]

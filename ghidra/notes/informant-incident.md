@@ -124,6 +124,24 @@ nor live the day before) takes the families its level reaches and keeps
 the copy's others; pushes of one day join. Level 6 syncs no uprising bit.
 port: a character copy counts as aboard when it names a ship or fleet.
 
+## The mission end's level 6 (read 2026-12-15)
+
+Every agent class (Diplomacy `0x51` .. Pickup `0x73`, mission-lifecycle.md
+"Slots per class") has slot `+0x284` = `FUN_00592c80`
+(`Mission_RaiseObservationLevel6`). `FUN_00592f50` calls it after slot
+`+0x280` in phase 10 and again on entering phase `0xb`. Its gate
+`FUN_00520af0` passes unless the phase is below 5 and the lead is away
+from the origin. It then pushes `Event319_Handle(6, mission side)` when
+`FUN_00521070` resolves the mission's object to a system (family
+`0x90..0x97`), and syncs the side's copy of the target object through
+slot `+0x24` or `FUN_004f7f20` when that target is not a system.
+
+`FUN_00521070` resolves the target `+0x78` (`0x521089`: `add ecx, 0x78`
+before `FUN_00504dc0`), so only a mission aimed at a system pushes: not one
+aimed at a character, a sabotage object, an abode (`0x98`) or a fleet.
+Port (2026-12-15): `missions::observe_target` in phases 10 and `0xb`
+(`PushLevel::Encounter`).
+
 ## Port (2026-10-17)
 
 `informant.rs`: `InformantState` (each held system's timer, save v66),
