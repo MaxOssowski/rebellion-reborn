@@ -580,27 +580,27 @@
     {
       "tick": 15,
       "command_count": 5,
-      "state_fingerprint": "v1:8d0db6a4d423a31a"
+      "state_fingerprint": "v1:b089934565565611"
     },
     {
       "tick": 20,
       "command_count": 6,
-      "state_fingerprint": "v1:f358af19cd0df6db"
+      "state_fingerprint": "v1:9be1ae15faa09bc0"
     },
     {
       "tick": 25,
       "command_count": 7,
-      "state_fingerprint": "v1:ac485c8a879c3be5"
+      "state_fingerprint": "v1:49e8f2d5087bf2ea"
     },
     {
       "tick": 25,
       "command_count": 8,
-      "state_fingerprint": "v1:b7b3a8b25cd79276"
+      "state_fingerprint": "v1:aacdd12e12a56edd"
     },
     {
       "tick": 25,
       "command_count": 9,
-      "state_fingerprint": "v1:b7b3a8b25cd79276"
+      "state_fingerprint": "v1:aacdd12e12a56edd"
     }
   ]
 }

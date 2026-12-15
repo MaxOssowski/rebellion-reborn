@@ -282,6 +282,7 @@ pub fn merge_fleet_into(
     }
     target.has_death_star |= source.has_death_star;
     troop_transport.transfer_fleet(from, to);
+    crate::products::follow_ships(world, from, to, None);
     world.name_flagship_fleets();
 }
 
@@ -337,6 +338,7 @@ fn move_ships_into(
         }
     }
     world.fleets[to].characters.extend(riding);
+    crate::products::follow_ships(world, from, to, Some(&carriers));
     world.fleets[to].capital_ships.extend(moved);
     order_ships(&mut world.fleets[to].capital_ships);
     world.fleets[to].fighters.extend(going);
@@ -756,6 +758,7 @@ fn undo_split(
         return;
     };
     troop_transport.transfer_fleet(split, fleet);
+    crate::products::follow_ships(world, split, fleet, None);
     world.fleets[fleet].has_death_star |= value.has_death_star;
     if let Some(system) = world.systems.get_mut(value.location) {
         system.fleets.retain(|&key| key != split);

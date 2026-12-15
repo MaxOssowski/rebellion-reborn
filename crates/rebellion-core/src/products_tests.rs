@@ -2483,3 +2483,82 @@ fn a_ship_finished_after_its_fleet_left_follows_it_and_joins_where_it_lands() {
     assert_eq!(arrived.completions[0].system, s.there);
     assert_eq!(arrived.completions[0].fleet, Some(fleet));
 }
+
+#[test]
+fn unfinished_units_aboard_ships_go_with_the_ships_into_another_fleet() {
+    // FUN_00552300: a ship's cargo travels with it, as its squadrons and
+    // commands do (FUN_00560d50). The consistency checker found a squadron
+    // seated aboard a ship whose fleet joined another left in the removed
+    // fleet (seed 11, day 48).
+    let mut s = setup();
+    let (fleet, isd, vd) = star_destroyers(&mut s);
+    let regiment = BuildableKind::Troop(DatId::new(0x1000_0001));
+    assert!(s.manufacturing.set_ship_destination(
+        s.yard,
+        ProductionArea::TrainingFacility,
+        fleet,
+        vd,
+        s.yard
+    ));
+    let items = (0..3)
+        .map(|_| QueueItem::new(regiment, 10).ordered(&mut s.world))
+        .collect();
+    s.manufacturing.build_units(s.yard, items);
+    reconcile(&mut s.world, &s.manufacturing);
+    let other = s.world.insert_fleet(Fleet {
+        location: s.yard,
+        capital_ships: vec![ShipInstance::new(
+            s.world.fleets[fleet].capital_ships[0].class,
+            50,
+            false,
+        )],
+        ..Default::default()
+    });
+    s.world.systems[s.yard].fleets.push(other);
+    s.world.number_ships();
+    let containers = |s: &Setup| -> Vec<(Container, Option<u64>)> {
+        s.world
+            .products
+            .all()
+            .iter()
+            .map(|p| (p.container, p.ship))
+            .collect()
+    };
+    let mut movement = crate::movement::MovementState::new();
+    let mut transport = crate::troop_transport::TroopTransportState::default();
+    let roster = crate::fleet_join::roster(&s.world, fleet).expect("roster");
+    crate::fleet_join::join_fleet(
+        &mut s.world,
+        &mut movement,
+        &mut transport,
+        &crate::fleet_join::FleetMover::Ships {
+            fleet,
+            ships: vec![1],
+            roster,
+        },
+        other,
+        false,
+    )
+    .expect("the Victory Destroyer joins");
+    assert_eq!(
+        containers(&s),
+        [
+            (Container::Fleet(other), Some(vd)),
+            (Container::Fleet(other), Some(vd)),
+            (Container::Fleet(fleet), Some(isd)),
+        ]
+    );
+    crate::fleet_join::join_fleet(
+        &mut s.world,
+        &mut movement,
+        &mut transport,
+        &crate::fleet_join::FleetMover::Fleet(fleet),
+        other,
+        false,
+    )
+    .expect("the fleet joins");
+    assert!(!s.world.fleets.contains_key(fleet));
+    assert!(containers(&s)
+        .iter()
+        .all(|(container, _)| *container == Container::Fleet(other)));
+}

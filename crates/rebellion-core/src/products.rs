@@ -255,6 +255,22 @@ fn unlisted(world: &GameWorld, fleet: FleetKey) -> bool {
     })
 }
 
+/// Move `from`'s unfinished products into `to` as its ships go there: with
+/// `ships` the products waiting aboard those ships ([`Product::ship`]),
+/// without it all of them, the fleet being gone. A ship's cargo travels
+/// with it (`FUN_00552300`), as its squadrons and commands do
+/// (`FUN_00560d50`). port: a fleet merged away hands over its products
+/// that wait aboard no ship too, for the port removes the fleet.
+pub fn follow_ships(world: &mut GameWorld, from: FleetKey, to: FleetKey, ships: Option<&[u64]>) {
+    for product in &mut world.products.items {
+        if product.container == Container::Fleet(from)
+            && ships.is_none_or(|ships| product.ship.is_some_and(|ship| ships.contains(&ship)))
+        {
+            product.container = Container::Fleet(to);
+        }
+    }
+}
+
 /// Whether `fleet` is staged: a spare that holds only unfinished ships and
 /// so is in no system's fleet list (module docs).
 #[must_use]
