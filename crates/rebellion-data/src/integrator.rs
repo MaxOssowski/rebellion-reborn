@@ -2155,6 +2155,20 @@ fn apply_mission_effects_inner(
                     .object_views
                     .queue_push_at((*faction).into(), *system, *level);
             }
+            MissionEffect::TargetCharacterObserved {
+                character,
+                faction,
+                system,
+            } => {
+                // FUN_00592c80: the side's copy of the target, after the
+                // level-6 push.
+                rebellion_core::object_views::queue_target_sync(
+                    world,
+                    (*faction).into(),
+                    *character,
+                    *system,
+                );
+            }
             MissionEffect::CharacterRecruited {
                 character,
                 system,

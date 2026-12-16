@@ -3797,3 +3797,271 @@ fn a_character_a_bombardment_copies_leaves_its_older_copy() {
         .is_empty());
     assert_eq!(alliance_system_view(&setup).unwrap().characters, [vader]);
 }
+
+/// Vader, copied by the Alliance at Coruscant, now on Chandrila's planet.
+fn vader_seen_at_coruscant_now_at_chandrila(
+    setup: &mut Setup,
+    missions: &crate::missions::MissionState,
+) -> (crate::ids::CharacterKey, DatId) {
+    let (coruscant, chandrila) = (setup.coruscant, setup.chandrila);
+    // port: a test id of the character family 0x30.
+    let vader = DatId::new(0x3000_0001);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(coruscant),
+        ..Default::default()
+    });
+    setup
+        .world
+        .object_views
+        .queue_push(Faction::Alliance, coruscant);
+    day(setup, missions);
+    setup.world.characters[key].current_system = Some(chandrila);
+    (key, vader)
+}
+
+#[test]
+fn a_mission_end_moves_the_copy_of_its_target_character_to_where_it_stands() {
+    // FUN_00592c80 (0x592ec3): the target stands in the mission's system,
+    // so its copy takes its place there (slot +0x24 ->
+    // GameObj_ReparentSideCopy). Level 6 alone copies no character.
+    let mut setup = setup();
+    let missions = crate::missions::MissionState::new();
+    let (key, vader) = vader_seen_at_coruscant_now_at_chandrila(&mut setup, &missions);
+    let (coruscant, chandrila) = (setup.coruscant, setup.chandrila);
+    setup.world.characters[key].command = crate::character_command::CommandKind::General;
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, chandrila);
+    day(&mut setup, &missions);
+    let (coruscant, chandrila) = (
+        setup.world.systems[coruscant].dat_id,
+        setup.world.systems[chandrila].dat_id,
+    );
+    let views = &setup.world.object_views;
+    assert_eq!(
+        views.character(Faction::Alliance, vader),
+        Some(&CharacterCopy {
+            system: Some(chandrila),
+            ship: None,
+        })
+    );
+    // It takes the character's fields (Role_SyncAllFields).
+    assert_eq!(
+        views.character_command(Faction::Alliance, vader),
+        crate::character_command::CommandKind::General
+    );
+    assert_eq!(alliance_system_view(&setup).unwrap().characters, [vader]);
+    assert!(views
+        .system(Faction::Alliance, coruscant)
+        .unwrap()
+        .characters
+        .is_empty());
+    // The same push without the mission's sync leaves the copy where it was.
+    let mut setup = self::setup();
+    let (_, vader) = vader_seen_at_coruscant_now_at_chandrila(&mut setup, &missions);
+    let chandrila = setup.chandrila;
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    day(&mut setup, &missions);
+    assert!(alliance_system_view(&setup).unwrap().characters.is_empty());
+    assert_eq!(
+        setup
+            .world
+            .object_views
+            .character(Faction::Alliance, vader)
+            .and_then(|copy| copy.system),
+        Some(setup.world.systems[setup.coruscant].dat_id)
+    );
+}
+
+#[test]
+fn a_mission_end_sends_the_copy_of_a_target_that_left_to_location_unknown() {
+    // FUN_00592c80 (0x592ee4): the target is gone from the mission's
+    // system but its copy is there: FUN_004f7f20 moves the copy out
+    // ("Location Unknown", FUN_00465bb0's 0x1895).
+    let mut setup = setup();
+    let missions = crate::missions::MissionState::new();
+    let (key, vader) = vader_seen_at_coruscant_now_at_chandrila(&mut setup, &missions);
+    let coruscant = setup.coruscant;
+    setup.world.characters[key].on_mission = true;
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, coruscant);
+    let before = setup
+        .world
+        .object_views
+        .character_state(Faction::Alliance, vader);
+    day(&mut setup, &missions);
+    let coruscant = setup.world.systems[coruscant].dat_id;
+    let views = &setup.world.object_views;
+    assert_eq!(
+        views.character(Faction::Alliance, vader),
+        Some(&CharacterCopy::default())
+    );
+    assert!(views
+        .system(Faction::Alliance, coruscant)
+        .unwrap()
+        .characters
+        .is_empty());
+    // It keeps the fields it had.
+    assert_eq!(views.character_state(Faction::Alliance, vader), before);
+    // A copy elsewhere stays where it is.
+    let mut setup = self::setup();
+    let (key, vader) = vader_seen_at_coruscant_now_at_chandrila(&mut setup, &missions);
+    let chandrila = setup.chandrila;
+    setup.world.characters[key].current_system = Some(setup.coruscant);
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, chandrila);
+    setup.world.characters[key].current_system = None;
+    day(&mut setup, &missions);
+    assert_eq!(
+        setup
+            .world
+            .object_views
+            .character(Faction::Alliance, vader)
+            .and_then(|copy| copy.system),
+        Some(setup.world.systems[setup.coruscant].dat_id)
+    );
+}
+
+#[test]
+fn a_mission_end_makes_no_copy_of_a_target_the_side_never_copied() {
+    // FUN_00592c80 acts on the side's copy of the target (FUN_00521160);
+    // with none it syncs nothing.
+    let mut setup = setup();
+    let missions = crate::missions::MissionState::new();
+    let chandrila = setup.chandrila;
+    let vader = DatId::new(0x3000_0001);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(chandrila),
+        ..Default::default()
+    });
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, chandrila);
+    day(&mut setup, &missions);
+    assert_eq!(
+        setup.world.object_views.character(Faction::Alliance, vader),
+        None
+    );
+    assert!(alliance_system_view(&setup).unwrap().characters.is_empty());
+}
+
+#[test]
+fn a_mission_end_puts_the_copy_of_a_target_aboard_in_its_fleets_copy() {
+    // FUN_00592c80: the target's copy moves into the copy of its container
+    // (GameObj_ReparentSideCopy): the fleet the level-6 push copied first.
+    let mut setup = setup();
+    let missions = crate::missions::MissionState::new();
+    let (key, vader) = vader_seen_at_coruscant_now_at_chandrila(&mut setup, &missions);
+    let chandrila = setup.chandrila;
+    let ride = fleet(&mut setup.world, chandrila, false);
+    setup.world.fleets[ride].characters.push(key);
+    setup.world.characters[key].current_fleet = Some(ride);
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, chandrila);
+    day(&mut setup, &missions);
+    let id = setup.world.systems[chandrila].dat_id;
+    let views = &setup.world.object_views;
+    let details = views.system_details(Faction::Alliance, id).unwrap();
+    assert_eq!(details.fleets.len(), 1);
+    assert_eq!(details.fleets[0].characters, [vader]);
+    assert!(alliance_system_view(&setup).unwrap().characters.is_empty());
+    assert_eq!(
+        views
+            .character(Faction::Alliance, vader)
+            .and_then(|copy| copy.system),
+        Some(id)
+    );
+}
+
+/// Vader aboard an Imperial fleet at Coruscant, copied there by the
+/// Alliance; he then stands on Chandrila's planet.
+fn vader_seen_aboard_at_coruscant(
+    setup: &mut Setup,
+    missions: &crate::missions::MissionState,
+) -> (crate::ids::CharacterKey, DatId, DatId) {
+    let (coruscant, chandrila) = (setup.coruscant, setup.chandrila);
+    // port: a test id of the character family 0x30.
+    let vader = DatId::new(0x3000_0001);
+    let ride = fleet(&mut setup.world, coruscant, false);
+    let key = setup.world.characters.insert(crate::world::Character {
+        dat_id: vader,
+        current_system: Some(coruscant),
+        current_fleet: Some(ride),
+        ..Default::default()
+    });
+    setup.world.fleets[ride].characters.push(key);
+    setup
+        .world
+        .object_views
+        .queue_push(Faction::Alliance, coruscant);
+    day(setup, missions);
+    let id = setup.world.systems[coruscant].dat_id;
+    let aboard = |setup: &Setup| {
+        setup
+            .world
+            .object_views
+            .system_details(Faction::Alliance, id)
+            .map(|details| details.fleets[0].characters.clone())
+    };
+    assert_eq!(aboard(setup), Some(vec![vader]));
+    setup.world.fleets[ride].characters.clear();
+    setup.world.characters[key].current_fleet = None;
+    setup.world.characters[key].current_system = Some(chandrila);
+    (key, vader, id)
+}
+
+fn alliance_crew(setup: &Setup, id: DatId) -> Vec<DatId> {
+    setup
+        .world
+        .object_views
+        .system_details(Faction::Alliance, id)
+        .map(|details| details.fleets[0].characters.clone())
+        .unwrap_or_default()
+}
+
+#[test]
+fn a_mission_end_takes_its_target_out_of_the_fleet_copy_that_held_it() {
+    // FUN_00592c80: the copy is one object, moved out of the copied ship
+    // that held it, whether to the target's place (slot +0x24) or to
+    // "Location Unknown" (FUN_004f7f20).
+    let missions = crate::missions::MissionState::new();
+    let mut setup = setup();
+    let (key, vader, coruscant) = vader_seen_aboard_at_coruscant(&mut setup, &missions);
+    let chandrila = setup.chandrila;
+    setup
+        .world
+        .object_views
+        .queue_push_at(Faction::Alliance, chandrila, PushLevel::Encounter);
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, chandrila);
+    day(&mut setup, &missions);
+    assert!(alliance_crew(&setup, coruscant).is_empty());
+    assert_eq!(alliance_system_view(&setup).unwrap().characters, [vader]);
+    let mut setup = self::setup();
+    let (key, vader, coruscant) = vader_seen_aboard_at_coruscant(&mut setup, &missions);
+    let at = setup.coruscant;
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, at);
+    day(&mut setup, &missions);
+    assert!(alliance_crew(&setup, coruscant).is_empty());
+    assert_eq!(
+        setup.world.object_views.character(Faction::Alliance, vader),
+        Some(&CharacterCopy::default())
+    );
+    // A target no longer alive (FUN_00521030 finds none) leaves its copy.
+    let mut setup = self::setup();
+    let (key, vader, coruscant) = vader_seen_aboard_at_coruscant(&mut setup, &missions);
+    setup.world.characters[key].is_killed = true;
+    let at = setup.coruscant;
+    queue_target_sync(&mut setup.world, Faction::Alliance, key, at);
+    day(&mut setup, &missions);
+    assert_eq!(alliance_crew(&setup, coruscant), [vader]);
+}

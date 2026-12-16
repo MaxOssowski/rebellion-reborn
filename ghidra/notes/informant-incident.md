@@ -136,11 +136,49 @@ from the origin. It then pushes `Event319_Handle(6, mission side)` when
 `0x90..0x97`), and syncs the side's copy of the target object through
 slot `+0x24` or `FUN_004f7f20` when that target is not a system.
 
-`FUN_00521070` resolves the target `+0x78` (`0x521089`: `add ecx, 0x78`
-before `FUN_00504dc0`), so only a mission aimed at a system pushes: not one
-aimed at a character, a sabotage object, an abode (`0x98`) or a fleet.
-Port (2026-12-15): `missions::observe_target` in phases 10 and `0xb`
+`FUN_00521070` resolves the target location `+0x78` (`0x521089`: `add ecx,
+0x78` before `FUN_00504dc0`): the system the members travel to
+(`FUN_00556430`, mission-lifecycle.md), also when the mission aims at a
+character or an object (`+0x70`). The slot itself compares `+0x78` with that
+target's system (`0x592eb8`). So every agent mission ending at a system
+pushes, whatever it aims at; only an abode (`0x98`: Dagobah, the palace) is
+no system. Corrected 2026-12-16: the first port (87e63619f) pushed only for a
+mission with no target object.
+Port: `missions::observe_target` in phases 10 and `0xb`
 (`PushLevel::Encounter`).
+
+### The target's copy (read 2026-12-16, `0x592d90..0x592f17`)
+
+After the push, the slot takes the side's copy of the target `+0x70`
+(`FUN_00521160` -> `GetSideViewObjectIfTypeRange01ToFE`, `[esp+0x10]`) and
+the target itself (`FUN_00521030`, `[esp+0x18]`). It stops when either is
+missing or the copy is a system (`0x90..0x97`) or an abode (`0x98..0x9f`).
+Otherwise it builds a sync context from the event (`FUN_004fd450`, `+4` =
+1, `+8` = 3) and reads, through slot `+0xc` (`GameObj_vtc` `FUN_004f6a80`:
+up the container chain to its system; none while on the road), the copy's
+system (`[esp+0x20]`) and the target's (`[esp+0x1c]`):
+
+- target's system = `+0x78`: the copy's slot `+0x24` with the context.
+  Read from the executable's vtables: Fleet `0x4fe7d0` (Fleet_SyncCopy),
+  FightSquad `0x5034c0`, TroopReg `0x504660`, the special forces' Role
+  `0x503d40`, the characters' `0x56f1f0` / `0x575590` / Luke `0x56f860` /
+  Leia `0x56ff70` / Han `0x5727e0`, facilities `0x52c350` / `0x52d040`,
+  capital ships `0x500100`. Each is a mode-1 full sync
+  (`GameObj_SyncAllFields` `FUN_004f9540`: `GameObj_ReparentSideCopy`
+  first, then the object's fields; a character adds `Role_SyncAllFields`
+  `FUN_00534de0` and its own fields).
+- else, copy's system = `+0x78`: `FUN_004f7f20` on the copy:
+  `FleetCopy_SendEnRouteToLocationUnknown` (`FUN_004fca30` ->
+  `FleetCopy_MoveToLocationUnknownContainer`) and `FUN_004fc710` for its
+  children. The copy keeps its fields.
+
+Port (2026-12-16): `MissionEffect::TargetCharacterObserved` ->
+`object_views::queue_target_sync`, taken at the end of the day's
+`object_views::advance` after the pushes: a target character's copy moves to
+the planet or the copied fleet where it stands, with its state and command,
+or to "Location Unknown". port: the other targets (facilities, regiments,
+special forces, ships, squadrons) have no copy of their own in the port's
+system copies, so their copies wait for the system's next sync.
 
 ## Port (2026-10-17)
 

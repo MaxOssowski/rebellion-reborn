@@ -417,9 +417,12 @@ pub const PHASE_END: u8 = 0xb;
 /// push there (`Event319_Handle(6, side)`, [`PushLevel::Encounter`]).
 /// `FUN_00592f50` runs it in phase 10 after the effect and on entering
 /// phase `0xb`; its gate `FUN_00520af0` passes in both (the phase is not
-/// below 5). A target character, object, abode or fleet is no system, and
-/// the Move class (`FUN_00524b70`) and the port's Autoscrap have no such
-/// slot (ghidra/notes/informant-incident.md).
+/// below 5). `+0x78` is the system the members travel to (`FUN_00556430`)
+/// also when the mission aims at a character or an object: the same
+/// function compares it with that target's system (`0x592eb8`). Only an
+/// abode (`0x98`, Dagobah, the palace) is no system. The Move class
+/// (`FUN_00524b70`), whose orders alone aim at a fleet, and the port's
+/// Autoscrap have no such slot (ghidra/notes/informant-incident.md).
 ///
 /// [`PushLevel::Encounter`]: crate::object_views::PushLevel::Encounter
 fn observe_target(mission: &ActiveMission, world: &GameWorld, out: &mut MissionAdvance) {
@@ -431,16 +434,25 @@ fn observe_target(mission: &ActiveMission, world: &GameWorld, out: &mut MissionA
             | MissionKind::Adrift
             | MissionKind::Autoscrap
     );
-    let at_system = mission.target_character.is_none()
-        && mission.target_object.is_none()
-        && mission.target_abode.is_none()
-        && mission.target_fleet.is_none();
+    let at_system = mission.target_abode.is_none();
     if agent && at_system && world.systems.contains_key(mission.target_system) {
         out.effects.push(MissionEffect::SystemIntelligenceGathered {
             system: mission.target_system,
             faction: mission.faction,
             level: crate::object_views::PushLevel::Encounter,
         });
+        // Then the side's copy of the target `+0x70`, unless that is a
+        // system or an abode: slot `+0x24` when the target stands in the
+        // mission's system, `FUN_004f7f20` when only the copy put it there
+        // (`0x592e57..0x592f12`). port: of the targets only a character's
+        // copy has an identity of its own.
+        if let Some(character) = mission.target_character {
+            out.effects.push(MissionEffect::TargetCharacterObserved {
+                character,
+                faction: mission.faction,
+                system: mission.target_system,
+            });
+        }
     }
 }
 
@@ -2708,6 +2720,17 @@ pub enum MissionEffect {
         faction: MissionFaction,
         /// What the push copies (`Event319_Handle` level 8 or another).
         level: crate::object_views::PushLevel,
+    },
+
+    /// A mission aimed at `character` ended at `system` (`FUN_00592c80`
+    /// after its level 6): the side's copy of the character, when it has
+    /// one, moves to where the character is and takes its fields there, or
+    /// to "Location Unknown" when the copy had it at `system` and it is
+    /// gone ([`crate::object_views::queue_target_sync`]).
+    TargetCharacterObserved {
+        character: CharacterKey,
+        faction: MissionFaction,
+        system: SystemKey,
     },
 
     /// An Incite Uprising member's success ran the uprising incident
@@ -8634,16 +8657,49 @@ mod tests {
             level: crate::object_views::PushLevel::Encounter,
         };
         assert!(advance.effects.contains(&push));
-        // A mission aimed at a character, an object, an abode or a fleet
-        // pushes nothing, nor does an order of the Move class.
+        // A mission aimed at a character or an object still travels to the
+        // system `+0x78` and pushes there (`0x592eb8` compares `+0x78` with
+        // the target's system).
         type Aim = fn(&mut ActiveMission, &GameWorld);
-        let aims: [Aim; 5] = [
+        let aims: [Aim; 2] = [
             |mission, world| mission.target_character = world.characters.keys().next(),
             |mission, _| {
                 mission.target_object = Some(MissionTarget::Troop(Default::default()));
             },
+        ];
+        for aim in aims {
+            let (world, mut state, _, _, away) = ending_at(crate::dat::Faction::Empire, 1);
+            aim(state.missions.back_mut().expect("the mission"), &world);
+            let advance = step(&mut state, &world, 5, &[]);
+            assert!(advance
+                .effects
+                .contains(&MissionEffect::SystemIntelligenceGathered {
+                    system: away,
+                    faction: MissionFaction::Alliance,
+                    level: crate::object_views::PushLevel::Encounter,
+                }));
+        }
+        // Then a target character's copy syncs (0x592e57).
+        let (world, mut state, _, _, away) = ending_at(crate::dat::Faction::Empire, 1);
+        let target = world.characters.keys().next().expect("a character");
+        state
+            .missions
+            .back_mut()
+            .expect("the mission")
+            .target_character = Some(target);
+        let advance = step(&mut state, &world, 5, &[]);
+        let observed = MissionEffect::TargetCharacterObserved {
+            character: target,
+            faction: MissionFaction::Alliance,
+            system: away,
+        };
+        let at =
+            |wanted: &MissionEffect| advance.effects.iter().position(|effect| effect == wanted);
+        assert!(at(&observed).is_some_and(|after| at(&push).is_some_and(|before| before < after)));
+        // A mission aimed at an abode pushes nothing, nor does an order of
+        // the Move class (the only one aimed at a fleet).
+        let aims: [Aim; 2] = [
             |mission, _| mission.target_abode = Some(Default::default()),
-            |mission, _| mission.target_fleet = Some(Default::default()),
             |mission, _| mission.kind = MissionKind::Return,
         ];
         for aim in aims {

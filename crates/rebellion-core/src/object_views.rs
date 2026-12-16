@@ -202,6 +202,11 @@ pub struct ObjectViews {
     /// [`Self::pushes`].
     #[serde(skip)]
     pub partial_pushes: Vec<(Faction, SystemKey, PushLevel)>,
+    /// The day's mission ends aimed at a character ([`queue_target_sync`]):
+    /// the side, the character's id and the mission's system, taken after
+    /// the pushes by [`advance`]. Not saved, as [`Self::pushes`].
+    #[serde(skip)]
+    pub target_syncs: Vec<(Faction, DatId, SystemKey)>,
     /// Each side's copies' explored and destroyed bits, by the system's id
     /// (v127). Saved apart (`SaveState::system_copy_bits`, the save's last
     /// field), so the views' own encoding skips it.
@@ -1150,6 +1155,138 @@ impl SystemExtras {
             fleets: fleets.into_iter().map(|(_, fleet)| fleet).collect(),
             missions: copied,
             travellers: Vec::new(),
+        }
+    }
+}
+
+/// Queues the sync of `side`'s copy of `character`, the target of a
+/// mission that ended at `system` (`FUN_00592c80`, `0x592e57..0x592f12`),
+/// for the end of the day's [`advance`], after the level-6 push the same
+/// slot raised first.
+pub fn queue_target_sync(
+    world: &mut GameWorld,
+    side: Faction,
+    character: crate::ids::CharacterKey,
+    system: SystemKey,
+) {
+    if let Some(id) = world.characters.get(character).map(|value| value.dat_id) {
+        world.object_views.target_syncs.push((side, id, system));
+    }
+}
+
+/// Each of the day's [`queue_target_sync`]s, once the pushes are taken.
+/// `FUN_00592c80` acts only on a copy the side already has
+/// (`FUN_00521160`) of a target that still exists (`FUN_00521030`). It
+/// compares the mission's system `+0x78` with the target's system and with
+/// its copy's (slot `+0xc`, `GameObj_vtc`: the container chain's system,
+/// none on the road):
+/// - the target is there: the copy takes its fields and moves into the
+///   copy of its container (slot `+0x24` -> `GameObj_SyncAllFields`, mode
+///   1: `GameObj_ReparentSideCopy`, the role and character fields);
+/// - else the copy is there: it moves to "Location Unknown"
+///   (`FUN_004f7f20` -> `FleetCopy_MoveToLocationUnknownContainer`) and
+///   keeps its fields.
+///
+/// hyp: the copy keeps its place when the side has no copy of the target's
+/// fleet; `GameObj_ReparentSideCopy` is untraced there.
+fn sync_targets(world: &mut GameWorld, movement: &MovementState) {
+    use crate::character_command::CommandKind;
+    for (side, id, system) in std::mem::take(&mut world.object_views.target_syncs) {
+        let Some(at) = world.systems.get(system).map(|value| value.dat_id) else {
+            continue;
+        };
+        if world.object_views.character(side, id).is_none() {
+            continue;
+        }
+        let Some(character) = world
+            .characters
+            .values()
+            .find(|value| value.dat_id == id && !value.is_killed)
+        else {
+            continue;
+        };
+        let state = CharacterCopyState::of(character, false);
+        let command = character.command;
+        let fleet = character.current_fleet.filter(|fleet| {
+            world
+                .fleets
+                .get(*fleet)
+                .is_some_and(|value| value.location == system)
+        });
+        let serial = fleet.map(|fleet| world.fleet_serial(fleet));
+        let found = character_copies_in(world, movement, side, system, true, true)
+            .into_iter()
+            .find(|(copy, _)| *copy == id)
+            .map(|(_, copy)| copy);
+        let there = found.is_some();
+        if !there
+            && world
+                .object_views
+                .character(side, id)
+                .is_none_or(|copy| copy.system != Some(at))
+        {
+            continue;
+        }
+        // Out of every container copy that held it.
+        if let Some(views) = world.object_views.systems_mut(side) {
+            for (place, view) in views.iter_mut() {
+                if there || *place == at {
+                    view.characters.retain(|value| *value != id);
+                }
+            }
+        }
+        if let Some(details) = world.object_views.details_mut(side) {
+            for (place, detail) in details.iter_mut() {
+                if there || *place == at {
+                    for copy in &mut detail.fleets {
+                        copy.characters.retain(|value| *value != id);
+                    }
+                }
+            }
+        }
+        let Some(copy) = found else {
+            if let Some(map) = world.object_views.characters_mut(side) {
+                map.insert(id, CharacterCopy::default());
+            }
+            continue;
+        };
+        match serial {
+            Some(serial) => {
+                if let Some(detail) = world
+                    .object_views
+                    .details_mut(side)
+                    .and_then(|details| details.get_mut(&at))
+                    .and_then(|detail| {
+                        detail
+                            .fleets
+                            .iter_mut()
+                            .find(|value| value.serial == serial)
+                    })
+                {
+                    detail.characters.push(id);
+                }
+            }
+            None => {
+                if let Some(view) = world
+                    .object_views
+                    .systems_mut(side)
+                    .and_then(|views| views.get_mut(&at))
+                {
+                    view.characters.push(id);
+                }
+            }
+        }
+        if let Some(map) = world.object_views.characters_mut(side) {
+            map.insert(id, copy);
+        }
+        if let Some(map) = world.object_views.character_states_mut(side) {
+            map.insert(id, state);
+        }
+        if let Some(map) = world.object_views.character_commands_mut(side) {
+            map.remove(&id);
+            if command != CommandKind::None {
+                map.insert(id, command);
+            }
         }
     }
 }
@@ -3079,6 +3216,7 @@ pub fn advance(
             world.object_views.system_bits.set(side, id, bits);
         }
     }
+    sync_targets(world, movement);
     synced.dedup();
     synced
 }
