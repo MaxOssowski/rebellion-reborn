@@ -761,8 +761,10 @@ The labels are 34418..34421, not the Character Status strings 34598..34601.
   no other per-character Force value.
 - port: the ratings are each skill's `base`.
 - port: the list scrolls with the mouse wheel and draws no scroll bar.
-- port: the Encyclopedia button opens the Encyclopedia as the object menu's
-  Encyclopedia does, on its index.
+- The Encyclopedia button (`0x66`, `FUN_004443a0`) closes the window and
+  opens the Encyclopedia at the window's object (`+0x128`, `FUN_0041d6b0`),
+  as the object menu's Encyclopedia does (02b49c788, 2026-12-17; before it
+  the port opened the index).
 - port: Escape closes the window. No key slot is traced.
 - The Personnel Finder's Display follows `FUN_00429440`: a character on a
   visible mission opens its system's Missions window with the mission's row

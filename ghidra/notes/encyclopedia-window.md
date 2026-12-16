@@ -142,6 +142,15 @@ classified original capture.
   opens its system (port), a fleet or production manager the index. The
   replacement's "focus system" action has no original counterpart and is
   gone with it.
+- 2026-12-17 (02b49c788, user report): the three windows' Encyclopedia
+  buttons open at a topic too, as the original does through
+  `FUN_0041d6b0`: the Status window (`0x66`, `FUN_004443a0`) at its
+  object (`+0x128`) after closing (`status_encyclopedia_object`), the
+  build selection (`0x67`, `FUN_00438800`) at its selected class (the
+  list item's `+0x54`, `buildable_encyclopedia_object`), and the mission
+  dialog (`0x67`, `FUN_0046c3c0`) at its selected kind's MISSNSD record;
+  both stay open. The cockpit button, F7 (`0x131`) and the menu's
+  `0x76` (`FUN_00422ce0`) open the index with the empty id.
 
 
 ## The index list (read 2026-10-29)
