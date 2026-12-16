@@ -1215,6 +1215,96 @@ pub fn original_encyclopedia_object(
     Some(dat_id.raw())
 }
 
+/// The Encyclopedia object a Status window opens at: its Encyclopedia
+/// button (`0x66`, `FUN_004443a0`) closes the window and opens the
+/// Encyclopedia at the window's object (`+0x128`, `FUN_0041d6b0`), as the
+/// object menu's Encyclopedia does. A mission's record is resolved by the
+/// caller, which holds the missions; the Objectives, the Galaxy Overview
+/// and a production manager have none.
+#[must_use]
+pub fn status_encyclopedia_object(
+    world: &GameWorld,
+    object: crate::status_rows::StatusObject,
+) -> Option<u32> {
+    use crate::object_menu::MenuObject;
+    use crate::status_rows::StatusObject;
+    let menu = match object {
+        StatusObject::Character(key) => MenuObject::Character(key),
+        StatusObject::SpecialForce(key) => MenuObject::SpecialForce(key),
+        StatusObject::Fleet(key) => MenuObject::Fleet(key),
+        // port: the roster number names no class.
+        StatusObject::Ship { fleet, index } => MenuObject::Ship {
+            fleet,
+            index,
+            roster: 0,
+        },
+        StatusObject::Fighter { fleet, index } => MenuObject::Fighter { fleet, index },
+        StatusObject::PlanetFighter { system, class } => {
+            MenuObject::PlanetFighter { system, class }
+        }
+        StatusObject::Troop(key) => MenuObject::Troop(key),
+        StatusObject::ViewedTroop { alliance, id } => MenuObject::ViewedTroop { alliance, id },
+        StatusObject::ViewedUnit { system, unit } => MenuObject::ViewedUnit { system, unit },
+        StatusObject::DefenseFacility(key) => MenuObject::DefenseFacility(key),
+        StatusObject::ManufacturingFacility(key) => MenuObject::ManufacturingFacility(key),
+        StatusObject::ProductionFacility(key) => MenuObject::ProductionFacility(key),
+        StatusObject::PendingFacility {
+            system,
+            class,
+            owner,
+            arrival,
+        } => MenuObject::PendingFacility {
+            system,
+            class,
+            owner,
+            arrival,
+        },
+        StatusObject::PendingTroop { system, class } => MenuObject::PendingTroop {
+            system,
+            class,
+            product: None,
+        },
+        StatusObject::PendingShip { product } => MenuObject::PendingShip { product },
+        StatusObject::PendingFighter { system, class } => MenuObject::PendingFighter {
+            system,
+            class,
+            product: None,
+        },
+        StatusObject::TravellingFighter { to, class, arrival } => {
+            MenuObject::TravellingFighter { to, class, arrival }
+        }
+        StatusObject::Mission(_)
+        | StatusObject::Objectives
+        | StatusObject::GalaxyOverview
+        | StatusObject::Producer { .. } => return None,
+    };
+    original_encyclopedia_object(world, menu)
+}
+
+/// The Encyclopedia object a build selection's class opens at: its
+/// Encyclopedia button (`0x67`, `FUN_00438800`) opens the Encyclopedia at
+/// the class list's selected item (`+0x54`) and keeps the window open.
+#[must_use]
+pub fn buildable_encyclopedia_object(
+    world: &GameWorld,
+    kind: rebellion_core::manufacturing::BuildableKind,
+) -> Option<u32> {
+    use rebellion_core::manufacturing::BuildableKind;
+    Some(match kind {
+        BuildableKind::CapitalShip(class) => class_entry(
+            world.capital_ship_classes.get(class)?.dat_id,
+            CAPITAL_SHIP_FAMILY,
+        ),
+        BuildableKind::Fighter(class) => {
+            class_entry(world.fighter_classes.get(class)?.dat_id, FIGHTER_FAMILY)
+        }
+        BuildableKind::Troop(class) | BuildableKind::SpecialForce(class) => class.raw(),
+        BuildableKind::DefenseFacility(build)
+        | BuildableKind::ManufacturingFacility(build)
+        | BuildableKind::ProductionFacility(build) => build.class.raw(),
+    })
+}
+
 /// FLEETSD record 4, family `0x08`: the class of every fleet and the
 /// Encyclopedia's "Fleet" topic (`rebellion_data::encyclopedia_topics::
 /// FLEET_TOPIC_OBJECT_ID`).

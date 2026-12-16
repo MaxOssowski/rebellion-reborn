@@ -97,11 +97,11 @@ pub use defenses_window::{
 #[cfg(target_arch = "wasm32")]
 pub use encyclopedia::set_encyclopedia_asset_cache;
 pub use encyclopedia::{
-    draw_encyclopedia, draw_encyclopedia_index_catalog, draw_encyclopedia_index_shell,
-    draw_encyclopedia_topic, encyclopedia_origin, open_original_encyclopedia_at,
-    original_encyclopedia_object, EncyclopediaState, EncyclopediaTab, OriginalEncyclopediaCatalog,
-    OriginalEncyclopediaEntry, OriginalEncyclopediaTopic, ENCYCLOPEDIA_INDEX_HEIGHT,
-    ENCYCLOPEDIA_INDEX_WIDTH,
+    buildable_encyclopedia_object, draw_encyclopedia, draw_encyclopedia_index_catalog,
+    draw_encyclopedia_index_shell, draw_encyclopedia_topic, encyclopedia_origin,
+    open_original_encyclopedia_at, original_encyclopedia_object, status_encyclopedia_object,
+    EncyclopediaState, EncyclopediaTab, OriginalEncyclopediaCatalog, OriginalEncyclopediaEntry,
+    OriginalEncyclopediaTopic, ENCYCLOPEDIA_INDEX_HEIGHT, ENCYCLOPEDIA_INDEX_WIDTH,
 };
 #[cfg(feature = "interface-test-fixtures")]
 pub use encyclopedia::{

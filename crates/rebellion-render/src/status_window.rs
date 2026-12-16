@@ -296,8 +296,8 @@ pub fn background(side: usize, viewer: CockpitFaction) -> u32 {
 /// What the player chose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StatusWindowAction {
-    /// `0x66`: close, then open the Encyclopedia (`FUN_0041d6b0`). port: on
-    /// its index, as the object menu's Encyclopedia opens it.
+    /// `0x66`: close, then open the Encyclopedia at the window's object
+    /// (`FUN_0041d6b0` with `+0x128`).
     Encyclopedia,
     /// `0x65`, or Escape: close.
     Close,

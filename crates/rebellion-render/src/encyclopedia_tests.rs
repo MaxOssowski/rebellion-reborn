@@ -1274,6 +1274,105 @@ fn a_menu_object_opens_the_encyclopedia_at_its_topic() {
 }
 
 #[test]
+fn a_status_windows_encyclopedia_opens_at_the_windows_object() {
+    // FUN_004443a0 0x66: OpenEncyclopediaAtObject(+0x128), the object
+    // the window shows, as the object menu's Encyclopedia.
+    use crate::status_rows::StatusObject;
+    let mut world = GameWorld::default();
+    let ackbar = world.characters.insert(rebellion_core::world::Character {
+        dat_id: rebellion_core::ids::DatId::new(0x3000_0001),
+        ..Default::default()
+    });
+    let bomber = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: rebellion_core::ids::DatId::new(0x07),
+            ..Default::default()
+        });
+    assert_eq!(
+        status_encyclopedia_object(&world, StatusObject::Character(ackbar)),
+        Some(0x3000_0001)
+    );
+    assert_eq!(
+        status_encyclopedia_object(&world, StatusObject::Fleet(Default::default())),
+        Some(FLEET_CLASS_OBJECT_ID)
+    );
+    assert_eq!(
+        status_encyclopedia_object(
+            &world,
+            StatusObject::PendingFighter {
+                system: Default::default(),
+                class: bomber
+            }
+        ),
+        Some(0x1c00_0007)
+    );
+    assert_eq!(
+        status_encyclopedia_object(
+            &world,
+            StatusObject::PendingTroop {
+                system: Default::default(),
+                class: rebellion_core::ids::DatId::new(0x1000_0002)
+            }
+        ),
+        Some(0x1000_0002)
+    );
+    // The galaxy (0xf1..) opens nothing; the Objectives and a manager
+    // have no topic.
+    for object in [
+        StatusObject::Objectives,
+        StatusObject::GalaxyOverview,
+        StatusObject::Mission(1),
+    ] {
+        assert_eq!(status_encyclopedia_object(&world, object), None);
+    }
+}
+
+#[test]
+fn a_build_selections_encyclopedia_opens_at_its_selected_class() {
+    // FUN_00438800 0x67: OpenEncyclopediaAtObject(selected item +0x54).
+    use rebellion_core::manufacturing::{BuildableKind, FacilityBuild};
+    let mut world = GameWorld::default();
+    let destroyer = world
+        .capital_ship_classes
+        .insert(rebellion_core::world::CapitalShipClass {
+            dat_id: rebellion_core::ids::DatId::new(0x43),
+            ..Default::default()
+        });
+    let bomber = world
+        .fighter_classes
+        .insert(rebellion_core::world::FighterClass {
+            dat_id: rebellion_core::ids::DatId::new(0x07),
+            ..Default::default()
+        });
+    assert_eq!(
+        buildable_encyclopedia_object(&world, BuildableKind::CapitalShip(destroyer)),
+        Some(0x1400_0043)
+    );
+    assert_eq!(
+        buildable_encyclopedia_object(&world, BuildableKind::Fighter(bomber)),
+        Some(0x1c00_0007)
+    );
+    assert_eq!(
+        buildable_encyclopedia_object(
+            &world,
+            BuildableKind::ManufacturingFacility(FacilityBuild {
+                class: rebellion_core::ids::DatId::new(0x2800_0001),
+                is_alliance: true,
+            })
+        ),
+        Some(0x2800_0001)
+    );
+    assert_eq!(
+        buildable_encyclopedia_object(
+            &world,
+            BuildableKind::Troop(rebellion_core::ids::DatId::new(0x1000_0003))
+        ),
+        Some(0x1000_0003)
+    );
+}
+
+#[test]
 fn a_topics_artwork_name_gives_its_edata_number() {
     assert_eq!(
         OriginalEncyclopediaTopic::edata_number("EDATA.014"),

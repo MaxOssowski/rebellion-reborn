@@ -344,9 +344,9 @@ pub enum MissionDialogAction {
         decoys: Vec<MissionMember>,
         target: MissionTargetPick,
     },
-    /// "Encylopedia" (`0x67` -> `FUN_00429f30`, window `0x19`). port: it opens
-    /// the Encyclopedia; the entry for the selected kind is not bound yet
-    /// (`encyclopedia-window.md`).
+    /// "Encylopedia" (`0x67` -> `FUN_00429f30`, window `0x19`). It opens the
+    /// Encyclopedia at the selected kind (`FUN_0046c3c0`: the box's item
+    /// `+0x54`) and keeps the dialog.
     Encyclopedia,
 }
 

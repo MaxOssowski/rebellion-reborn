@@ -6880,7 +6880,22 @@ async fn main() {
                             target_object: target.object,
                             tick: clock.tick,
                         }),
-                        Some(MissionDialogAction::Encyclopedia) => enc_state.open = true,
+                        // FUN_0046c3c0 0x67: the Encyclopedia at the
+                        // selected kind's MISSNSD record; the dialog stays.
+                        Some(MissionDialogAction::Encyclopedia) => {
+                            let object = mission_dialog_state
+                                .dialog()
+                                .and_then(|dialog| dialog.kind().record_id())
+                                .map(rebellion_core::ids::DatId::raw);
+                            match original_encyclopedia_catalog.as_ref() {
+                                Some(catalog) => rebellion_render::open_original_encyclopedia_at(
+                                    &mut enc_state,
+                                    catalog,
+                                    object,
+                                ),
+                                None => enc_state.open = true,
+                            }
+                        }
                         None => {}
                     }
 
@@ -6930,7 +6945,24 @@ async fn main() {
                                 count,
                             });
                         }
-                        Some(BuildSelectionAction::Encyclopedia) => enc_state.open = true,
+                        // FUN_00438800 0x67: the Encyclopedia at the
+                        // selected class; the window stays.
+                        Some(BuildSelectionAction::Encyclopedia) => {
+                            let object = build_selection_state.dialog().and_then(|dialog| {
+                                rebellion_render::buildable_encyclopedia_object(
+                                    &world,
+                                    dialog.kind(),
+                                )
+                            });
+                            match original_encyclopedia_catalog.as_ref() {
+                                Some(catalog) => rebellion_render::open_original_encyclopedia_at(
+                                    &mut enc_state,
+                                    catalog,
+                                    object,
+                                ),
+                                None => enc_state.open = true,
+                            }
+                        }
                         None => {}
                     }
                     #[cfg(all(target_arch = "wasm32", feature = "interface-test-fixtures"))]
@@ -7282,7 +7314,8 @@ async fn main() {
                         );
                     }
                     // FUN_004443a0: 0x66 closes the Status window and opens
-                    // the Encyclopedia; 0x65 closes it.
+                    // the Encyclopedia at its object (+0x128); 0x65 closes it.
+                    let status_object = status_window_state.object();
                     if let Some(action) = draw_status_window(
                         ctx,
                         status_sources,
@@ -7299,7 +7332,28 @@ async fn main() {
                             }
                         );
                         if action == StatusWindowAction::Encyclopedia {
-                            enc_state.open = true;
+                            let object = status_object.and_then(|object| match object {
+                                // A mission opens its kind's MISSNSD record.
+                                rebellion_render::status_rows::StatusObject::Mission(id) => {
+                                    mission_state
+                                        .missions()
+                                        .iter()
+                                        .find(|mission| mission.id == id)
+                                        .and_then(|mission| mission.kind.record_id())
+                                        .map(rebellion_core::ids::DatId::raw)
+                                }
+                                other => {
+                                    rebellion_render::status_encyclopedia_object(&world, other)
+                                }
+                            });
+                            match original_encyclopedia_catalog.as_ref() {
+                                Some(catalog) => rebellion_render::open_original_encyclopedia_at(
+                                    &mut enc_state,
+                                    catalog,
+                                    object,
+                                ),
+                                None => enc_state.open = true,
+                            }
                         }
                     }
 
