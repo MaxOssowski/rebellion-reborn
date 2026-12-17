@@ -169,7 +169,12 @@ The window procedure `FUN_004aab50`:
 - `WM_SHOWWINDOW` sets timer 100 to 500 ms; hiding kills it.
 - `WM_MOUSEMOVE` (0x200): `PtInRect` on each enabled item's rect (`+0x60`)
   picks the highlight `+0x118`; a new highlight hides the open submenu.
-- `WM_TIMER` (0x113): the highlighted parent's submenu is shown.
+- `WM_TIMER` (0x113): the highlighted parent's submenu is shown (its
+  slot `+4` with 5), unless `PeekMessageA` finds a message queued for the
+  window: a tick while the mouse is moving is skipped. The paint
+  (`WM_PAINT`) calls slot `+8` (hide) on every other parent's submenu,
+  so the old one goes at the repaint the new highlight causes. port: the
+  skipped tick is not modelled (2026-12-17 trace).
 - A left release on a parent issues nothing; on an enabled child it
   issues the child's kind as on a top-level item.
 - Escape (0x1b) in a submenu hands the focus back to its parent window;
