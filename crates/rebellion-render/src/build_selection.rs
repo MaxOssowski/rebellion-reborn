@@ -344,8 +344,8 @@ pub enum BuildSelectionAction {
         /// The agent's order (`FUN_0043a2a0`: `agent+0x180`).
         agent: bool,
     },
-    /// Encyclopedia (`0x67`, `FUN_0041d6b0`). port: it opens the
-    /// Encyclopedia; the selected class's entry is not bound yet.
+    /// Encyclopedia (`0x67`, `FUN_00438800` -> `FUN_0041d6b0`): it opens
+    /// the Encyclopedia at the selected class and keeps the window.
     Encyclopedia,
 }
 
