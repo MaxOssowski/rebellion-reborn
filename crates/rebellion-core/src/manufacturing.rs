@@ -537,6 +537,23 @@ impl ManufacturingState {
         self.queues.entry((system, area)).or_default()
     }
 
+    /// `system` changed sides: each manager there scraps its queued
+    /// products and drops Reserved (`ManuMgr_OnSideChanged` `FUN_0052b790`
+    /// -> `ManuMgr_ScrapQueuedProducts` `FUN_0052a2c0`, each product
+    /// `+0xac(0x16)`; then `ManuMgr_SetReserved_0052a360(0)`). An emptied
+    /// queue keeps no points (`FUN_0052b8c0`); the Destinations stay.
+    pub fn scrap_queued_products(&mut self, system: SystemKey) {
+        for ((key, _), queue) in &mut self.queues {
+            if *key == system {
+                queue.items.clear();
+                queue.clear_points_when_empty();
+            }
+        }
+        for area in ProductionArea::ALL {
+            self.set_reserved(system, area, false);
+        }
+    }
+
     /// Remove every area's queue at a system (used when system is destroyed).
     pub fn clear_queue(&mut self, system: SystemKey) {
         self.queues.retain(|(key, _), _| *key != system);
@@ -1236,6 +1253,36 @@ mod tests {
 
         assert_eq!(state.queued_at(keys[0]), 0);
         assert_eq!(state.queued_at(keys[1]), 1);
+    }
+
+    // ManuMgr_OnSideChanged (FUN_0052b790) -> ManuMgr_ScrapQueuedProducts
+    // (FUN_0052a2c0), then ManuMgr_SetReserved_0052a360(0).
+    #[test]
+    fn a_system_that_changes_sides_scraps_its_queues_and_drops_reserved() {
+        let keys = mock_system_keys(3);
+        let mut state = ManufacturingState::new();
+        state.enqueue(keys[0], cap_ship_item(5));
+        state.enqueue(keys[0], troop_item(5));
+        state
+            .queue_mut(keys[0], ProductionArea::Shipyard)
+            .add_point();
+        state.set_reserved(keys[0], ProductionArea::Shipyard, true);
+        state.set_reserved(keys[1], ProductionArea::Shipyard, true);
+        state.set_destination(keys[0], ProductionArea::TrainingFacility, keys[2]);
+        state.enqueue(keys[1], troop_item(2));
+
+        state.scrap_queued_products(keys[0]);
+
+        assert_eq!(state.queued_at(keys[0]), 0);
+        let ships = state.queue(keys[0], ProductionArea::Shipyard).unwrap();
+        assert_eq!(ships.completed_points(), 0);
+        assert!(!state.any_reserved(keys[0]));
+        assert!(state.is_reserved(keys[1], ProductionArea::Shipyard));
+        assert_eq!(state.queued_at(keys[1]), 1);
+        assert_eq!(
+            state.destination(keys[0], ProductionArea::TrainingFacility),
+            Some(keys[2])
+        );
     }
 
     #[test]

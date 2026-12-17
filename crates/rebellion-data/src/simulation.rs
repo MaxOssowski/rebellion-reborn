@@ -1615,6 +1615,13 @@ pub fn close_simulation_day(
     );
     integrator.record_loyalty_shifts(&shifts);
 
+    // A system that changed sides: its managers scrap their queues
+    // (FUN_004f8680 hands the manager over -> FUN_0052b790 -> FUN_0052a2c0);
+    // reconcile then removes the queued products.
+    for (system, _) in &world.side_changes {
+        states.manufacturing.scrap_queued_products(*system);
+    }
+
     // The day's orders placed their units in their containers
     // (FUN_0052a140; rebellion_core::products).
     rebellion_core::products::reconcile_carrying(world, &states.manufacturing, &|fleet| {
@@ -2808,6 +2815,39 @@ mod tests {
         assert_eq!((transit.class, transit.count), (tie, 3));
         assert_eq!(transit.to, squadrons::SquadronPlace::Planet(other));
         assert!(world.side_changes.is_empty());
+    }
+
+    #[test]
+    fn a_planet_that_changes_sides_scraps_its_production_queues() {
+        // FUN_004fae40 -> FUN_004f8680 hands the ManuMgr over; its slot
+        // +0xf0 (ManuMgr_OnSideChanged, FUN_0052b790) runs
+        // ManuMgr_ScrapQueuedProducts (FUN_0052a2c0): each queued product
+        // is destroyed (+0xac(0x16)) and Reserved is cleared.
+        use rebellion_core::manufacturing::{BuildableKind, ProductionArea, QueueItem};
+        let (mut world, mut states, fleet, _) = world_with_loading_fleet();
+        let system = world.fleets[fleet].location;
+        world.systems[system].fleets.clear();
+        world.fleets.remove(fleet);
+        world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+        let other = world.systems.keys().find(|&key| key != system).unwrap();
+        world.systems[other].control = ControlKind::Controlled(Faction::Empire);
+        states.manufacturing.enqueue(
+            system,
+            QueueItem::new(BuildableKind::Troop(DatId::new(0x1000_0001)), 50),
+        );
+        states
+            .manufacturing
+            .set_reserved(system, ProductionArea::TrainingFacility, true);
+
+        run_one_tick(&mut world, &mut states);
+
+        assert_eq!(
+            world.systems[system].control,
+            ControlKind::Controlled(Faction::Alliance)
+        );
+        assert_eq!(states.manufacturing.queued_at(system), 0);
+        assert!(!states.manufacturing.any_reserved(system));
+        assert!(world.products.all().iter().all(|p| p.yard != system));
     }
 
     #[test]
