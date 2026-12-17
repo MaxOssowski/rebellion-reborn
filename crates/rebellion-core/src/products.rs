@@ -1413,14 +1413,6 @@ pub fn autoroute_products(
     system: SystemKey,
     holder: crate::dat::Faction,
 ) -> Autorouted {
-    let mut out = Autorouted::default();
-    let Some(origin) = world
-        .systems
-        .get(system)
-        .map(|s| (i64::from(s.x), i64::from(s.y)))
-    else {
-        return out;
-    };
     let ids: Vec<u64> = world
         .products
         .in_system(system)
@@ -1430,17 +1422,49 @@ pub fn autoroute_products(
         })
         .map(|product| product.id)
         .collect();
-    for id in ids {
+    autoroute(world, system, &ids)
+}
+
+/// The products in `fleet`, which leaves the galaxy at `system`. A fleet's
+/// destruction (`Fleet_DisbandIfEmpty`, `FUN_004fe630`, slot `+0xac(0x14)`)
+/// sets its destroyed bit, whose hook (`Fleet_vt11c`, `FUN_004ff600` ->
+/// `FUN_004fb520`) calls slot `+0xb4` on each direct child in mode 3
+/// (`FUN_004f8710`): an object that is not Completed, or is EnrouteActive,
+/// is set Autorouting, and the `0x307` handler (`FUN_00515480`) runs the
+/// autoroute search (`FUN_005545e0`) from there, as in
+/// [`autoroute_products`]. A product is unfinished or on its way, so each
+/// one autoroutes. hyp: a regiment or special force takes the search's
+/// nearest unblockaded system of its side, as a squadron does.
+pub fn autoroute_from_fleet(
+    world: &mut GameWorld,
+    fleet: FleetKey,
+    system: SystemKey,
+) -> Autorouted {
+    let ids: Vec<u64> = world.products.in_fleet(fleet).map(|p| p.id).collect();
+    autoroute(world, system, &ids)
+}
+
+/// Autoroute the products `ids` from `system` (`FUN_005545e0`).
+fn autoroute(world: &mut GameWorld, system: SystemKey, ids: &[u64]) -> Autorouted {
+    let mut out = Autorouted::default();
+    let Some(origin) = world
+        .systems
+        .get(system)
+        .map(|s| (i64::from(s.x), i64::from(s.y)))
+    else {
+        return out;
+    };
+    for &id in ids {
         let Some(product) = world.products.get(id).cloned() else {
             continue;
         };
-        let Some(is_alliance) = routed_side(&product) else {
-            continue;
-        };
+        let is_alliance = routed_side(&product).unwrap_or(product.is_alliance);
         let arrival = world.products.arrival(id);
         let place = match product.kind {
-            BuildableKind::Fighter(_) => crate::squadrons::planet_place(world, is_alliance, origin),
-            _ => facility_place(world, is_alliance, origin, product.kind),
+            kind if facility_side(kind).is_some() => {
+                facility_place(world, is_alliance, origin, kind)
+            }
+            _ => crate::squadrons::planet_place(world, is_alliance, origin),
         };
         match place {
             Some(place) => {
@@ -1454,6 +1478,7 @@ pub fn autoroute_products(
                 }
                 if let Some(value) = world.products.items.iter_mut().find(|p| p.id == id) {
                     value.container = Container::System(place);
+                    value.ship = None;
                 }
                 out.moved.push((id, place));
             }

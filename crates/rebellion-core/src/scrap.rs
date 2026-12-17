@@ -388,6 +388,9 @@ fn scrap_fleet(
     fleet: crate::ids::FleetKey,
 ) {
     transport.destroy_fleet_cargo(world, fleet);
+    if let Some(location) = world.fleets.get(fleet).map(|value| value.location) {
+        crate::products::autoroute_from_fleet(world, fleet, location);
+    }
     let Some(value) = world.fleets.remove(fleet) else {
         return;
     };
@@ -440,12 +443,20 @@ pub(crate) fn destroy_ship(world: &mut GameWorld, fleet: crate::ids::FleetKey, i
 }
 
 /// Disband `fleet` when it holds no ship, squadron, character or special
-/// force (`FUN_004fe630`).
+/// force (`FUN_004fe630`). An unfinished ship counts: `FUN_004fe630` walks
+/// the fleet's ships in mode 3 (`GetFleetUsableShips(3)`). The products
+/// left in a disbanded fleet autoroute from its system
+/// ([`crate::products::autoroute_from_fleet`]).
 pub(crate) fn disband_if_empty(world: &mut GameWorld, fleet: crate::ids::FleetKey) {
     let Some(value) = world.fleets.get(fleet) else {
         return;
     };
+    let unfinished_ship = world
+        .products
+        .in_fleet(fleet)
+        .any(|p| matches!(p.kind, crate::manufacturing::BuildableKind::CapitalShip(_)));
     if !(value.capital_ships.is_empty()
+        && !unfinished_ship
         && value.fighters.iter().all(|entry| entry.count == 0)
         && value.characters.is_empty()
         && value.special_forces.is_empty())
@@ -453,6 +464,7 @@ pub(crate) fn disband_if_empty(world: &mut GameWorld, fleet: crate::ids::FleetKe
         return;
     }
     let location = value.location;
+    crate::products::autoroute_from_fleet(world, fleet, location);
     world.fleets.remove(fleet);
     if let Some(system) = world.systems.get_mut(location) {
         system.fleets.retain(|&key| key != fleet);

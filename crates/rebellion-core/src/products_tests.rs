@@ -2562,3 +2562,51 @@ fn unfinished_units_aboard_ships_go_with_the_ships_into_another_fleet() {
         .iter()
         .all(|(container, _)| *container == Container::Fleet(other)));
 }
+
+#[test]
+fn a_squadron_built_for_a_fleet_that_disbands_autoroutes_to_the_nearest_system_of_its_side() {
+    // Fleet_DisbandIfEmpty (FUN_004fe630) destroys a fleet with no ship;
+    // its destroyed hook (FUN_004ff600 -> FUN_004fb520) calls slot +0xb4
+    // on each child in mode 3: an unfinished squadron (FUN_004f8710) is
+    // set Autorouting, and the search (FUN_005545e0) takes the nearest
+    // unblockaded system of its side.
+    let mut s = setup();
+    let (fleet, _, _) = star_destroyers(&mut s);
+    for ship in &s.world.fleets[fleet].capital_ships {
+        s.world.capital_ship_classes[ship.class].fighter_capacity = 6;
+    }
+    s.world.systems[s.yard].fleets.clear();
+    s.world.fleets[fleet].location = s.there;
+    s.world.systems[s.there].fleets.push(fleet);
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    let squadron = BuildableKind::Fighter(s.tie);
+    s.manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::of(squadron), fleet, s.there);
+    s.order(squadron, 1);
+    assert_eq!(s.world.products.all()[0].container, Container::Fleet(fleet));
+    crate::scrap::destroy_ship(&mut s.world, fleet, 0);
+    assert_eq!(s.world.products.all()[0].container, Container::Fleet(fleet));
+    crate::scrap::destroy_ship(&mut s.world, fleet, 0);
+    assert!(!s.world.fleets.contains_key(fleet));
+    let product = &s.world.products.all()[0];
+    assert_eq!(product.container, Container::System(s.yard));
+    assert_eq!(product.ship, None);
+}
+
+#[test]
+fn a_fleet_whose_last_ship_dies_stays_while_an_unfinished_ship_waits_in_it() {
+    // FUN_004fe630 walks the fleet's ships in mode 3
+    // (GetFleetUsableShips(3)), unfinished ones too, so a fleet holding an
+    // unfinished ship is not disbanded.
+    let mut s = setup();
+    let (fleet, _, _) = star_destroyers(&mut s);
+    let ship = BuildableKind::CapitalShip(s.carrack);
+    s.manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::of(ship), fleet, s.yard);
+    s.order(ship, 1);
+    assert_eq!(s.world.products.all()[0].container, Container::Fleet(fleet));
+    crate::scrap::destroy_ship(&mut s.world, fleet, 0);
+    crate::scrap::destroy_ship(&mut s.world, fleet, 0);
+    assert!(s.world.fleets.contains_key(fleet));
+    assert_eq!(s.world.products.all()[0].container, Container::Fleet(fleet));
+}
