@@ -1262,12 +1262,17 @@ pub struct Autorouted {
     pub destroyed: Vec<u64>,
 }
 
-/// The side of a product a holder change autoroutes: a facility's or a
-/// squadron's (`FightSquad_vtb0`, `FUN_00503510`, sets Autorouting as
-/// `FUN_004f8680` does for a facility not handed over).
+/// The side of a product a holder change autoroutes: a facility's, a
+/// capital ship's or a regiment's (slot `+0xb0` is `FUN_004f8680` in
+/// their classes: not Completed, or EnrouteActive, it sets Autorouting),
+/// or a squadron's (`FightSquad_vtb0`, `FUN_00503510`, sets Autorouting as
+/// well). A special force is not: its slot `+0xb0` (`FUN_00503d90`)
+/// hands it over or destroys it.
 fn routed_side(product: &Product) -> Option<bool> {
     match product.kind {
-        BuildableKind::Fighter(_) => Some(product.is_alliance),
+        BuildableKind::Fighter(_) | BuildableKind::CapitalShip(_) | BuildableKind::Troop(_) => {
+            Some(product.is_alliance)
+        }
         kind => facility_side(kind),
     }
 }
@@ -1407,7 +1412,9 @@ fn facility_place(
 /// A squadron product of another side takes the same path
 /// (`FightSquad_vtb0`, `FUN_00503510`, sets Autorouting whatever its
 /// state), its place the nearest unblockaded system of its side
-/// ([`crate::squadrons::planet_place`]).
+/// ([`crate::squadrons::planet_place`]). So does a capital ship or
+/// regiment product (`FUN_004f8680`). hyp: the search takes it to the
+/// nearest unblockaded system of its side, as a squadron.
 pub fn autoroute_products(
     world: &mut GameWorld,
     system: SystemKey,

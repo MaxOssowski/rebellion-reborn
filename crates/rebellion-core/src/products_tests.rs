@@ -2610,3 +2610,28 @@ fn a_fleet_whose_last_ship_dies_stays_while_an_unfinished_ship_waits_in_it() {
     assert!(s.world.fleets.contains_key(fleet));
     assert_eq!(s.world.products.all()[0].container, Container::Fleet(fleet));
 }
+
+#[test]
+fn a_regiment_product_in_a_system_that_changes_sides_autoroutes_to_its_side() {
+    // FUN_004fae40 calls slot +0xb0 on each object in the system (mode 3);
+    // a regiment's (as a capital ship's) is FUN_004f8680, which sets an
+    // unfinished one Autorouting, and the 0x307 handler (FUN_00515480)
+    // moves it to the search's place (FUN_005545e0).
+    let mut s = setup();
+    let kind = BuildableKind::Troop(DatId::new(0x1000_0001));
+    s.manufacturing
+        .enqueue(s.yard, QueueItem::new(kind, 5).delivered_to(s.there));
+    reconcile(&mut s.world, &s.manufacturing);
+    let id = s.world.products.all()[0].id;
+    assert_eq!(
+        s.world.products.all()[0].container,
+        Container::System(s.there)
+    );
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    let routed = autoroute_products(&mut s.world, s.there, Faction::Alliance);
+    assert_eq!(routed.moved, vec![(id, s.yard)]);
+    assert_eq!(
+        s.world.products.all()[0].container,
+        Container::System(s.yard)
+    );
+}
