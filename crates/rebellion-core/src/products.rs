@@ -741,6 +741,9 @@ pub fn reconcile_carrying(
         manufacturing.queues().keys().copied().collect();
     keys.sort_by_key(|&(system, area)| (system, area as u8));
 
+    // Products placed for a fleet that is gone, with the system it stood at.
+    let mut gone: Vec<(u64, SystemKey)> = Vec::new();
+
     // Products of a queue that no longer exists. A product on its trip
     // has left its queue (FUN_0052bee0 completed it).
     let orphans: Vec<u64> = world
@@ -824,6 +827,9 @@ pub fn reconcile_carrying(
             product.target = target;
             product.target_fleet = target_fleet;
             product.target_ship = target_ship;
+            if target_fleet.is_some_and(|fleet| !world.fleets.contains_key(fleet)) {
+                gone.push((id, target));
+            }
             (product.container, product.ship) = place_for(
                 world,
                 product.kind,
@@ -846,6 +852,9 @@ pub fn reconcile_carrying(
                 place_for(world, item.kind, target, is_alliance, fleet_target, carried);
             world.products.last_id += 1;
             let id = world.products.last_id;
+            if fleet_target.is_some_and(|value| !world.fleets.contains_key(value.fleet)) {
+                gone.push((id, target));
+            }
             world.products.items.push(Product {
                 id,
                 kind: item.kind,
@@ -859,6 +868,15 @@ pub fn reconcile_carrying(
                 ship,
             });
         }
+    }
+
+    // The original makes a product in its fleet at the order (FUN_00552300
+    // -> FUN_00556390); a fleet destroyed since then autoroutes it, as its
+    // child, from where the fleet stood (FUN_004fb520 -> FUN_004f8710 ->
+    // FUN_005545e0; autoroute_from_fleet). port: the port places products
+    // at the day's end, after the fleet is gone.
+    for (id, system) in gone {
+        autoroute(world, system, &[id]);
     }
 }
 
@@ -1483,10 +1501,13 @@ fn autoroute(world: &mut GameWorld, system: SystemKey, ids: &[u64]) -> Autoroute
                         }
                     }
                 }
+                // A capital ship goes into its side's spare there (place).
+                let container = self::place(world, product.kind, place, product.is_alliance);
                 if let Some(value) = world.products.items.iter_mut().find(|p| p.id == id) {
-                    value.container = Container::System(place);
+                    value.container = container;
                     value.ship = None;
                 }
+                drop_if_emptied(world, product.container);
                 out.moved.push((id, place));
             }
             None if arrival.is_some() => {

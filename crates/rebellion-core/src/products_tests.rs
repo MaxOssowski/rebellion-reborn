@@ -2594,6 +2594,52 @@ fn a_squadron_built_for_a_fleet_that_disbands_autoroutes_to_the_nearest_system_o
 }
 
 #[test]
+fn a_squadron_ordered_for_a_fleet_destroyed_the_same_day_autoroutes_to_its_side() {
+    // The original makes the product in the fleet at the order
+    // (FUN_00552300 -> FUN_00556390); the fleet's destruction then
+    // autoroutes it, as its child (FUN_004fb520 -> FUN_004f8710 ->
+    // FUN_005545e0), so it never waits at the other side's planet.
+    let mut s = setup();
+    let (fleet, _, _) = star_destroyers(&mut s);
+    s.world.systems[s.yard].fleets.clear();
+    s.world.fleets[fleet].location = s.there;
+    s.world.systems[s.there].fleets.push(fleet);
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    let squadron = BuildableKind::Fighter(s.tie);
+    s.manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::of(squadron), fleet, s.there);
+    s.world.fleets.remove(fleet);
+    s.world.systems[s.there].fleets.clear();
+    s.order(squadron, 1);
+    let product = &s.world.products.all()[0];
+    assert_eq!(product.container, Container::System(s.yard));
+}
+
+#[test]
+fn an_unfinished_ship_that_autoroutes_goes_into_its_side_s_spare_there() {
+    // FUN_00552300 places a capital ship in its side's spare at the system
+    // (FUN_005097d0); an autorouted one (FUN_005545e0) takes the same place
+    // at the system it is sent to.
+    let mut s = setup();
+    let (fleet, _, _) = star_destroyers(&mut s);
+    s.world.systems[s.yard].fleets.clear();
+    s.world.fleets[fleet].location = s.there;
+    s.world.systems[s.there].fleets.push(fleet);
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    let ship = BuildableKind::CapitalShip(s.carrack);
+    s.manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::of(ship), fleet, s.there);
+    s.world.fleets.remove(fleet);
+    s.world.systems[s.there].fleets.clear();
+    s.order(ship, 1);
+    let Container::Fleet(spare) = s.world.products.all()[0].container else {
+        panic!("a ship product waits in a fleet");
+    };
+    assert_eq!(s.world.fleets[spare].location, s.yard);
+    assert!(s.world.fleets.values().all(|f| f.location != s.there));
+}
+
+#[test]
 fn a_fleet_whose_last_ship_dies_stays_while_an_unfinished_ship_waits_in_it() {
     // FUN_004fe630 walks the fleet's ships in mode 3
     // (GetFleetUsableShips(3)), unfinished ones too, so a fleet holding an
