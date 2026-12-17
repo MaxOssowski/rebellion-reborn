@@ -2522,12 +2522,38 @@ fn place_squadrons(
         )
         .collect();
     let seen_ids: std::collections::HashSet<DatId> = seen.iter().map(|(id, ..)| *id).collect();
+    // The fleet copies the side holds: a squadron's copy aboard is a child
+    // of its fleet's copy, and goes with it when a push of the fleets
+    // rebuilds the system's copy without that fleet.
+    let fleet_copies: std::collections::HashSet<(DatId, u64)> = world
+        .object_views
+        .squadron_copies
+        .side(side)
+        .into_iter()
+        .flat_map(|copies| copies.values())
+        .filter_map(|place| match *place {
+            SquadronCopyPlace::Aboard { system, serial } => world
+                .object_views
+                .system_details(side, system)
+                .is_some_and(|d| d.fleets.iter().any(|f| f.serial == serial))
+                .then_some((system, serial)),
+            _ => None,
+        })
+        .collect();
     if let Some(copies) = world.object_views.squadron_copies.side_mut(side) {
         copies.retain(|id, place| {
             let watched = match place {
                 SquadronCopyPlace::Planet(system) => planets.contains(system),
-                SquadronCopyPlace::Aboard { system, .. } => cargo.contains(system),
-                SquadronCopyPlace::Travelling { .. } => false,
+                SquadronCopyPlace::Aboard { system, serial } => {
+                    if !fleet_copies.contains(&(*system, *serial)) {
+                        return false;
+                    }
+                    cargo.contains(system)
+                }
+                // An object en route is a child of its destination, so
+                // its copy stands in the destination's copy, which the
+                // rebuild replaces (partial_extras drops the travellers).
+                SquadronCopyPlace::Travelling { to, .. } => planets.contains(to),
             };
             living.contains(id) && (!watched || seen_ids.contains(id))
         });

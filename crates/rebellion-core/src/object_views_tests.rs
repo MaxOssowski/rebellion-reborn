@@ -4065,3 +4065,73 @@ fn a_mission_end_takes_its_target_out_of_the_fleet_copy_that_held_it() {
     day(&mut setup, &missions);
     assert_eq!(alliance_crew(&setup, coruscant), [vader]);
 }
+
+#[test]
+fn a_trip_copy_goes_when_the_side_takes_its_destinations_copy_again() {
+    // An object en route is a child of its destination (FUN_00556390), so
+    // the copy of squadrons seen leaving stands in the destination's copy;
+    // a push of its planet rebuilds that copy (partial_extras) and the copy
+    // of the trip goes with it, its squadron's record too, unless the
+    // squadrons are seen there.
+    let mut setup = setup();
+    let (chandrila, coruscant) = (setup.chandrila, setup.coruscant);
+    let missions = crate::missions::MissionState::new();
+    let tie = imperial_tie(&mut setup.world);
+    fleet(&mut setup.world, chandrila, true);
+    setup
+        .transport
+        .squadrons
+        .push_transit_for_test(tie_transit(tie, 2, chandrila, coruscant, 50));
+    day(&mut setup, &missions);
+    let ids = setup.transport.squadrons.transits()[0].ids.clone();
+    assert_eq!(ids.len(), 2);
+    assert!(matches!(
+        alliance_place(&setup, ids[0]),
+        Some(SquadronCopyPlace::Travelling { .. })
+    ));
+    fleet(&mut setup.world, coruscant, true);
+    day(&mut setup, &missions);
+    assert_eq!(tie_travellers(&setup, coruscant), []);
+    for id in ids {
+        assert_eq!(alliance_place(&setup, id), None);
+    }
+}
+
+#[test]
+fn squadron_copies_go_with_the_copy_of_their_fleet() {
+    // A squadron's copy aboard is a child of its fleet's copy: when a push
+    // of the fleets (PushScope fleets, not cargo) rebuilds the system's copy
+    // without that fleet, the squadrons' records go with it.
+    let mut setup = setup();
+    let chandrila = setup.chandrila;
+    let missions = crate::missions::MissionState::new();
+    let tie = imperial_tie(&mut setup.world);
+    let imperial = fleet(&mut setup.world, chandrila, false);
+    setup.world.fleets[imperial]
+        .fighters
+        .push(crate::world::FighterEntry {
+            class: tie,
+            count: 2,
+            carrier: None,
+            damage: None,
+            ids: Vec::new(),
+        });
+    let watcher = fleet(&mut setup.world, chandrila, true);
+    day(&mut setup, &missions);
+    setup.world.fleets.remove(watcher);
+    day(&mut setup, &missions);
+    let ids = setup.world.fleets[imperial].fighters[0].ids.clone();
+    assert!(matches!(
+        alliance_place(&setup, ids[0]),
+        Some(SquadronCopyPlace::Aboard { .. })
+    ));
+    // port: a push of the fleets that no longer finds the fleet there.
+    let id = setup.world.systems[chandrila].dat_id;
+    if let Some(details) = setup.world.object_views.details_mut(Faction::Alliance) {
+        details.get_mut(&id).unwrap().fleets.clear();
+    }
+    day(&mut setup, &missions);
+    for id in ids {
+        assert_eq!(alliance_place(&setup, id), None);
+    }
+}
