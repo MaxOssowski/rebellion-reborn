@@ -1453,10 +1453,15 @@ fn skill_of(world: &GameWorld, character: CharacterKey, skill: Skill) -> i32 {
 /// The original's leave path `FUN_00536220` recomputes OnMission (bit 7,
 /// `FUN_00534950` → `FUN_00534800`) and clears bits 0 and 2..5; where it
 /// clears OnHiddenMission (bit 8) is untraced. port: bit 8 clears with bit 7.
+///
+/// A killed character takes none: the original deletes it
+/// (`FUN_004f7560`), so a mission's later effects reach nothing. port: the
+/// port keeps it in the arena ([`crate::world::Character::mark_killed`]),
+/// as [`move_member`] and [`board_fleet`] skip it.
 pub fn set_on_mission(world: &mut GameWorld, member: MissionMember, on_mission: bool) {
     match member {
         MissionMember::Character(key) => {
-            if let Some(c) = world.characters.get_mut(key) {
+            if let Some(c) = world.characters.get_mut(key).filter(|c| !c.is_killed) {
                 c.on_mission = on_mission;
                 if !on_mission {
                     c.on_hidden_mission = false;
@@ -1475,11 +1480,12 @@ pub fn set_on_mission(world: &mut GameWorld, member: MissionMember, on_mission: 
 }
 
 /// Set a member's hidden-mission flag (role `+0x78` bit 8), a character's
-/// or a special force's: the role flags are the same object's.
+/// or a special force's: the role flags are the same object's. A killed
+/// character takes none, as in [`set_on_mission`].
 pub fn set_hidden_mission(world: &mut GameWorld, member: MissionMember, hidden: bool) {
     match member {
         MissionMember::Character(key) => {
-            if let Some(c) = world.characters.get_mut(key) {
+            if let Some(c) = world.characters.get_mut(key).filter(|c| !c.is_killed) {
                 c.on_hidden_mission = hidden;
             }
         }
@@ -8848,6 +8854,29 @@ mod tests {
         );
         let c = &world.characters[envoy];
         assert!(c.on_mission && c.on_hidden_mission);
+    }
+
+    #[test]
+    fn a_member_killed_in_the_same_advance_is_not_put_back_on_a_mission() {
+        // The original deletes a killed character (FUN_004f7560): its own
+        // mission's later MemberOnMission reaches nothing. port: the port
+        // keeps it in the arena, so the flags must stay as mark_killed left
+        // them.
+        let mut world = minimal_world();
+        let here = system_at(&mut world, 0);
+        let envoy = agent_at(&mut world, here, true);
+        world.characters[envoy].mark_killed();
+        let member = MissionMember::Character(envoy);
+        apply_advance_effects(
+            &mut world,
+            &[MissionEffect::MemberOnMission {
+                member,
+                hidden: true,
+            }],
+        );
+        let c = &world.characters[envoy];
+        assert!(!c.on_mission);
+        assert!(!c.on_hidden_mission);
     }
 
     #[test]
