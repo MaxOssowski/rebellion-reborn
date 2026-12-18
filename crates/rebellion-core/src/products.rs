@@ -120,6 +120,12 @@ impl Products {
         self.items.iter().find(|product| product.id == id)
     }
 
+    /// Adds `product` as it stands (tests of other modules).
+    #[cfg(test)]
+    pub(crate) fn push_for_test(&mut self, product: Product) {
+        self.items.push(product);
+    }
+
     /// The unfinished units `fleet` holds, oldest first.
     pub fn in_fleet(&self, fleet: FleetKey) -> impl Iterator<Item = &Product> {
         self.items

@@ -1178,6 +1178,7 @@ impl ReplayRuntime {
             message_log: _,
             squadron_ids,
             squadron_copies,
+            squadron_carriers,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1215,6 +1216,10 @@ impl ReplayRuntime {
             &mut world,
             &mut troop_transport.squadrons,
             &squadron_ids,
+        );
+        rebellion_core::squadrons::restore_squadron_carriers(
+            &mut troop_transport.squadrons,
+            &squadron_carriers,
         );
         let (fog, inactive_fog) = if player_is_alliance {
             (fog_alliance, fog_empire)
@@ -1483,6 +1488,9 @@ impl ReplayRuntime {
                 &self.states.troop_transport.squadrons,
             ),
             squadron_copies: self.world.object_views.squadron_copies.clone(),
+            squadron_carriers: rebellion_core::squadrons::squadron_carriers(
+                &self.states.troop_transport.squadrons,
+            ),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1825,6 +1833,7 @@ mod tests {
             message_log: String::new(),
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
+            squadron_carriers: Vec::new(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }

@@ -211,7 +211,9 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:21949b1c574576ee` -> `v1:c138747c4ec97025` (2026-12-18: a neutral or
+`v1:900d2dea1e946688` -> `v1:a86ee8cbd293f00e` (2026-12-18, save v149: a squadron on
+its way to a fleet rides the ship it boarded, and the save keeps that ship;
+before it `v1:21949b1c574576ee` -> `v1:c138747c4ec97025`, 2026-12-18: a neutral or
 rim system starts with one support split between the sides, the Empire's
 100 less the Alliance's, `FUN_00507270`; before it
 `v1:243059e512c93d0c` -> `v1:f8022f6eeef238e4`; 2026-12-14: the special

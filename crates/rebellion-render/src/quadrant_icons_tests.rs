@@ -588,6 +588,7 @@ fn a_regiment_or_squadron_on_its_way_lights_its_destinations_defenses_icon() {
             arrival_tick: 9,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         }]
     };
     let defenses = |travellers| {

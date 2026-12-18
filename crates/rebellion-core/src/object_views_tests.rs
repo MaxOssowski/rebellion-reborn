@@ -781,6 +781,7 @@ fn a_squadron_seen_leaving_for_an_unseen_system_is_copied_there_en_route() {
             arrival_tick: 171,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         });
     day(&mut setup, &missions);
     let extras = alliance_extras(&setup, coruscant).unwrap();
@@ -2675,6 +2676,7 @@ fn squadrons_seen_arriving_leave_the_frozen_copy_of_the_planet_they_left() {
             arrival_tick: 5,
             lost: Vec::new(),
             ids: flying,
+            ship: None,
         });
     let (arrived, _) = setup.transport.squadrons.advance(&mut setup.world, 5);
     assert_eq!(arrived.len(), 1);
@@ -2729,6 +2731,7 @@ fn squadrons_landing_where_the_side_does_not_look_keep_the_frozen_copy() {
             arrival_tick: 5,
             lost: Vec::new(),
             ids: flying,
+            ship: None,
         });
     setup.transport.squadrons.advance(&mut setup.world, 5);
     day(&mut setup, &missions);
@@ -2762,6 +2765,7 @@ fn tie_transit(
         arrival_tick,
         lost: Vec::new(),
         ids: Vec::new(),
+        ship: None,
     }
 }
 

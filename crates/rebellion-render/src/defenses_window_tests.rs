@@ -652,6 +652,7 @@ fn squadrons_travelling_to_the_planet_list_after_its_own_with_the_en_route_mark(
         arrival_tick: 77,
         lost: Vec::new(),
         ids: Vec::new(),
+        ship: None,
     };
     let squadrons = [
         transit(xwing, 2, SquadronPlace::Planet(system)),

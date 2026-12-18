@@ -32,23 +32,23 @@ pub const SEED42_FIXTURE_ID: &str = "seed42-v1";
 pub const SEED42_ARTIFACT_BYTES: &[u8] = include_bytes!("../tests/fixtures/replay_seed42_v1.json");
 pub const SEED42_ENGINE_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const SEED42_SEED: u64 = 42;
-pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:21949b1c574576ee";
-pub const SEED42_FINAL_FINGERPRINT: &str = "v1:c138747c4ec97025";
+pub const SEED42_INITIAL_FINGERPRINT: &str = "v1:900d2dea1e946688";
+pub const SEED42_FINAL_FINGERPRINT: &str = "v1:a86ee8cbd293f00e";
 pub const SEED42_FINAL_TICK: u64 = 25;
 pub const SEED42_DATA_INPUTS: usize = 51;
 pub const SEED42_DATA_BYTES: u64 = 50_597;
 pub const SEED42_DATA_FINGERPRINT: &str = "5facb1c7ba0e81ad";
 
 pub const SEED42_CHECKPOINTS: &[(u64, u64, &str)] = &[
-    (1, 0, "v1:3ba292e94e40407a"),
-    (2, 0, "v1:7f4b90575756b8de"),
-    (3, 5, "v1:013a5dda866335c4"),
-    (4, 10, "v1:be5edd5fc44e627a"),
-    (5, 15, "v1:6d94392468b54177"),
-    (6, 20, "v1:7254fdf2d97e49e1"),
-    (7, 25, "v1:b0a502a027f809a8"),
-    (8, 25, "v1:c138747c4ec97025"),
-    (9, 25, "v1:c138747c4ec97025"),
+    (1, 0, "v1:3da1923bcbb29b40"),
+    (2, 0, "v1:52956d6211a25f5c"),
+    (3, 5, "v1:a22f8aa96f3f2064"),
+    (4, 10, "v1:2b533f1448fdbed1"),
+    (5, 15, "v1:fd8e344930cdc313"),
+    (6, 20, "v1:bd5dc68f094e83ea"),
+    (7, 25, "v1:8f9f3a5f33732115"),
+    (8, 25, "v1:a86ee8cbd293f00e"),
+    (9, 25, "v1:a86ee8cbd293f00e"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -268,6 +268,7 @@ pub fn campaign_initial_state(world: GameWorld, seed: u64) -> anyhow::Result<Sav
         message_log: String::new(),
         squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
         squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
+        squadron_carriers: Vec::new(),
         ai_command_planners: crate::save::AiCommandPlanners::default(),
         ai_sector_links: crate::save::AiSectorLinks::default(),
     })

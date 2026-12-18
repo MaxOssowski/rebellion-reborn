@@ -3359,6 +3359,7 @@ mod tests {
                     arrival_tick: 5,
                     lost: Vec::new(),
                     ids: Vec::new(),
+                    ship: None,
                 });
         }
         let fleets = HashMap::new();

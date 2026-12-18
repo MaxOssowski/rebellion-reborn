@@ -831,6 +831,9 @@ impl LiveCampaign<'_> {
                 &self.troop_transport.squadrons,
             ),
             squadron_copies: self.world.object_views.squadron_copies.clone(),
+            squadron_carriers: rebellion_core::squadrons::squadron_carriers(
+                &self.troop_transport.squadrons,
+            ),
         }
     }
 
@@ -904,6 +907,10 @@ impl LiveCampaign<'_> {
             self.world,
             &mut self.troop_transport.squadrons,
             &state.squadron_ids,
+        );
+        rebellion_core::squadrons::restore_squadron_carriers(
+            &mut self.troop_transport.squadrons,
+            &state.squadron_carriers,
         );
     }
 }

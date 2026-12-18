@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 148;
+pub const SAVE_VERSION: u32 = 149;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -201,6 +201,10 @@ pub const V146: u32 = 146;
 /// v147: the save without each side's squadron copies
 /// (`SaveState::squadron_copies`), its last field.
 pub const V147: u32 = 147;
+
+/// v148: the save without the ships squadrons on their way are bound for
+/// (`SaveState::squadron_carriers`), its last field.
+pub const V148: u32 = 148;
 
 /// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
@@ -435,6 +439,11 @@ fn migrate_body(
             &rebellion_core::object_views::SquadronCopies::default(),
         )?);
     }
+    if version <= V148 {
+        // An older save kept no ships for squadrons on their way: those
+        // bound for a fleet land in it on no ship.
+        body.extend(bincode::serialize(&Vec::<Option<u64>>::new())?);
+    }
     Ok((body, tuning))
 }
 
@@ -605,6 +614,10 @@ pub fn decode_body(
         &state.squadron_ids,
     );
     state.world.object_views.squadron_copies = state.squadron_copies.clone();
+    rebellion_core::squadrons::restore_squadron_carriers(
+        &mut state.troop_transport.squadrons,
+        &state.squadron_carriers,
+    );
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -801,6 +814,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V148 {
+            fields.remove("squadron_carriers");
+        }
         if version <= V147 {
             fields.remove("squadron_copies");
         }
@@ -1134,6 +1150,14 @@ pub struct SaveState {
     /// has none: each side's copies of the squadrons it sees are placed at
     /// the next day's step.
     pub squadron_copies: rebellion_core::object_views::SquadronCopies,
+    // ── v149: the ships squadrons on their way are bound for ────────────
+    /// Each squadron transit's ship (`SquadronTransit::ship`), in the
+    /// transits' order: a Move onto a fleet from another system rides the
+    /// ship it was put aboard (`FUN_00556390`). It stays the last field; the
+    /// transits' own encoding skips it, and the loaders put it back. An
+    /// older save has none: its squadrons bound for a fleet land in it on
+    /// no ship.
+    pub squadron_carriers: Vec<Option<u64>>,
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -2025,6 +2049,7 @@ pub(crate) mod tests {
             message_log: String::new(),
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
+            squadron_carriers: Vec::new(),
         }
     }
 
@@ -2566,9 +2591,18 @@ pub(crate) mod tests {
             + squadron_copies_tail()
     }
 
-    /// The length of the empty squadron copies v148 added.
+    /// The length of the empty squadron copies v148 added, and what came
+    /// after.
     fn squadron_copies_tail() -> usize {
         bincode::serialize(&rebellion_core::object_views::SquadronCopies::default())
+            .unwrap()
+            .len()
+            + squadron_carriers_tail()
+    }
+
+    /// The length of the empty squadron carriers v149 added.
+    fn squadron_carriers_tail() -> usize {
+        bincode::serialize(&Vec::<Option<u64>>::new())
             .unwrap()
             .len()
     }
@@ -3646,6 +3680,58 @@ pub(crate) mod tests {
         assert_ne!(
             compute_state_fingerprint(&fresh).unwrap(),
             meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_the_ship_a_squadron_on_its_way_is_bound_for() {
+        // SaveState::squadron_carriers (v149): a squadron moved onto a fleet
+        // from another system rides the ship it was put aboard
+        // (FUN_00556390); the transits' own encoding skips it.
+        let saves_dir = tmp_dir("squadron_carriers");
+        let mut state = minimal_save_state();
+        state.troop_transport.squadrons.push_transit_for_test(
+            rebellion_core::squadrons::SquadronTransit {
+                class: rebellion_core::ids::FighterKey::default(),
+                count: 2,
+                origin: SystemKey::default(),
+                to: rebellion_core::squadrons::SquadronPlace::Fleet(
+                    rebellion_core::ids::FleetKey::default(),
+                ),
+                arrival_tick: 30,
+                lost: Vec::new(),
+                ids: Vec::new(),
+                ship: None,
+            },
+        );
+        state.squadron_carriers = vec![Some(8)];
+        save_slot(&saves_dir, 0, "Carriers", &state, &[]).expect("save");
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        assert_eq!(loaded.troop_transport.squadrons.transits()[0].ship, Some(8));
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut fresh = loaded.clone();
+        fresh.squadron_carriers.clear();
+        assert_ne!(
+            compute_state_fingerprint(&fresh).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v148_save_loads_with_no_squadron_carriers() {
+        // port: a v148 save kept no ships for squadrons on their way; those
+        // bound for a fleet land in it on no ship.
+        let saves_dir = tmp_dir("v148_squadron_carriers");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V148, squadron_carriers_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v148 save migrates");
+        assert!(loaded.squadron_carriers.is_empty());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
         );
     }
 

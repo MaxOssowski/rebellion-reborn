@@ -549,6 +549,14 @@ pub struct SquadronTransit {
     /// own encoding skips them.
     #[serde(skip)]
     pub ids: Vec<crate::ids::DatId>,
+    /// The capital ship it goes aboard, for a Move onto a fleet from another
+    /// system: `FUN_00556390` reparents the squadron at once, into the
+    /// ship the leg builder chose (`FUN_00552300`, the most room left), so
+    /// it rides that ship into whatever fleet the ship joins while it
+    /// travels. The save keeps it in `SaveState::squadron_carriers` (v149);
+    /// the transit's own encoding skips it.
+    #[serde(skip)]
+    pub ship: Option<u64>,
 }
 
 /// What a squadron Move did.
@@ -580,18 +588,61 @@ impl SquadronTransits {
         self.transits.push(transit);
     }
 
-    /// The squadrons on their way to `fleet`.
-    fn incoming(&self, fleet: FleetKey) -> u32 {
+    /// The squadrons on their way to `fleet`: those bound for a ship of it,
+    /// and those bound for the fleet itself with no ship
+    /// ([`SquadronTransit::ship`]).
+    fn incoming(&self, world: &GameWorld, fleet: FleetKey) -> u32 {
         self.transits
             .iter()
-            .filter(|transit| transit.to == SquadronPlace::Fleet(fleet))
+            .filter(|transit| bound_fleet(world, transit) == Some(fleet))
             .fold(0_u32, |sum, transit| sum.saturating_add(transit.count))
+    }
+
+    /// The living ship of `fleet` a squadron moved onto it from another
+    /// system goes aboard: the one with the most room left, its fighter
+    /// capacity (`+0x26c`) less the squadrons aboard, unfinished ones too,
+    /// and on their way to it (`FUN_00500b40`), the earlier on a tie (`FUN_00552300` ->
+    /// `FUN_00552b10`; a later ship wins only when strictly better,
+    /// `FUN_0054fbb0`).
+    fn carrier(&self, world: &GameWorld, fleet: FleetKey) -> Option<u64> {
+        let value = world.fleets.get(fleet)?;
+        let mut best: Option<(u64, u32)> = None;
+        for ship in value
+            .capital_ships
+            .iter()
+            .filter(|ship| ship.alive && ship.id != 0)
+        {
+            let capacity = world
+                .capital_ship_classes
+                .get(ship.class)
+                .map_or(0, |class| class.fighter_capacity);
+            let aboard = value
+                .fighters
+                .iter()
+                .filter(|entry| entry.carrier == Some(ship.id))
+                .fold(0_u32, |sum, entry| sum.saturating_add(entry.count));
+            let coming = self
+                .transits
+                .iter()
+                .filter(|transit| transit.ship == Some(ship.id))
+                .fold(0_u32, |sum, transit| sum.saturating_add(transit.count));
+            let building = building_aboard(world, fleet, Some(ship.id));
+            let room = capacity
+                .saturating_sub(aboard)
+                .saturating_sub(building)
+                .saturating_sub(coming);
+            if best.is_none_or(|(_, most)| room > most) {
+                best = Some((ship.id, room));
+            }
+        }
+        best.map(|(ship, _)| ship)
     }
 
     /// Check a Move of `count` squadrons of `class` from `from` to `to` for
     /// the side `alliance`, as [`Self::move_squadrons`] would, without moving
     /// them: the move command's validation (`FUN_00578d00`). A fleet's room
-    /// counts the squadrons on their way to it.
+    /// counts the squadrons on their way to it, and the unfinished ones
+    /// waiting aboard (`FUN_00500b40` in mode 3).
     ///
     /// # Errors
     /// Returns why the move is refused.
@@ -620,7 +671,10 @@ impl SquadronTransits {
     ) -> Result<(SystemKey, SystemKey), SquadronMoveError> {
         let systems = check_route(world, alliance, class, count, from, to)?;
         if let SquadronPlace::Fleet(fleet) = to {
-            if fleet_room(world, fleet).saturating_sub(self.incoming(fleet)) < count {
+            let room = fleet_room(world, fleet)
+                .saturating_sub(building_aboard(world, fleet, None))
+                .saturating_sub(self.incoming(world, fleet));
+            if room < count {
                 return Err(SquadronMoveError::NoRoom);
             }
         }
@@ -711,6 +765,10 @@ impl SquadronTransits {
                 .chain(whole)
                 .flat_map(|entry| entry.ids)
                 .collect();
+            let ship = match to {
+                SquadronPlace::Fleet(fleet) => self.carrier(world, fleet),
+                SquadronPlace::Planet(_) => None,
+            };
             self.transits.push(SquadronTransit {
                 class,
                 count,
@@ -719,6 +777,7 @@ impl SquadronTransits {
                 arrival_tick,
                 lost,
                 ids,
+                ship,
             });
             SquadronMove::Departed(arrival_tick)
         };
@@ -833,9 +892,19 @@ impl SquadronTransits {
     }
 
     /// Place every squadron whose day has come in its destination: a
-    /// planet, or a fleet wherever it is. One whose fleet is gone or whose
-    /// planet is destroyed is lost (`FUN_004fc080`). Returns the arrivals
-    /// and the losses.
+    /// planet, or a fleet wherever it is; one bound for a ship goes aboard
+    /// it in the fleet the ship is in ([`SquadronTransit::ship`]). One
+    /// whose fleet is gone or whose planet is destroyed is lost
+    /// (`FUN_004fc080`). Returns the arrivals and the losses.
+    ///
+    /// One whose ship is gone autoroutes: a destroyed ship's children that
+    /// are en route are set Autorouting, not destroyed (`GameObj_OnDestroyed`
+    /// `FUN_004fb520` -> `FUN_004f8710`), and the search
+    /// ([`planet_place`]) sends it to the nearest system of its side; with
+    /// no place it is lost. port: as at a side change
+    /// ([`Self::autoroute_side_change`]), the port reroutes it on the day it
+    /// arrives, from the system of the fleet it was sent to (else the one
+    /// it left), and its leg on adds to that day.
     pub fn advance(
         &mut self,
         world: &mut GameWorld,
@@ -848,21 +917,32 @@ impl SquadronTransits {
                 remaining.push(transit);
                 continue;
             }
-            let entries = match transit.to {
-                SquadronPlace::Planet(system) => world
+            let aboard = transit
+                .ship
+                .and_then(|ship| fleet_of_ship(world, ship).map(|fleet| (fleet, ship)));
+            if transit.ship.is_some() && aboard.is_none() {
+                match reroute_shipless(world, transit) {
+                    Ok(rerouted) => remaining.push(rerouted),
+                    Err(gone) => lost.push(gone),
+                }
+                continue;
+            }
+            let carrier = aboard.map(|(_, ship)| ship);
+            let entries = match (transit.to, aboard) {
+                (_, Some((fleet, _))) | (SquadronPlace::Fleet(fleet), None) => {
+                    world.fleets.get_mut(fleet).map(|value| &mut value.fighters)
+                }
+                (SquadronPlace::Planet(system), None) => world
                     .systems
                     .get_mut(system)
                     .filter(|value| !value.is_destroyed)
                     .map(|value| &mut value.fighters),
-                SquadronPlace::Fleet(fleet) => {
-                    world.fleets.get_mut(fleet).map(|value| &mut value.fighters)
-                }
             };
             match entries {
                 Some(entries) => {
                     land(
                         entries,
-                        transit.class,
+                        (transit.class, carrier),
                         transit.count,
                         &transit.lost,
                         &transit.ids,
@@ -877,12 +957,13 @@ impl SquadronTransits {
     }
 }
 
-/// Add `count` squadrons of `class`, not yet on a ship, to `entries`:
+/// Add `count` squadrons of `class`, on `carrier` or not yet on a ship,
+/// to `entries`:
 /// one below full strength for each of `lost`, the rest whole. A squadron
 /// arriving has no repair timer: travelling cancelled it (`FUN_005578d0`).
 fn land(
     entries: &mut Vec<FighterEntry>,
-    class: FighterKey,
+    (class, carrier): (FighterKey, Option<u64>),
     count: u32,
     lost: &[u32],
     ids: &[crate::ids::DatId],
@@ -897,7 +978,7 @@ fn land(
             FighterEntry {
                 class,
                 count: 1,
-                carrier: None,
+                carrier,
                 damage: Some(SquadronDamage {
                     lost: craft,
                     repair: None,
@@ -911,7 +992,7 @@ fn land(
         FighterEntry {
             class,
             count: whole,
-            carrier: None,
+            carrier,
             damage: None,
             ids: ids.take(whole as usize).collect(),
         },
@@ -1145,6 +1226,96 @@ pub fn restore_squadron_ids(
                 }
             }
         }
+    }
+}
+
+/// The unfinished squadrons waiting aboard `fleet`'s ships, or aboard
+/// `ship` alone: a product is created in its ship at the order
+/// (`FUN_00552300` -> `FUN_00556390`), and a ship's room (`FUN_00500b40`)
+/// counts its children in the walk's mode, 3 (existing) for an order's
+/// check, so unfinished ones take their seats.
+fn building_aboard(world: &GameWorld, fleet: FleetKey, ship: Option<u64>) -> u32 {
+    let count = world
+        .products
+        .in_fleet(fleet)
+        .filter(|product| {
+            matches!(
+                product.kind,
+                crate::manufacturing::BuildableKind::Fighter(_)
+            )
+        })
+        .filter(|product| ship.is_none() || product.ship == ship)
+        .count();
+    u32::try_from(count).unwrap_or(u32::MAX)
+}
+
+/// The fleet holding the living capital ship `ship`.
+fn fleet_of_ship(world: &GameWorld, ship: u64) -> Option<FleetKey> {
+    world.fleets.iter().find_map(|(key, value)| {
+        value
+            .capital_ships
+            .iter()
+            .any(|held| held.alive && held.id == ship)
+            .then_some(key)
+    })
+}
+
+/// The fleet a transit lands in: its ship's, or its own fleet's when it is
+/// bound for no ship. One whose ship is gone lands in none: it autoroutes
+/// ([`SquadronTransits::advance`]).
+fn bound_fleet(world: &GameWorld, transit: &SquadronTransit) -> Option<FleetKey> {
+    match (transit.ship, transit.to) {
+        (Some(ship), _) => fleet_of_ship(world, ship),
+        (None, SquadronPlace::Fleet(fleet)) => Some(fleet),
+        (None, SquadronPlace::Planet(_)) => None,
+    }
+}
+
+/// A transit whose ship is gone, sent on to the nearest system of its side
+/// ([`SquadronTransits::advance`]), or `Err` when there is none.
+fn reroute_shipless(
+    world: &GameWorld,
+    mut transit: SquadronTransit,
+) -> Result<SquadronTransit, SquadronTransit> {
+    let from = match transit.to {
+        SquadronPlace::Fleet(fleet) => world.fleets.get(fleet).map(|value| value.location),
+        SquadronPlace::Planet(system) => Some(system),
+    }
+    .filter(|&system| world.systems.contains_key(system))
+    .unwrap_or(transit.origin);
+    let (Some(alliance), Some(origin)) = (
+        is_alliance(world, transit.class),
+        world
+            .systems
+            .get(from)
+            .map(|value| (i64::from(value.x), i64::from(value.y))),
+    ) else {
+        return Err(transit);
+    };
+    let Some(place) = planet_place(world, alliance, origin) else {
+        return Err(transit);
+    };
+    transit.arrival_tick += u64::from(squadron_transit_ticks(world, transit.class, from, place));
+    transit.to = SquadronPlace::Planet(place);
+    transit.ship = None;
+    Ok(transit)
+}
+
+/// Each transit's ship ([`SquadronTransit::ship`]) in order, for the save.
+#[must_use]
+pub fn squadron_carriers(transits: &SquadronTransits) -> Vec<Option<u64>> {
+    transits
+        .transits
+        .iter()
+        .map(|transit| transit.ship)
+        .collect()
+}
+
+/// Puts back the ships [`squadron_carriers`] recorded. A save from before
+/// v149 has none: its squadrons bound for a fleet land in it on no ship.
+pub fn restore_squadron_carriers(transits: &mut SquadronTransits, saved: &[Option<u64>]) {
+    for (index, transit) in transits.transits.iter_mut().enumerate() {
+        transit.ship = saved.get(index).copied().flatten();
     }
 }
 
@@ -1495,6 +1666,7 @@ mod tests {
             arrival_tick: 9,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         });
 
         number_squadrons(&mut s.world, &mut transits);
@@ -1615,6 +1787,7 @@ mod tests {
             arrival_tick: 9,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         });
         number_squadrons(&mut s.world, &mut transits);
         let saved = squadron_ids(&s.world, &transits);
@@ -1708,6 +1881,7 @@ mod tests {
             arrival_tick: 20,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         };
         let mut transits = SquadronTransits::default();
         transits.push_transit_for_test(transit(s.x_wing, 2));
@@ -1755,6 +1929,7 @@ mod tests {
             arrival_tick: 9,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         });
         put(&mut s.world.systems[s.here].fighters, s.tie, 4, None);
         let routed = transits.autoroute_side_change(&mut s.world, s.here, Faction::Empire, 0);
@@ -2833,6 +3008,217 @@ mod tests {
         s.world.systems[s.here].is_destroyed = true;
         let (arrived, lost) = transits.advance(&mut s.world, u64::MAX);
         assert_eq!((arrived.len(), lost.len()), (0, 1));
+    }
+
+    /// The squadrons of `fleet` on `ship` (none: on no ship).
+    fn riding(world: &GameWorld, fleet: FleetKey, ship: Option<u64>) -> u32 {
+        world.fleets[fleet]
+            .fighters
+            .iter()
+            .filter(|entry| entry.carrier == ship)
+            .fold(0_u32, |sum, entry| sum + entry.count)
+    }
+
+    #[test]
+    fn a_squadron_on_its_way_to_a_fleet_rides_the_ship_it_boarded_into_another_fleet() {
+        // FUN_00556390 reparents a squadron moved onto a fleet from another
+        // system at once, into the ship the leg builder chose (FUN_00552300:
+        // the most room left, FUN_00500b40; the earlier on a tie). A ship
+        // split off while the squadron travels takes it along (consistency
+        // checker, seed 1 day 11: a TIE squadron bound for an Imperial Star
+        // Destroyer's fleet landed beside a Dreadnaught with no room left).
+        let mut s = setup(1);
+        s.world.systems[s.there].x = 300;
+        let big = s.world.capital_ship_classes.insert(CapitalShipClass {
+            name: "Big carrier".into(),
+            is_alliance: true,
+            fighter_capacity: 3,
+            hull: 100,
+            ..CapitalShipClass::default()
+        });
+        s.world.fleets[s.fleet].capital_ships[0].id = 7;
+        let mut roomy = ShipInstance::new(big, 100, true);
+        roomy.id = 8;
+        s.world.fleets[s.fleet].capital_ships.push(roomy);
+        add(&mut s.world.fleets[s.fleet].fighters, s.x_wing, 1);
+        seat_squadrons(&mut s.world, s.fleet);
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 3);
+        let mut transits = SquadronTransits::default();
+        let (from, to) = (
+            SquadronPlace::Planet(s.there),
+            SquadronPlace::Fleet(s.fleet),
+        );
+        let SquadronMove::Departed(day) = transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 2, from, to, 0)
+            .unwrap()
+        else {
+            panic!("no transit");
+        };
+        assert_eq!(transits.transits()[0].ship, Some(8));
+
+        // The big carrier leaves as a fleet of its own before they land.
+        let moved = s.world.fleets[s.fleet].capital_ships.remove(1);
+        let (kept, taken): (Vec<_>, Vec<_>) = s.world.fleets[s.fleet]
+            .fighters
+            .drain(..)
+            .partition(|entry| entry.carrier != Some(8));
+        s.world.fleets[s.fleet].fighters = kept;
+        let split = s.world.fleets.insert(Fleet {
+            location: s.here,
+            capital_ships: vec![moved],
+            fighters: taken,
+            is_alliance: true,
+            ..Default::default()
+        });
+        s.world.systems[s.here].fleets.push(split);
+        // The old fleet's room no longer holds the two on their way.
+        assert_eq!(
+            transits.check(&s.world, true, s.x_wing, 1, from, to),
+            Ok(())
+        );
+        assert_eq!(
+            transits.check(
+                &s.world,
+                true,
+                s.x_wing,
+                1,
+                from,
+                SquadronPlace::Fleet(split)
+            ),
+            Err(SquadronMoveError::NoRoom)
+        );
+
+        transits.advance(&mut s.world, day);
+
+        assert_eq!(riding(&s.world, split, Some(8)), 3);
+        assert!(s.world.fleets[s.fleet].fighters.is_empty());
+
+        // With its ship gone, one autoroutes to the nearest system of its
+        // side (FUN_004fb520 -> FUN_004f8710).
+        s.world.capital_ship_classes[big].fighter_capacity = 4;
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 1);
+        let to = SquadronPlace::Fleet(split);
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 1, from, to, 0)
+            .unwrap();
+        assert_eq!(transits.transits()[0].ship, Some(8));
+        s.world.fleets[split].capital_ships[0].alive = false;
+        s.world.systems[s.here].control = ControlKind::Uncontrolled;
+        let (arrived, lost) = transits.advance(&mut s.world, day);
+        assert_eq!((arrived.len(), lost.len()), (0, 0));
+        assert_eq!(riding(&s.world, split, None), 0);
+        let rerouted = &transits.transits()[0];
+        assert_eq!(rerouted.ship, None);
+        assert_eq!(rerouted.to, SquadronPlace::Planet(s.there));
+        let leg = squadron_transit_ticks(&s.world, s.x_wing, s.here, s.there);
+        assert!(leg > 0);
+        assert_eq!(rerouted.arrival_tick, day + u64::from(leg));
+    }
+
+    #[test]
+    fn a_squadron_boards_the_living_ship_with_the_most_room_left_the_earlier_on_a_tie() {
+        // FUN_00552300 weighs each ship (FUN_00552b10): its fighter capacity
+        // less the squadrons aboard and on their way to it (FUN_00500b40);
+        // a later ship wins only when strictly better (FUN_0054fbb0). A
+        // dead ship takes none.
+        let mut s = setup(2);
+        s.world.systems[s.there].x = 300;
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        let class = s.world.fleets[s.fleet].capital_ships[0].class;
+        let big = s.world.capital_ship_classes.insert(CapitalShipClass {
+            name: "Big carrier".into(),
+            is_alliance: true,
+            fighter_capacity: 9,
+            hull: 100,
+            ..CapitalShipClass::default()
+        });
+        for (id, class, alive) in [(2, class, true), (3, big, false), (0, big, true)] {
+            let mut ship = ShipInstance::new(class, 100, true);
+            ship.id = id;
+            ship.alive = alive;
+            s.world.fleets[s.fleet].capital_ships.push(ship);
+        }
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 9);
+        let mut transits = SquadronTransits::default();
+        let (from, to) = (
+            SquadronPlace::Planet(s.there),
+            SquadronPlace::Fleet(s.fleet),
+        );
+        let mut send = |world: &mut GameWorld| {
+            transits
+                .move_squadrons(world, true, s.x_wing, 1, from, to, 0)
+                .unwrap();
+            transits.transits().last().unwrap().ship
+        };
+        // Ships 1 and 2 tie at 2: the earlier. Then 2 has more room.
+        assert_eq!(send(&mut s.world), Some(1));
+        assert_eq!(send(&mut s.world), Some(2));
+        // One aboard ship 2 leaves it less room than ship 1.
+        put(&mut s.world.fleets[s.fleet].fighters, s.x_wing, 1, Some(2));
+        assert_eq!(send(&mut s.world), Some(1));
+
+        // The ships go into the save and back.
+        let saved = squadron_carriers(&transits);
+        assert_eq!(saved, vec![Some(1), Some(2), Some(1)]);
+        let mut loaded = transits.clone();
+        restore_squadron_carriers(&mut loaded, &[None, Some(5)]);
+        assert_eq!(squadron_carriers(&loaded), vec![None, Some(5), None]);
+    }
+
+    #[test]
+    fn an_unfinished_squadron_aboard_takes_its_seat_from_a_move() {
+        // A product is created in its ship at the order (FUN_00552300 ->
+        // FUN_00556390); a ship's room (FUN_00500b40) counts its children
+        // in mode 3, unfinished ones too (consistency checker, seed 1 day
+        // 49: a planet's squadron boarded a Victory Destroyer whose last
+        // seat a TIE ordered for it held, which then finished with none).
+        let mut s = setup(2);
+        s.world.systems[s.there].x = 300;
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        let class = s.world.fleets[s.fleet].capital_ships[0].class;
+        let mut second = ShipInstance::new(class, 100, true);
+        second.id = 2;
+        s.world.fleets[s.fleet].capital_ships.push(second);
+        for _ in 0..2 {
+            s.world.products.push_for_test(crate::products::Product {
+                id: 1,
+                kind: crate::manufacturing::BuildableKind::Fighter(s.x_wing),
+                name: None,
+                is_alliance: true,
+                yard: s.here,
+                target: s.here,
+                container: crate::products::Container::Fleet(s.fleet),
+                target_fleet: Some(s.fleet),
+                target_ship: None,
+                ship: Some(1),
+            });
+        }
+        add(&mut s.world.systems[s.here].fighters, s.x_wing, 3);
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 1);
+        let mut transits = SquadronTransits::default();
+        let to = SquadronPlace::Fleet(s.fleet);
+        let here = SquadronPlace::Planet(s.here);
+        assert_eq!(
+            transits.check(&s.world, true, s.x_wing, 3, here, to),
+            Err(SquadronMoveError::NoRoom)
+        );
+        assert_eq!(
+            transits.check(&s.world, true, s.x_wing, 2, here, to),
+            Ok(())
+        );
+        // From another system it boards the ship with seats left.
+        transits
+            .move_squadrons(
+                &mut s.world,
+                true,
+                s.x_wing,
+                1,
+                SquadronPlace::Planet(s.there),
+                to,
+                0,
+            )
+            .unwrap();
+        assert_eq!(transits.transits()[0].ship, Some(2));
     }
 
     #[test]

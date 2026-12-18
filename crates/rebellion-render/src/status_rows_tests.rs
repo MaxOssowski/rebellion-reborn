@@ -447,6 +447,7 @@ fn units_on_their_way_aboard_count_as_embarked_on_the_ship_that_seats_them() {
             arrival_tick: 20,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         })
         .unwrap(),
     );
@@ -2224,6 +2225,7 @@ fn a_travelling_squadron_is_attached_to_its_destination_with_its_eta() {
             arrival_tick: 20,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         })
         .unwrap(),
     );
@@ -2280,6 +2282,7 @@ fn a_squadron_on_its_way_into_a_fleet_is_attached_to_the_ship_it_boards() {
                 arrival_tick: arrival,
                 lost: Vec::new(),
                 ids: Vec::new(),
+                ship: None,
             })
             .unwrap(),
         );

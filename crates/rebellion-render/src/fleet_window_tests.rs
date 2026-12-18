@@ -494,6 +494,7 @@ fn units_on_their_way_aboard_are_listed_with_the_en_route_mark_and_light_their_t
                 arrival_tick: 9,
                 lost: Vec::new(),
                 ids: Vec::new(),
+                ship: None,
             })
             .unwrap(),
         );
@@ -3580,6 +3581,7 @@ fn a_unit_on_its_way_aboard_boards_the_ship_with_the_most_room_left() {
             arrival_tick: 9,
             lost: Vec::new(),
             ids: Vec::new(),
+            ship: None,
         })
         .unwrap(),
     );
