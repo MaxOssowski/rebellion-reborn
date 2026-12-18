@@ -1627,6 +1627,13 @@ pub fn close_simulation_day(
     rebellion_core::products::reconcile_carrying(world, &states.manufacturing, &|fleet| {
         states.troop_transport.carried_count(fleet)
     });
+    // A unit ordered today for a system that changed sides today: the
+    // original made its product at the order (FUN_00552300), so the side
+    // change (FUN_004fae40 -> FUN_004f8680) autoroutes it with the rest.
+    // port: the port places the day's products only now.
+    for &(system, holder) in &world.side_changes.clone() {
+        rebellion_core::products::autoroute_products(world, system, holder);
+    }
 
     // ── 13g. The squadrons of a system that changed sides ────────────────
     // FUN_004fae40 -> FightSquad_vtb0 (FUN_00503510): another side's
@@ -2848,6 +2855,53 @@ mod tests {
         assert_eq!(states.manufacturing.queued_at(system), 0);
         assert!(!states.manufacturing.any_reserved(system));
         assert!(world.products.all().iter().all(|p| p.yard != system));
+    }
+
+    #[test]
+    fn a_unit_ordered_for_a_planet_that_changes_sides_that_day_autoroutes() {
+        // The original makes the product at the order (FUN_00552300), so
+        // the side change the same day (FUN_004fae40 -> FUN_004f8680)
+        // autoroutes it to its side's nearest system (FUN_005545e0).
+        use rebellion_core::manufacturing::{BuildableKind, QueueItem};
+        use rebellion_core::products::Container;
+        let (mut world, mut states, fleet, _) = world_with_loading_fleet();
+        let system = world.fleets[fleet].location;
+        world.systems[system].fleets.clear();
+        world.fleets.remove(fleet);
+        world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+        let other = world.systems.keys().find(|&key| key != system).unwrap();
+        world.systems[other].control = ControlKind::Controlled(Faction::Empire);
+        let garrison = world.troops.insert(TroopUnit {
+            class_dat_id: DatId::new(20),
+            is_alliance: false,
+            regiment_strength: 100,
+        });
+        world.systems[other].ground_units.push(garrison);
+        // A training facility (family 0x29) of the Empire's runs the queue.
+        let yard = world.manufacturing_facilities.insert(
+            rebellion_core::world::ManufacturingFacilityInstance {
+                class_dat_id: DatId::new(0x2900_0001),
+                side: Faction::Empire,
+                is_shipyard: false,
+            },
+        );
+        world.systems[other].manufacturing_facilities.push(yard);
+        states.manufacturing.enqueue(
+            other,
+            QueueItem::new(BuildableKind::Troop(DatId::new(0x1000_0001)), 5000)
+                .delivered_to(system),
+        );
+
+        run_one_tick(&mut world, &mut states);
+
+        assert_eq!(
+            world.systems[system].control,
+            ControlKind::Controlled(Faction::Alliance)
+        );
+        let [product] = world.products.all() else {
+            panic!("one product");
+        };
+        assert_eq!(product.container, Container::System(other));
     }
 
     #[test]
