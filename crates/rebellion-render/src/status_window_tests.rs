@@ -885,7 +885,16 @@ fn render_with(
 
 /// A staged 80 by 80 GOKRES 2114, Luke's portrait's size, in a fresh
 /// directory.
+/// The staged bitmaps' root, written once per test process: rewriting
+/// them for each window drawn truncated files that tests running in
+/// parallel were reading (`original_resource_size` then cached no size,
+/// and the picture or an icon went unpainted).
 fn staged_portrait() -> std::path::PathBuf {
+    static STAGED: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    STAGED.get_or_init(stage_portrait).clone()
+}
+
+fn stage_portrait() -> std::path::PathBuf {
     let root = std::env::temp_dir().join(format!("status-portrait-{}", std::process::id()));
     let dir = root.join("gokres-dll/BMP");
     std::fs::create_dir_all(&dir).unwrap();
