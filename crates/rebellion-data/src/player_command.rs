@@ -894,14 +894,34 @@ pub fn start_mission(
 }
 
 /// A production Destination for one area, or for every area when `area`
-/// is `None` (the app's `PanelAction::SetDestination`).
+/// is `None` (the app's `PanelAction::SetDestination`): the areas set, 0
+/// when refused. `FUN_00537180` refuses the whole order (`{1, 0x28}`) when
+/// the destination is not held by the side `is_alliance` and a manager of
+/// the team holds a product that is not a capital ship
+/// ([`rebellion_core::build_selection::destination_for_other_side`]).
 pub fn set_destination(
+    world: &GameWorld,
     manufacturing: &mut ManufacturingState,
     system: SystemKey,
     area: Option<ProductionArea>,
     destination: SystemKey,
+    is_alliance: bool,
 ) -> usize {
     let areas = area.map_or(ProductionArea::ALL.to_vec(), |area| vec![area]);
+    if rebellion_core::build_selection::destination_for_other_side(
+        world,
+        destination,
+        &areas,
+        &|area| {
+            manufacturing
+                .queue(system, area)
+                .map(|queue| queue.items().iter().map(|item| item.kind).collect())
+                .unwrap_or_default()
+        },
+        is_alliance,
+    ) {
+        return 0;
+    }
     for &area in &areas {
         manufacturing.set_destination(system, area, destination);
     }
@@ -1716,7 +1736,17 @@ fn apply_order(
         } => {
             let system = system_key(world, *system)?;
             let destination = system_key(world, *destination)?;
-            set_destination(states.manufacturing, system, *area, destination);
+            if set_destination(
+                world,
+                states.manufacturing,
+                system,
+                *area,
+                destination,
+                is_alliance,
+            ) == 0
+            {
+                return Err(CommandError::Refused("the Destination".into()));
+            }
             Ok(())
         }
         PlayerCommand::SetFleetDestination {
@@ -2748,14 +2778,27 @@ mod tests {
         let initial = seed42();
         let world = &initial.world;
         let (system, area, _) = alliance_build(&initial);
+        // An Alliance system: FUN_00537180 refuses another side's
+        // destination while the team holds a product that is not a
+        // capital ship.
         let other = sorted_systems(world)
             .into_iter()
-            .find(|&to| to != system)
+            .find(|&to| {
+                to != system
+                    && !rebellion_core::build_selection::held_by_other_side(world, None, to, true)
+            })
             .unwrap();
         same_as_app(
             &initial,
             |state| {
-                set_destination(&mut state.manufacturing, system, Some(area), other);
+                set_destination(
+                    world,
+                    &mut state.manufacturing,
+                    system,
+                    Some(area),
+                    other,
+                    true,
+                );
             },
             set_destination_command(world, system, Some(area), other).unwrap(),
         );
@@ -2763,7 +2806,7 @@ mod tests {
             &initial,
             |state| {
                 assert_eq!(
-                    set_destination(&mut state.manufacturing, system, None, other),
+                    set_destination(world, &mut state.manufacturing, system, None, other, true),
                     3
                 );
             },

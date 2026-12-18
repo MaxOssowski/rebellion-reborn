@@ -235,21 +235,23 @@ pub(super) fn apply_panel_action(
             area,
             destination,
         } => {
-            keep!(order::set_destination_command(
-                world,
-                system,
-                area,
-                destination
-            ));
-            // The shared order (rebellion_data::player_command).
+            let command = order::set_destination_command(world, system, area, destination);
+            // The shared order (rebellion_data::player_command); 0 areas
+            // when FUN_00537180 refuses it ({1, 0x28}).
             let areas = rebellion_data::player_command::set_destination(
+                world,
                 mfg_state,
                 system,
                 area,
                 destination,
+                side_is_alliance,
             );
+            if areas > 0 {
+                keep!(command);
+            }
             macroquad::logging::info!(
-                "[interface] command=0x214 destination=production_destination status=set areas={} to={}",
+                "[interface] command=0x214 destination=production_destination status={} areas={} to={}",
+                if areas > 0 { "set" } else { "refused" },
                 areas,
                 world
                     .systems

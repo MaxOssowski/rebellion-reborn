@@ -462,6 +462,78 @@ pub fn lacks_fleet_room(
     room < count
 }
 
+/// Whether a Destination held by `fleet`, or else by `system`, is not the
+/// side `is_alliance`'s: its holder (`+0x24 >> 6 & 3`, 0 for a neutral
+/// system) is not the producer's side (`FUN_00553b80`).
+///
+/// port: a fleet the port no longer has is not refused here; its products
+/// are placed again ([`crate::products::reconcile`]).
+#[must_use]
+pub fn held_by_other_side(
+    world: &GameWorld,
+    fleet: Option<crate::ids::FleetKey>,
+    system: SystemKey,
+    is_alliance: bool,
+) -> bool {
+    match fleet {
+        Some(fleet) => world
+            .fleets
+            .get(fleet)
+            .is_some_and(|value| value.is_alliance != is_alliance),
+        None => world.systems.get(system).is_some_and(|value| {
+            crate::uprising::holder(value) != Some(crate::dat::Faction::of_alliance(is_alliance))
+        }),
+    }
+}
+
+/// Whether a Build order of `kind` at `ordering` sends its units to the
+/// other side, which makes the order not valid: `FUN_005385f0` resolves
+/// each ordering manager's TargetKey (`ManuMgr_GetTargetKey`) and, when
+/// its holder is not the producer's side ([`held_by_other_side`]) and the
+/// class is not a capital ship (`0x14..0x1b`), sets `{1, 0x28}`.
+#[must_use]
+pub fn builds_for_other_side(
+    world: &GameWorld,
+    manufacturing: &ManufacturingState,
+    ordering: (SystemKey, ProductionArea),
+    kind: BuildableKind,
+    is_alliance: bool,
+) -> bool {
+    !matches!(kind, BuildableKind::CapitalShip(_))
+        && held_by_other_side(
+            world,
+            manufacturing
+                .destination_target(ordering.0, ordering.1)
+                .map(|target| target.fleet),
+            manufacturing
+                .destination(ordering.0, ordering.1)
+                .unwrap_or(ordering.0),
+            is_alliance,
+        )
+}
+
+/// Whether a Destination (`0x214`) on `system`'s `areas` to the system
+/// `destination` is refused: `FUN_00537180` sets `{1, 0x28}` when the
+/// destination's holder is not the producer's side
+/// ([`held_by_other_side`]) and a manager of the order's team holds a
+/// product that is not a capital ship (`0x14..0x1b`). `queued` gives the
+/// kinds a manager holds.
+#[must_use]
+pub fn destination_for_other_side(
+    world: &GameWorld,
+    destination: SystemKey,
+    areas: &[ProductionArea],
+    queued: &dyn Fn(ProductionArea) -> Vec<BuildableKind>,
+    is_alliance: bool,
+) -> bool {
+    held_by_other_side(world, None, destination, is_alliance)
+        && areas.iter().any(|&area| {
+            queued(area)
+                .iter()
+                .any(|kind| !matches!(kind, BuildableKind::CapitalShip(_)))
+        })
+}
+
 /// Price `count` units of `kind` at `system`'s `area` for a side whose
 /// unallocated maintenance is `unallocated`
 /// ([`crate::side_resources::MaintenanceTotals::unallocated`]), with
@@ -507,6 +579,7 @@ pub fn estimate(
                     count,
                 )
                 && !lacks_fleet_room(world, manufacturing, (system, area), kind, count, carried)
+                && !builds_for_other_side(world, manufacturing, (system, area), kind, is_alliance)
         }),
         deployment: transit_days(world, kind, system, destination),
     }
@@ -897,6 +970,89 @@ mod tests {
         assert!(!exceeds_maintenance(0, -402));
         assert!(!exceeds_maintenance(10, 10));
         assert!(exceeds_maintenance(11, 10));
+    }
+
+    // FUN_005385f0: each ordering manager's TargetKey whose holder
+    // (+0x24 >> 6 & 3, 0 neutral) is not the producer's side refuses
+    // {1, 0x28} unless the class is a capital ship (0x14..0x1b).
+    #[test]
+    fn an_order_for_a_destination_another_side_holds_is_not_valid_but_for_capital_ships() {
+        use crate::dat::Faction;
+        let mut world = catalog();
+        let home = system(&mut world, 0);
+        let empire = system(&mut world, 10);
+        world.systems[empire].control = ControlKind::Controlled(Faction::Empire);
+        let neutral = system(&mut world, 20);
+        world.systems[neutral].control = ControlKind::Uncontrolled;
+        let ours = system(&mut world, 30);
+        yard(&mut world, home, 0x2900_0002, true);
+        let regiment = BuildableKind::Troop(DatId::new(0x1000_0001));
+        let ship = BuildableKind::CapitalShip(crate::ids::CapitalShipKey::default());
+        let area = ProductionArea::TrainingFacility;
+        let mut manufacturing = ManufacturingState::new();
+        let refused = |manufacturing: &ManufacturingState, kind| {
+            builds_for_other_side(&world, manufacturing, (home, area), kind, true)
+        };
+
+        assert!(!refused(&manufacturing, regiment));
+        manufacturing.set_destination(home, area, ours);
+        assert!(!refused(&manufacturing, regiment));
+        for away in [empire, neutral] {
+            manufacturing.set_destination(home, area, away);
+            assert!(refused(&manufacturing, regiment));
+            assert!(!refused(&manufacturing, ship));
+            let priced = estimate(
+                &world,
+                &crate::movement::MovementState::new(),
+                &manufacturing,
+                &[],
+                home,
+                area,
+                regiment,
+                1,
+                true,
+                ROOMY,
+                &|_| 0,
+            );
+            assert_eq!(priced.completion, None);
+        }
+        // The Empire's own planet is no other side for the Empire.
+        assert!(!held_by_other_side(&world, None, empire, false));
+    }
+
+    // FUN_00537180: a Destination whose holder is not the producer's side
+    // is refused {1, 0x28} when a manager of the team holds a product that
+    // is not a capital ship (0x14..0x1b); an empty queue passes.
+    #[test]
+    fn a_destination_another_side_holds_is_refused_while_a_non_capital_product_is_queued() {
+        use crate::dat::Faction;
+        let mut world = catalog();
+        let empire = system(&mut world, 10);
+        world.systems[empire].control = ControlKind::Controlled(Faction::Empire);
+        let ours = system(&mut world, 30);
+        let regiment = BuildableKind::Troop(DatId::new(0x1000_0001));
+        let ship = BuildableKind::CapitalShip(crate::ids::CapitalShipKey::default());
+        let areas = [ProductionArea::Shipyard, ProductionArea::TrainingFacility];
+        let refused = |to, queued: Vec<BuildableKind>| {
+            destination_for_other_side(
+                &world,
+                to,
+                &areas,
+                &|area| {
+                    if area == ProductionArea::TrainingFacility {
+                        queued.clone()
+                    } else {
+                        Vec::new()
+                    }
+                },
+                true,
+            )
+        };
+
+        assert!(!refused(empire, Vec::new()));
+        assert!(!refused(empire, vec![ship, ship]));
+        assert!(refused(empire, vec![ship, regiment]));
+        assert!(!refused(ours, vec![regiment]));
     }
 
     // FUN_005385f0 -> FUN_00551a20 -> FUN_00552300/FUN_00552dd0 against

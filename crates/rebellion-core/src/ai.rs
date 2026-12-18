@@ -172,6 +172,88 @@ pub(crate) fn build_lacks_room(
     )
 }
 
+/// The side checks of a Destination (`FUN_00537180`,
+/// [`crate::build_selection::destination_for_other_side`]) and a Build
+/// (`FUN_005385f0`, [`crate::build_selection::builds_for_other_side`]):
+/// true when the order is refused with `{1, 0x28}`.
+///
+/// The original carries out each order as it is given; the port carries
+/// out the day's orders after the AI's steps, so the latest Destination
+/// given earlier the same day (`pending`) names the manager's target and
+/// the latest Build its products (`FUN_00529ab0` replaces the queue).
+pub(crate) fn order_for_other_side(
+    order: &AIAction,
+    world: &GameWorld,
+    manufacturing: &ManufacturingState,
+    is_alliance: bool,
+    pending: &[AIAction],
+) -> bool {
+    match order {
+        AIAction::SetDestination {
+            system,
+            area,
+            destination,
+        } => crate::build_selection::destination_for_other_side(
+            world,
+            *destination,
+            &[*area],
+            &|area| {
+                pending
+                    .iter()
+                    .rev()
+                    .find_map(|o| match o {
+                        AIAction::Build {
+                            system: s, kind, ..
+                        } if s == system && ProductionArea::of(*kind) == area => Some(vec![*kind]),
+                        _ => None,
+                    })
+                    .unwrap_or_else(|| {
+                        manufacturing
+                            .queue(*system, area)
+                            .map(|q| q.items().iter().map(|item| item.kind).collect())
+                            .unwrap_or_default()
+                    })
+            },
+            is_alliance,
+        ),
+        AIAction::Build { system, kind, .. } => {
+            let area = ProductionArea::of(*kind);
+            let latest = pending.iter().rev().find_map(|o| match o {
+                AIAction::SetDestination {
+                    system: s,
+                    area: a,
+                    destination,
+                } if s == system && *a == area => Some((None, *destination)),
+                AIAction::SetFleetDestination {
+                    system: s,
+                    area: a,
+                    fleet,
+                } if s == system && *a == area => Some((Some(*fleet), *system)),
+                _ => None,
+            });
+            match latest {
+                Some((fleet, site)) => {
+                    !matches!(kind, BuildableKind::CapitalShip(_))
+                        && crate::build_selection::held_by_other_side(
+                            world,
+                            fleet,
+                            site,
+                            is_alliance,
+                        )
+                }
+                None => crate::build_selection::builds_for_other_side(
+                    world,
+                    manufacturing,
+                    (*system, area),
+                    *kind,
+                    is_alliance,
+                ),
+            }
+        }
+        _ => false,
+    }
+}
+
 /// The maintenance check of a Build order (`FUN_005385f0` ->
 /// `FUN_0052e970`, the check Build Selection's Confirm passes,
 /// [`crate::build_selection::exceeds_maintenance`]): true when the
@@ -1835,6 +1917,12 @@ impl AISystem {
                     faction,
                     troop_transport,
                     movement,
+                ) && !order_for_other_side(
+                    &order,
+                    world,
+                    mfg_state,
+                    matches!(faction, AiFaction::Alliance),
+                    &orders,
                 ) && !build_lacks_room(&order, world, mfg_state, deliveries.en_route(), &orders)
                     && !build_exceeds_maintenance(
                         &order,
@@ -11443,6 +11531,122 @@ mod tests {
             count: 9,
         };
         assert!(!lacks(&ship, &[]));
+    }
+
+    #[test]
+    fn an_ai_order_to_a_site_another_side_holds_is_refused() {
+        // FUN_005385f0: a Build whose manager's TargetKey is not held by the
+        // producer's side is refused {1, 0x28} unless the class is a capital
+        // ship; FUN_00537180: a Destination there is refused while the
+        // manager holds a product that is not a capital ship. The day's
+        // earlier orders count as carried out (seed 12, Delaya: the Empire's
+        // fighters ordered for a planet the Alliance took the day before).
+        use crate::dat::Faction;
+        use crate::world::ControlKind;
+        let mut world = empty_world();
+        let sector = add_sector(&mut world);
+        let yard = add_system(&mut world, sector, 0.1, 0.1);
+        let lost = add_system(&mut world, sector, 0.2, 0.1);
+        let ours = add_system(&mut world, sector, 0.3, 0.1);
+        for system in [yard, ours] {
+            world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+        }
+        world.systems[lost].control = ControlKind::Controlled(Faction::Alliance);
+        let mut mfg = ManufacturingState::default();
+        let area = ProductionArea::Shipyard;
+        let fighter = BuildableKind::Fighter(crate::ids::FighterKey::default());
+        let ship = BuildableKind::CapitalShip(crate::ids::CapitalShipKey::default());
+        let build = |kind| AIAction::Build {
+            system: yard,
+            kind,
+            cost: 10,
+            count: 3,
+        };
+        let to = |destination| AIAction::SetDestination {
+            system: yard,
+            area,
+            destination,
+        };
+        let refused = |mfg: &ManufacturingState, order: &AIAction, pending: &[AIAction]| {
+            order_for_other_side(order, &world, mfg, false, pending)
+        };
+
+        assert!(!refused(&mfg, &build(fighter), &[]));
+        assert!(!refused(&mfg, &to(lost), &[]));
+        assert!(refused(&mfg, &build(fighter), &[to(lost)]));
+        assert!(!refused(&mfg, &build(ship), &[to(lost)]));
+        assert!(!refused(&mfg, &build(fighter), &[to(lost), to(ours)]));
+        mfg.set_destination(yard, area, lost);
+        assert!(refused(&mfg, &build(fighter), &[]));
+        assert!(!refused(&mfg, &build(fighter), &[to(yard)]));
+        // The Destination: the queue, or the day's Build that replaces it.
+        assert!(refused(&mfg, &to(lost), &[build(fighter)]));
+        assert!(!refused(&mfg, &to(lost), &[build(ship)]));
+        mfg.enqueue(yard, crate::manufacturing::QueueItem::new(fighter, 10));
+        assert!(refused(&mfg, &to(lost), &[]));
+        assert!(!refused(&mfg, &to(lost), &[build(ship)]));
+        assert!(!refused(&mfg, &to(ours), &[]));
+        // Another manager's orders, or another area's, leave it.
+        let empty = ManufacturingState::default();
+        let other_build = |system, kind| AIAction::Build {
+            system,
+            kind,
+            cost: 10,
+            count: 3,
+        };
+        let regiment = BuildableKind::Troop(DatId(0x1000_0001));
+        assert!(!refused(&empty, &to(lost), &[other_build(ours, fighter)]));
+        assert!(!refused(&empty, &to(lost), &[other_build(yard, regiment)]));
+        let elsewhere = |system, area| AIAction::SetDestination {
+            system,
+            area,
+            destination: lost,
+        };
+        assert!(!refused(&empty, &build(fighter), &[elsewhere(ours, area)]));
+        assert!(!refused(
+            &empty,
+            &build(fighter),
+            &[elsewhere(yard, ProductionArea::TrainingFacility)]
+        ));
+        // A fleet Destination is held by the fleet's side.
+        let own = world.fleets.insert(crate::world::Fleet {
+            location: lost,
+            is_alliance: false,
+            ..Default::default()
+        });
+        let theirs = world.fleets.insert(crate::world::Fleet {
+            location: ours,
+            is_alliance: true,
+            ..Default::default()
+        });
+        let to_fleet = |system, area, fleet| AIAction::SetFleetDestination {
+            system,
+            area,
+            fleet,
+        };
+        let refused = |mfg: &ManufacturingState, order: &AIAction, pending: &[AIAction]| {
+            order_for_other_side(order, &world, mfg, false, pending)
+        };
+        assert!(!refused(
+            &mfg,
+            &build(fighter),
+            &[to_fleet(yard, area, own)]
+        ));
+        assert!(refused(
+            &empty,
+            &build(fighter),
+            &[to_fleet(yard, area, theirs)]
+        ));
+        assert!(!refused(
+            &empty,
+            &build(fighter),
+            &[to_fleet(ours, area, theirs)]
+        ));
+        assert!(!refused(
+            &empty,
+            &build(fighter),
+            &[to_fleet(yard, ProductionArea::TrainingFacility, theirs)]
+        ));
     }
 
     #[test]

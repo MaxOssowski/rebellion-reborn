@@ -351,6 +351,26 @@ is not valid. This explains A0 `manufacturing/11`, `12` (the Empire at
 Construction Yard maintenance 10) is not explained by it; the later
 checks explain it (read 2026-11-13, below).
 
+**The destination's side** (read 2026-12-18). Before the side object,
+`FUN_005385f0` walks the ordering managers (`Class_0066c668_vtc`) and
+resolves each one's TargetKey (`ManuMgr_GetTargetKey` ->
+`ResolveObjectByDatId`, mask `{1, 0x22}`). When the target's holder
+(`+0x24 >> 6 & 3`, 0 for a neutral system) is not the producer's side
+(`FUN_00553b80`) and the order's class (`FUN_00451110`) is not a capital
+ship (`0x14..0x1b`), the status is `{1, 0x28}`. The Destination order's
+check (`FUN_00537180`) sets the same `{1, 0x28}` when the destination's
+holder is not the producer's side and a manager of the team holds a
+product (its child list) that is not a capital ship; an empty queue
+passes. So a shipyard may point an empty queue at another side's planet,
+but its fighters, regiments and facilities cannot be ordered there; only
+capital ships can. Ported 2026-12-18:
+`build_selection::builds_for_other_side` (Build Selection's estimate,
+the AI's Build), `destination_for_other_side` (the player's Destination,
+the AI's Destination, the replay). Found by the dual-AI checker, seed 12:
+module A's squadron cycle ordered TIE Defenders for Delaya, a base the
+Alliance took the day before (state 9 `FUN_004ce350` names the planner's
+base without re-checking it).
+
 **The facility room** (read 2026-11-13). After `FUN_0052e970`,
 `FUN_005385f0` builds route nodes for the manager's TargetKey
 (`FUN_004c27b0`; `FUN_005513a0` -> `FUN_00552d10` -> `FUN_00550700`) and
