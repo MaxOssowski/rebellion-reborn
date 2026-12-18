@@ -1218,6 +1218,7 @@ impl ReplayRuntime {
             &squadron_ids,
         );
         rebellion_core::squadrons::restore_squadron_carriers(
+            &mut world,
             &mut troop_transport.squadrons,
             &squadron_carriers,
         );

@@ -615,6 +615,7 @@ pub fn decode_body(
     );
     state.world.object_views.squadron_copies = state.squadron_copies.clone();
     rebellion_core::squadrons::restore_squadron_carriers(
+        &mut state.world,
         &mut state.troop_transport.squadrons,
         &state.squadron_carriers,
     );

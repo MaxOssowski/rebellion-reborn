@@ -784,6 +784,7 @@ impl SquadronTransits {
         if let SquadronPlace::Fleet(fleet) = from {
             disband_if_empty(world, fleet);
         }
+        publish_squadron_seats(world, self);
         Ok(moved)
     }
 
@@ -888,6 +889,7 @@ impl SquadronTransits {
             }
         }
         self.transits = kept;
+        publish_squadron_seats(world, self);
         out
     }
 
@@ -953,6 +955,7 @@ impl SquadronTransits {
             }
         }
         self.transits = remaining;
+        publish_squadron_seats(world, self);
         (arrived, lost)
     }
 }
@@ -1301,6 +1304,34 @@ fn reroute_shipless(
     Ok(transit)
 }
 
+/// Publish the squadrons on their way to each ship in the world
+/// ([`GameWorld::squadron_seats`]): the transits' methods do so after each
+/// change, and a loader after it restores the transits.
+pub fn publish_squadron_seats(world: &mut GameWorld, transits: &SquadronTransits) {
+    let mut seats: Vec<(u64, u32)> = Vec::new();
+    for transit in &transits.transits {
+        let Some(ship) = transit.ship else {
+            continue;
+        };
+        match seats.iter_mut().find(|(held, _)| *held == ship) {
+            Some((_, count)) => *count = count.saturating_add(transit.count),
+            None => seats.push((ship, transit.count)),
+        }
+    }
+    world.squadron_seats = seats;
+}
+
+/// The squadrons on their way to the capital ship `ship`
+/// ([`GameWorld::squadron_seats`]).
+#[must_use]
+pub fn coming_aboard(world: &GameWorld, ship: u64) -> u32 {
+    world
+        .squadron_seats
+        .iter()
+        .find(|(held, _)| *held == ship)
+        .map_or(0, |(_, count)| *count)
+}
+
 /// Each transit's ship ([`SquadronTransit::ship`]) in order, for the save.
 #[must_use]
 pub fn squadron_carriers(transits: &SquadronTransits) -> Vec<Option<u64>> {
@@ -1313,10 +1344,16 @@ pub fn squadron_carriers(transits: &SquadronTransits) -> Vec<Option<u64>> {
 
 /// Puts back the ships [`squadron_carriers`] recorded. A save from before
 /// v149 has none: its squadrons bound for a fleet land in it on no ship.
-pub fn restore_squadron_carriers(transits: &mut SquadronTransits, saved: &[Option<u64>]) {
+/// The ships' seats are published again ([`publish_squadron_seats`]).
+pub fn restore_squadron_carriers(
+    world: &mut GameWorld,
+    transits: &mut SquadronTransits,
+    saved: &[Option<u64>],
+) {
     for (index, transit) in transits.transits.iter_mut().enumerate() {
         transit.ship = saved.get(index).copied().flatten();
     }
+    publish_squadron_seats(world, transits);
 }
 
 /// Remove `fleet` when it holds nothing: no ship, squadron or character.
@@ -3161,7 +3198,9 @@ mod tests {
         let saved = squadron_carriers(&transits);
         assert_eq!(saved, vec![Some(1), Some(2), Some(1)]);
         let mut loaded = transits.clone();
-        restore_squadron_carriers(&mut loaded, &[None, Some(5)]);
+        restore_squadron_carriers(&mut s.world, &mut loaded, &[None, Some(5)]);
+        assert_eq!(coming_aboard(&s.world, 5), 1);
+        assert_eq!(coming_aboard(&s.world, 1), 0);
         assert_eq!(squadron_carriers(&loaded), vec![None, Some(5), None]);
     }
 
@@ -3219,6 +3258,57 @@ mod tests {
             )
             .unwrap();
         assert_eq!(transits.transits()[0].ship, Some(2));
+    }
+
+    #[test]
+    fn a_squadron_on_its_way_takes_its_seat_from_an_order_aboard() {
+        // A squadron moved onto a fleet is its ship's child at once
+        // (FUN_00556390), so an order's room on that ship (FUN_00500b40)
+        // counts it (consistency checker, seed 2 day 849: two B-wings
+        // ordered aboard a Mon Calamari Cruiser whose three seats squadrons
+        // on their way held).
+        let mut s = setup(2);
+        s.world.systems[s.there].x = 300;
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        let kind = crate::manufacturing::BuildableKind::Fighter(s.x_wing);
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 2);
+        let mut transits = SquadronTransits::default();
+        let (from, to) = (
+            SquadronPlace::Planet(s.there),
+            SquadronPlace::Fleet(s.fleet),
+        );
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 1, from, to, 0)
+            .unwrap();
+        let rooms =
+            |world: &GameWorld| crate::products::ship_rooms_but(world, s.fleet, kind, 0, None);
+        assert_eq!(rooms(&s.world), vec![(1, 1)]);
+        assert!(crate::products::room_aboard(
+            &s.world, s.fleet, kind, true, 0
+        ));
+        transits
+            .move_squadrons(&mut s.world, true, s.x_wing, 1, from, to, 0)
+            .unwrap();
+        assert_eq!(rooms(&s.world), vec![(1, 0)]);
+        assert!(!crate::products::room_aboard(
+            &s.world, s.fleet, kind, true, 0
+        ));
+        // Landed, they are counted aboard, not twice.
+        transits.advance(&mut s.world, u64::MAX);
+        assert_eq!(coming_aboard(&s.world, 1), 0);
+        assert_eq!(rooms(&s.world), vec![(1, 0)]);
+        // Seats on a dead ship take none of the living ships' room.
+        let class = s.world.fleets[s.fleet].capital_ships[0].class;
+        for (id, alive) in [(2, false), (3, true)] {
+            let mut ship = ShipInstance::new(class, 100, true);
+            ship.id = id;
+            ship.alive = alive;
+            s.world.fleets[s.fleet].capital_ships.push(ship);
+        }
+        s.world.squadron_seats = vec![(2, 2)];
+        assert!(crate::products::room_aboard(
+            &s.world, s.fleet, kind, true, 0
+        ));
     }
 
     #[test]

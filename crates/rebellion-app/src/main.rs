@@ -909,6 +909,7 @@ impl LiveCampaign<'_> {
             &state.squadron_ids,
         );
         rebellion_core::squadrons::restore_squadron_carriers(
+            self.world,
             &mut self.troop_transport.squadrons,
             &state.squadron_carriers,
         );

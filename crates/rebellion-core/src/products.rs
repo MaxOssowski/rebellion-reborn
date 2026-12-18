@@ -454,7 +454,8 @@ fn place_for(
 /// The room for `kind` on each living, numbered capital ship of `fleet`,
 /// in the fleet's order: its fighter (`+0x26c`) or troop (`+0x270`)
 /// capacity less what rides it, counted in mode 3 as `CapShip_vt78`
-/// (`FUN_00500b40`) counts, unfinished units too.
+/// (`FUN_00500b40`) counts, unfinished units too, and squadrons on their
+/// way to the ship ([`crate::squadrons::coming_aboard`]).
 ///
 /// port: the port carries regiments by fleet, so the `carried` regiments
 /// are seated as the planner would have seated them one by one
@@ -503,7 +504,8 @@ pub fn ship_rooms_but(
         .filter(|ship| ship.alive && ship.id != 0)
         .map(|ship| {
             let aboard = match kind {
-                BuildableKind::Fighter(_) => crate::squadrons::aboard(&value.fighters, ship.id),
+                BuildableKind::Fighter(_) => crate::squadrons::aboard(&value.fighters, ship.id)
+                    .saturating_add(crate::squadrons::coming_aboard(world, ship.id)),
                 _ => regiments.iter().filter(|&&seat| seat == ship.id).count() as u32,
             };
             let building = world
@@ -1739,7 +1741,13 @@ pub fn room_aboard(
     };
     match kind {
         BuildableKind::Fighter(_) => {
-            let room = crate::squadrons::fleet_room(world, fleet) as usize;
+            let coming: u32 = value
+                .capital_ships
+                .iter()
+                .filter(|ship| ship.alive && ship.id != 0)
+                .map(|ship| crate::squadrons::coming_aboard(world, ship.id))
+                .sum();
+            let room = crate::squadrons::fleet_room(world, fleet).saturating_sub(coming) as usize;
             room > building(|kind| matches!(kind, BuildableKind::Fighter(_)))
         }
         BuildableKind::Troop(_) => {

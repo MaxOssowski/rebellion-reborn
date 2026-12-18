@@ -177,6 +177,7 @@ pub fn load_game_data_with_options(
         ship_names: rebellion_core::ai_module_e::ShipNames::from_lookup(|id| {
             string_table.get(&id).cloned()
         }),
+        squadron_seats: Vec::new(),
     };
 
     // ── 1. Sectors ───────────────────────────────────────────────────────────

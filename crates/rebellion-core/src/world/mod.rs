@@ -1937,6 +1937,14 @@ pub struct GameWorld {
     /// with module `0xe` (`SaveState::ai_ship_names`, v143).
     #[serde(skip)]
     pub ship_names: crate::ai_module_e::ShipNames,
+    /// The squadrons on their way to each capital ship, by the ship's id
+    /// ([`crate::squadrons::SquadronTransit::ship`]): a squadron moved onto
+    /// a fleet is the ship's child at once (`FUN_00556390`), so a ship's
+    /// room (`FUN_00500b40`) counts it wherever it is checked. port: the
+    /// world holds no squadron transits, so they publish their seats here
+    /// ([`crate::squadrons::publish_squadron_seats`]); derived, never saved.
+    #[serde(skip)]
+    pub squadron_seats: Vec<(u64, u32)>,
 }
 
 /// An abode (ABODESD, family `0x98`, class vtable `0x00669260` built by
