@@ -442,6 +442,66 @@ impl TroopTransportState {
         result
     }
 
+    /// A change of `system`'s holder to `holder` for the regiments on their
+    /// way to its planet. The original holds such a regiment in the planet
+    /// already, en route; `FUN_004fae40` walks the system in mode 3 and
+    /// calls slot `+0xb0` on each object, the regiment's `FUN_004f8680`
+    /// (vtable `0x0065e438`), which sets an EnrouteActive one Autorouting
+    /// (`FUN_004f78e0(1)`). The `0x307` handler's search (`FUN_005545e0`)
+    /// keeps one of the holder's side and sends another side's to the
+    /// nearest unblockaded system of its side, the only planet the move
+    /// validator (`FUN_005073d0`) lets it enter ([`crate::squadrons::planet_place`]);
+    /// with none, slot `+0xac(2)` destroys it. Returns the regiments sent
+    /// on (in `arrived`, with their new leg) and those destroyed (`lost`).
+    ///
+    /// port: its new arrival day is the old one plus the trip from
+    /// `system` to the new place, as for a squadron
+    /// ([`crate::squadrons::SquadronTransits::autoroute_side_change`]).
+    pub fn autoroute_side_change(
+        &mut self,
+        world: &mut GameWorld,
+        system: SystemKey,
+        holder: crate::dat::Faction,
+    ) -> RegimentArrivals {
+        let mut result = RegimentArrivals::default();
+        let Some(origin) = world
+            .systems
+            .get(system)
+            .map(|value| (i64::from(value.x), i64::from(value.y)))
+        else {
+            return result;
+        };
+        let mut kept = Vec::with_capacity(self.transit.len());
+        for mut transit in std::mem::take(&mut self.transit) {
+            let alliance = match world.troops.get(transit.troop) {
+                Some(unit)
+                    if transit.leg == RegimentLeg::Surface(system)
+                        && crate::dat::Faction::of_alliance(unit.is_alliance) != holder =>
+                {
+                    unit.is_alliance
+                }
+                _ => {
+                    kept.push(transit);
+                    continue;
+                }
+            };
+            match crate::squadrons::planet_place(world, alliance, origin) {
+                Some(place) => {
+                    transit.arrival_tick += u64::from(regiment_transit_ticks(world, system, place));
+                    transit.leg = RegimentLeg::Surface(place);
+                    result.arrived.push(transit.clone());
+                    kept.push(transit);
+                }
+                None => {
+                    world.troops.remove(transit.troop);
+                    result.lost.push(transit);
+                }
+            }
+        }
+        self.transit = kept;
+        result
+    }
+
     fn regiment_place(
         &self,
         world: &GameWorld,
@@ -1963,6 +2023,72 @@ mod tests {
         assert_eq!(ended.lost.len(), 1);
         assert!(!world.troops.contains_key(troops[0]));
         assert!(!world.systems[destination].ground_units.contains(&troops[0]));
+    }
+
+    // FUN_004fae40 -> FUN_004f8680 (the regiment's slot +0xb0, vtable
+    // 0x0065e438): a change of the destination's holder sets a regiment en
+    // route there Autorouting, and the search (FUN_005545e0) sends one of
+    // another side to the nearest system of its side; one of the holder's
+    // side goes on (seed 1, day 955: Alliance regiments sent to Tralus
+    // landed on it after the Empire took it, and stayed).
+    #[test]
+    fn a_regiment_bound_for_a_planet_that_changes_sides_turns_for_the_nearest_of_its_own() {
+        let (mut world, origin, destination, _, troops) = alliance_world(1);
+        let mut state = TroopTransportState::new();
+        move_to(
+            &mut state,
+            &mut world,
+            troops[0],
+            RegimentTarget::System(destination),
+        )
+        .unwrap();
+        let before = state.transits().to_vec();
+
+        // The holder's own side: nothing changes.
+        let kept = state.autoroute_side_change(&mut world, destination, Faction::Alliance);
+        assert_eq!(kept, RegimentArrivals::default());
+        assert_eq!(state.transits(), before.as_slice());
+
+        world.systems[destination].control = ControlKind::Controlled(Faction::Empire);
+        let routed = state.autoroute_side_change(&mut world, destination, Faction::Empire);
+
+        // Arriving on day 30, then 20 more days back to the origin.
+        let turned = RegimentTransit {
+            troop: troops[0],
+            origin,
+            leg: RegimentLeg::Surface(origin),
+            arrival_tick: 50,
+        };
+        assert_eq!(routed.arrived, vec![turned.clone()]);
+        assert!(routed.lost.is_empty());
+        assert_eq!(state.transits(), std::slice::from_ref(&turned));
+        assert!(state.advance_transit(&mut world, 30).arrived.is_empty());
+        assert!(!world.systems[destination].ground_units.contains(&troops[0]));
+    }
+
+    // FUN_004f8680 -> FUN_005545e0 with no system of its side: slot
+    // +0xac(2) destroys the regiment.
+    #[test]
+    fn a_regiment_whose_side_has_nowhere_left_is_destroyed_when_its_planet_changes_sides() {
+        let (mut world, origin, destination, _, troops) = alliance_world(1);
+        let mut state = TroopTransportState::new();
+        move_to(
+            &mut state,
+            &mut world,
+            troops[0],
+            RegimentTarget::System(destination),
+        )
+        .unwrap();
+        for system in [origin, destination] {
+            world.systems[system].control = ControlKind::Controlled(Faction::Empire);
+        }
+
+        let routed = state.autoroute_side_change(&mut world, destination, Faction::Empire);
+
+        assert_eq!(routed.lost.len(), 1);
+        assert!(routed.arrived.is_empty());
+        assert!(state.transits().is_empty());
+        assert!(!world.troops.contains_key(troops[0]));
     }
 
     // FUN_004fc080: the destination no longer exists on arrival.

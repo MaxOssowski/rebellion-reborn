@@ -1641,7 +1641,23 @@ pub fn close_simulation_day(
     // unblockaded system of their side, or are destroyed.
     // Character_vtb0 (FUN_004ef260): a prisoner there is let go, and a
     // character of another side, not on a mission, autoroutes to safety.
+    // FUN_004f8680: another side's objects on their way there, built
+    // elsewhere, autoroute too (rebellion_core::delivery).
     for (system, holder) in std::mem::take(&mut world.side_changes) {
+        let rerouted = states
+            .deliveries
+            .autoroute_side_change(world, system, holder);
+        integrator.apply_deliveries_lost(world, &rerouted.lost);
+        let regiments = states
+            .troop_transport
+            .autoroute_side_change(world, system, holder);
+        integrator.apply_regiment_arrivals(
+            world,
+            &rebellion_core::troop_transport::RegimentArrivals {
+                arrived: Vec::new(),
+                ..regiments
+            },
+        );
         let routed = states.troop_transport.squadrons.autoroute_side_change(
             world,
             system,

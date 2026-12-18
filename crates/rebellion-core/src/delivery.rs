@@ -217,37 +217,7 @@ impl DeliveryState {
                 .get(delivery.destination)
                 .is_none_or(|s| s.is_destroyed)
             {
-                let from = world.systems.get(delivery.destination).map(|s| (s.x, s.y));
-                let place = from.and_then(|(x, y)| {
-                    crate::missions::nearest_place(
-                        world,
-                        delivery.side,
-                        (i64::from(x), i64::from(y)),
-                        Some(delivery.destination),
-                    )
-                    .map(|place| (place, (x, y)))
-                });
-                match place {
-                    Some((place, from)) => {
-                        let to = world.systems.get(place).map_or(from, |s| (s.x, s.y));
-                        let ticks = transit_ticks_between(
-                            world,
-                            from,
-                            to,
-                            product_speed(world, delivery.kind),
-                        );
-                        let next = Delivery {
-                            origin: delivery.destination,
-                            destination: place,
-                            arrival_tick: now + u64::from(ticks),
-                            ..delivery
-                        };
-                        result.rerouted.push(next.clone());
-                        remaining.push(next);
-                    }
-                    None if delivery.was_rerouted(world) => result.lost.push(delivery),
-                    None => result.scrapped.push(delivery),
-                }
+                reroute(world, delivery, now, &mut result, &mut remaining);
             } else {
                 result.arrivals.push(CompletionEvent {
                     system: delivery.destination,
@@ -260,6 +230,76 @@ impl DeliveryState {
         }
         self.en_route = remaining;
         result
+    }
+
+    /// A change of `system`'s holder to `holder` for the objects on their
+    /// way there. `FUN_004fae40` walks the system in mode 3, those en route
+    /// included, and calls slot `+0xb0` on each: `FUN_004f8680` sets an
+    /// EnrouteActive object Autorouting (`FUN_004f78e0(1)`), and the
+    /// autoroute search (`FUN_005545e0`, [`crate::missions::nearest_place`])
+    /// keeps one of the holder's side where it goes (its first step,
+    /// `FUN_00554740`, accepts its own container) and sends another side's
+    /// to the nearest place of its side; with no such place it is lost, as
+    /// at a destroyed destination ([`Self::advance`]).
+    ///
+    /// port: the new trip starts from `system` on the old arrival day, as a
+    /// squadron's does ([`crate::squadrons::SquadronTransits::autoroute_side_change`]).
+    pub fn autoroute_side_change(
+        &mut self,
+        world: &GameWorld,
+        system: SystemKey,
+        holder: crate::dat::Faction,
+    ) -> DeliveryAdvance {
+        let mut result = DeliveryAdvance::default();
+        let mut remaining = Vec::with_capacity(self.en_route.len());
+        for delivery in std::mem::take(&mut self.en_route) {
+            if delivery.destination == system && delivery.side != holder {
+                let day = delivery.arrival_tick;
+                reroute(world, delivery, day, &mut result, &mut remaining);
+            } else {
+                remaining.push(delivery);
+            }
+        }
+        self.en_route = remaining;
+        result
+    }
+}
+
+/// Send `delivery` from its destination to the nearest place of its side,
+/// leaving on day `now`, or count it lost (a second trip) or scrapped (a
+/// first) when its side has none (`FUN_005545e0`, `FUN_004fc080`).
+fn reroute(
+    world: &GameWorld,
+    delivery: Delivery,
+    now: u64,
+    result: &mut DeliveryAdvance,
+    remaining: &mut Vec<Delivery>,
+) {
+    let from = world.systems.get(delivery.destination).map(|s| (s.x, s.y));
+    let place = from.and_then(|(x, y)| {
+        crate::missions::nearest_place(
+            world,
+            delivery.side,
+            (i64::from(x), i64::from(y)),
+            Some(delivery.destination),
+        )
+        .map(|place| (place, (x, y)))
+    });
+    match place {
+        Some((place, from)) => {
+            let to = world.systems.get(place).map_or(from, |s| (s.x, s.y));
+            let ticks = transit_ticks_between(world, from, to, product_speed(world, delivery.kind));
+            let next = Delivery {
+                origin: delivery.destination,
+                destination: place,
+                arrival_tick: now + u64::from(ticks),
+                ..delivery
+            };
+            result.rerouted.push(next.clone());
+            remaining.push(next);
+        }
+        None if delivery.was_rerouted(world) => result.lost.push(delivery),
+        None => result.scrapped.push(delivery),
     }
 }
 
@@ -512,6 +552,75 @@ mod tests {
         let arrived = state.advance(&world, &[TickEvent { tick: 15 }]);
         assert_eq!(arrived.arrivals.len(), 1);
         assert_eq!(arrived.arrivals[0].system, systems[2]);
+    }
+
+    // FUN_004fae40 -> FUN_004f8680: a change of the destination's holder
+    // sets each EnrouteActive object there Autorouting; the search
+    // (FUN_005545e0) keeps one of the holder's side (FUN_00554740) and sends
+    // another side's to the nearest place of its side (seed 1, day 955: an
+    // Alliance regiment ordered for Tralus landed on it after the Empire
+    // took it, and stayed there).
+    #[test]
+    fn a_delivery_to_a_system_that_changes_sides_reroutes_unless_it_is_the_holder_s() {
+        use crate::dat::Faction;
+        let (mut world, systems) =
+            world_with_systems(&[(0, 0), (30, 40), (45, 60), (90, 120), (30, 0)]);
+        for &held in &[systems[0], systems[1], systems[2], systems[3]] {
+            world.systems[held].control = ControlKind::Controlled(Faction::Alliance);
+        }
+        world.systems[systems[4]].control = ControlKind::Controlled(Faction::Empire);
+        let mut keys = slotmap::SlotMap::with_key();
+        let (ours, theirs, elsewhere) = (troop(&mut keys), troop(&mut keys), troop(&mut keys));
+        let mut state = DeliveryState::new();
+        state.depart(
+            &world,
+            &[
+                departure(systems[0], systems[1], 0, ours),
+                departure(systems[4], systems[1], 0, theirs),
+                departure(systems[0], systems[3], 0, elsewhere),
+            ],
+        );
+        let before = state.en_route().to_vec();
+        world.systems[systems[1]].control = ControlKind::Controlled(Faction::Empire);
+
+        let result = state.autoroute_side_change(&world, systems[1], Faction::Empire);
+
+        assert_eq!(result.rerouted.len(), 1);
+        assert!(result.lost.is_empty() && result.scrapped.is_empty());
+        let rerouted = state.en_route().iter().find(|d| d.kind == ours).unwrap();
+        // From Tralus on its old arrival day (10) to the nearest Alliance
+        // system, 25 away: 5 more days.
+        assert_eq!(
+            (rerouted.origin, rerouted.destination),
+            (systems[1], systems[2])
+        );
+        assert_eq!(rerouted.arrival_tick, 15);
+        for kind in [theirs, elsewhere] {
+            let kept = state.en_route().iter().find(|d| d.kind == kind);
+            assert_eq!(kept, before.iter().find(|d| d.kind == kind));
+        }
+    }
+
+    // FUN_004f8680 -> FUN_005545e0 with no place of its side: slot +0xac(2)
+    // destroys it; on a first trip without a 0x303 (FUN_004fc080).
+    #[test]
+    fn a_delivery_whose_side_has_nowhere_left_is_scrapped_when_its_destination_changes_sides() {
+        use crate::dat::Faction;
+        let (mut world, systems) = world_with_systems(&[(0, 0), (30, 40)]);
+        world.systems[systems[0]].control = ControlKind::Controlled(Faction::Alliance);
+        let kind = troop(&mut slotmap::SlotMap::with_key());
+        let mut state = DeliveryState::new();
+        state.depart(&world, &[departure(systems[0], systems[1], 0, kind)]);
+        // No system of its side, none contested, none of the other side but
+        // the one that changed (FUN_005545e0's five rules).
+        world.systems[systems[0]].control = ControlKind::Uncontrolled;
+        world.systems[systems[1]].control = ControlKind::Controlled(Faction::Empire);
+
+        let result = state.autoroute_side_change(&world, systems[1], Faction::Empire);
+
+        assert_eq!(result.scrapped.len(), 1);
+        assert!(result.rerouted.is_empty() && result.lost.is_empty());
+        assert!(state.en_route().is_empty());
     }
 
     #[test]
