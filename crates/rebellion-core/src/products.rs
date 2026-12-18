@@ -886,6 +886,31 @@ pub fn reconcile_carrying(
     for (id, system) in gone {
         autoroute(world, system, &[id]);
     }
+
+    // A product seated in a ship that is gone: a destroyed ship walks its
+    // children in mode 3 (GameObj_OnDestroyed FUN_004fb520 -> slot +0xb4,
+    // FUN_004f8710), and an unfinished one is set Autorouting, so it
+    // autoroutes from the fleet's system (FUN_005545e0). port: as above,
+    // at the day's reconcile.
+    let shipless: Vec<(u64, SystemKey)> = world
+        .products
+        .items
+        .iter()
+        .filter_map(|product| {
+            let (Container::Fleet(fleet), Some(ship)) = (product.container, product.ship) else {
+                return None;
+            };
+            let value = world.fleets.get(fleet)?;
+            let aboard = value
+                .capital_ships
+                .iter()
+                .any(|held| held.alive && held.id == ship);
+            (!aboard).then_some((product.id, value.location))
+        })
+        .collect();
+    for (id, system) in shipless {
+        autoroute(world, system, &[id]);
+    }
 }
 
 /// Where a finished product goes, for the caller to apply.

@@ -179,7 +179,8 @@ pub fn aboard(entries: &[FighterEntry], ship: u64) -> u32 {
 
 /// Seat `fleet`'s squadrons that ride on none of its living ships: each
 /// goes aboard the living ship with the most room left (fighter capacity
-/// `+0x26c` less the squadrons aboard, `FUN_00500b40`), the earlier one on
+/// `+0x26c` less the squadrons aboard and on their way to it,
+/// [`coming_aboard`]; `FUN_00500b40` counts its children), the earlier one on
 /// a tie. The leg builder (`FUN_00552300`) weighs each ship of the fleet
 /// (`FUN_00552b10`) and a later one wins only when strictly better
 /// (`FUN_0054fbb0`: no refusal, then more room left, `+8`). Entries of a
@@ -220,7 +221,10 @@ pub fn seat_squadrons(world: &mut GameWorld, fleet: FleetKey) {
         while left > 0 {
             let best = ships
                 .iter()
-                .map(|&(ship, capacity)| (ship, capacity.saturating_sub(aboard(&kept, ship))))
+                .map(|&(ship, capacity)| {
+                    let taken = aboard(&kept, ship).saturating_add(coming_aboard(world, ship));
+                    (ship, capacity.saturating_sub(taken))
+                })
                 .filter(|&(_, room)| room > 0)
                 .fold(None, |best: Option<(u64, u32)>, candidate| match best {
                     Some(held) if candidate.1 <= held.1 => Some(held),
@@ -3309,6 +3313,34 @@ mod tests {
         assert!(crate::products::room_aboard(
             &s.world, s.fleet, kind, true, 0
         ));
+    }
+
+    #[test]
+    fn a_loose_squadron_is_not_seated_where_one_on_its_way_sits() {
+        // FUN_00500b40 counts a ship's children, and a squadron on its way
+        // to the ship already is one (FUN_00556390; consistency checker,
+        // seed 1 day 1429: three Defenders seated on an Imperial II whose
+        // last seats two on their way held).
+        let mut s = setup(2);
+        s.world.systems[s.there].x = 300;
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        add(&mut s.world.systems[s.there].fighters, s.x_wing, 1);
+        let mut transits = SquadronTransits::default();
+        transits
+            .move_squadrons(
+                &mut s.world,
+                true,
+                s.x_wing,
+                1,
+                SquadronPlace::Planet(s.there),
+                SquadronPlace::Fleet(s.fleet),
+                0,
+            )
+            .unwrap();
+        put(&mut s.world.fleets[s.fleet].fighters, s.x_wing, 2, None);
+        seat_squadrons(&mut s.world, s.fleet);
+        assert_eq!(riding(&s.world, s.fleet, Some(1)), 1);
+        assert_eq!(riding(&s.world, s.fleet, None), 1);
     }
 
     #[test]

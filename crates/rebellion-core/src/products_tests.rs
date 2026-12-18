@@ -2594,6 +2594,44 @@ fn a_squadron_built_for_a_fleet_that_disbands_autoroutes_to_the_nearest_system_o
 }
 
 #[test]
+fn a_squadron_waiting_in_a_ship_that_is_destroyed_autoroutes_though_its_fleet_stays() {
+    // A destroyed ship walks its children in mode 3 (GameObj_OnDestroyed,
+    // FUN_004fb520 -> FUN_004f8710): an unfinished squadron aboard is set
+    // Autorouting, and the search (FUN_005545e0) takes the nearest system
+    // of its side, though the ship's fleet remains (consistency checker:
+    // squadrons finished in a fleet with no room left for them).
+    let mut s = setup();
+    let (fleet, _, _) = star_destroyers(&mut s);
+    for ship in &s.world.fleets[fleet].capital_ships {
+        s.world.capital_ship_classes[ship.class].fighter_capacity = 6;
+    }
+    s.world.systems[s.yard].fleets.clear();
+    s.world.fleets[fleet].location = s.there;
+    s.world.systems[s.there].fleets.push(fleet);
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    let squadron = BuildableKind::Fighter(s.tie);
+    s.manufacturing
+        .set_fleet_destination(s.yard, ProductionArea::of(squadron), fleet, s.there);
+    s.order(squadron, 1);
+    let seated = s.world.products.all()[0].ship;
+    // Seated on a ship still there, it stays.
+    let kept = s.world.products.all()[0].clone();
+    reconcile(&mut s.world, &s.manufacturing);
+    assert_eq!(s.world.products.all()[0], kept);
+    let index = s.world.fleets[fleet]
+        .capital_ships
+        .iter()
+        .position(|ship| Some(ship.id) == seated)
+        .expect("seated on a ship of the fleet");
+    crate::scrap::destroy_ship(&mut s.world, fleet, index);
+    assert!(s.world.fleets.contains_key(fleet));
+    reconcile(&mut s.world, &s.manufacturing);
+    let product = &s.world.products.all()[0];
+    assert_eq!(product.container, Container::System(s.yard));
+    assert_eq!(product.ship, None);
+}
+
+#[test]
 fn a_squadron_ordered_for_a_fleet_destroyed_the_same_day_autoroutes_to_its_side() {
     // The original makes the product in the fleet at the order
     // (FUN_00552300 -> FUN_00556390); the fleet's destruction then
