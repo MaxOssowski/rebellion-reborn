@@ -179,8 +179,9 @@ pub fn aboard(entries: &[FighterEntry], ship: u64) -> u32 {
 
 /// Seat `fleet`'s squadrons that ride on none of its living ships: each
 /// goes aboard the living ship with the most room left (fighter capacity
-/// `+0x26c` less the squadrons aboard and on their way to it,
-/// [`coming_aboard`]; `FUN_00500b40` counts its children), the earlier one on
+/// `+0x26c` less the squadrons aboard, unfinished ones too, and on their
+/// way to it, [`coming_aboard`]; `FUN_00500b40` counts its children), the
+/// earlier one on
 /// a tie. The leg builder (`FUN_00552300`) weighs each ship of the fleet
 /// (`FUN_00552b10`) and a later one wins only when strictly better
 /// (`FUN_0054fbb0`: no refusal, then more room left, `+8`). Entries of a
@@ -222,7 +223,9 @@ pub fn seat_squadrons(world: &mut GameWorld, fleet: FleetKey) {
             let best = ships
                 .iter()
                 .map(|&(ship, capacity)| {
-                    let taken = aboard(&kept, ship).saturating_add(coming_aboard(world, ship));
+                    let taken = aboard(&kept, ship)
+                        .saturating_add(coming_aboard(world, ship))
+                        .saturating_add(building_aboard(world, fleet, Some(ship)));
                     (ship, capacity.saturating_sub(taken))
                 })
                 .filter(|&(_, room)| room > 0)
@@ -753,6 +756,11 @@ impl SquadronTransits {
                         },
                     );
                 }
+            }
+            // Onto a fleet it goes aboard a ship at once, as from another
+            // system (FUN_00556390 into the ship FUN_00552300 chose).
+            if let SquadronPlace::Fleet(fleet) = to {
+                seat_squadrons(world, fleet);
             }
             SquadronMove::Placed
         } else {
@@ -3341,6 +3349,53 @@ mod tests {
         seat_squadrons(&mut s.world, s.fleet);
         assert_eq!(riding(&s.world, s.fleet, Some(1)), 1);
         assert_eq!(riding(&s.world, s.fleet, None), 1);
+        // An unfinished one waiting aboard holds its seat too (seed 6 day
+        // 1404: an A-wing seated on a Dreadnaught whose one seat an A-wing
+        // ordered for it held).
+        transits.advance(&mut s.world, u64::MAX);
+        s.world.fleets[s.fleet].fighters.clear();
+        s.world.products.push_for_test(crate::products::Product {
+            id: 1,
+            kind: crate::manufacturing::BuildableKind::Fighter(s.x_wing),
+            name: None,
+            is_alliance: true,
+            yard: s.here,
+            target: s.here,
+            container: crate::products::Container::Fleet(s.fleet),
+            target_fleet: Some(s.fleet),
+            target_ship: None,
+            ship: Some(1),
+        });
+        put(&mut s.world.fleets[s.fleet].fighters, s.x_wing, 2, None);
+        seat_squadrons(&mut s.world, s.fleet);
+        assert_eq!(riding(&s.world, s.fleet, Some(1)), 1);
+        assert_eq!(riding(&s.world, s.fleet, None), 1);
+    }
+
+    #[test]
+    fn a_squadron_moved_onto_a_fleet_in_its_system_goes_aboard_a_ship() {
+        // FUN_00556390 reparents the squadron into the ship the leg builder
+        // chose (FUN_00552300), within one system as from another
+        // (consistency checker, seed 2 day 1403: squadrons left on no ship
+        // stayed behind when their fleet's only carrier left it).
+        let mut s = setup(2);
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        add(&mut s.world.systems[s.here].fighters, s.x_wing, 2);
+        let mut transits = SquadronTransits::default();
+        let moved = transits
+            .move_squadrons(
+                &mut s.world,
+                true,
+                s.x_wing,
+                2,
+                SquadronPlace::Planet(s.here),
+                SquadronPlace::Fleet(s.fleet),
+                0,
+            )
+            .unwrap();
+        assert_eq!(moved, SquadronMove::Placed);
+        assert_eq!(riding(&s.world, s.fleet, Some(1)), 2);
+        assert_eq!(riding(&s.world, s.fleet, None), 0);
     }
 
     #[test]
