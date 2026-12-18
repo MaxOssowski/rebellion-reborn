@@ -1251,8 +1251,10 @@ fn initialize_population<R: Rng + ?Sized>(
 /// Mapping from original 0-100 support to our dual f32 popularity:
 /// - For faction-controlled systems, the controlling faction gets `support / 100.0`
 ///   and the opposing faction gets `(100 - support) / 100.0`.
-/// - For neutral/uncontrolled systems, both factions get `support / 100.0`
-///   (centered around 0.5).
+/// - For neutral/uncontrolled and rim systems, the Alliance gets
+///   `support / 100.0` and the Empire the rest: a system holds one support
+///   value, the Alliance's (`+0x58`), and the Empire's is 100 less it
+///   (`FUN_00507270`).
 ///
 /// Original formulas:
 /// - Core controlled strong: `base(7682) + random(0..extra(7683))` → 60-90 range
@@ -1370,7 +1372,7 @@ fn initialize_support<R: Rng + ?Sized>(
                     } else {
                         0.5
                     };
-                    (support, support)
+                    (support, 1.0 - support)
                 }
             },
             SectorGroup::RimInner | SectorGroup::RimOuter => {
@@ -1381,7 +1383,7 @@ fn initialize_support<R: Rng + ?Sized>(
                     } else {
                         0.5
                     };
-                    (support, support)
+                    (support, 1.0 - support)
                 } else {
                     (0.5, 0.5)
                 }

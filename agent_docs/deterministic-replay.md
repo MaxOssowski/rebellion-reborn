@@ -211,7 +211,10 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:243059e512c93d0c` -> `v1:40b721e8a5ab2761` (2026-12-14: the special
+`v1:21949b1c574576ee` -> `v1:c138747c4ec97025` (2026-12-18: a neutral or
+rim system starts with one support split between the sides, the Empire's
+100 less the Alliance's, `FUN_00507270`; before it
+`v1:243059e512c93d0c` -> `v1:f8022f6eeef238e4`; 2026-12-14: the special
 forces in the systems whose copies a side takes that day, pushed ones such
 as the Empire's Yavin at the start included, have their copy records; before
 it `v1:b4689debab670e29` -> `v1:5af58d35c4778f36`, save v148: each side's

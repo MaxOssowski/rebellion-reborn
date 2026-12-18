@@ -1052,6 +1052,31 @@ fn support_ranges_match_original_rules() {
 
 #[test]
 #[ignore = "requires original data/base DAT files"]
+fn every_system_starts_with_one_support_split_between_the_sides() {
+    // A system holds one support value, the Alliance's (+0x58); the
+    // Empire's is 100 less it (FUN_00507270, uprising-incident.md). A
+    // neutral or rim system seeded at 56 gives the Empire 44, not 56.
+    for seed in [1, 42] {
+        let seed_options = SeedOptions {
+            rng_seed: Some(seed),
+            ..SeedOptions::default()
+        };
+        let world = crate::load_game_data_with_options(&gdata_path(), &seed_options)
+            .expect("load_game_data_with_options failed");
+        for (_, sys) in &world.systems {
+            assert!(
+                (sys.popularity_alliance + sys.popularity_empire - 1.0).abs() < 1e-4,
+                "seed {seed}: {} starts at {} / {}",
+                sys.name,
+                sys.popularity_alliance,
+                sys.popularity_empire
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "requires original data/base DAT files"]
 fn alliance_core_control_follows_sdprtb_buckets() {
     let path = gdata_path();
     let seed_options = SeedOptions {
