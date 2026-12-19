@@ -970,7 +970,9 @@ impl CampaignDayRunner {
                 self.runtime.apply_command(*actor, command)?;
             }
             if stop_after == Some(upto) {
-                // Left open: read the state, run no further day.
+                // Left open: read the state, or save it and finish the day
+                // after a load (Self::finish_day).
+                self.runtime.open_rolls = rolls;
                 return Ok(());
             }
         }
@@ -983,6 +985,36 @@ impl CampaignDayRunner {
             &mut crate::simulation::NoPresentation,
         );
         Ok(())
+    }
+
+    /// Finish a day left open ([`Self::run_day_with_orders`] with a stop,
+    /// or a save made within a day and loaded): its remaining AI passes,
+    /// then its end on the day's rolls, as the app resumes a loaded mid-day
+    /// save (`SaveState::ai_day`, v132). Does nothing for a closed day.
+    pub fn finish_day(&mut self) {
+        let runtime = &mut self.runtime;
+        let ai_day = runtime.states.ai_day;
+        let mut integrator = crate::integrator::PerceptionIntegrator::new(ai_day.day, ai_day.day);
+        if ai_day.done < ai_day.passes {
+            crate::simulation::run_ai_passes(
+                &mut runtime.world,
+                &mut runtime.states,
+                &mut integrator,
+                &mut crate::simulation::NoPresentation,
+                ai_day.passes,
+            );
+        }
+        if runtime.states.ai_day.owes_close() {
+            let cursor = runtime.states.ai_day.roll_cursor as usize;
+            crate::simulation::close_simulation_day(
+                &mut runtime.world,
+                &mut runtime.states,
+                &mut crate::simulation::SliceRolls::at(&runtime.open_rolls, cursor),
+                &mut integrator,
+                &mut crate::simulation::NoPresentation,
+            );
+        }
+        runtime.open_rolls.clear();
     }
 
     /// Run the next day with its AI passes on `schedule`.
@@ -1121,6 +1153,10 @@ struct ReplayRuntime {
     battles_to_take: Vec<(u64, rebellion_core::ids::DatId)>,
     /// The battle taken and not yet answered.
     pending_battle: Option<crate::player_battle::PendingBattle>,
+    /// The rolls of a day left open ([`CampaignDayRunner::run_day_with_orders`]
+    /// with a stop), which its end draws on; a save carries them
+    /// (`SaveState::day_rolls`, v132), as the app's do.
+    open_rolls: Vec<f64>,
 }
 
 impl ReplayRuntime {
@@ -1166,7 +1202,7 @@ impl ReplayRuntime {
             ai_sector_links,
             system_copy_uprisings,
             ai_day,
-            day_rolls: _,
+            day_rolls,
             research_planner_bits,
             ai_module_a,
             ai_module9,
@@ -1179,6 +1215,7 @@ impl ReplayRuntime {
             squadron_ids,
             squadron_copies,
             squadron_carriers,
+            day_queues,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1222,6 +1259,7 @@ impl ReplayRuntime {
             &mut troop_transport.squadrons,
             &squadron_carriers,
         );
+        crate::save::restore_day_queues(&mut world, &day_queues);
         let (fog, inactive_fog) = if player_is_alliance {
             (fog_alliance, fog_empire)
         } else {
@@ -1265,11 +1303,13 @@ impl ReplayRuntime {
             player_agent,
             battles_to_take: Vec::new(),
             pending_battle: None,
+            open_rolls: day_rolls,
         }
     }
 
     /// Advance the clock one day and draw that day's fixed roll budget.
     fn next_day(&mut self) -> (u64, Vec<f64>) {
+        self.open_rolls.clear();
         let tick = self.states.clock.tick + 1;
         self.states.clock.tick = tick;
         let rolls = (0..usize::from(REPLAY_ROLLS_PER_TICK))
@@ -1464,7 +1504,7 @@ impl ReplayRuntime {
             system_copy_bits: self.world.object_views.system_bits.clone(),
             system_copy_uprisings: self.world.object_views.system_uprisings.clone(),
             ai_day: self.states.ai_day,
-            day_rolls: Vec::new(),
+            day_rolls: self.open_rolls.clone(),
             research_planner_bits: crate::save::research_bits(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1492,6 +1532,7 @@ impl ReplayRuntime {
             squadron_carriers: rebellion_core::squadrons::squadron_carriers(
                 &self.states.troop_transport.squadrons,
             ),
+            day_queues: crate::save::day_queues(&self.world),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1835,6 +1876,7 @@ mod tests {
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
             squadron_carriers: Vec::new(),
+            day_queues: crate::save::DayQueues::default(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }

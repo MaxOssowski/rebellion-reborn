@@ -4139,3 +4139,52 @@ fn squadron_copies_go_with_the_copy_of_their_fleet() {
         assert_eq!(alliance_place(&setup, id), None);
     }
 }
+
+#[test]
+fn the_day_s_queued_pushes_go_out_and_back_by_system_id() {
+    // SaveState::day_queues (v150): what the day's missions queued for its
+    // end (Event319_Handle FUN_0050d5a0) is kept by system id; one whose
+    // system is gone is dropped.
+    let mut world = GameWorld::default();
+    let system = |id: u32| System {
+        dat_id: DatId::new(id),
+        ..Default::default()
+    };
+    let first = world.systems.insert(system(0x9000_0001));
+    let second = world.systems.insert(system(0x9000_0002));
+    let gone = world.systems.insert(system(0x9000_0003));
+    let character = DatId::new(0x0100_0007);
+    world.object_views.queue_push(Faction::Empire, second);
+    world.object_views.queue_push(Faction::Alliance, gone);
+    world
+        .object_views
+        .queue_push_at(Faction::Alliance, first, PushLevel::Bombardment);
+    world
+        .object_views
+        .target_syncs
+        .push((Faction::Empire, character, second));
+    let saved = queued_pushes(&world);
+    assert_eq!(
+        saved.full,
+        vec![
+            (Faction::Empire, DatId::new(0x9000_0002)),
+            (Faction::Alliance, DatId::new(0x9000_0003)),
+        ]
+    );
+
+    world.systems.remove(gone);
+    world.object_views.pushes.clear();
+    world.object_views.partial_pushes.clear();
+    world.object_views.target_syncs.clear();
+    restore_queued_pushes(&mut world, &saved);
+    let views = &world.object_views;
+    assert_eq!(views.pushes, vec![(Faction::Empire, second)]);
+    assert_eq!(
+        views.partial_pushes,
+        vec![(Faction::Alliance, first, PushLevel::Bombardment)]
+    );
+    assert_eq!(
+        views.target_syncs,
+        vec![(Faction::Empire, character, second)]
+    );
+}

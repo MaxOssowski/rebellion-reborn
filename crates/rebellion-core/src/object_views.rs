@@ -193,18 +193,19 @@ pub struct ObjectViews {
     #[serde(skip)]
     pub see_everything: bool,
     /// Intelligence pushes the day's missions made (`Event319_Handle`),
-    /// taken by the next [`advance`] ([`push_system`]). Not saved: the
-    /// day's step takes them before a save can be made.
+    /// taken by the day's end [`advance`] ([`push_system`]). Saved apart
+    /// (`SaveState::day_queues`, v150, [`queued_pushes`]): a save can fall
+    /// between the day's AI passes, so the views' own encoding skips it.
     #[serde(skip)]
     pub pushes: Vec<(Faction, SystemKey)>,
     /// The day's pushes of a level that copies part of the system
-    /// ([`PushLevel::scope`]), taken with [`Self::pushes`]. Not saved, as
+    /// ([`PushLevel::scope`]), taken with [`Self::pushes`]. Saved apart, as
     /// [`Self::pushes`].
     #[serde(skip)]
     pub partial_pushes: Vec<(Faction, SystemKey, PushLevel)>,
     /// The day's mission ends aimed at a character ([`queue_target_sync`]):
     /// the side, the character's id and the mission's system, taken after
-    /// the pushes by [`advance`]. Not saved, as [`Self::pushes`].
+    /// the pushes by [`advance`]. Saved apart, as [`Self::pushes`].
     #[serde(skip)]
     pub target_syncs: Vec<(Faction, DatId, SystemKey)>,
     /// Each side's copies' explored and destroyed bits, by the system's id
@@ -495,7 +496,7 @@ impl SystemCopyBitsMap {
 /// What an intelligence push copies (`Event319_Handle` `FUN_0050d5a0`'s
 /// level: the jump table at `0x50e18c` fills its range lists,
 /// ghidra/notes/informant-incident.md).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum PushLevel {
     /// Level 6: an encounter (`FUN_0055ff60`) or the Final Battle
     /// (`FUN_0054b040`). The fleets in the system and their ships
@@ -1157,6 +1158,79 @@ impl SystemExtras {
             travellers: Vec::new(),
         }
     }
+}
+
+/// The day's queued pushes and target syncs ([`ObjectViews::pushes`],
+/// [`ObjectViews::partial_pushes`], [`ObjectViews::target_syncs`]) by
+/// system id, for a save (`SaveState::queued_pushes`, v150). The day's
+/// missions queue them at its start and its end takes them; the app runs
+/// the day's AI passes between, one a sub-tick, so a save can fall within
+/// the day (`SaveState::ai_day`, v132).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct QueuedPushes {
+    /// Full pushes: the side and the system's id.
+    pub full: Vec<(Faction, DatId)>,
+    /// Pushes of a level that copies part of the system.
+    pub partial: Vec<(Faction, DatId, PushLevel)>,
+    /// Target syncs: the side, the character's id and the system's id.
+    pub target_syncs: Vec<(Faction, DatId, DatId)>,
+}
+
+/// `world`'s queued pushes and target syncs, by system id
+/// ([`QueuedPushes`]).
+#[must_use]
+pub fn queued_pushes(world: &GameWorld) -> QueuedPushes {
+    let id = |system: SystemKey| world.systems.get(system).map(|value| value.dat_id);
+    let views = &world.object_views;
+    QueuedPushes {
+        full: views
+            .pushes
+            .iter()
+            .filter_map(|&(side, system)| Some((side, id(system)?)))
+            .collect(),
+        partial: views
+            .partial_pushes
+            .iter()
+            .filter_map(|&(side, system, level)| Some((side, id(system)?, level)))
+            .collect(),
+        target_syncs: views
+            .target_syncs
+            .iter()
+            .filter_map(|&(side, character, system)| Some((side, character, id(system)?)))
+            .collect(),
+    }
+}
+
+/// Put back the queued pushes and target syncs a save kept
+/// ([`queued_pushes`]), in their order; one whose system is gone is
+/// dropped.
+pub fn restore_queued_pushes(world: &mut GameWorld, saved: &QueuedPushes) {
+    let key = |id: DatId| {
+        world
+            .systems
+            .iter()
+            .find(|(_, value)| value.dat_id == id)
+            .map(|(key, _)| key)
+    };
+    let full = saved
+        .full
+        .iter()
+        .filter_map(|&(side, system)| Some((side, key(system)?)))
+        .collect();
+    let partial = saved
+        .partial
+        .iter()
+        .filter_map(|&(side, system, level)| Some((side, key(system)?, level)))
+        .collect();
+    let target_syncs = saved
+        .target_syncs
+        .iter()
+        .filter_map(|&(side, character, system)| Some((side, character, key(system)?)))
+        .collect();
+    let views = &mut world.object_views;
+    views.pushes = full;
+    views.partial_pushes = partial;
+    views.target_syncs = target_syncs;
 }
 
 /// Queues the sync of `side`'s copy of `character`, the target of a

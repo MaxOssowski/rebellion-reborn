@@ -834,6 +834,7 @@ impl LiveCampaign<'_> {
             squadron_carriers: rebellion_core::squadrons::squadron_carriers(
                 &self.troop_transport.squadrons,
             ),
+            day_queues: rebellion_data::save::day_queues(self.world),
         }
     }
 
@@ -913,6 +914,7 @@ impl LiveCampaign<'_> {
             &mut self.troop_transport.squadrons,
             &state.squadron_carriers,
         );
+        rebellion_data::save::restore_day_queues(self.world, &state.day_queues);
     }
 }
 

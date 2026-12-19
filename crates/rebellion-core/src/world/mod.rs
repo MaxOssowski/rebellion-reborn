@@ -1928,8 +1928,9 @@ pub struct GameWorld {
     /// the new holder ([`Self::record_side_change`]). The squadrons there
     /// autoroute
     /// ([`crate::squadrons::SquadronTransits::autoroute_side_change`]).
-    /// port: the world holds no squadron transits, so the day's caller that
-    /// holds them takes these; never saved.
+    /// port: the world holds no squadron transits, so the day's end, which
+    /// holds them, takes these. Saved apart (`SaveState::day_queues`, v150):
+    /// a save can fall between the day's AI passes.
     #[serde(skip)]
     pub side_changes: Vec<(SystemKey, Faction)>,
     /// The names the AI gives its capital ships, from the player's

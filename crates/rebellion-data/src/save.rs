@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 149;
+pub const SAVE_VERSION: u32 = 150;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -205,6 +205,10 @@ pub const V147: u32 = 147;
 /// v148: the save without the ships squadrons on their way are bound for
 /// (`SaveState::squadron_carriers`), its last field.
 pub const V148: u32 = 148;
+
+/// v149: the save without what the day queued for its end
+/// (`SaveState::day_queues`), its last field.
+pub const V149: u32 = 149;
 
 /// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
@@ -444,6 +448,11 @@ fn migrate_body(
         // bound for a fleet land in it on no ship.
         body.extend(bincode::serialize(&Vec::<Option<u64>>::new())?);
     }
+    if version <= V149 {
+        // An older save kept nothing queued within a day: its day had
+        // ended, or what it queued was lost.
+        body.extend(bincode::serialize(&DayQueues::default())?);
+    }
     Ok((body, tuning))
 }
 
@@ -619,6 +628,7 @@ pub fn decode_body(
         &mut state.troop_transport.squadrons,
         &state.squadron_carriers,
     );
+    restore_day_queues(&mut state.world, &state.day_queues);
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -815,6 +825,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V149 {
+            fields.remove("day_queues");
+        }
         if version <= V148 {
             fields.remove("squadron_carriers");
         }
@@ -1159,6 +1172,57 @@ pub struct SaveState {
     /// older save has none: its squadrons bound for a fleet land in it on
     /// no ship.
     pub squadron_carriers: Vec<Option<u64>>,
+    // ── v150: what the day queued for its end ────────────────────────────
+    /// The intelligence pushes and side changes the day queued for its end
+    /// ([`DayQueues`]). The app runs the day's AI passes between its start
+    /// and its end, one a sub-tick, so a save can fall between (`ai_day`,
+    /// v132); the world's own encoding skips them. It stays the last field.
+    /// An older save has none.
+    pub day_queues: DayQueues,
+}
+
+/// What a day queues for its end, by original id, for a save made within
+/// the day (`SaveState::day_queues`, v150): the intelligence pushes its
+/// missions made (`Event319_Handle` `FUN_0050d5a0`,
+/// [`rebellion_core::object_views::QueuedPushes`]) and the systems whose
+/// holder changed, with the new holder (`GameWorld::side_changes`, taken
+/// by the day's squadron step). The app runs the day's AI passes between
+/// its start and its end, one a sub-tick (`FUN_0041dff0` phase 8).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DayQueues {
+    pub pushes: rebellion_core::object_views::QueuedPushes,
+    /// The system's id and its new holder.
+    pub side_changes: Vec<(rebellion_core::ids::DatId, rebellion_core::dat::Faction)>,
+}
+
+/// What `world`'s day queued for its end ([`DayQueues`]).
+#[must_use]
+pub fn day_queues(world: &GameWorld) -> DayQueues {
+    DayQueues {
+        pushes: rebellion_core::object_views::queued_pushes(world),
+        side_changes: world
+            .side_changes
+            .iter()
+            .filter_map(|&(system, holder)| Some((world.systems.get(system)?.dat_id, holder)))
+            .collect(),
+    }
+}
+
+/// Put back what a save's day queued for its end ([`day_queues`]), in its
+/// order; an entry whose system is gone is dropped.
+pub fn restore_day_queues(world: &mut GameWorld, saved: &DayQueues) {
+    rebellion_core::object_views::restore_queued_pushes(world, &saved.pushes);
+    world.side_changes = saved
+        .side_changes
+        .iter()
+        .filter_map(|&(id, holder)| {
+            world
+                .systems
+                .iter()
+                .find(|(_, value)| value.dat_id == id)
+                .map(|(key, _)| (key, holder))
+        })
+        .collect();
 }
 
 /// Give `world`'s maps the free slot order `saved` keeps.
@@ -2051,6 +2115,7 @@ pub(crate) mod tests {
             squadron_ids: rebellion_core::squadrons::SquadronIds::default(),
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
             squadron_carriers: Vec::new(),
+            day_queues: DayQueues::default(),
         }
     }
 
@@ -2606,6 +2671,12 @@ pub(crate) mod tests {
         bincode::serialize(&Vec::<Option<u64>>::new())
             .unwrap()
             .len()
+            + day_queues_tail()
+    }
+
+    /// The length of the empty day queues v150 added.
+    fn day_queues_tail() -> usize {
+        bincode::serialize(&DayQueues::default()).unwrap().len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3718,6 +3789,75 @@ pub(crate) mod tests {
         assert_ne!(
             compute_state_fingerprint(&fresh).unwrap(),
             meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_what_the_day_queued_for_its_end() {
+        // SaveState::day_queues (v150): the day's missions queue their
+        // intelligence pushes (Event319_Handle FUN_0050d5a0) and a holder's
+        // change its side change for the day's end, and a save can fall
+        // between, while the app runs the day's AI passes one a sub-tick
+        // (FUN_0041dff0 phase 8). The world's own encoding skips them.
+        use rebellion_core::object_views::PushLevel;
+        let saves_dir = tmp_dir("day_queues");
+        let mut state = minimal_save_state();
+        let (system, id) = state
+            .world
+            .systems
+            .iter()
+            .map(|(key, value)| (key, value.dat_id))
+            .next()
+            .unwrap();
+        let character = rebellion_core::ids::DatId::new(0x0100_0007);
+        let views = &mut state.world.object_views;
+        views.queue_push(Faction::Alliance, system);
+        views.queue_push_at(Faction::Empire, system, PushLevel::Bombardment);
+        views
+            .target_syncs
+            .push((Faction::Empire, character, system));
+        state.world.side_changes.push((system, Faction::Empire));
+        state.day_queues = day_queues(&state.world);
+        save_slot(&saves_dir, 0, "Queues", &state, &[]).expect("save");
+
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("load");
+        let views = &loaded.world.object_views;
+        assert_eq!(views.pushes, vec![(Faction::Alliance, system)]);
+        assert_eq!(
+            views.partial_pushes,
+            vec![(Faction::Empire, system, PushLevel::Bombardment)]
+        );
+        assert_eq!(
+            views.target_syncs,
+            vec![(Faction::Empire, character, system)]
+        );
+        assert_eq!(loaded.world.side_changes, vec![(system, Faction::Empire)]);
+        assert_eq!(loaded.day_queues.pushes.full, vec![(Faction::Alliance, id)]);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded).unwrap()
+        );
+        let mut fresh = loaded.clone();
+        fresh.day_queues = DayQueues::default();
+        assert_ne!(
+            compute_state_fingerprint(&fresh).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v149_save_loads_with_nothing_queued_for_the_day_s_end() {
+        // port: a v149 save kept nothing queued within a day.
+        let saves_dir = tmp_dir("v149_day_queues");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V149, day_queues_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v149 save migrates");
+        assert_eq!(loaded.day_queues, DayQueues::default());
+        assert!(loaded.world.object_views.pushes.is_empty());
+        assert!(loaded.world.side_changes.is_empty());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
         );
     }
 

@@ -211,7 +211,11 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:900d2dea1e946688` -> `v1:a86ee8cbd293f00e` (2026-12-18, save v149: a squadron on
+`v1:376dd02274f6113b` -> `v1:fddbc3b063459da5` (2026-12-19, save v150: the save keeps
+what a day queued for its end, for a save made between its AI passes; with
+the v149 fingerprint that run still gives the v149 golden, so the stage did
+not move the simulation; before it `v1:900d2dea1e946688` ->
+`v1:a86ee8cbd293f00e`, 2026-12-18, save v149: a squadron on
 its way to a fleet rides the ship it boarded, and the save keeps that ship;
 before it `v1:21949b1c574576ee` -> `v1:c138747c4ec97025`, 2026-12-18: a neutral or
 rim system starts with one support split between the sides, the Empire's
