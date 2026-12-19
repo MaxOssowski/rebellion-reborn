@@ -766,31 +766,51 @@ impl SquadronTransits {
         } else {
             let ticks = squadron_transit_ticks(world, class, origin, destination);
             let arrival_tick = now + u64::from(ticks);
-            let lost = taken
+            let lost: Vec<u32> = taken
                 .iter()
                 .filter_map(|entry| entry.damage.map(|damage| damage.lost))
                 .collect();
             let (damaged, whole): (Vec<_>, Vec<_>) =
                 taken.into_iter().partition(|entry| entry.damage.is_some());
-            let ids = damaged
+            let ids: Vec<_> = damaged
                 .into_iter()
                 .chain(whole)
                 .flat_map(|entry| entry.ids)
                 .collect();
-            let ship = match to {
-                SquadronPlace::Fleet(fleet) => self.carrier(world, fleet),
-                SquadronPlace::Planet(_) => None,
-            };
-            self.transits.push(SquadronTransit {
-                class,
-                count,
-                origin,
-                to,
-                arrival_tick,
-                lost,
-                ids,
-                ship,
-            });
+            match to {
+                // Each squadron of the Move is its own object: its move
+                // (FUN_004f4b60 -> FUN_00551770) has the leg builder
+                // (FUN_00552300) choose its ship in turn, counting
+                // those already on their way, so a group spreads over the
+                // fleet's ships as seat_squadrons would seat it.
+                SquadronPlace::Fleet(fleet) => {
+                    let mut ids = ids.into_iter();
+                    let mut lost = lost.into_iter();
+                    for _ in 0..count {
+                        let ship = self.carrier(world, fleet);
+                        self.transits.push(SquadronTransit {
+                            class,
+                            count: 1,
+                            origin,
+                            to,
+                            arrival_tick,
+                            lost: lost.next().into_iter().collect(),
+                            ids: ids.next().into_iter().collect(),
+                            ship,
+                        });
+                    }
+                }
+                SquadronPlace::Planet(_) => self.transits.push(SquadronTransit {
+                    class,
+                    count,
+                    origin,
+                    to,
+                    arrival_tick,
+                    lost,
+                    ids,
+                    ship: None,
+                }),
+            }
             SquadronMove::Departed(arrival_tick)
         };
         if let SquadronPlace::Fleet(fleet) = from {
@@ -3088,7 +3108,9 @@ mod tests {
         s.world.fleets[s.fleet].capital_ships[0].id = 7;
         let mut roomy = ShipInstance::new(big, 100, true);
         roomy.id = 8;
-        s.world.fleets[s.fleet].capital_ships.push(roomy);
+        // The big carrier first, so it wins the ties: each squadron of the
+        // Move chooses its ship in turn (FUN_00552300).
+        s.world.fleets[s.fleet].capital_ships.insert(0, roomy);
         add(&mut s.world.fleets[s.fleet].fighters, s.x_wing, 1);
         seat_squadrons(&mut s.world, s.fleet);
         add(&mut s.world.systems[s.there].fighters, s.x_wing, 3);
@@ -3103,10 +3125,10 @@ mod tests {
         else {
             panic!("no transit");
         };
-        assert_eq!(transits.transits()[0].ship, Some(8));
+        assert_eq!(squadron_carriers(&transits), vec![Some(8), Some(8)]);
 
         // The big carrier leaves as a fleet of its own before they land.
-        let moved = s.world.fleets[s.fleet].capital_ships.remove(1);
+        let moved = s.world.fleets[s.fleet].capital_ships.remove(0);
         let (kept, taken): (Vec<_>, Vec<_>) = s.world.fleets[s.fleet]
             .fighters
             .drain(..)
@@ -3214,6 +3236,72 @@ mod tests {
         assert_eq!(coming_aboard(&s.world, 5), 1);
         assert_eq!(coming_aboard(&s.world, 1), 0);
         assert_eq!(squadron_carriers(&loaded), vec![None, Some(5), None]);
+    }
+
+    #[test]
+    fn a_group_moved_onto_a_fleet_from_another_system_spreads_over_its_ships() {
+        // Each squadron of a Move is its own object (FightSquad): the leg
+        // builder (FUN_00552300) chooses its ship in turn, counting those
+        // already on their way (FUN_00500b40), the earlier on a tie.
+        let mut s = setup(2);
+        s.world.systems[s.there].x = 300;
+        s.world.fleets[s.fleet].capital_ships[0].id = 1;
+        let class = s.world.fleets[s.fleet].capital_ships[0].class;
+        let mut second = ShipInstance::new(class, 100, true);
+        second.id = 2;
+        s.world.fleets[s.fleet].capital_ships.push(second);
+        let planet = &mut s.world.systems[s.there].fighters;
+        put_entry(planet, damaged(s.x_wing, None, 3));
+        add(planet, s.x_wing, 3);
+        for (index, entry) in planet.iter_mut().enumerate() {
+            entry.ids = (0..entry.count)
+                .map(|n| id(10 * index as u32 + n + 1))
+                .collect();
+        }
+        let mut transits = SquadronTransits::default();
+        let to = SquadronPlace::Fleet(s.fleet);
+        let SquadronMove::Departed(day) = transits
+            .move_squadrons(
+                &mut s.world,
+                true,
+                s.x_wing,
+                4,
+                SquadronPlace::Planet(s.there),
+                to,
+                0,
+            )
+            .unwrap()
+        else {
+            panic!("no transit");
+        };
+        assert_eq!(
+            squadron_carriers(&transits),
+            vec![Some(1), Some(2), Some(1), Some(2)]
+        );
+        assert_eq!(coming_aboard(&s.world, 1), 2);
+        assert_eq!(coming_aboard(&s.world, 2), 2);
+
+        transits.advance(&mut s.world, day);
+        assert_eq!(riding(&s.world, s.fleet, Some(1)), 2);
+        assert_eq!(riding(&s.world, s.fleet, Some(2)), 2);
+        // The damaged squadron keeps its losses and its id.
+        let hurt = s.world.fleets[s.fleet]
+            .fighters
+            .iter()
+            .find(|entry| entry.damage.is_some())
+            .unwrap();
+        assert_eq!(
+            (hurt.count, hurt.carrier, hurt.damage.unwrap().lost),
+            (1, Some(1), 3)
+        );
+        assert_eq!(hurt.ids, vec![id(1)]);
+        let mut ids: Vec<_> = s.world.fleets[s.fleet]
+            .fighters
+            .iter()
+            .flat_map(|entry| entry.ids.clone())
+            .collect();
+        ids.sort_unstable_by_key(|value| value.raw());
+        assert_eq!(ids, vec![id(1), id(11), id(12), id(13)]);
     }
 
     #[test]
