@@ -1216,6 +1216,7 @@ impl ReplayRuntime {
             squadron_copies,
             squadron_carriers,
             day_queues,
+            lost_products,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1260,6 +1261,7 @@ impl ReplayRuntime {
             &squadron_carriers,
         );
         crate::save::restore_day_queues(&mut world, &day_queues);
+        world.products.restore_lost(&lost_products);
         let (fog, inactive_fog) = if player_is_alliance {
             (fog_alliance, fog_empire)
         } else {
@@ -1533,6 +1535,7 @@ impl ReplayRuntime {
                 &self.states.troop_transport.squadrons,
             ),
             day_queues: crate::save::day_queues(&self.world),
+            lost_products: self.world.products.lost().to_vec(),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1877,6 +1880,7 @@ mod tests {
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
             squadron_carriers: Vec::new(),
             day_queues: crate::save::DayQueues::default(),
+            lost_products: Vec::new(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }

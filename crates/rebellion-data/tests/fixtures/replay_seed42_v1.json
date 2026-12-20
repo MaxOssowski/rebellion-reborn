@@ -475,7 +475,7 @@
       }
     ]
   },
-  "initial_state_fingerprint": "v1:376dd02274f6113b",
+  "initial_state_fingerprint": "v1:cb8f52b0a816682d",
   "commands": [
     {
       "tick": 0,
@@ -560,47 +560,47 @@
     {
       "tick": 0,
       "command_count": 1,
-      "state_fingerprint": "v1:0b6295aacf71b483"
+      "state_fingerprint": "v1:949ea197e54f1081"
     },
     {
       "tick": 0,
       "command_count": 2,
-      "state_fingerprint": "v1:a9f5d025db929075"
+      "state_fingerprint": "v1:715e2b0b7235864d"
     },
     {
       "tick": 5,
       "command_count": 3,
-      "state_fingerprint": "v1:21eb95d373cdcb97"
+      "state_fingerprint": "v1:ab5c23321ae3dd13"
     },
     {
       "tick": 10,
       "command_count": 4,
-      "state_fingerprint": "v1:a94564123abe0770"
+      "state_fingerprint": "v1:96e62f75b4f75076"
     },
     {
       "tick": 15,
       "command_count": 5,
-      "state_fingerprint": "v1:64e2b67614970716"
+      "state_fingerprint": "v1:94fb3e8a211e80e6"
     },
     {
       "tick": 20,
       "command_count": 6,
-      "state_fingerprint": "v1:1027ddafa0c894a9"
+      "state_fingerprint": "v1:afc627a40d26c281"
     },
     {
       "tick": 25,
       "command_count": 7,
-      "state_fingerprint": "v1:80bd980c28ffcdda"
+      "state_fingerprint": "v1:621dc549add1a86a"
     },
     {
       "tick": 25,
       "command_count": 8,
-      "state_fingerprint": "v1:fddbc3b063459da5"
+      "state_fingerprint": "v1:83b55ff3f796322b"
     },
     {
       "tick": 25,
       "command_count": 9,
-      "state_fingerprint": "v1:fddbc3b063459da5"
+      "state_fingerprint": "v1:83b55ff3f796322b"
     }
   ]
 }

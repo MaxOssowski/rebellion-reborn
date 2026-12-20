@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 150;
+pub const SAVE_VERSION: u32 = 151;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -209,6 +209,10 @@ pub const V148: u32 = 148;
 /// v149: the save without what the day queued for its end
 /// (`SaveState::day_queues`), its last field.
 pub const V149: u32 = 149;
+
+/// v150: the save without the products a side change destroyed that wait
+/// to leave their queues (`SaveState::lost_products`), its last field.
+pub const V150: u32 = 150;
 
 /// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
@@ -453,6 +457,11 @@ fn migrate_body(
         // ended, or what it queued was lost.
         body.extend(bincode::serialize(&DayQueues::default())?);
     }
+    if version <= V150 {
+        // An older save kept no destroyed products waiting: the day's
+        // manufacturing step had taken them out, or they stay queued.
+        body.extend(bincode::serialize(&Vec::<u64>::new())?);
+    }
     Ok((body, tuning))
 }
 
@@ -629,6 +638,7 @@ pub fn decode_body(
         &state.squadron_carriers,
     );
     restore_day_queues(&mut state.world, &state.day_queues);
+    state.world.products.restore_lost(&state.lost_products);
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -825,6 +835,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V150 {
+            fields.remove("lost_products");
+        }
         if version <= V149 {
             fields.remove("day_queues");
         }
@@ -1176,9 +1189,16 @@ pub struct SaveState {
     /// The intelligence pushes and side changes the day queued for its end
     /// ([`DayQueues`]). The app runs the day's AI passes between its start
     /// and its end, one a sub-tick, so a save can fall between (`ai_day`,
-    /// v132); the world's own encoding skips them. It stays the last field.
-    /// An older save has none.
+    /// v132); the world's own encoding skips them. An older save has none.
     pub day_queues: DayQueues,
+    // ── v151: the products a side change destroyed ───────────────────────
+    /// The unfinished products a side change's autoroute destroyed
+    /// (`FUN_00515480` slot `+0xac(2)`; `Products::lost`), which leave their
+    /// queues at the next day's manufacturing step. The side change takes
+    /// place at the day's end, so a save made at the day's end holds them;
+    /// the products' own encoding skips them. It stays the last field. An
+    /// older save has none: such a product stays in its queue.
+    pub lost_products: Vec<u64>,
 }
 
 /// What a day queues for its end, by original id, for a save made within
@@ -2116,6 +2136,7 @@ pub(crate) mod tests {
             squadron_copies: rebellion_core::object_views::SquadronCopies::default(),
             squadron_carriers: Vec::new(),
             day_queues: DayQueues::default(),
+            lost_products: Vec::new(),
         }
     }
 
@@ -2674,9 +2695,14 @@ pub(crate) mod tests {
             + day_queues_tail()
     }
 
-    /// The length of the empty day queues v150 added.
+    /// The length of the empty day queues v150 added, and what came after.
     fn day_queues_tail() -> usize {
-        bincode::serialize(&DayQueues::default()).unwrap().len()
+        bincode::serialize(&DayQueues::default()).unwrap().len() + lost_products_tail()
+    }
+
+    /// The length of the empty list of destroyed products v151 added.
+    fn lost_products_tail() -> usize {
+        bincode::serialize(&Vec::<u64>::new()).unwrap().len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3842,6 +3868,75 @@ pub(crate) mod tests {
         assert_ne!(
             compute_state_fingerprint(&fresh).unwrap(),
             meta.state_fingerprint
+        );
+    }
+
+    /// `state` with one unfinished capital ship queued at its first
+    /// system, and that product's id.
+    fn state_with_a_queued_ship() -> (SaveState, u64) {
+        use rebellion_core::manufacturing::{BuildableKind, QueueItem};
+        use rebellion_core::world::CapitalShipClass;
+        let mut state = minimal_save_state();
+        let yard = state.world.systems.keys().next().expect("a system");
+        let class = state.world.capital_ship_classes.insert(CapitalShipClass {
+            hull: 10,
+            ..CapitalShipClass::default()
+        });
+        let item = QueueItem::new(BuildableKind::CapitalShip(class), 10).ordered(&mut state.world);
+        state.manufacturing.build_units(yard, vec![item]);
+        rebellion_core::products::reconcile(&mut state.world, &state.manufacturing);
+        let id = state.world.products.all()[0].id;
+        (state, id)
+    }
+
+    #[test]
+    fn a_save_keeps_the_products_a_side_change_destroyed() {
+        // SaveState::lost_products (v151): a side change at the day's end
+        // destroys an unfinished product with no place (FUN_00515480 slot
+        // +0xac(2)); it leaves its queue at the next day's manufacturing
+        // step, so a save made at the day's end falls between. The
+        // products' own encoding skips the list.
+        let saves_dir = tmp_dir("lost_products");
+        let (mut state, id) = state_with_a_queued_ship();
+        state.world.products.restore_lost(&[id]);
+        assert_eq!(state.world.products.lost(), [id]);
+        state.products = state.world.products.clone();
+        state.lost_products = state.world.products.lost().to_vec();
+        save_slot(&saves_dir, 0, "Lost", &state, &[]).unwrap();
+
+        let (meta, mut loaded) = load_slot(&saves_dir, 0).unwrap();
+        assert_eq!(loaded.world.products.lost(), [id]);
+        assert_eq!(
+            rebellion_core::products::destroy_lost(&mut loaded.world, &mut loaded.manufacturing),
+            vec![id],
+            "the loaded game takes the product out of its queue"
+        );
+        assert!(loaded.world.products.get(id).is_none());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&state).unwrap()
+        );
+        let mut kept = state.clone();
+        kept.lost_products.clear();
+        assert_ne!(
+            compute_state_fingerprint(&kept).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v150_save_loads_with_no_destroyed_products_waiting() {
+        // port: a v150 save kept no destroyed products waiting; such a
+        // product stays in its queue.
+        let saves_dir = tmp_dir("v150_lost_products");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V150, lost_products_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v150 save migrates");
+        assert!(loaded.lost_products.is_empty());
+        assert!(loaded.world.products.lost().is_empty());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
         );
     }
 

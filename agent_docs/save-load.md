@@ -1,6 +1,6 @@
 ---
 title: "Save/Load System"
-description: "Native and browser save v150, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
+description: "Native and browser save v151, canonical fingerprints, campaign setup, continuation state, troop cargo, regiment withdraw percents, deliveries, each side's object views, the squadrons' losses, the system copies' bits and uprising bits, and the v116 to v139 migrations"
 category: "agent-docs"
 created: 2026-03-15
 updated: 2026-12-14
@@ -11,11 +11,11 @@ tags: [save-load, bincode, migration, serialization, wasm, determinism]
 
 `crates/rebellion-data/src/save.rs` owns native files and browser storage.
 `crates/rebellion-app/src/main.rs` converts between a live campaign and the
-serializable snapshot. The current format is v150 (v141: a special force's
+serializable snapshot. The current format is v151 (v141: a special force's
 `on_hidden_mission`; v142: `MissionKind::Autorouting`; v143: module `0xe`
 and the AI's ship names; v144: the free slots' reuse order; v145: the
 special forces' ids and each side's copies of them; v146: the message
-log; v147: the squadrons' ids; v148: each side's squadron copies; v149: the ships squadrons on their way are bound for; v150: what a day queued for its end). v116
+log; v147: the squadrons' ids; v148: each side's squadron copies; v149: the ships squadrons on their way are bound for; v150: what a day queued for its end; v151: the products a side change destroyed). v116
 to v149 still load (below); no other version does.
 
 v139 keeps v138's layout. A v138 or older save was made before every
@@ -25,7 +25,7 @@ systems hold 0/0. `decode_body` rolls each system left without energy
 from a stream seeded by its id (`seeds::roll_missing_resources`), and a
 side's explored copy still showing 0/0 takes the new values.
 
-## Native format (v150)
+## Native format (v151)
 
 ```text
 [magic: 8 bytes "OPENREB\0"]
@@ -103,7 +103,8 @@ Every mutable campaign subsystem required by the app is serialized:
 | `squadron_ids` | `rebellion_core::squadrons::SquadronIds` (v147, the last field): the last running number a squadron's id took and, for each fleet's, planet's and transit's squadrons that have ids, where they stand (the place and entry index, as `squadron_damage` names them) and their ids (`FighterEntry::ids`, `SquadronTransit::ids`). In the original each squadron is an object of its own (`FightSquad`, families `0x1c..0x1f`); the port's entries hold alike squadrons by count, so an entry keeps the ids of its squadrons, its class family over a running number of the port's. The day's step numbers the squadrons without one (`squadrons::number_squadrons`, before the side copies), so a save, a load and a run without either give the same ids. The world's and the transits' own encodings skip them; the loaders put them back (`squadrons::restore_squadron_ids`). A v146 or older save has none: its squadrons take theirs at the next day's numbering |
 | `squadron_copies` | `rebellion_core::object_views::SquadronCopies` (v148): for each side, where its copy of each other-side squadron stands, by the squadron's id: on a planet, aboard a fleet in orbit (the system and the fleet's serial) or on a trip to a system it did not see (`ObjectViews::squadron_copies`). A side keeps one copy of an object, in one container (`FUN_005844e0`; `FUN_00556390` moves it to its destination), so a squadron seen elsewhere leaves the frozen system, fleet or trip copy that held it (`object_views::move_squadron_copy`), two squadrons on two trips are two, and one seen leaving again is not copied twice. The views' own encoding skips it; the loaders put it back. A v147 or older save has none: each side's copies of the squadrons it sees are placed at the next day's step |
 | `squadron_carriers` | `Vec<Option<u64>>` (v149): each squadron transit's ship (`SquadronTransit::ship`), in the transits' order. A Move onto a fleet from another system puts the squadron aboard a ship at once (`FUN_00556390`; the leg builder `FUN_00552300` picks the ship with the most room left, `FUN_00500b40`), so it rides that ship into whatever fleet the ship joins while it travels. The transits' own encoding skips it; the loaders put it back. A v148 or older save has none: its squadrons bound for a fleet land in it on no ship |
-| `day_queues` | `DayQueues` (v150, the last field): what a day queued for its end, by original id: the intelligence pushes and target syncs its missions made (`Event319_Handle` `FUN_0050d5a0`; `ObjectViews::pushes`, `partial_pushes`, `target_syncs`) and the systems whose holder changed with the new holder (`GameWorld::side_changes`, taken by the day's squadron step). The app runs the day's AI passes between its start and its end, one a sub-tick (`FUN_0041dff0` phase 8), so a save can fall between (`ai_day`, v132). The world's own encoding skips them; the loaders put them back. A v149 or older save has none |
+| `day_queues` | `DayQueues` (v150): what a day queued for its end, by original id: the intelligence pushes and target syncs its missions made (`Event319_Handle` `FUN_0050d5a0`; `ObjectViews::pushes`, `partial_pushes`, `target_syncs`) and the systems whose holder changed with the new holder (`GameWorld::side_changes`, taken by the day's squadron step). The app runs the day's AI passes between its start and its end, one a sub-tick (`FUN_0041dff0` phase 8), so a save can fall between (`ai_day`, v132). The world's own encoding skips them; the loaders put them back. A v149 or older save has none |
+| `lost_products` | `Vec<u64>` (v151, the last field): the unfinished products a side change's autoroute destroyed with no place to go (`FUN_00515480` slot `+0xac(2)`; `Products::lost`), by product id. The side change takes place at the day's end and the products leave their queues at the next day's manufacturing step, so a save made at the day's end holds them. The products' own encoding skips them; the loaders put them back. A v150 or older save has none: such a product stays in its queue |
 | `ai_day` | `rebellion_core::ai_schedule::AiDay` (v132, the last field): the current day's AI passes (the passes the day has, those run, the bombardment stream's state, and the day's end owed: the loyalty watch and the days it closes). The app runs one pass a sub-tick, so a save made within a day resumes at its next pass. A v131 or older save was made between days and loads with a finished day |
 | `system_copy_uprisings` | `SystemCopyUprisings` (v131): each side's copies' uprising bit (`+0x88` bit 2) by the system's id (`ObjectViews::system_uprisings`, `ghidra/notes/fog-of-war.md`). The views' own encoding skips it; the loaders put it back. A v130 or older save's copies take each system's own bit at load (`object_views::seed_uprisings`) |
 

@@ -835,6 +835,7 @@ impl LiveCampaign<'_> {
                 &self.troop_transport.squadrons,
             ),
             day_queues: rebellion_data::save::day_queues(self.world),
+            lost_products: self.world.products.lost().to_vec(),
         }
     }
 
@@ -915,6 +916,7 @@ impl LiveCampaign<'_> {
             &state.squadron_carriers,
         );
         rebellion_data::save::restore_day_queues(self.world, &state.day_queues);
+        self.world.products.restore_lost(&state.lost_products);
     }
 }
 

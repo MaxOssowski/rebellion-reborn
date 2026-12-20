@@ -1673,6 +1673,37 @@ fn an_autoroute_with_no_place_reports_an_unfinished_facility_as_destroyed() {
 }
 
 #[test]
+fn the_products_waiting_to_leave_their_queues_are_put_back_by_id() {
+    // The save keeps Products::lost apart (SaveState::lost_products, v151);
+    // the loader puts back the ids of products that still exist, in order.
+    let mut s = setup();
+    s.world.systems[s.yard].control = ControlKind::Controlled(Faction::Alliance);
+    s.world.systems[s.there].control = ControlKind::Controlled(Faction::Alliance);
+    s.world.systems[s.yard].total_energy = 0;
+    let kind = BuildableKind::ProductionFacility(crate::manufacturing::FacilityBuild {
+        class: DatId::new(0x2c00_0001),
+        is_alliance: true,
+    });
+    for _ in 0..2 {
+        s.manufacturing
+            .enqueue(s.yard, QueueItem::new(kind, 5).delivered_to(s.there));
+    }
+    reconcile(&mut s.world, &s.manufacturing);
+    let ids: Vec<u64> = s.world.products.all().iter().map(|p| p.id).collect();
+    assert_eq!(ids.len(), 2);
+    assert!(s.world.products.lost().is_empty());
+    let gone = ids[1] + 100;
+    s.world.products.restore_lost(&[ids[1], gone, ids[0]]);
+    assert_eq!(s.world.products.lost(), [ids[1], ids[0]]);
+    assert_eq!(
+        destroy_lost(&mut s.world, &mut s.manufacturing),
+        vec![ids[1], ids[0]]
+    );
+    assert!(s.world.products.all().is_empty());
+    assert!(s.world.products.lost().is_empty());
+}
+
+#[test]
 fn a_mine_needs_a_raw_material_slot_where_it_autoroutes() {
     // System_vt78 (FUN_00507750): a mine (0x2c) also takes raw materials
     // (+0x64) less the mines there (FUN_0052d610).

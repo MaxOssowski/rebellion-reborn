@@ -101,13 +101,31 @@ pub struct Products {
     /// ([`autoroute_products`]), still waiting to leave their queues
     /// ([`destroy_lost`]). port: the world holds no queues, so the caller
     /// that holds them takes these out at its next manufacturing step,
-    /// before [`reconcile`]. Not saved (no format change): a side change by
-    /// occupation saved before that step keeps its product.
+    /// before [`reconcile`]. A side change takes place at the day's end, so
+    /// a save can fall before that step: the save keeps them apart
+    /// (`SaveState::lost_products`, v151), so this encoding skips them.
     #[serde(skip)]
     lost: Vec<u64>,
 }
 
 impl Products {
+    /// The products an autoroute destroyed that still wait to leave their
+    /// queues ([`destroy_lost`]), for the save.
+    #[must_use]
+    pub fn lost(&self) -> &[u64] {
+        &self.lost
+    }
+
+    /// Put back the products a save kept waiting to leave their queues
+    /// ([`Self::lost`]); an id no product has is dropped.
+    pub fn restore_lost(&mut self, ids: &[u64]) {
+        self.lost = ids
+            .iter()
+            .copied()
+            .filter(|&id| self.items.iter().any(|product| product.id == id))
+            .collect();
+    }
+
     /// Every product, oldest first.
     #[must_use]
     pub fn all(&self) -> &[Product] {

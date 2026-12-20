@@ -211,7 +211,11 @@ It records a nine-command, 25-tick campaign on the full 200-system galaxy
 must load through it), reloads its initial state through the current save
 format, and checks every command-prefix
 fingerprint against a cross-process golden, which currently runs
-`v1:376dd02274f6113b` -> `v1:fddbc3b063459da5` (2026-12-19, save v150: the save keeps
+`v1:cb8f52b0a816682d` -> `v1:83b55ff3f796322b` (2026-12-20, save v151: the save keeps
+the products a side change destroyed until the next day's manufacturing step
+takes them out of their queues; with the v150 fingerprint that run still gives
+the v150 golden, so the stage did not move the simulation; before it
+`v1:376dd02274f6113b` -> `v1:fddbc3b063459da5`, 2026-12-19, save v150: the save keeps
 what a day queued for its end, for a save made between its AI passes; with
 the v149 fingerprint that run still gives the v149 golden, so the stage did
 not move the simulation; before it `v1:900d2dea1e946688` ->
