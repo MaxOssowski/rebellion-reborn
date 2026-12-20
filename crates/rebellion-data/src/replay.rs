@@ -1217,6 +1217,7 @@ impl ReplayRuntime {
             squadron_carriers,
             day_queues,
             lost_products,
+            mission_origin_ships,
         } = state;
         let (mut ai, mut ai2) = (ai, ai2);
         ai.module_c = ai_command_planners.0;
@@ -1244,6 +1245,7 @@ impl ReplayRuntime {
         );
         let mut missions = missions;
         missions.restore_escape_requests(escape_requests);
+        missions.restore_origin_ships(&mission_origin_ships);
         let mut troop_transport = troop_transport;
         rebellion_core::squadrons::restore_damaged_squadrons(
             &mut world,
@@ -1536,6 +1538,7 @@ impl ReplayRuntime {
             ),
             day_queues: crate::save::day_queues(&self.world),
             lost_products: self.world.products.lost().to_vec(),
+            mission_origin_ships: self.states.missions.origin_ships(),
             ai_command_planners: crate::save::command_planners(
                 &self.states.ai,
                 self.states.ai2.as_ref(),
@@ -1881,6 +1884,7 @@ mod tests {
             squadron_carriers: Vec::new(),
             day_queues: crate::save::DayQueues::default(),
             lost_products: Vec::new(),
+            mission_origin_ships: Vec::new(),
             ai_command_planners: crate::save::AiCommandPlanners::default(),
             ai_sector_links: crate::save::AiSectorLinks::default(),
         }

@@ -836,6 +836,7 @@ impl LiveCampaign<'_> {
             ),
             day_queues: rebellion_data::save::day_queues(self.world),
             lost_products: self.world.products.lost().to_vec(),
+            mission_origin_ships: self.missions.origin_ships(),
         }
     }
 
@@ -917,6 +918,8 @@ impl LiveCampaign<'_> {
         );
         rebellion_data::save::restore_day_queues(self.world, &state.day_queues);
         self.world.products.restore_lost(&state.lost_products);
+        self.missions
+            .restore_origin_ships(&state.mission_origin_ships);
     }
 }
 

@@ -76,7 +76,7 @@ pub const SAVE_MAGIC: &[u8; 8] = b"OPENREB\0";
 
 /// Current save format version. Increment when `SaveState` layout changes;
 /// saves of any other version are rejected.
-pub const SAVE_VERSION: u32 = 151;
+pub const SAVE_VERSION: u32 = 152;
 
 /// The oldest version that still loads: v116, from before the object
 /// views. Its body lacks `SaveState::object_views` ([`migrate_body`]).
@@ -213,6 +213,10 @@ pub const V149: u32 = 149;
 /// v150: the save without the products a side change destroyed that wait
 /// to leave their queues (`SaveState::lost_products`), its last field.
 pub const V150: u32 = 150;
+
+/// v151: the save without the ships its missions' teams rode
+/// (`SaveState::mission_origin_ships`), its last field.
+pub const V151: u32 = 151;
 
 /// Whether a save of `version` loads (the current one, or v116 to v146
 /// through their migrations).
@@ -462,6 +466,11 @@ fn migrate_body(
         // manufacturing step had taken them out, or they stay queued.
         body.extend(bincode::serialize(&Vec::<u64>::new())?);
     }
+    if version <= V151 {
+        // An older save kept no ships for its missions: a Pickup's
+        // prisoners go to the team's system.
+        body.extend(bincode::serialize(&MissionOriginShips::new())?);
+    }
     Ok((body, tuning))
 }
 
@@ -639,6 +648,9 @@ pub fn decode_body(
     );
     restore_day_queues(&mut state.world, &state.day_queues);
     state.world.products.restore_lost(&state.lost_products);
+    state
+        .missions
+        .restore_origin_ships(&state.mission_origin_ships);
     let fogs = [&state.fog_alliance, &state.fog_empire];
     if version == MIGRATED_VERSION {
         rebellion_core::object_views::seed_from_fog(
@@ -835,6 +847,9 @@ fn fingerprint_with(
 ) -> anyhow::Result<StateFingerprint> {
     let mut canonical_state = serde_json::to_value(state)?;
     if let serde_json::Value::Object(fields) = &mut canonical_state {
+        if version <= V151 {
+            fields.remove("mission_origin_ships");
+        }
         if version <= V150 {
             fields.remove("lost_products");
         }
@@ -1196,10 +1211,22 @@ pub struct SaveState {
     /// (`FUN_00515480` slot `+0xac(2)`; `Products::lost`), which leave their
     /// queues at the next day's manufacturing step. The side change takes
     /// place at the day's end, so a save made at the day's end holds them;
-    /// the products' own encoding skips them. It stays the last field. An
-    /// older save has none: such a product stays in its queue.
+    /// the products' own encoding skips them. An older save has none: such
+    /// a product stays in its queue.
     pub lost_products: Vec<u64>,
+    // ── v152: the ships the missions' teams rode ─────────────────────────
+    /// Each active mission's ship (`ActiveMission::origin_ship`), in the
+    /// missions' order: the capital ship its lead character rode when
+    /// phase 2 settled the location (`+0x70`, `Role_vt268` `FUN_00536490`),
+    /// where a Pickup's prisoners go. It stays the last field; the missions'
+    /// own encoding skips it, and the loaders put it back. An older save has
+    /// none: a Pickup's prisoners go to the team's system.
+    pub mission_origin_ships: MissionOriginShips,
 }
+
+/// Each active mission's ship, the fleet and the ship's id
+/// (`SaveState::mission_origin_ships`, v152).
+pub type MissionOriginShips = Vec<Option<(rebellion_core::ids::FleetKey, u64)>>;
 
 /// What a day queues for its end, by original id, for a save made within
 /// the day (`SaveState::day_queues`, v150): the intelligence pushes its
@@ -2137,6 +2164,7 @@ pub(crate) mod tests {
             squadron_carriers: Vec::new(),
             day_queues: DayQueues::default(),
             lost_products: Vec::new(),
+            mission_origin_ships: Vec::new(),
         }
     }
 
@@ -2700,9 +2728,17 @@ pub(crate) mod tests {
         bincode::serialize(&DayQueues::default()).unwrap().len() + lost_products_tail()
     }
 
-    /// The length of the empty list of destroyed products v151 added.
+    /// The length of the empty list of destroyed products v151 added, and
+    /// what came after.
     fn lost_products_tail() -> usize {
-        bincode::serialize(&Vec::<u64>::new()).unwrap().len()
+        bincode::serialize(&Vec::<u64>::new()).unwrap().len() + origin_ships_tail()
+    }
+
+    /// The length of the empty mission ships v152 added.
+    fn origin_ships_tail() -> usize {
+        bincode::serialize(&MissionOriginShips::new())
+            .unwrap()
+            .len()
     }
 
     /// `state` written as a v137 file: no production fleets. `state` holds
@@ -3921,6 +3957,48 @@ pub(crate) mod tests {
         assert_ne!(
             compute_state_fingerprint(&kept).unwrap(),
             meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_save_keeps_the_ships_its_missions_teams_rode() {
+        // SaveState::mission_origin_ships (v152): the missions' encoding
+        // skips ActiveMission::origin_ship (Role_vt268 FUN_00536490), where
+        // a Pickup's prisoners go (FUN_0056da80).
+        let saves_dir = tmp_dir("mission_origin_ships");
+        let mut state = minimal_save_state();
+        let fleet = state
+            .world
+            .insert_fleet(rebellion_core::world::Fleet::default());
+        state.mission_origin_ships = vec![Some((fleet, 2)), None];
+        save_slot(&saves_dir, 0, "Ships", &state, &[]).unwrap();
+
+        let (meta, loaded) = load_slot(&saves_dir, 0).unwrap();
+        assert_eq!(loaded.mission_origin_ships, vec![Some((fleet, 2)), None]);
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&state).unwrap()
+        );
+        let mut none = state.clone();
+        none.mission_origin_ships.clear();
+        assert_ne!(
+            compute_state_fingerprint(&none).unwrap(),
+            meta.state_fingerprint
+        );
+    }
+
+    #[test]
+    fn a_v151_save_loads_with_no_ships_for_its_missions() {
+        // port: a v151 save kept no ships for its missions; a Pickup's
+        // prisoners go to the team's system.
+        let saves_dir = tmp_dir("v151_mission_origin_ships");
+        let state = minimal_save_state();
+        write_old(&saves_dir, &state, V151, origin_ships_tail());
+        let (meta, loaded) = load_slot(&saves_dir, 0).expect("a v151 save migrates");
+        assert!(loaded.mission_origin_ships.is_empty());
+        assert_eq!(
+            meta.state_fingerprint,
+            compute_state_fingerprint(&loaded_again(&saves_dir)).unwrap()
         );
     }
 

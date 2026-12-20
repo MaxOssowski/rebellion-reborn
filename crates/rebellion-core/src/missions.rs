@@ -395,9 +395,9 @@ pub struct ActiveMission {
     pub origin_abode: Option<crate::ids::AbodeKey>,
     /// The capital ship the lead character rode when phase 2 settled the
     /// location: its `+0x70`, the container it joined from (`Role_vt268`
-    /// `FUN_00536490` -> `FUN_004f6b70`). port: not saved (the save's
-    /// nested layout migrates only by appended tails), so a game loaded
-    /// mid-mission sends a Pickup's prisoners to [`Self::origin`].
+    /// `FUN_00536490` -> `FUN_004f6b70`). The save keeps it apart
+    /// (`SaveState::mission_origin_ships`, v152), as its nested layout
+    /// migrates only by appended tails, so this encoding skips it.
     #[serde(skip)]
     pub origin_ship: Option<(crate::ids::FleetKey, u64)>,
 }
@@ -2221,6 +2221,25 @@ impl MissionState {
     /// Puts back the escape requests a save carried beside this state.
     pub fn restore_escape_requests(&mut self, requests: Vec<CharacterKey>) {
         self.escape_requests = requests;
+    }
+
+    /// Each active mission's [`ActiveMission::origin_ship`], in the
+    /// missions' order, for the save.
+    #[must_use]
+    pub fn origin_ships(&self) -> Vec<Option<(crate::ids::FleetKey, u64)>> {
+        self.missions
+            .iter()
+            .map(|mission| mission.origin_ship)
+            .collect()
+    }
+
+    /// Puts back the ships a save kept for its missions
+    /// ([`Self::origin_ships`]), by the missions' order; a mission past the
+    /// saved list rode none.
+    pub fn restore_origin_ships(&mut self, saved: &[Option<(crate::ids::FleetKey, u64)>]) {
+        for (index, mission) in self.missions.iter_mut().enumerate() {
+            mission.origin_ship = saved.get(index).copied().flatten();
+        }
     }
 
     /// Members travelling to a mission target.
@@ -12279,6 +12298,73 @@ mod tests {
             (Some(fleet), Some(2), Some(base), None)
         );
         assert!(world.fleets[fleet].characters.contains(&han));
+    }
+
+    #[test]
+    fn a_pickup_saved_on_its_way_still_puts_the_prisoners_aboard_vader_s_ship() {
+        // The missions' encoding skips origin_ship; the save keeps it apart
+        // (SaveState::mission_origin_ships, v152). FUN_0056da80 gives each
+        // picked-up prisoner Vader's +0x70 (Role_vt268 FUN_00536490), as in
+        // the_pickup_puts_the_prisoners_aboard_vader_s_ship_the_same_day.
+        let (mut world, _, han, other, _, palace) = palace_world(0, 0);
+        world.mission_records = vec![pickup_record()];
+        world.characters[other].on_mission = true;
+        let base = system_at(&mut world, 50);
+        let ship = |id| crate::world::ShipInstance {
+            id,
+            ..crate::world::ShipInstance::new(Default::default(), 100, false)
+        };
+        let fleet = world.fleets.insert(crate::world::Fleet {
+            location: base,
+            capital_ships: vec![ship(1), ship(2)],
+            ..Default::default()
+        });
+        let vader = agent_at(&mut world, base, false);
+        world.characters[vader].dat_id = crate::ids::DatId::new(0x281);
+        board_fleet(&mut world, MissionMember::Character(vader), fleet);
+        world.characters[vader].ship = Some(2);
+        let mut state = MissionState::new();
+        let pickup = crate::jabba::JabbaStep::Pickup {
+            vader,
+            from: base,
+            palace,
+            tick: 1,
+        };
+        crate::jabba::perform(&pickup, &mut state, &mut world).expect("dispatched");
+        let mut ended_on = None;
+        for today in 1..10 {
+            let advance = step(&mut state, &world, today, &[]);
+            for result in &advance.results {
+                apply_advance_effects(&mut world, &result.effects);
+            }
+            apply_advance_effects(&mut world, &advance.effects);
+            if !advance.ended.is_empty() {
+                ended_on = Some(today);
+                break;
+            }
+            // Saved and loaded at the day's end.
+            let ships = state.origin_ships();
+            let json = serde_json::to_string(&state).unwrap();
+            state = serde_json::from_str(&json).unwrap();
+            state.restore_origin_ships(&ships);
+        }
+        let day = ended_on.expect("ended");
+        let arrived = MissionSystem::advance_escapes(&mut state, &world, day, &[]);
+        apply_advance_effects(&mut world, &arrived);
+        let c = &world.characters[han];
+        assert_eq!(
+            (c.current_fleet, c.ship, c.current_system),
+            (Some(fleet), Some(2), Some(base))
+        );
+    }
+
+    #[test]
+    fn a_mission_past_the_saved_ships_rode_none() {
+        // Our own helper: restore_origin_ships by the missions' order.
+        let mut state = MissionState::new();
+        assert!(state.origin_ships().is_empty());
+        state.restore_origin_ships(&[None]);
+        assert!(state.origin_ships().is_empty());
     }
 
     #[test]
