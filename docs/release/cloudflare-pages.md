@@ -16,7 +16,11 @@ published only from a version tag or a manual run of
    files over 25 MiB (the Pages limit).
 3. Boots the folder in Chrome with `tools/interface-parity/clean-boot.mjs`.
 4. Keeps the zip, screenshots and console as the run's artifact.
-5. Creates the Pages project if it is missing, then uploads the folder
+5. Adds a small `404.html`. Without it Cloudflare Pages answers every
+   missing path with `index.html` and status 200, and the page would take
+   that answer for `data/runtime.orpk` (found by `own-data.mjs` on the
+   first publish, 2026-12-21).
+6. Creates the Pages project if it is missing, then uploads the folder
    with `wrangler pages deploy` (version pinned in the workflow) to the
    production branch `main` of the Pages project.
 

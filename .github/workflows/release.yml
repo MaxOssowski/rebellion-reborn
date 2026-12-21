@@ -109,6 +109,14 @@ jobs:
             ${{ github.workspace }}/dist/open-rebellion-web-own-data-${{ env.VERSION }}.zip
             ${{ runner.temp }}/clean-boot
           if-no-files-found: ignore
+      - name: A missing file answers 404
+        # Without a top-level 404.html Cloudflare Pages treats the site as a
+        # single-page app and answers every missing path with index.html and
+        # status 200, so the page's probe for data/runtime.orpk would read
+        # the page itself as a pack (own-data.mjs, 2026-12-21).
+        run: |
+          printf '%s\n' '<!DOCTYPE html>' '<html lang="en"><head><meta charset="utf-8"><title>Not found</title></head>' \
+            '<body><p>Not found. <a href="/">Rebellion Reborn</a></p></body></html>' > "$SITE/404.html"
       - name: The Pages project exists
         # The first run creates it, so the owner needs no Wrangler on a
         # computer; later runs find it there.
