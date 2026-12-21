@@ -1232,7 +1232,9 @@ the password-protected plan below.
 - [x] Run the `own-data.mjs` gate against the deployed URL in Chromium and
   Firefox: both pass (2026-12-21; Chromium 158, Firefox 161). In Firefox
   the gate now serves the picked folder on the page's origin.
-- [ ] Tag the first version (`v1.0`) when the owner decides.
+- [x] Tag the first version: `v1.0` on `7a7c4fb3d` (owner, 2026-12-21),
+  published by release run 50753511563; the live WASM matches the
+  package's SHA256SUMS (`5d1e989e…`).
 
 Superseded 2026-11-25 (kept for reference, not planned):
 
