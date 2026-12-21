@@ -20,8 +20,6 @@
 import { browserName, launchUnderTest } from './browser-under-test.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
-import { createReadStream } from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -40,15 +38,17 @@ const page = await context.newPage();
 page.setDefaultTimeout(60000);
 page.on('console', message => consoleLog.push(message.text()));
 page.on('pageerror', error => errors.push(String(error)));
-page.on('response', response => network.push({ url: response.url(), status: response.status(), method: response.request().method() }));
+const gatePrefix = '/__own-data-gate';
+page.on('response', response => response.url().includes(gatePrefix) || network.push({ url: response.url(), status: response.status(), method: response.request().method() }));
 const check = name => result.checks.push(name);
-// Firefox: a local file server for the folders the gate picks.
-const server = http.createServer((request, response) => {
-  const file = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-  response.setHeader('Access-Control-Allow-Origin', '*');
-  createReadStream(file).on('error', () => { response.statusCode = 404; response.end(); }).pipe(response);
+// Firefox: the folders the gate picks are served on the page's own origin
+// under a path the site does not have, answered from disk by the gate
+// itself. A separate http://127.0.0.1 server would be blocked when the page
+// is the deployed https site (CORS / local network access, 2026-12-21).
+await page.route(`**${gatePrefix}/**`, route => {
+  const file = decodeURIComponent(new URL(route.request().url()).pathname.slice(gatePrefix.length));
+  return route.fulfill({ path: file }).catch(() => route.fulfill({ status: 404 }));
 });
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const listFiles = async (dir, base = path.dirname(dir)) => (await Promise.all(
   (await fs.readdir(dir, { withFileTypes: true })).map(entry => {
     const full = path.join(dir, entry.name);
@@ -57,7 +57,7 @@ const listFiles = async (dir, base = path.dirname(dir)) => (await Promise.all(
 const chooseFolder = async dir => {
   if (browserName !== 'firefox') return page.setInputFiles('#own-data-input', dir);
   const files = await listFiles(dir);
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const origin = new URL(url).origin + gatePrefix;
   await page.evaluate(async ({ files, origin }) => {
     const picked = await Promise.all(files.map(async ({ full, relative }) => {
       const blob = await (await fetch(origin + full.split('/').map(encodeURIComponent).join('/'))).blob();
@@ -236,6 +236,5 @@ try {
   await fs.writeFile(path.join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result, null, 2));
   await browser.close();
-  server.close();
   process.exit(result.status === 'pass' ? 0 : 1);
 }

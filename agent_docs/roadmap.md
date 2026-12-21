@@ -1224,10 +1224,15 @@ the password-protected plan below.
 - [x] Choose the host: Cloudflare Pages (owner, 2026-12-21), published only
   from a version tag or a manual run by `.github/workflows/release.yml`;
   setup in `docs/release/cloudflare-pages.md`.
-- [ ] Deploy the own-data package (waits for the owner's Cloudflare project,
-  token and repository secrets).
-- [ ] Run the `own-data.mjs` gate against the deployed URL in Chromium and
-  Firefox.
+- [x] Deploy the own-data package: https://rebellion-reborn.pages.dev
+  (2026-12-21, manual run 50750909776 of commit b02a83d80, version
+  `main-b02a83d80`). The first run 50749777862 showed that Pages answers
+  missing paths with the page (status 200); the release now adds a
+  `404.html`.
+- [x] Run the `own-data.mjs` gate against the deployed URL in Chromium and
+  Firefox: both pass (2026-12-21; Chromium 158, Firefox 161). In Firefox
+  the gate now serves the picked folder on the page's origin.
+- [ ] Tag the first version (`v1.0`) when the owner decides.
 
 Superseded 2026-11-25 (kept for reference, not planned):
 
