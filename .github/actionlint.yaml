@@ -1,0 +1,4 @@
+self-hosted-runner:
+  # The owner's machine (.github/workflows/gates.yml).
+  labels:
+    - rebellion-gates

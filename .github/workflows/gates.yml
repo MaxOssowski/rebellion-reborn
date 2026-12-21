@@ -1,0 +1,73 @@
+# The full gate batch (tools/interface-parity/batch/batch.sh) on the owner's
+# machine, the only place with the original game. Owner decisions
+# 2026-12-21 (tracker platform item 6, option B):
+# - a self-hosted runner under the owner's account, label rebellion-gates;
+# - every night, only when main changed since the last green batch, and by
+#   hand (Run workflow); never on pull requests, so the runner only ever
+#   runs code from this repository's main;
+# - only text goes back to GitHub (the step summary): the gates'
+#   screenshots show the original game's art and stay on the machine.
+# Setup: docs/release/gates-runner.md.
+name: Gates
+
+on:
+  schedule:
+    # 23:30 UTC = 00:30 in Poland (winter), 01:30 (summer).
+    - cron: '30 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gates
+  cancel-in-progress: false
+
+jobs:
+  batch:
+    name: Full gate batch
+    runs-on: [self-hosted, linux, rebellion-gates]
+    timeout-minutes: 360
+    steps:
+      - name: Main changed since the last green batch
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh run list -R "$GITHUB_REPOSITORY" --workflow gates.yml --status success \
+            --json headSha -q '.[0].headSha' -L 1 || true)"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" = "$GITHUB_SHA" ]; then
+            echo "main is still $GITHUB_SHA, green in an earlier batch: nothing to do."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          # Keep target/ (incremental builds) and the linked inputs.
+          clean: false
+      - name: No other batch is running
+        # A batch runs alone (timing gates fail under load); wait up to 3 h
+        # for one started by hand on the machine.
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          for i in $(seq 1 36); do
+            ps aux | grep -q "[b]atch\.sh b" || exit 0
+            echo "another batch is running; waiting ($i/36)"
+            sleep 300
+          done
+          echo "::error::another batch kept running for 3 hours"
+          exit 1
+      - name: Prepare the checkout
+        if: steps.changed.outputs.skip != 'true'
+        run: bash tools/interface-parity/batch/runner-prep.sh
+      - name: Run the batch
+        if: steps.changed.outputs.skip != 'true'
+        run: |
+          mkdir -p target/claude-tmp
+          name="gh$GITHUB_RUN_NUMBER"
+          echo "BATCH_OUT=target/claude-tmp/$name-all.out" >> "$GITHUB_ENV"
+          bash tools/interface-parity/batch/batch.sh "$name" > "target/claude-tmp/$name-all.out" 2>&1 || true
+      - name: Results
+        if: steps.changed.outputs.skip != 'true' && always()
+        run: python3 tools/interface-parity/batch/summarize.py "$BATCH_OUT" "$GITHUB_STEP_SUMMARY"
