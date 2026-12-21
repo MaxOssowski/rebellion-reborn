@@ -1,0 +1,120 @@
+# Publishes the public own-data build (the engine alone, no original game
+# files) to Cloudflare Pages. Owner decisions: 2026-11-25 own-data release,
+# 2026-12-21 Cloudflare Pages, published only from a version tag (v1.0,
+# v1.0.1, ...) or a manual run, never from every push to main.
+#
+# Needs, set by the owner in the repository settings:
+#   secret   CLOUDFLARE_API_TOKEN   (scope: Account > Cloudflare Pages > Edit)
+#   secret   CLOUDFLARE_ACCOUNT_ID
+#   variable CLOUDFLARE_PAGES_PROJECT (optional, default rebellion-reborn)
+# The steps are in docs/release/cloudflare-pages.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_TOOLCHAIN: 1.99.1
+  BINARYEN_VERSION: 133
+  BINARYEN_SHA256: 2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489
+  WRANGLER_VERSION: 4.176.0
+
+jobs:
+  publish:
+    name: Build, boot and publish the own-data package
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cloudflare settings are present
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$ACCOUNT" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (docs/release/cloudflare-pages.md)"
+            exit 1
+          fi
+      - name: Version
+        # A tag names the version; a manual run uses the short commit.
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then version="$GITHUB_REF_NAME"; else version="main-${GITHUB_SHA::9}"; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --target wasm32-unknown-unknown
+          rustup default "$RUST_TOOLCHAIN"
+      - name: wasm-opt (the pinned binaryen)
+        run: |
+          archive="binaryen-version_${BINARYEN_VERSION}-x86_64-linux.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/WebAssembly/binaryen/releases/download/version_${BINARYEN_VERSION}/$archive"
+          echo "$BINARYEN_SHA256  $RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          echo "WASM_OPT=$RUNNER_TEMP/binaryen-version_${BINARYEN_VERSION}/bin/wasm-opt" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/interface-parity/package-lock.json
+      - name: Harness dependencies
+        working-directory: tools/interface-parity
+        run: npm ci --ignore-scripts
+      - name: Every crate's source
+        run: cargo fetch --locked
+      - name: Package the public build
+        # No build cache on purpose: a release is built from a clean tree.
+        run: bash scripts/package-web.sh --own-data "$VERSION"
+      - name: Unpack it into an empty folder
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          unzip -q "$GITHUB_WORKSPACE/dist/open-rebellion-web-own-data-$VERSION.zip"
+          echo "SITE=$RUNNER_TEMP/site/open-rebellion-web-own-data-$VERSION" >> "$GITHUB_ENV"
+      - name: Only the engine goes out
+        # The same list package-web.sh enforces, checked again on the folder
+        # that is uploaded: no runtime.orpk, no movies, no game files.
+        run: |
+          cd "$SITE"
+          sha256sum -c SHA256SUMS
+          extra="$(find . -type f ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
+            ! -name LICENSE.txt ! -name THIRD_PARTY_LICENSES.txt ! -name SHA256SUMS)"
+          if [ -n "$extra" ]; then echo "::error::Unexpected files: $extra"; exit 1; fi
+          # Cloudflare Pages refuses files over 25 MiB.
+          big="$(find . -type f -size +25M)"
+          if [ -n "$big" ]; then echo "::error::Files over 25 MiB: $big"; exit 1; fi
+      - name: Boot it
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: node tools/interface-parity/clean-boot.mjs "$SITE" "$RUNNER_TEMP/clean-boot"
+      - name: Keep the package, screenshots and console
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.VERSION }}
+          path: |
+            ${{ github.workspace }}/dist/open-rebellion-web-own-data-${{ env.VERSION }}.zip
+            ${{ runner.temp }}/clean-boot
+          if-no-files-found: ignore
+      - name: Publish to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'rebellion-reborn' }}
+        run: >
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy "$SITE"
+          --project-name "$PROJECT" --branch main
+          --commit-hash "$GITHUB_SHA" --commit-message "$VERSION"

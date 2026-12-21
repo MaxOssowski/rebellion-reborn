@@ -1219,8 +1219,13 @@ the password-protected plan below.
   build without it. Two builds gave identical files; the optimized WASM
   is 10.2 MB (3.95 MB gzip -9) and passes `own-data.mjs` and
   `startup-failures.mjs` in Chromium 158 and Firefox 161 (2026-12-06,
-  release review W6). Building it in CI waits for the owner.
-- [ ] Choose the host and deploy the own-data package.
+  release review W6). CI builds and boots it on every push (`ci.yml`, job
+  `package`).
+- [x] Choose the host: Cloudflare Pages (owner, 2026-12-21), published only
+  from a version tag or a manual run by `.github/workflows/release.yml`;
+  setup in `docs/release/cloudflare-pages.md`.
+- [ ] Deploy the own-data package (waits for the owner's Cloudflare project,
+  token and repository secrets).
 - [ ] Run the `own-data.mjs` gate against the deployed URL in Chromium and
   Firefox.
 

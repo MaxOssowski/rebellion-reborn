@@ -90,4 +90,6 @@ with `data/runtime.orpk` stays local, for testing, and is never deployed.
   the button.
 - `own-data.mjs` passes against the packaged folder in Chromium 157 and
   Firefox 160, the phone check included.
-- Open: the host (Cloudflare Pages or GitHub Pages; no password needed).
+- Host (owner, 2026-12-21): Cloudflare Pages, published only from a
+  version tag or a manual run (`.github/workflows/release.yml`,
+  `docs/release/cloudflare-pages.md`).
