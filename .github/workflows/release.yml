@@ -109,6 +109,20 @@ jobs:
             ${{ github.workspace }}/dist/open-rebellion-web-own-data-${{ env.VERSION }}.zip
             ${{ runner.temp }}/clean-boot
           if-no-files-found: ignore
+      - name: The Pages project exists
+        # The first run creates it, so the owner needs no Wrangler on a
+        # computer; later runs find it there.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'rebellion-reborn' }}
+        run: |
+          list="$(npx --yes "wrangler@$WRANGLER_VERSION" pages project list --json)"
+          if grep -q "\"$PROJECT\"" <<<"$list"; then
+            echo "The Pages project $PROJECT exists."
+          else
+            npx --yes "wrangler@$WRANGLER_VERSION" pages project create "$PROJECT" --production-branch main
+          fi
       - name: Publish to Cloudflare Pages
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

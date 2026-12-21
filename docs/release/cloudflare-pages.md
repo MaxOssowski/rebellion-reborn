@@ -16,26 +16,26 @@ published only from a version tag or a manual run of
    files over 25 MiB (the Pages limit).
 3. Boots the folder in Chrome with `tools/interface-parity/clean-boot.mjs`.
 4. Keeps the zip, screenshots and console as the run's artifact.
-5. Uploads the folder with `wrangler pages deploy` (version pinned in the
-   workflow) to the production branch `main` of the Pages project.
+5. Creates the Pages project if it is missing, then uploads the folder
+   with `wrangler pages deploy` (version pinned in the workflow) to the
+   production branch `main` of the Pages project.
 
 No game data, `runtime.orpk` or movie can reach the upload: the package
 script and step 2 both refuse them.
 
 ## One-time setup (owner)
 
-1. In the Cloudflare dashboard create a Pages project by direct upload,
-   named `rebellion-reborn`, production branch `main`. Or, with Wrangler:
-   `npx wrangler pages project create rebellion-reborn --production-branch main`.
-   Another name works if the repository variable
-   `CLOUDFLARE_PAGES_PROJECT` holds it.
+1. Nothing to create by hand: the workflow's first run creates the Pages
+   project `rebellion-reborn` (production branch `main`) when it is missing.
+   Another name works if the repository variable `CLOUDFLARE_PAGES_PROJECT`
+   holds it. Everything below can be done from a phone's browser.
 2. Create an API token with only **Account > Cloudflare Pages > Edit** for
    that account (My Profile > API Tokens > Create Custom Token).
 3. In GitHub, Settings > Secrets and variables > Actions, add the secrets
-   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the account id is on
-   the dashboard's right column). They may also live in the `production`
-   environment, which the job uses; a protection rule there makes every
-   publish wait for the owner's approval.
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (the account id is the
+   32-character part of the dashboard's address after
+   dash.cloudflare.com/). They may also live in the `production` environment, which
+   the job uses; a protection rule there makes every publish wait for the owner's approval.
 
 Credentials never go in Git (CLAUDE.md).
 
