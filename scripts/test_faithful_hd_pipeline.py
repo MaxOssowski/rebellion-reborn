@@ -429,5 +429,122 @@ class AdvisorFamilyTests(unittest.TestCase):
                 t302.AUTHORED_FAMILIES = original_families
 
 
+class FakePaintedModel(PIPELINE.PaintedModel):
+    """Stands in for Real-ESRGAN: a fixed colour (or one per run) at 4x."""
+
+    def __init__(self, colours=((255, 255, 255),)):
+        self.tool_sha256 = "1" * 64
+        self.model_sha256 = "2" * 64
+        self.param_sha256 = "3" * 64
+        self.colours = list(colours)
+        self.runs = 0
+
+    def run_many(self, images):
+        colour = self.colours[min(self.runs, len(self.colours) - 1)]
+        self.runs += 1
+        return [Image.new("RGB", (i.width * 4, i.height * 4), colour) for i in images]
+
+
+def black_edata(root: Path, resource_id: int = 74) -> Path:
+    source_root = root / "EData"
+    source_root.mkdir(parents=True)
+    image = Image.new("P", (2, 2))
+    image.putpalette([0] * 768)
+    image.save(source_root / f"EDATA.{resource_id:03}", format="BMP")
+    return source_root
+
+
+class PaintedRouteTests(unittest.TestCase):
+    def generate_painted(self, root: Path, model) -> tuple[int, Path]:
+        source_root = black_edata(root)
+        manifest_path = root / "hd" / "manifest.json"
+        jobs = PIPELINE.edata_jobs(source_root, root / "hd")
+        with contextlib.redirect_stdout(io.StringIO()):
+            result = PIPELINE.generate(jobs, manifest_path, False, None, model)
+        return result, manifest_path
+
+    def test_a_painted_picture_is_seventy_percent_model_over_lanczos(self):
+        # Style C (owner, 2026-11-23; 2026-11-22-pilot.md): 70% model, 30% Lanczos.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.generate_painted(root, FakePaintedModel())
+            with Image.open(root / "hd" / "EData" / "EDATA_074.png") as output:
+                self.assertEqual(output.size, (8, 8))
+                self.assertEqual(output.mode, "RGB")
+                self.assertEqual(output.getpixel((3, 3)), (178, 178, 178))
+
+    def test_a_painted_picture_starts_unapproved_and_verifies_with_its_model(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            generated, manifest_path = self.generate_painted(root, FakePaintedModel())
+            with contextlib.redirect_stdout(io.StringIO()):
+                verified = PIPELINE.verify(manifest_path)
+            record = json.loads(manifest_path.read_text(encoding="utf-8"))["assets"][
+                "edata/EDATA_074"
+            ]
+            self.assertEqual((generated, verified), (0, 0))
+            self.assertFalse(record["approved"])
+            self.assertEqual(record["route"]["method"], PIPELINE.PAINTED_METHOD)
+            self.assertEqual(record["route"]["model_sha256"], "2" * 64)
+            self.assertEqual(record["route"]["model_weight"], 0.7)
+            self.assertTrue(record["gates"]["repeat_identical"])
+
+    def test_a_painted_record_whose_blend_changed_fails_verification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, manifest_path = self.generate_painted(root, FakePaintedModel())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["assets"]["edata/EDATA_074"]["route"]["model_weight"] = 1.0
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                io.StringIO()
+            ) as errors:
+                verified = PIPELINE.verify(manifest_path)
+            self.assertEqual(verified, 1)
+            self.assertIn("not style C", errors.getvalue())
+
+    def test_a_painted_record_without_identical_runs_fails_verification(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, manifest_path = self.generate_painted(root, FakePaintedModel())
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["assets"]["edata/EDATA_074"]["gates"]["repeat_identical"] = False
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                io.StringIO()
+            ):
+                self.assertEqual(PIPELINE.verify(manifest_path), 1)
+
+    def test_two_different_model_runs_stop_the_picture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(RuntimeError, "two model runs differ"):
+                self.generate_painted(
+                    Path(directory), FakePaintedModel(((255, 255, 255), (0, 0, 0)))
+                )
+
+    def test_the_painted_route_refuses_interface_art(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "ui" / "common-dll" / "BMP" / "10001.bmp"
+            source.parent.mkdir(parents=True)
+            indexed_bmp(source)
+            jobs = PIPELINE.ui_jobs(root / "ui", root / "hd", "common-dll")
+            with self.assertRaisesRegex(ValueError, "only for"):
+                PIPELINE.generate(jobs, root / "hd" / "manifest.json", False, None,
+                                  FakePaintedModel())
+
+    def test_a_nearest_run_does_not_take_a_painted_record_as_its_own(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            _, manifest_path = self.generate_painted(root, FakePaintedModel())
+            jobs = PIPELINE.edata_jobs(root / "EData", root / "hd")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                io.StringIO()
+            ) as errors:
+                result = PIPELINE.generate(jobs, manifest_path, False, None)
+            self.assertEqual(result, 1)
+            self.assertIn("UNAPPROVED edata/EDATA_074", errors.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,9 +5,12 @@
 # ///
 """Generate and verify manifest-governed faithful-HD assets.
 
-This is the deterministic Tier 1 route. It preserves indexed palettes and uses
-nearest-neighbor 4x scaling. Learned-model candidates belong in a later,
-separately measured Tier 2 adapter and must produce the same manifest shape.
+Tier 1 is the deterministic route for interface art: it preserves indexed
+palettes and uses nearest-neighbor 4x scaling. Tier 2 is the painted route for
+the encyclopedia pictures only: style C (owner, 2026-11-23), Real-ESRGAN
+x4plus blended 70/30 with Lanczos 4x, run twice per picture and accepted only
+when both runs give the same bytes. It records the tool's and the model's
+hashes in the same manifest shape.
 
 Generated assets are never runtime-eligible until an explicit review records
 ``approved: true`` with a reviewer and evidence path.
@@ -20,6 +23,8 @@ import hashlib
 import json
 import os
 import platform
+import subprocess
+import tempfile
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +52,94 @@ RESOURCE_TYPES = ("BMP", "TYPE302")
 ADVISOR_FAMILY_TRANSFORM = "deterministic-family-transform"
 ADVISOR_CADENCE_SECONDS = 0.15
 SPRITES_DIR = Path(__file__).resolve().parent / "sprites"
+# Tier 2, painted pictures (docs/plans/2026-09-10-faithful-hd-pipeline/
+# 2026-11-22-pilot.md): style C = 70% Real-ESRGAN x4plus + 30% Lanczos 4x.
+PAINTED_METHOD = "realesrgan-x4plus-lanczos-blend"
+PAINTED_TIER = 2
+PAINTED_MODEL_WEIGHT = 0.7
+PAINTED_MODULES = ("EDATA",)
+# One tile covers a whole 400x200 encyclopedia picture: no seams, and the
+# result does not depend on the GPU's memory (tile 0 = chosen by memory).
+PAINTED_TILE = 512
+DEFAULT_REALESRGAN = Path.home() / "tools" / "realesrgan-ncnn"
+
+
+class PaintedModel:
+    """realesrgan-ncnn-vulkan with one model, identified by the hashes of the
+    tool and the model files."""
+
+    name = "realesrgan-x4plus"
+
+    def __init__(self, root: Path) -> None:
+        self.tool = root / "realesrgan-ncnn-vulkan"
+        self.models = root / "models"
+        self.tool_sha256 = sha256_file(self.tool)
+        self.model_sha256 = sha256_file(self.models / f"{self.name}.bin")
+        self.param_sha256 = sha256_file(self.models / f"{self.name}.param")
+
+    def run_many(self, images: list[Image.Image]) -> list[Image.Image]:
+        """One call of the tool for every picture: each call spends seconds
+        preparing the model on the GPU, the pictures a fraction of that."""
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "in"
+            output = Path(directory) / "out"
+            source.mkdir()
+            output.mkdir()
+            for index, image in enumerate(images):
+                image.save(source / f"{index:05}.png", format="PNG")
+            subprocess.run(
+                [str(self.tool), "-i", str(source), "-o", str(output), "-n", self.name,
+                 "-m", str(self.models), "-s", str(SCALE), "-t", str(PAINTED_TILE)],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            results = []
+            for index in range(len(images)):
+                with Image.open(output / f"{index:05}.png") as result:
+                    results.append(result.convert("RGB"))
+            return results
+
+
+def painted_route(model: PaintedModel) -> dict[str, Any]:
+    return {
+        "profile": PROFILE,
+        "tier": PAINTED_TIER,
+        "method": PAINTED_METHOD,
+        "scale": SCALE,
+        "deterministic": True,
+        "model_name": model.name,
+        "model_sha256": model.model_sha256,
+        "model_param_sha256": model.param_sha256,
+        "tool_sha256": model.tool_sha256,
+        "tile": PAINTED_TILE,
+        "model_weight": PAINTED_MODEL_WEIGHT,
+        "device": "vulkan",
+        "implementation_sha256": sha256_file(Path(__file__)),
+    }
+
+
+def painted_upscale_many(
+    jobs: list["AssetJob"], model: PaintedModel
+) -> list[tuple[Image.Image, Image.Image, bool]]:
+    """Style C for each picture: the model's 4x blended over Lanczos 4x. The
+    model runs twice over all of them; the third value of each result says
+    whether both runs gave the same picture."""
+    originals = [load_logical(job) for job in jobs]
+    rgbs = [original.convert("RGB") for original in originals]
+    firsts = model.run_many(rgbs)
+    seconds = model.run_many(rgbs)
+    results = []
+    for job, original, rgb, first, second in zip(jobs, originals, rgbs, firsts, seconds):
+        size = (rgb.width * SCALE, rgb.height * SCALE)
+        if first.size != size:
+            raise RuntimeError(f"{job.key}: the model gave {first.size}, not {size}")
+        lanczos = rgb.resize(size, resample=Image.Resampling.LANCZOS)
+        upscaled = Image.blend(lanczos, first, PAINTED_MODEL_WEIGHT)
+        job.output.parent.mkdir(parents=True, exist_ok=True)
+        temporary = job.output.with_suffix(job.output.suffix + ".tmp")
+        upscaled.save(temporary, format="PNG", optimize=False, compress_level=9)
+        os.replace(temporary, job.output)
+        results.append((original, upscaled, first.tobytes() == second.tobytes()))
+    return results
 
 
 def _type302():
@@ -284,10 +377,12 @@ def build_record(
     original: Image.Image,
     upscaled: Image.Image,
     shimmer: int | None = None,
+    painted: PaintedModel | None = None,
+    repeat_identical: bool = False,
 ) -> dict[str, Any]:
     module_path = job.module_source if job.module_source and job.module_source.is_file() else None
     advisor = job.resource_type == "TYPE302"
-    route = {
+    route = painted_route(painted) if painted else {
         "profile": PROFILE,
         "tier": 1,
         "method": METHOD,
@@ -310,14 +405,17 @@ def build_record(
         "mode": original.mode,
         "transparency": transparency_record(original),
     }
-    gates: dict[str, Any] = {
-        "exact_nearest_reconstruction": (
-            exact_nearest_match_image(original, job.output)
-            if advisor
-            else exact_nearest_match(job.source, job.output)
-        ),
-        "human_review": "pending",
-    }
+    if painted:
+        gates: dict[str, Any] = {"repeat_identical": repeat_identical, "human_review": "pending"}
+    else:
+        gates = {
+            "exact_nearest_reconstruction": (
+                exact_nearest_match_image(original, job.output)
+                if advisor
+                else exact_nearest_match(job.source, job.output)
+            ),
+            "human_review": "pending",
+        }
     if advisor:
         source["anchor_path"] = relative_path(job.chain[0])
         source["anchor_sha256"] = sha256_file(job.chain[0])
@@ -344,8 +442,10 @@ def build_record(
         },
         "source": source,
         "classification": {
-            "family": job.family or "unclassified",
-            "protected_masks": ["palette-indices"] if original.mode == "P" else [],
+            "family": "painted" if painted else (job.family or "unclassified"),
+            "protected_masks": (
+                ["palette-indices"] if original.mode == "P" and not painted else []
+            ),
         },
         "route": {**route, "config_sha256": canonical_digest(route)},
         "output": {
@@ -450,8 +550,18 @@ def edata_jobs(source_root: Path, output_root: Path) -> Iterable[AssetJob]:
         )
 
 
-def matching_record(job: AssetJob, record: dict[str, Any] | None) -> bool:
+def matching_record(
+    job: AssetJob, record: dict[str, Any] | None, painted: PaintedModel | None = None
+) -> bool:
     if not isinstance(record, dict) or not job.output.exists():
+        return False
+    route = record.get("route", {})
+    if painted is not None and route != {
+        **painted_route(painted),
+        "config_sha256": canonical_digest(painted_route(painted)),
+    }:
+        return False
+    if painted is None and route.get("method") == PAINTED_METHOD:
         return False
     source_record = record.get("source")
     output_record = record.get("output")
@@ -478,7 +588,11 @@ def matching_record(job: AssetJob, record: dict[str, Any] | None) -> bool:
 
 
 def generate(
-    jobs: Iterable[AssetJob], manifest_path: Path, force: bool, limit: int | None
+    jobs: Iterable[AssetJob],
+    manifest_path: Path,
+    force: bool,
+    limit: int | None,
+    painted: PaintedModel | None = None,
 ) -> int:
     manifest = load_manifest(manifest_path)
     manifest["generator"] = empty_manifest()["generator"]
@@ -493,9 +607,12 @@ def generate(
     skipped = 0
     blocked = 0
     previous_frame: dict[str, tuple[Image.Image, Image.Image] | None] = {}
+    painted_jobs: list[AssetJob] = []
     for job in selected:
         existing = manifest["assets"].get(job.key)
-        if matching_record(job, existing) and not force:
+        if painted and job.module not in PAINTED_MODULES:
+            raise ValueError(f"the painted route is only for {PAINTED_MODULES}, not {job.key}")
+        if matching_record(job, existing, painted) and not force:
             skipped += 1
             if job.family:
                 with Image.open(job.output) as existing_output:
@@ -510,6 +627,9 @@ def generate(
             blocked += 1
             continue
 
+        if painted:
+            painted_jobs.append(job)
+            continue
         if job.resource_type == "TYPE302":
             original = load_logical(job)
             upscaled = nearest_upscale_image(original, job.output)
@@ -525,6 +645,17 @@ def generate(
             raise RuntimeError(f"exact reconstruction failed for {job.key}")
         manifest["assets"][job.key] = record
         generated += 1
+
+    if painted and painted_jobs:
+        for job, (original, upscaled, identical) in zip(
+            painted_jobs, painted_upscale_many(painted_jobs, painted)
+        ):
+            if not identical:
+                raise RuntimeError(f"two model runs differ for {job.key}")
+            manifest["assets"][job.key] = build_record(
+                job, original, upscaled, painted=painted, repeat_identical=True
+            )
+            generated += 1
 
     write_manifest(manifest_path, manifest)
     print(f"generated={generated} skipped={skipped} blocked={blocked}")
@@ -659,13 +790,18 @@ def verify_record(record: dict[str, Any], key: str | None = None) -> str | None:
             return "source module hash mismatch"
     elif module_hash is not None:
         return "source module path is missing"
-    if route.get("profile") != PROFILE or route.get("method") != METHOD:
+    painted = route.get("method") == PAINTED_METHOD
+    if painted:
+        route_error = verify_painted_route(route, module, advisor)
+        if route_error is not None:
+            return route_error
+    elif route.get("profile") != PROFILE or route.get("method") != METHOD:
         return "unsupported profile or route"
-    if route.get("tier") != 1 or route.get("scale") != SCALE:
+    elif route.get("tier") != 1 or route.get("scale") != SCALE:
         return "unsupported tier or scale"
-    if route.get("deterministic") is not True or route.get("device") != "cpu":
+    elif route.get("deterministic") is not True or route.get("device") != "cpu":
         return "deterministic route metadata mismatch"
-    if route.get("model_sha256") is not None:
+    elif route.get("model_sha256") is not None:
         return "deterministic nearest route must not name a model"
     if not valid_sha256(route.get("implementation_sha256")):
         return "implementation SHA-256 is invalid"
@@ -701,7 +837,13 @@ def verify_record(record: dict[str, Any], key: str | None = None) -> str | None:
                 return "output image metadata mismatch"
             if output_image.format != "PNG":
                 return "output format mismatch"
-            reconstructed = exact_nearest_match_image(source_image, output)
+            if painted:
+                reconstructed = output_image.size == (
+                    source_image.width * SCALE,
+                    source_image.height * SCALE,
+                ) and output_image.mode == "RGB"
+            else:
+                reconstructed = exact_nearest_match_image(source_image, output)
     except (OSError, ValueError):
         return "source or output image cannot be decoded"
     if output_record.get("format") != "png":
@@ -710,6 +852,12 @@ def verify_record(record: dict[str, Any], key: str | None = None) -> str | None:
         return "output color-space metadata mismatch"
     if output_record.get("alpha_mode") != "straight":
         return "output alpha-mode metadata mismatch"
+    if painted:
+        if not reconstructed:
+            return "painted output is not an RGB picture 4x the source"
+        if gates.get("repeat_identical") is not True:
+            return "the two model runs were not recorded identical"
+        return None
     if not reconstructed:
         return "nearest reconstruction mismatch"
     if gates.get("exact_nearest_reconstruction") is not True:
@@ -764,6 +912,25 @@ def verify_advisor_gates(gates: dict[str, Any], source_record: dict[str, Any]) -
     return None
 
 
+def verify_painted_route(route: dict[str, Any], module: str, advisor: bool) -> str | None:
+    if advisor or module not in PAINTED_MODULES:
+        return "the painted route is only for encyclopedia pictures"
+    if route.get("profile") != PROFILE or route.get("tier") != PAINTED_TIER:
+        return "unsupported profile or tier for the painted route"
+    if route.get("scale") != SCALE or route.get("tile") != PAINTED_TILE:
+        return "unsupported scale or tile for the painted route"
+    if route.get("model_weight") != PAINTED_MODEL_WEIGHT:
+        return "the painted route's blend is not style C"
+    if route.get("deterministic") is not True or route.get("device") != "vulkan":
+        return "painted route metadata mismatch"
+    if route.get("model_name") != PaintedModel.name:
+        return "the painted route names another model"
+    for field in ("model_sha256", "model_param_sha256", "tool_sha256"):
+        if not valid_sha256(route.get(field)):
+            return f"painted route {field} is invalid"
+    return None
+
+
 def valid_sha256(value: Any) -> bool:
     return (
         isinstance(value, str)
@@ -785,6 +952,11 @@ def build_parser() -> argparse.ArgumentParser:
     generate_parser.add_argument("--module-root", type=Path, default=DEFAULT_MODULE_ROOT)
     generate_parser.add_argument("--limit", type=int)
     generate_parser.add_argument("--force", action="store_true")
+    generate_parser.add_argument(
+        "--route", choices=["nearest", "painted-c"], default="nearest",
+        help="painted-c: style C for --kind edata (Real-ESRGAN x4plus + Lanczos)",
+    )
+    generate_parser.add_argument("--realesrgan", type=Path, default=DEFAULT_REALESRGAN)
 
     subparsers.add_parser("verify")
 
@@ -815,7 +987,12 @@ def main() -> int:
             raise ValueError("--dll applies only to --kind ui")
         source_root = (args.source or DEFAULT_EDATA_SOURCE).resolve()
         jobs = edata_jobs(source_root, output_root)
-    return generate(jobs, manifest_path, args.force, args.limit)
+    painted = None
+    if args.route == "painted-c":
+        if args.kind != "edata":
+            raise ValueError("--route painted-c applies only to --kind edata")
+        painted = PaintedModel(args.realesrgan.resolve())
+    return generate(jobs, manifest_path, args.force, args.limit, painted)
 
 
 if __name__ == "__main__":
