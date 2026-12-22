@@ -1369,7 +1369,8 @@ async fn main() {
     #[cfg(target_arch = "wasm32")]
     let gdata_path = PathBuf::from("data/base");
 
-    let asset_render_profile = configured_asset_render_profile();
+    #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+    let mut asset_render_profile = configured_asset_render_profile();
     macroquad::logging::info!("[assets] render_profile={}", asset_render_profile.as_str());
 
     #[cfg(target_arch = "wasm32")]
@@ -3051,6 +3052,21 @@ async fn main() {
         {
             // F6 (case 0x75) opens the Message Index on All.
             message_index_key = is_key_pressed(KeyCode::F6);
+            // F12 switches between the original pictures and the reviewed
+            // HD ones (owner, 2026-12-22; not an original key: the strategy
+            // key switch of FUN_00422ce0 answers F1..F7 only, and F12 is
+            // the tactical view's, FUN_0059b730). Pictures without an
+            // approved HD version stay original.
+            #[cfg(not(target_arch = "wasm32"))]
+            if is_key_pressed(KeyCode::F12) {
+                asset_render_profile = asset_render_profile.toggled();
+                enc_state.set_asset_profile(asset_render_profile);
+                bmp_cache.set_render_profile(asset_render_profile);
+                macroquad::logging::info!(
+                    "[assets] render_profile={}",
+                    asset_render_profile.as_str()
+                );
+            }
             if is_key_pressed(KeyCode::R) {
                 map_state = GalaxyMapState::default();
             }

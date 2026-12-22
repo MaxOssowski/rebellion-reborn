@@ -133,6 +133,16 @@ impl AssetRenderProfile {
     const fn allows_hd(self) -> bool {
         matches!(self, Self::FaithfulHd)
     }
+
+    /// The other profile: the switch between the original pictures and the
+    /// reviewed HD ones (owner, 2026-12-22).
+    #[must_use]
+    pub const fn toggled(self) -> Self {
+        match self {
+            Self::OriginalParity => Self::FaithfulHd,
+            Self::FaithfulHd => Self::OriginalParity,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -2861,6 +2871,18 @@ pub(crate) mod tests {
         }"#;
 
         assert!(approved_hd_assets_from_bytes(manifest).is_err());
+    }
+
+    #[test]
+    fn the_switch_turns_original_pictures_into_hd_and_back() {
+        assert_eq!(
+            AssetRenderProfile::OriginalParity.toggled(),
+            AssetRenderProfile::FaithfulHd
+        );
+        assert_eq!(
+            AssetRenderProfile::FaithfulHd.toggled(),
+            AssetRenderProfile::OriginalParity
+        );
     }
 
     #[test]
