@@ -38,6 +38,11 @@ pub struct Settings {
     pub effects_volume: f32,
     /// The window's flag word, in the original's `DisplayOpts` layout.
     pub display_options: u32,
+    /// port: the main menu's Keep Messages chip (owner, 2026-12-22): no
+    /// Message Log message expires. Not an original setting; settings
+    /// stored before it read as off.
+    #[serde(default)]
+    pub keep_messages: bool,
 }
 
 impl Settings {
@@ -122,7 +127,15 @@ mod tests {
             music_volume: 0.49,
             effects_volume: 1.0,
             display_options: display::MUSIC | display::PLANET | display::HOLOCUBE,
+            keep_messages: true,
         }
+    }
+
+    #[test]
+    fn settings_stored_before_the_keep_messages_chip_read_it_as_off() {
+        let old =
+            decode(r#"{"music_volume":0.5,"effects_volume":0.5,"display_options":256}"#).unwrap();
+        assert!(!old.keep_messages);
     }
 
     #[test]

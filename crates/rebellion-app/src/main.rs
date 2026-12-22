@@ -264,6 +264,7 @@ const fn new_game_cutscene(alliance: bool) -> &'static str {
 fn current_settings(
     audio: &AudioVolumeState,
     options: &GameOptionsState,
+    keep_messages: bool,
 ) -> rebellion_data::settings::Settings {
     use rebellion_data::settings::display;
     let flags = [
@@ -281,6 +282,7 @@ fn current_settings(
             .into_iter()
             .filter(|(set, _)| *set)
             .fold(0, |word, (_, bit)| word | bit),
+        keep_messages,
     }
 }
 
@@ -1796,6 +1798,7 @@ async fn main() {
         .flatten();
     if let Some(settings) = stored_settings {
         apply_settings(&settings, &mut audio_vol, &mut game_options_state);
+        main_menu_state.keep_messages = settings.keep_messages;
     }
     let mut quit_requested = false;
     let sounds_dir = PathBuf::from("data/sounds");
@@ -3880,6 +3883,9 @@ async fn main() {
                             game_mode = GameMode::MultiplayerSetup;
                             macroquad::logging::info!("[main_menu] destination=multiplayer_setup");
                         }
+                        MainMenuAction::KeepMessages(keep) => {
+                            macroquad::logging::info!("[messages] keep_all={}", keep);
+                        }
                         MainMenuAction::ToggleMusic => {
                             audio_vol.toggle_music();
                             macroquad::logging::info!(
@@ -4917,6 +4923,7 @@ async fn main() {
                                     && pictures::idle_yard(&world, system, area).is_some()
                             };
                         msg_log.set_index_open(message_index.is_some(), &idle);
+                        msg_log.set_keep_all(main_menu_state.keep_messages);
                         msg_log.expire_if_due(&idle);
                     }
                     #[cfg(all(target_arch = "wasm32", feature = "interface-test-fixtures"))]
@@ -9437,7 +9444,11 @@ async fn main() {
         }
 
         if persist_settings {
-            let settings = current_settings(&audio_vol, &game_options_state);
+            let settings = current_settings(
+                &audio_vol,
+                &game_options_state,
+                main_menu_state.keep_messages,
+            );
             if stored_settings != Some(settings) {
                 if let Err(error) = rebellion_data::settings::store(&saves_dir, &settings) {
                     macroquad::logging::warn!("[settings] store failed: {}", error);
@@ -9777,7 +9788,7 @@ mod settings_tests {
         let mut options = GameOptionsState::default();
         options.show_planet = false;
         options.display_holocube = false;
-        let stored = current_settings(&audio, &options);
+        let stored = current_settings(&audio, &options, true);
         assert_eq!(
             stored.display_options,
             display::STARFIELD | display::PYROTECHNICS | display::HIGH_DETAIL
@@ -9786,11 +9797,14 @@ mod settings_tests {
         let (mut restored_audio, mut restored) =
             (AudioVolumeState::default(), GameOptionsState::default());
         apply_settings(&stored, &mut restored_audio, &mut restored);
-        assert_eq!(current_settings(&restored_audio, &restored), stored);
+        assert_eq!(
+            current_settings(&restored_audio, &restored, stored.keep_messages),
+            stored
+        );
         assert!(restored_audio.music_muted && restored_audio.dirty);
         audio.music_muted = false;
         options.show_planet = true;
-        let flipped = current_settings(&audio, &options);
+        let flipped = current_settings(&audio, &options, false);
         assert!(flipped.shows(display::MUSIC) && flipped.shows(display::PLANET));
     }
 }

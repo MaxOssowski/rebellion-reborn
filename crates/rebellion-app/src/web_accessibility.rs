@@ -21,6 +21,7 @@ extern "C" {
         galaxy_size: u32,
         headquarters_only: u32,
         music_enabled: u32,
+        keep_messages: u32,
     );
 }
 
@@ -88,6 +89,7 @@ pub fn sync_menu(active: bool, state: &MainMenuState, music_enabled: bool) {
             galaxy_size.index() as u32,
             state.headquarters_only as u32,
             music_enabled as u32,
+            state.keep_messages as u32,
         );
     }
 }

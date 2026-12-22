@@ -23,6 +23,8 @@ pub const ORIGINAL_CONTROL_COUNT: usize = 14;
 pub const MUSIC_TOGGLE_RECT: LogicalRect = LogicalRect::new(594.0, 10.0, 30.0, 22.0);
 /// The Fleet Registry chip, a port extension, left of the music toggle.
 pub const FLEET_REGISTRY_RECT: LogicalRect = LogicalRect::new(558.0, 10.0, 30.0, 22.0);
+/// The Keep Messages chip, a port extension, left of the Fleet Registry.
+pub const KEEP_MESSAGES_RECT: LogicalRect = LogicalRect::new(522.0, 10.0, 30.0, 22.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -46,6 +48,10 @@ pub enum MainMenuControl {
     /// Rebellion Reborn extension: opens the Fleet Registry
     /// (`crate::fleet_registry`); not present in the 1998 cockpit.
     FleetRegistry,
+    /// Rebellion Reborn extension (owner, 2026-12-22): keeps every Message
+    /// Log message until the player deletes it; not present in the 1998
+    /// cockpit.
+    KeepMessages,
 }
 
 impl MainMenuControl {
@@ -70,7 +76,7 @@ impl MainMenuControl {
             Self::SmallGalaxy => Some(0x100f),
             Self::MediumGalaxy => Some(0x100e),
             Self::LargeGalaxy => Some(0x100d),
-            Self::MusicToggle | Self::FleetRegistry => None,
+            Self::MusicToggle | Self::FleetRegistry | Self::KeepMessages => None,
         }
     }
 
@@ -106,6 +112,7 @@ impl MainMenuControl {
             Self::Quit => "Quit",
             Self::MusicToggle => "Menu music",
             Self::FleetRegistry => "Fleet registry",
+            Self::KeepMessages => "Keep messages",
         }
     }
 }
@@ -195,6 +202,7 @@ pub const CONTROL_RECTS: &[(MainMenuControl, LogicalRect)] = &[
     ),
     (MainMenuControl::MusicToggle, MUSIC_TOGGLE_RECT),
     (MainMenuControl::FleetRegistry, FLEET_REGISTRY_RECT),
+    (MainMenuControl::KeepMessages, KEEP_MESSAGES_RECT),
 ];
 
 /// Persistent selections and animation state for the cockpit menu.
@@ -208,6 +216,9 @@ pub struct MainMenuState {
     pub headquarters_only: bool,
     /// How the next new game names its fleets, set in the Fleet Registry.
     pub fleet_naming: FleetNaming,
+    /// The Keep Messages chip: no Message Log message expires. A setting of
+    /// the player's, stored with the Game Options.
+    pub keep_messages: bool,
     registry: Option<FleetRegistryState>,
     hovered: Option<MainMenuControl>,
     hover_started_at: f64,
@@ -226,6 +237,7 @@ impl Default for MainMenuState {
             lever_returning: false,
             headquarters_only: false,
             fleet_naming: FleetNaming::Original,
+            keep_messages: false,
             registry: None,
             hovered: None,
             hover_started_at: 0.0,
@@ -245,11 +257,13 @@ impl MainMenuState {
     /// `+0xec` to 1, the values the first menu shows. So the selections of
     /// the game just left are gone (A0 2026-11-16-edited-saves x-43: "Standard
     /// Game" after a Headquarters Victory game's ending). The Fleet
-    /// Registry's naming, a port extension, is kept.
+    /// Registry's naming and the Keep Messages chip, port extensions, are
+    /// kept.
     #[must_use]
     pub fn rebuilt(&self) -> Self {
         Self {
             fleet_naming: self.fleet_naming,
+            keep_messages: self.keep_messages,
             ..Self::default()
         }
     }
@@ -311,6 +325,8 @@ pub enum MainMenuAction {
     Multiplayer,
     Quit,
     ToggleMusic,
+    /// The Keep Messages chip changed to this.
+    KeepMessages(bool),
 }
 
 #[must_use]
@@ -343,6 +359,12 @@ pub fn fleet_registry_rect(canvas: Rect) -> Rect {
     extension_rect(canvas, FLEET_REGISTRY_RECT)
 }
 
+/// The Keep Messages chip's device-pixel-aligned bounds.
+#[must_use]
+pub fn keep_messages_rect(canvas: Rect) -> Rect {
+    extension_rect(canvas, KEEP_MESSAGES_RECT)
+}
+
 fn extension_rect(canvas: Rect, logical: LogicalRect) -> Rect {
     let rect = control_rect(canvas, logical);
     Rect::from_min_max(
@@ -370,6 +392,9 @@ pub fn hit_test(canvas: Rect, pointer: Pos2) -> Option<MainMenuControl> {
     if fleet_registry_rect(canvas).contains(pointer) {
         return Some(MainMenuControl::FleetRegistry);
     }
+    if keep_messages_rect(canvas).contains(pointer) {
+        return Some(MainMenuControl::KeepMessages);
+    }
     let logical = logical_pointer(canvas, pointer)?;
     CONTROL_RECTS[..ORIGINAL_CONTROL_COUNT]
         .iter()
@@ -393,6 +418,9 @@ pub fn hit_test_exact(
     }
     if fleet_registry_rect(canvas).contains(pointer) {
         return Some(MainMenuControl::FleetRegistry);
+    }
+    if keep_messages_rect(canvas).contains(pointer) {
+        return Some(MainMenuControl::KeepMessages);
     }
     let logical = logical_pointer(canvas, pointer)?;
     CONTROL_RECTS[..ORIGINAL_CONTROL_COUNT]
@@ -508,7 +536,9 @@ fn texture_for(control: MainMenuControl, state: &MainMenuState, pressed: bool, n
             }
         }
         MainMenuControl::Quit => animated(11181, 30, 10011),
-        MainMenuControl::MusicToggle | MainMenuControl::FleetRegistry => {
+        MainMenuControl::MusicToggle
+        | MainMenuControl::FleetRegistry
+        | MainMenuControl::KeepMessages => {
             unreachable!("the Rebellion Reborn extension chips use vector cockpit chrome")
         }
     }
@@ -581,6 +611,10 @@ fn activate(control: MainMenuControl, state: &mut MainMenuState) -> Option<MainM
         MainMenuControl::Quit => state.quit_question = true,
         MainMenuControl::MusicToggle => return Some(MainMenuAction::ToggleMusic),
         MainMenuControl::FleetRegistry => state.registry = Some(FleetRegistryState::new()),
+        MainMenuControl::KeepMessages => {
+            state.keep_messages = !state.keep_messages;
+            return Some(MainMenuAction::KeepMessages(state.keep_messages));
+        }
     }
     None
 }
@@ -852,6 +886,7 @@ pub fn draw_main_menu(
                 let rect = match control {
                     MainMenuControl::MusicToggle => music_toggle_rect(canvas),
                     MainMenuControl::FleetRegistry => fleet_registry_rect(canvas),
+                    MainMenuControl::KeepMessages => keep_messages_rect(canvas),
                     _ => control_rect(canvas, *logical),
                 };
                 let response = ui.interact(rect, ui.id().with(*control as u8), Sense::click());
@@ -871,6 +906,13 @@ pub fn draw_main_menu(
                             WidgetType::Button,
                             true,
                             music_enabled,
+                            control.label(),
+                        )
+                    } else if *control == MainMenuControl::KeepMessages {
+                        WidgetInfo::selected(
+                            WidgetType::Button,
+                            true,
+                            state.keep_messages,
                             control.label(),
                         )
                     } else {
@@ -900,6 +942,14 @@ pub fn draw_main_menu(
                         ui.painter(),
                         rect,
                         state.fleet_naming == FleetNaming::Canonical,
+                        state.hovered == Some(*control),
+                        response.is_pointer_button_down_on(),
+                    );
+                } else if *control == MainMenuControl::KeepMessages {
+                    draw_keep_messages_chip(
+                        ui.painter(),
+                        rect,
+                        state.keep_messages,
                         state.hovered == Some(*control),
                         response.is_pointer_button_down_on(),
                     );
@@ -1024,14 +1074,14 @@ pub fn draw_main_menu(
 
 /// The Fleet Registry chip: the music toggle's housing, a three-line
 /// registry glyph, and a lamp lit while canonical names are chosen.
-fn draw_registry_chip(
+/// The extension chips' housing: a bevelled plate with a dark aperture.
+/// Returns the chip's scale and its glyph colour.
+fn draw_chip_housing(
     painter: &egui::Painter,
     rect: Rect,
-    canonical: bool,
     hovered: bool,
     pressed: bool,
-) {
-    let painter = painter.with_clip_rect(rect);
+) -> (f32, Color32) {
     let scale = rect.width() / 30.0;
     let stroke = scale.max(1.0);
     painter.rect_filled(rect, scale, Color32::from_rgb(166, 180, 176));
@@ -1045,7 +1095,6 @@ fn draw_registry_chip(
     ));
     let aperture = rect.shrink(3.0 * scale);
     painter.rect_filled(aperture, 0.5 * scale, Color32::from_rgb(8, 10, 14));
-    let offset = if pressed { scale } else { 0.0 };
     let alpha = if pressed {
         90
     } else if hovered {
@@ -1053,7 +1102,37 @@ fn draw_registry_chip(
     } else {
         200
     };
-    let glyph = Color32::from_rgba_unmultiplied(80, 255, 80, alpha);
+    (scale, Color32::from_rgba_unmultiplied(80, 255, 80, alpha))
+}
+
+/// A chip's lamp, lit amber when its option is on.
+fn draw_chip_lamp(painter: &egui::Painter, rect: Rect, scale: f32, lit: bool) {
+    let lamp = Rect::from_min_size(
+        Pos2::new(rect.right() - 9.0 * scale, rect.top() + 3.0 * scale),
+        Vec2::new(6.0 * scale, 5.0 * scale),
+    );
+    painter.rect_filled(lamp, 0.0, Color32::from_rgb(24, 30, 32));
+    painter.rect_filled(
+        lamp.shrink(scale),
+        0.0,
+        if lit {
+            Color32::from_rgb(255, 190, 60)
+        } else {
+            Color32::from_rgb(40, 52, 44)
+        },
+    );
+}
+
+fn draw_registry_chip(
+    painter: &egui::Painter,
+    rect: Rect,
+    canonical: bool,
+    hovered: bool,
+    pressed: bool,
+) {
+    let painter = painter.with_clip_rect(rect);
+    let (scale, glyph) = draw_chip_housing(&painter, rect, hovered, pressed);
+    let offset = if pressed { scale } else { 0.0 };
     for (row, width) in [(-4.0, 11.0), (0.0, 8.0), (4.0, 10.0)] {
         let y = rect.center().y + (row * scale) + offset;
         let x = rect.left() + 6.0 * scale + offset;
@@ -1070,25 +1149,116 @@ fn draw_registry_chip(
             Stroke::new((1.5 * scale).max(1.0), glyph),
         );
     }
-    let lamp = Rect::from_min_size(
-        Pos2::new(rect.right() - 9.0 * scale, rect.top() + 3.0 * scale),
-        Vec2::new(6.0 * scale, 5.0 * scale),
+    draw_chip_lamp(&painter, rect, scale, canonical);
+}
+
+/// The Keep Messages chip: an envelope, its lamp lit while messages are
+/// kept.
+fn draw_keep_messages_chip(
+    painter: &egui::Painter,
+    rect: Rect,
+    keep: bool,
+    hovered: bool,
+    pressed: bool,
+) {
+    let painter = painter.with_clip_rect(rect);
+    let (scale, glyph) = draw_chip_housing(&painter, rect, hovered, pressed);
+    let offset = if pressed { scale } else { 0.0 };
+    let envelope = Rect::from_min_size(
+        Pos2::new(
+            rect.left() + 6.0 * scale + offset,
+            rect.top() + 7.0 * scale + offset,
+        ),
+        Vec2::new(13.0 * scale, 9.0 * scale),
     );
-    painter.rect_filled(lamp, 0.0, Color32::from_rgb(24, 30, 32));
-    painter.rect_filled(
-        lamp.shrink(scale),
-        0.0,
-        if canonical {
-            Color32::from_rgb(255, 190, 60)
-        } else {
-            Color32::from_rgb(40, 52, 44)
-        },
-    );
+    let line = Stroke::new((1.5 * scale).max(1.0), glyph);
+    painter.rect_stroke(envelope, 0.0, line, egui::StrokeKind::Inside);
+    painter.add(Shape::line(
+        vec![
+            envelope.left_top(),
+            Pos2::new(envelope.center().x, envelope.center().y + scale),
+            envelope.right_top(),
+        ],
+        line,
+    ));
+    draw_chip_lamp(&painter, rect, scale, keep);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The filled and stroked rectangles one frame of the menu paints, with
+    /// `state`, on a 1280 by 960 screen (scale 2).
+    fn painted_rects(state: &mut MainMenuState) -> Vec<egui::epaint::RectShape> {
+        fn walk(shape: &Shape, out: &mut Vec<egui::epaint::RectShape>) {
+            match shape {
+                Shape::Rect(rect) => out.push(rect.clone()),
+                Shape::Vec(shapes) => shapes.iter().for_each(|shape| walk(shape, out)),
+                _ => {}
+            }
+        }
+        let ctx = egui::Context::default();
+        let mut cache = BmpCache::new();
+        let input = egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 960.0))),
+            ..Default::default()
+        };
+        let output = ctx.run(input, |ctx| {
+            let _ = draw_main_menu(ctx, &mut cache, state, true);
+        });
+        let mut out = Vec::new();
+        for clipped in &output.shapes {
+            walk(&clipped.shape, &mut out);
+        }
+        out
+    }
+
+    #[test]
+    fn the_keep_messages_chip_paints_its_housing_envelope_and_a_lamp_lit_only_when_on() {
+        let canvas = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 960.0));
+        let chip = keep_messages_rect(canvas);
+        let amber = Color32::from_rgb(255, 190, 60);
+        let inside = |shape: &egui::epaint::RectShape| chip.contains_rect(shape.rect);
+        for keep in [false, true] {
+            let mut state = MainMenuState {
+                keep_messages: keep,
+                ..MainMenuState::default()
+            };
+            let rects = painted_rects(&mut state);
+            let chip_rects: Vec<_> = rects.iter().filter(|shape| inside(shape)).collect();
+            assert!(
+                chip_rects
+                    .iter()
+                    .any(|shape| shape.rect == chip
+                        && shape.fill == Color32::from_rgb(166, 180, 176)),
+                "housing"
+            );
+            assert!(
+                chip_rects.iter().any(|shape| shape.rect
+                    == Rect::from_min_size(Pos2::new(1056.0, 34.0), Vec2::new(26.0, 18.0))
+                    && shape.stroke.width == 3.0),
+                "envelope"
+            );
+            assert!(
+                chip_rects.iter().any(|shape| shape.rect == chip.shrink(6.0)
+                    && shape.corner_radius == egui::CornerRadius::same(1)),
+                "aperture"
+            );
+            let lamp = Rect::from_min_size(Pos2::new(1086.0, 26.0), Vec2::new(12.0, 10.0));
+            assert!(chip_rects.iter().any(|shape| shape.rect == lamp));
+            let lit = chip_rects
+                .iter()
+                .any(|shape| shape.rect == lamp.shrink(2.0) && shape.fill == amber);
+            assert_eq!(lit, keep);
+            // The registry chip's lamp keeps its own state (Original naming).
+            let registry = fleet_registry_rect(canvas);
+            assert!(!rects
+                .iter()
+                .any(|shape| registry.contains_rect(shape.rect) && shape.fill == amber));
+            assert!(rects.iter().any(|shape| shape.rect == registry));
+        }
+    }
 
     #[test]
     fn each_original_control_has_its_tooltip_string() {
@@ -1348,7 +1518,7 @@ mod tests {
         assert_eq!(adjacent_control(None, false), MainMenuControl::Easy);
         assert_eq!(
             adjacent_control(Some(MainMenuControl::Easy), true),
-            MainMenuControl::FleetRegistry
+            MainMenuControl::KeepMessages
         );
         assert_eq!(
             adjacent_control(Some(MainMenuControl::Quit), false),
@@ -1360,6 +1530,10 @@ mod tests {
         );
         assert_eq!(
             adjacent_control(Some(MainMenuControl::FleetRegistry), false),
+            MainMenuControl::KeepMessages
+        );
+        assert_eq!(
+            adjacent_control(Some(MainMenuControl::KeepMessages), false),
             MainMenuControl::Easy
         );
         assert_eq!(
@@ -1373,10 +1547,10 @@ mod tests {
         clippy::cast_possible_truncation,
         reason = "Rendering uses floating pixel coordinates and fixed-width resource IDs; retain existing rounding and narrowing."
     )]
-    fn semantic_indices_cover_original_controls_and_both_extensions() {
+    fn semantic_indices_cover_original_controls_and_the_extensions() {
         // Source: COMMON.DLL 14 original bitmap controls (agent_docs/main-menu-parity.md).
         assert_eq!(ORIGINAL_CONTROL_COUNT, 14);
-        assert_eq!(CONTROL_RECTS.len(), ORIGINAL_CONTROL_COUNT + 2);
+        assert_eq!(CONTROL_RECTS.len(), ORIGINAL_CONTROL_COUNT + 3);
         for (index, (control, _)) in CONTROL_RECTS.iter().enumerate() {
             assert_eq!(control.index(), index);
             assert_eq!(MainMenuControl::from_index(index as u32), Some(*control));
@@ -1390,9 +1564,14 @@ mod tests {
             CONTROL_RECTS[ORIGINAL_CONTROL_COUNT + 1].0,
             MainMenuControl::FleetRegistry
         );
-        assert_eq!(MainMenuControl::from_index(16), None);
-        // web/index.html names data-menu-index 15 the same.
+        assert_eq!(
+            CONTROL_RECTS[ORIGINAL_CONTROL_COUNT + 2].0,
+            MainMenuControl::KeepMessages
+        );
+        assert_eq!(MainMenuControl::from_index(17), None);
+        // web/index.html names data-menu-index 15 and 16 the same.
         assert_eq!(MainMenuControl::FleetRegistry.label(), "Fleet registry");
+        assert_eq!(MainMenuControl::KeepMessages.label(), "Keep messages");
     }
 
     #[test]
@@ -1458,6 +1637,38 @@ mod tests {
         );
         assert_eq!(narrow.width(), 15.0);
         assert_eq!(narrow.height(), 11.0);
+    }
+
+    #[test]
+    fn the_keep_messages_chip_sits_left_of_the_registry_and_toggles_its_option() {
+        let canvas = Rect::from_min_size(Pos2::ZERO, Vec2::new(640.0, 480.0));
+        assert_eq!(
+            hit_test(canvas, Pos2::new(537.0, 21.0)),
+            Some(MainMenuControl::KeepMessages)
+        );
+        assert_eq!(hit_test(canvas, Pos2::new(521.9, 21.0)), None);
+        assert_eq!(hit_test(canvas, Pos2::new(555.0, 21.0)), None);
+        for (_, original) in &CONTROL_RECTS[..ORIGINAL_CONTROL_COUNT] {
+            let r = KEEP_MESSAGES_RECT;
+            assert!(
+                r.x + r.width < original.x
+                    || original.x + original.width < r.x
+                    || r.y + r.height < original.y
+                    || original.y + original.height < r.y,
+                "keep messages chip overlaps an original control"
+            );
+        }
+        let mut state = MainMenuState::default();
+        assert!(!state.keep_messages);
+        assert_eq!(
+            state.activate_control(MainMenuControl::KeepMessages),
+            Some(MainMenuAction::KeepMessages(true))
+        );
+        assert!(state.rebuilt().keep_messages);
+        assert_eq!(
+            state.activate_control(MainMenuControl::KeepMessages),
+            Some(MainMenuAction::KeepMessages(false))
+        );
     }
 
     #[test]

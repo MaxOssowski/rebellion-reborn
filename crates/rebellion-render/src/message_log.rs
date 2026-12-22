@@ -524,6 +524,11 @@ pub struct MessageLog {
     /// A message was posted since the last expiry: `FUN_0048a060` runs
     /// `FUN_0048a2a0` after filing one.
     expiry_due: bool,
+    /// port: the main menu's Keep Messages chip (owner, 2026-12-22): no
+    /// message expires, so the player deletes them by hand. Not an original
+    /// option; off, the log expires as `FUN_0048a2a0` does. It is a setting
+    /// of the player's, not of the game, so a save does not keep it.
+    keep_all: bool,
     /// The scheduler's sub-tick (`FUN_004fcee0`), which stamps each posted
     /// message and dates expiry.
     now: u64,
@@ -567,6 +572,7 @@ impl MessageLog {
             next_id: 1,
             index_open: false,
             expiry_due: false,
+            keep_all: false,
             now: 0,
             advisor_events: Vec::new(),
             refusals: Vec::new(),
@@ -641,12 +647,19 @@ impl MessageLog {
         &mut self,
         idle: &dyn Fn(SystemKey, rebellion_core::manufacturing::ProductionArea) -> bool,
     ) {
-        if self.index_open {
+        if self.index_open || self.keep_all {
             return;
         }
         self.expiry_due = false;
         let now = self.now;
         self.messages.retain(|msg| !msg.expired(now, idle));
+    }
+
+    /// Keep every message (the main menu's Keep Messages chip) or let them
+    /// expire again. Messages filed while kept expire at the next run once
+    /// the chip is off.
+    pub fn set_keep_all(&mut self, keep: bool) {
+        self.keep_all = keep;
     }
 
     /// Run [`Self::expire`] when a message was filed since the last run.
@@ -1549,6 +1562,24 @@ mod tests {
         log.set_now(301);
         log.expire(&|_, _| true);
         assert_eq!(log.unread_mask(true), 0);
+    }
+
+    #[test]
+    fn a_kept_log_expires_nothing_until_the_chip_is_off() {
+        // port: the Keep Messages chip (owner, 2026-12-22). Off, a message
+        // outlives its 300 sub-ticks no longer (FUN_0048a2a0).
+        let mut log = MessageLog::new();
+        log.push(
+            GameMessage::new(1, "built", MessageCategory::Manufacturing)
+                .on_rail(MessageRail::Manufacturing, RailAudience::Both),
+        );
+        log.set_keep_all(true);
+        log.set_now(10_000);
+        log.expire_if_due(&|_, _| true);
+        assert_eq!(log.messages().len(), 1);
+        log.set_keep_all(false);
+        log.expire_if_due(&|_, _| true);
+        assert!(log.messages().is_empty());
     }
 
     #[test]

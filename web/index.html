@@ -103,6 +103,7 @@
         <button type="button" data-menu-index="13">Quit</button>
         <button type="button" data-menu-index="14">Menu music</button>
         <button type="button" data-menu-index="15" aria-haspopup="dialog">Fleet registry</button>
+        <button type="button" data-menu-index="16">Keep messages</button>
     </nav>
     <!-- macroquad/miniquad JS glue — provides load() and WebGL bindings -->
     <script src="gl.js"></script>
@@ -148,6 +149,7 @@
                     galaxySize,
                     headquartersOnly,
                     musicEnabled,
+                    keepMessages,
                 ) {
                     const nextActive = Boolean(isActive);
                     const ownedFocus = buttons.includes(document.activeElement);
@@ -167,6 +169,7 @@
                     }
                     buttons[7].setAttribute("aria-pressed", String(Boolean(headquartersOnly)));
                     buttons[14].setAttribute("aria-pressed", String(Boolean(musicEnabled)));
+                    buttons[16].setAttribute("aria-pressed", String(Boolean(keepMessages)));
 
                     const galaxyLabel = buttons[galaxySize].textContent;
                     buttons[3].setAttribute(
