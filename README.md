@@ -5,6 +5,10 @@ LucasArts, 1998) in Rust, using macroquad and egui. It aims to play exactly
 like the original. It runs in the browser (WebAssembly and WebGL) and
 natively on Linux.
 
+**Play it in the browser: <https://rebellion-reborn.pages.dev>** (version
+1.0, published 21 December 2026). The page asks for the folder of your copy
+of the game on first start; see [Playing in the browser](#playing-in-the-browser).
+
 The engine contains no game files. You need your own copy of the original
 game, for example the [GOG release](https://www.gog.com/en/game/star_wars_rebellion);
 the engine reads its data, pictures, sounds and movies from your installation.
@@ -28,27 +32,49 @@ source of truth for what works; nothing below claims more than it does.
   each cites its source: a function in `REBEXE.EXE`, a game parameter or a
   data file. The audit still has open findings, among them AI fleet
   behaviour in long campaigns and the Empire's Death Star production.
-- **Release.** Nobody has yet played a full campaign from start to victory
-  on the release build, and there is no public address yet.
+- **Release.** Version 1.0, the engine without any game files, is
+  published at <https://rebellion-reborn.pages.dev> on Cloudflare Pages. A
+  version tag publishes a new release
+  ([docs/release/cloudflare-pages.md](docs/release/cloudflare-pages.md)).
+  Nobody has yet played a full campaign from start to victory on the
+  release build.
+- **Checks.** GitHub Actions runs the tests, the data fixtures, the
+  source-citation scan, the WebAssembly build and a boot of the clean
+  package on every push. The browser gate batch needs the original game
+  files and runs on the maintainer's machine.
 
 ### Known issues
 
-- In AI-against-AI test campaigns the Empire never builds the Death Star, and
-  it scraps one it is given. The Alliance AI rarely wins.
+- In AI-against-AI test campaigns the Empire orders the Death Star in only a
+  few games and wins more slowly than in the original games measured so far;
+  how often the original builds it is still open. The Alliance AI rarely
+  wins.
 - Tested on Linux in Chromium and Firefox only. Windows, macOS and Safari are
   untested. Only the GOG release of the game is tested as a data source.
-- The game shows no version on screen. The browser console's line
-  `Rebellion Reborn build <commit>` names it, and so does the crash screen.
+- The Game Options screen shows the version (`1.0.0 Rebellion Reborn`).
+  The browser console's line `Rebellion Reborn build <commit>` and the crash
+  screen name the exact build.
 - Browser saves live in the browser's storage (IndexedDB); clearing site data
   deletes them. The **Report a problem** link downloads them all as one file.
 - Multiplayer and chat stay visible but disabled; the goal is single-player.
-- Mods and optional HD graphics work only in the native build.
+- Mods and the optional HD pictures work only in the native build. The HD
+  pictures are made locally from your own game files and are never
+  published; see [HD pictures](#hd-pictures-native-only).
 
 Report problems through the
 [issue forms](https://github.com/MaxOssowski/rebellion-reborn/issues/new/choose).
 A save from just before the problem helps most.
 
-## Running it
+## Playing in the browser
+
+Open <https://rebellion-reborn.pages.dev> in Chromium, Chrome or Firefox.
+On first start the page asks for the folder of your game, the one that holds
+`REBEXE.EXE`. The browser reads the files locally, builds the game data from
+them and keeps it in its storage for the next visit; nothing is uploaded.
+[docs/players/game-folder.md](docs/players/game-folder.md) says which folder
+to choose for each edition.
+
+## Building it yourself
 
 You need the [Rust](https://rustup.rs) stable toolchain and your copy of the
 game. On Linux the native build also needs the ALSA, X11 and GL development
@@ -58,10 +84,27 @@ headers (Debian/Ubuntu: `libasound2-dev libx11-dev libxi-dev libgl1-mesa-dev`).
 git clone https://github.com/MaxOssowski/rebellion-reborn.git
 cd rebellion-reborn
 
-# Native: copy the original GData files, then run
+# Native: copy the original GData files, then run with the game folder
 cp -r /path/to/star-wars-rebellion/GData/* data/base/
-cargo run -p rebellion-app -- data/base
+REBELLION_GAME_DIR=/path/to/star-wars-rebellion \
+  cargo run -p rebellion-app -- data/base
 ```
+
+`REBELLION_GAME_DIR` points at the installed game, the folder that holds
+`REBEXE.EXE`. The native build reads the encyclopedia pictures (`EData`)
+and the sounds in the game's DLLs from it. Without it the build looks in
+`../star-wars-rebellion`, and the encyclopedia stays empty when that folder
+is missing.
+
+### HD pictures (native only)
+
+`scripts/faithful_hd_pipeline.py` makes 4x pictures for the encyclopedia
+from your own `EData` into `data/hd/`, which Git ignores. Each picture is
+used only after you approve it in `data/hd/manifest.json`. In the game,
+F12 on the galaxy map switches the encyclopedia between the original and
+the HD pictures; `OPEN_REBELLION_ASSET_PROFILE=faithful-hd` starts with HD.
+The pipeline's steps are in
+[docs/plans/2026-09-10-faithful-hd-pipeline/](docs/plans/2026-09-10-faithful-hd-pipeline/).
 
 ### In the browser, with your own game folder
 
@@ -69,14 +112,11 @@ cargo run -p rebellion-app -- data/base
 ./scripts/package-web.sh --own-data
 ```
 
-This builds a package with the engine only (the page, its loader, the
-WebAssembly file and the license notices) in `dist/`. It needs `wasm-opt`
-from binaryen version 133. Serve the package with any static web server. On
-first start the page asks for the folder of your game, the one that holds
-`REBEXE.EXE`. The browser reads the files locally, builds the game data from
-them and keeps it in its storage for the next visit; nothing is uploaded.
-[docs/players/game-folder.md](docs/players/game-folder.md) says which folder
-to choose for each edition.
+This builds the same package as the published site, the engine only (the
+page, its loader, the WebAssembly file and the license notices), in
+`dist/`. It needs `wasm-opt` from binaryen version 133. Serve the package
+with any static web server; it asks for your game folder as the published
+site does.
 
 A Docker Compose stack (`docker compose up`, configured through `.env`)
 builds and serves the browser version without installing the toolchain.
