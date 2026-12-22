@@ -421,6 +421,71 @@ impl MissionsWindowState {
             .map(|window| window.system)
     }
 
+    /// What a Mission released over the Missions window egui draws as
+    /// `layer` targets (`+0x68`, `FUN_004a09a0`): the member in the row
+    /// under `point` while a mission's member list shows, else the
+    /// window's system. `None` when `layer` is none of them.
+    ///
+    /// port: the original's picture rect (its `+0x1c8`) is not ported. It
+    /// spans (108, 37) to the centred picture's left and top, the box's
+    /// margin above and left of the picture, empty for a full-size one.
+    #[must_use]
+    pub fn mission_target(
+        &self,
+        world: &GameWorld,
+        fog: &FogState,
+        missions: &MissionState,
+        layout: CockpitLayout,
+        layer: egui::LayerId,
+        point: egui::Pos2,
+    ) -> Option<rebellion_core::missions::MissionTargetPick> {
+        let window = self
+            .windows
+            .iter()
+            .find(|window| area_id(window.system) == layer.id)?;
+        let mut pick = rebellion_core::missions::MissionTargetPick::from(window.system);
+        let Some(selected) = window.selected else {
+            return Some(pick);
+        };
+        let screen = window_screen_rect(window, layout);
+        let in_list = rect_contains(
+            logical_rect(
+                screen,
+                layout.scale,
+                MEMBER_LIST.0,
+                MEMBER_LIST.1,
+                MEMBER_LIST.2,
+                MEMBER_LIST.3,
+            ),
+            point,
+        );
+        let player = cockpit_faction(self.faction);
+        let member = member_rows(
+            world,
+            fog,
+            missions,
+            player,
+            window.system,
+            selected,
+            window.tab,
+        )
+        .into_iter()
+        .enumerate()
+        .find(|(index, _)| {
+            in_list && rect_contains(member_row_rect(screen, layout.scale, *index), point)
+        })
+        .map(|(_, row)| row.member);
+        match member {
+            Some(MissionMember::Character(key)) => pick.character = Some(key),
+            // A copied special force has no live object to name.
+            Some(MissionMember::SpecialForce(key)) if world.special_forces.contains_key(key) => {
+                pick.object = Some(MissionTarget::SpecialForce(key));
+            }
+            _ => {}
+        }
+        Some(pick)
+    }
+
     pub fn clear(&mut self) {
         self.windows.clear();
         self.hidden.clear();

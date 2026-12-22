@@ -1311,3 +1311,94 @@ fn a_frozen_copy_lists_the_other_sides_missions_as_seen_with_their_members() {
     world.object_views.alliance_details.clear();
     assert!(mission_rows(&world, &unseen, &ended, Faction::Alliance, system).is_empty());
 }
+
+#[test]
+fn a_mission_released_on_a_member_row_targets_that_member_else_the_system() {
+    // FUN_004a09a0 (slot +0x68): the member row under the point, offset
+    // by (107, 145) into the list, gives that member; anywhere else the
+    // window's system (+0x144). User report 2026-12-22: no Abduction
+    // could be ordered against Luke on a Diplomacy mission, whose only
+    // row is in the Missions window.
+    let (world, system, missions, [first, second, _, spy]) = busy();
+    let mut state = opened(&world, &missions, system);
+    let fog = unseen();
+    let layer = egui::LayerId::new(egui::Order::Foreground, area_id(system));
+    let target = |state: &MissionsWindowState, point| {
+        state.mission_target(&world, &fog, &missions, scaled(), layer, point)
+    };
+
+    assert_eq!(
+        target(&state, at(150.0, 160.0)).and_then(|pick| pick.character),
+        Some(first)
+    );
+    assert_eq!(
+        target(&state, at(150.0, 200.0)).and_then(|pick| pick.character),
+        Some(second)
+    );
+    assert!(state.show_member(&missions, system, MissionMember::Character(spy)));
+    let pick = target(&state, at(150.0, 160.0)).unwrap();
+    assert_eq!((pick.system, pick.character), (system, Some(spy)));
+    // Below the last row and outside the list: the system alone.
+    for point in [at(150.0, 200.0), at(40.0, 160.0)] {
+        assert_eq!(target(&state, point), Some(system.into()));
+    }
+    let elsewhere = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("elsewhere"));
+    assert_eq!(
+        state.mission_target(
+            &world,
+            &fog,
+            &missions,
+            scaled(),
+            elsewhere,
+            at(150.0, 160.0)
+        ),
+        None
+    );
+}
+
+#[test]
+fn a_special_force_s_member_row_targets_the_unit_and_a_copied_one_nothing() {
+    // FUN_004a09a0: a member row gives its object, a special force too;
+    // a copied special force carries no live unit, so it names none.
+    let (mut world, system, mut missions, _) = busy();
+    let unit = world
+        .special_forces
+        .insert(rebellion_core::world::SpecialForceUnit {
+            class_dat_id: DatId::new(0x3c00_0005),
+            is_alliance: false,
+            skills: [0; 8],
+            on_mission: true,
+            on_hidden_mission: false,
+        });
+    world.systems[system].special_forces.push(unit);
+    missions.dispatch(MissionRequest {
+        kind: MissionKind::Sabotage,
+        faction: MissionFaction::Empire,
+        team: vec![MissionMember::SpecialForce(unit)],
+        decoys: Vec::new(),
+        target_system: system,
+        target_character: None,
+        target_object: None,
+        tick: 0,
+    });
+    let mut state = opened(&world, &missions, system);
+    let fog = unseen();
+    let layer = egui::LayerId::new(egui::Order::Foreground, area_id(system));
+    assert!(state.show_member(&missions, system, MissionMember::SpecialForce(unit)));
+    let pick = state
+        .mission_target(&world, &fog, &missions, scaled(), layer, at(150.0, 160.0))
+        .unwrap();
+    assert_eq!(
+        (pick.character, pick.object),
+        (None, Some(MissionTarget::SpecialForce(unit)))
+    );
+
+    world.special_forces.remove(unit);
+    let pick = state
+        .mission_target(&world, &fog, &missions, scaled(), layer, at(150.0, 160.0))
+        .unwrap();
+    assert_eq!(
+        pick,
+        rebellion_core::missions::MissionTargetPick::from(system)
+    );
+}

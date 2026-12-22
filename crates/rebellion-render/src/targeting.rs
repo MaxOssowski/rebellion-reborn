@@ -355,6 +355,12 @@ pub fn mission_release_target(
                     .fleet
                     .mission_target(world, movement, fog, transport, layout, layer, point)
             })
+            .or_else(|| {
+                windows
+                    .missions
+                    .mission_target(world, fog, missions, layout, layer, point)
+                    .map(Some)
+            })
     });
     let mut pick = match picked {
         Some(Some(pick)) => pick,
