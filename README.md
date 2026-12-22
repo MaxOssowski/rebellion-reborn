@@ -36,8 +36,10 @@ source of truth for what works; nothing below claims more than it does.
   published at <https://rebellion-reborn.pages.dev> on Cloudflare Pages. A
   version tag publishes a new release
   ([docs/release/cloudflare-pages.md](docs/release/cloudflare-pages.md)).
-  Nobody has yet played a full campaign from start to victory on the
-  release build.
+  The first full campaign was won on the public browser build on
+  22 December 2026: the Empire, beginner difficulty, a small galaxy,
+  victory by destroying the Rebel base and capturing the Rebel leaders,
+  after about 880 game days.
 - **Checks.** GitHub Actions runs the tests, the data fixtures, the
   source-citation scan, the WebAssembly build and a boot of the clean
   package on every push. The browser gate batch needs the original game
