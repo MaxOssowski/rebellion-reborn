@@ -99,10 +99,21 @@ pub fn quadrant_side(
     let Some(contents) = SystemContents::new(world, fog, player, system) else {
         // An unexplored system still lights the Missions icon for the
         // player's own members there or on their way, a Recon's team
-        // above all (user report 2026-11-27 from the original).
-        return match mission_side(&SystemContents::own_only(world, player, system), missions) {
-            0 | 3 => None,
-            side => (quadrant == Quadrant::Missions).then_some(side),
+        // above all (user report 2026-11-27 from the original), and the
+        // Fleets icon for its own fleets ([`crate::fleet_window::icon_side`]
+        // counts only those there).
+        return match quadrant {
+            Quadrant::Missions => {
+                match mission_side(&SystemContents::own_only(world, player, system), missions) {
+                    0 | 3 => None,
+                    side => Some(side),
+                }
+            }
+            Quadrant::Fleets => match icon_side(world, movement, fog, player, system) {
+                (_, 0) => None,
+                (side, _) => Some(side),
+            },
+            Quadrant::System | Quadrant::Defenses => None,
         };
     };
     match quadrant {

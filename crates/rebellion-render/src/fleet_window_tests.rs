@@ -5884,3 +5884,66 @@ fn a_fleet_copied_with_its_name_only_opens_four_lit_empty_tabs() {
         None
     );
 }
+
+#[test]
+fn an_own_fleet_on_its_way_to_an_unexplored_system_shows_there_and_an_enemy_one_does_not() {
+    // User report 2026-12-22: a fleet sent to an unexplored system
+    // vanished from the map for its whole journey. A fleet in hyperspace
+    // is its destination's child, so FUN_0045ccc0's count
+    // (FUN_004feea0 mode 3) and the Fleet window list it there
+    // (ghidra/notes/fleet-window.md).
+    // hyp: the unexplored copy holds the viewer's own fleets, as it holds
+    // its own mission members (user report 2026-11-27 from the original,
+    // quadrant_icons::SystemContents::own_only); the other side's stay
+    // unseen. Recovered by an A0 capture of a fleet on its way to an
+    // unexplored system.
+    let (mut world, system) = world(ControlKind::Uncontrolled);
+    let mut far = world.systems[system].clone();
+    far.name = "Bespin".into();
+    far.x += 40;
+    let home = world.systems.insert(far);
+    crate::viewed_contents::see_live(&mut world, Faction::Alliance, home);
+    crate::viewed_contents::see_unexplored(&mut world, Faction::Alliance, system);
+    assert!(!rebellion_core::object_views::shown_explored(
+        &world,
+        Faction::Alliance,
+        system
+    ));
+    let own = add_fleet(&mut world, home, true, 0);
+    let enemy = add_fleet(&mut world, home, false, 0);
+    world.systems[home].fleets.clear();
+    let mut movement = MovementState::default();
+    assert!(movement.order(own, home, system, 5));
+    assert!(movement.order(enemy, home, system, 5));
+    let fog = FogState::new(Faction::Alliance);
+    let icon = |movement: &MovementState| {
+        crate::quadrant_icons::quadrant_side(
+            &world,
+            &fog,
+            &rebellion_core::missions::MissionState::new(),
+            movement,
+            crate::quadrant_icons::Travellers::default(),
+            Faction::Alliance,
+            system,
+            Quadrant::Fleets,
+        )
+    };
+
+    assert_eq!(icon(&movement), Some(1));
+    assert_eq!(
+        fleet_icon(&world, &movement, &fog, Faction::Alliance, system),
+        Some((10775, 10776))
+    );
+    let open = window(system, None);
+    assert_eq!(
+        left_entries(&world, &movement, &fog, Faction::Alliance, &open),
+        [FleetWindowEntry::Fleet(own)]
+    );
+
+    movement.cancel(own);
+    assert_eq!(icon(&movement), None);
+    assert_eq!(
+        left_entries(&world, &movement, &fog, Faction::Alliance, &open),
+        []
+    );
+}

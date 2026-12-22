@@ -2167,11 +2167,14 @@ fn visible_fleets(
     system: SystemKey,
 ) -> Vec<FleetKey> {
     // The player's copy's explored bit (ghidra/notes/fog-of-war.md); a
-    // missing system is unexplored.
-    if !rebellion_core::object_views::shown_explored(world, player, system) {
-        return Vec::new();
-    }
-    let opposing_visible = opposing_contents_visible(world, fog, player, system);
+    // missing system is unexplored. An unexplored copy still holds the
+    // player's own fleets, those on their way there above all (user
+    // report 2026-12-22: a fleet sent there vanished from the map).
+    // hyp: as it holds the player's own mission members
+    // (`quadrant_icons::SystemContents::own_only`); recovered by an A0
+    // capture of a fleet on its way to an unexplored system.
+    let opposing_visible = rebellion_core::object_views::shown_explored(world, player, system)
+        && opposing_contents_visible(world, fog, player, system);
     let player_is_alliance = player == Faction::Alliance;
     // In listed_fleets' creation order (A0 fleet3/07: Fleet 7 after Fleet 6).
     rebellion_core::movement::listed_fleets(movement, world, system)
