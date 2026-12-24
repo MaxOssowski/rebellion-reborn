@@ -459,7 +459,9 @@ async function run(browser, base, faction) {
     const battles = () => log.filter((line) => line.includes("[audio] context=battle_window")).length;
     const deadline = Date.now() + 240_000;
     let handled = 0;
-    while (!quip()) {
+    // The quip may already have played on Slow before the Fast click, so
+    // the wait also takes five Fast days for the spacing check below.
+    while (!quip() || fastDays.length < 5) {
       if (Date.now() > deadline) throw new Error(`fifty quiet sub-ticks bring a quip: ${JSON.stringify(log.slice(-8))}`);
       if (battles() > handled) {
         handled = battles();
