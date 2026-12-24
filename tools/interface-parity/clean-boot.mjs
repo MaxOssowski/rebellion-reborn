@@ -51,7 +51,7 @@ for (const want of ['index.html', 'gl.js', 'open-rebellion.wasm']) {
   if (!listed.has(want)) throw new Error(`the package has no ${want}`);
 }
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.txt': 'text/plain' };
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.wasm': 'application/wasm', '.txt': 'text/plain' };
 const server = http.createServer(async (request, response) => {
   const file = decodeURIComponent(new URL(request.url, 'http://x').pathname).replace(/^\/+/, '') || 'index.html';
   if (!listed.has(file)) {

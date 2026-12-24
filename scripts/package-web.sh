@@ -45,15 +45,19 @@ mkdir -p "${DIST}"
 cp web/index.html "${DIST}/"
 cp web/gl.js "${DIST}/"
 cp web/open-rebellion.wasm "${DIST}/"
+# The rules handbook: static pages written for the project, no game data.
+mkdir -p "${DIST}/handbook"
+cp web/handbook/*.html web/handbook/*.css "${DIST}/handbook/"
 # The licenses travel with the binary: the project's own, and the notices
 # of every crate and font the WASM embeds (release review W11).
 cp LICENSE "${DIST}/LICENSE.txt"
 python3 "$ROOT/scripts/third-party-licenses.py" "${DIST}/THIRD_PARTY_LICENSES.txt"
 
 if [ "$OWN_DATA" = 1 ]; then
-    # Refuse anything beyond the engine (the page, its loader and the WASM)
-    # and its license notices.
-    extra="$(cd "${DIST}" && find . -type f ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
+    # Refuse anything beyond the engine (the page, its loader and the WASM),
+    # its license notices and the handbook's own pages.
+    extra="$(cd "${DIST}" && find . -type f ! -path './handbook/*.html' ! -path './handbook/*.css' \
+        ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
         ! -name LICENSE.txt ! -name THIRD_PARTY_LICENSES.txt)"
     if [ -n "$extra" ]; then
         echo "ERROR: the own-data build holds more than the engine: ${extra}"

@@ -90,7 +90,8 @@ jobs:
         run: |
           cd "$SITE"
           sha256sum -c SHA256SUMS
-          extra="$(find . -type f ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
+          extra="$(find . -type f ! -path './handbook/*.html' ! -path './handbook/*.css' \
+            ! -name index.html ! -name gl.js ! -name open-rebellion.wasm \
             ! -name LICENSE.txt ! -name THIRD_PARTY_LICENSES.txt ! -name SHA256SUMS)"
           if [ -n "$extra" ]; then echo "::error::Unexpected files: $extra"; exit 1; fi
           # Cloudflare Pages refuses files over 25 MiB.

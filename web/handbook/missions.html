@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missions · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) rolls a mission: success chances, detection, decoys, capture and betrayal.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Missions</h1>
+<p class="lede">How a mission travels, waits, gets spotted and succeeds or
+fails, and what each mission type needs.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#course">The course of a mission</a></li>
+  <li><a href="#skills">Which skill counts</a></li>
+  <li><a href="#success">The success roll</a></li>
+  <li><a href="#detection">Detection</a></li>
+  <li><a href="#decoys">Decoys</a></li>
+  <li><a href="#exposure">Caught or escaped</a></li>
+  <li><a href="#betrayal">Betrayal</a></li>
+  <li><a href="#types">Every mission type</a></li>
+  <li><a href="#team">One agent or several</a></li>
+  <li><a href="#after">After the mission</a></li>
+  <li><a href="#tables">The tables</a></li>
+</ol>
+</nav>
+
+<h2 id="course">The course of a mission</h2>
+
+<p>A mission has a <b>team</b>, the characters or special forces that do the
+work, and may have <b>decoys</b>, who only distract the enemy. Once you send
+it, it goes through these steps:</p>
+
+<ol>
+  <li><b>Departure.</b> The team leaves from where it stands. The enemy at
+  that place gets a first chance to spot it.</li>
+  <li><b>Travel.</b> Everyone flies to the target system. A team with Han Solo
+  as a free member, and no special force with him, travels in half the
+  time.</li>
+  <li><b>Arrival.</b> The team lands. Enemy fleets in orbit get a chance to
+  spot it.</li>
+  <li><b>Waiting.</b> The mission's timer runs: a fixed number of days plus
+  a random number up to a spread. The timer only starts after the
+  landing.</li>
+  <li><b>The last check.</b> Right before the result the enemy at the target
+  looks for the team one more time, and this is the moment a disloyal
+  member can betray it.</li>
+  <li><b>The result.</b> Every team member rolls for success on their own.</li>
+</ol>
+
+<p>Some missions <b>repeat</b>: Diplomacy, Incite Uprising, Subdue Uprising
+and the three Research missions. After the result they wait a new timer,
+face a new last check and roll again, until something ends them.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>A mission steps through phases 0 to 11. It waits in phase 4 until every
+member has arrived and in phase 8 for its timer. Detection runs on phases 2,
+3, 7 and 9, betrayal on phase 9, and the success roll on phase 10. A
+repeating mission goes from phase 10 back to 8. Any end code jumps it to
+phase 11. The timer fires after <code>minimum + random(0..=spread)</code>
+days; the values per mission are in <a href="#types">the type table</a>.</p>
+<p>Han Solo's speed is GNPRTB 3083 (shipped 50), a percent of the normal
+travel time. It applies when he is a member of the mission, not a prisoner,
+and no special force is a member.</p>
+<p class="source">Original: <code>FUN_005227d0</code> (phase step),
+<code>FUN_00524b70</code> (phase actions), <code>FUN_005236e0</code> (timer),
+<code>FUN_00548370</code> (Han Solo).
+Notes: <a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/mission-lifecycle.md">mission-lifecycle.md</a>.</p>
+</div>
+
+<h2 id="skills">Which skill counts</h2>
+
+<p>Characters have eight skills: diplomacy, espionage, ship design, troop
+training, facility design, combat, leadership and loyalty. A mission reads
+the <b>effective</b> value, which can be higher or lower than the base:</p>
+
+<ul>
+  <li><b>The Force</b> adds to diplomacy, espionage and combat. A character
+  with Force level 50 counts each of these skills as one and a half times
+  its base.</li>
+  <li><b>Injuries</b> lower combat until they heal.</li>
+  <li><b>The seat of power:</b> while the Emperor stands free on an
+  Empire-held Coruscant, Empire characters lead with 50% more
+  leadership.</li>
+</ul>
+
+<p>Special forces have fixed skills and no Force. Their loyalty is always
+100, so they never betray a mission.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">effective diplomacy = diplomacy + diplomacy × Force / 100
+effective espionage = espionage + espionage × Force / 100
+effective combat    = combat + combat × Force / 100 − injury, at least 0
+effective leadership = leadership + leadership × 50 / 100
+    (an Empire character, while the Emperor holds the seat of power)</span>
+<p>Divisions round down. A character's starting skill is its base plus a
+random amount up to its variance, both from the character's record.</p>
+<p class="source">Original: <code>FUN_004eecb0</code>, <code>FUN_004eecf0</code>,
+<code>FUN_004eed90</code>, <code>FUN_004eede0</code>, <code>FUN_005618d0</code>
+(seat of power, GNPRTB 3076 = 50), <code>FUN_00535e40</code> (starting
+skills).</p>
+</div>
+
+<h2 id="success">The success roll</h2>
+
+<p>When the timer runs out, each team member rolls on their own. Decoys and
+prisoners never roll. Each mission type turns the member's skill, sometimes
+against the target, into one number, and looks that number up in the
+mission's table to get a percent chance.</p>
+
+<p>For most missions <b>one success among the members is enough</b>: two
+assassins do not kill twice. Every member who succeeds still gains a skill
+point. Diplomacy works this way too: a cycle with one success or with three
+adds the same support. Two missions are different: in Subdue Uprising each
+success adds its own support, and in Recruitment each success recruits one
+more character.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The table is a step table: the chance is the value of the last row whose
+threshold is not above the number. Below the first row, the first row's
+value applies. A missing table or row, or a missing target, gives 0%. The
+roll succeeds when <code>random(0..=99) &lt; chance</code>.</p>
+<p>The inputs per mission are in <a href="#types">the type table</a>; the
+full tables are <a href="#tables">at the end</a>. A success raises the
+member's base skill by 1 (GNPRTB 6156 to 6168): diplomacy for Diplomacy,
+espionage for Espionage at a system of another side, leadership for
+Recruitment, Incite and Subdue, combat for Rescue, Abduction and
+Assassination, espionage and combat for both Sabotages. Recruitment,
+Incite and Assassination raise it only when they take effect. Special
+forces never gain skill.</p>
+<p class="source">Original: <code>FUN_00592f50</code> (phase 10),
+<code>FUN_00595090</code> (step lookup), the per-mission slots in
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/decoy-roll.md">decoy-roll.md</a>,
+"The success roll".</p>
+</div>
+
+<h2 id="detection">Detection</h2>
+
+<p>The enemy looks for your team three times. <b>Who looks</b> depends on
+the moment and the place:</p>
+
+<ul>
+  <li><b>At the departure:</b> the regiments and fighter squadrons of the
+  planet, if the enemy holds it, and the capital ships and fighters of enemy
+  fleets there, if your side has no fleet there.</li>
+  <li><b>After the landing:</b> enemy fleets at the target, if your side has
+  no fleet there.</li>
+  <li><b>At the last check:</b> on an enemy-held target, its regiments and
+  fighter squadrons; on any other target, the enemy fleets there, even when
+  your fleet is there too.</li>
+</ul>
+
+<p>Every one of those units is a separate pair of eyes. Each one rolls, and
+the first that succeeds detects the team. <b>A detected mission ends at
+once</b>, and every team member is exposed (see
+<a href="#exposure">Caught or escaped</a>).</p>
+
+<p>What helps: high average espionage in the team. What hurts: many enemy
+units at the place, units with good detection, and an enemy officer there
+with high espionage. Even the best spies keep a 25% risk against every
+single unit, so a planet full of regiments is very dangerous without
+decoys.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>For each defender, until one detects:</p>
+<span class="formula">x = average effective espionage of the team (decoys excluded)
+    − the defender's detection rating
+    − the number of special forces in the team
+    − the officer's espionage × 35 / 100
+    + 1
+detected if random(0..=99) &lt; FOILTB(x)</span>
+<p>The officer is the defending side's character of the rank that backs the
+defender, at that system or in the defender's fleet: an Admiral for a
+capital ship, a Commander for fighters, a General for regiments. With no
+such officer the term is 0. A unit already drawn off by a decoy does not
+look.</p>
+<p>Phase 2 (departure) walks the regiments and fighters of the place when
+the enemy holds it. Phases 3 and 7 walk enemy fleets when your side has no
+fleet there. Phase 9 (the last check) walks the target's regiments and
+fighters when the enemy holds the system, otherwise the enemy fleets
+there. Detection only runs at a system, and not at all for a mission whose
+record turns it off.</p>
+<p class="source">Original: <code>FUN_00547f60</code>, <code>FUN_00589a40</code>
+(who looks), <code>FUN_0058a130</code> (detection), GNPRTB 3589 = 35 and
+3584 = −1. Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/decoy-roll.md">decoy-roll.md</a>.</p>
+</div>
+
+<h2 id="decoys">Decoys</h2>
+
+<p>A decoy goes along to draw the enemy's attention. Before the enemy looks
+for the team, each enemy unit is met by a random decoy. If the decoy wins,
+that unit is busy and does not look for the team. If the decoy loses, the
+decoy itself is exposed and may be captured, and the unit still looks.</p>
+
+<p>Decoys need espionage, not combat, to distract, but they need combat to
+escape when they fail. They never roll for the mission's success and gain no
+skill from it.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">x = the decoy's effective espionage
+    − the defender's detection rating
+    − the officer's espionage × 35 / 100
+drawn off if random(0..=99) &lt; DECOYTB(x)</span>
+<p>FDECOYTB applies to a defender in a fleet, TDECOYTB to one on the planet;
+the shipped tables are the same. The same decoy can be drawn again for the
+next defender.</p>
+<p class="source">Original: <code>FUN_0058a020</code>, <code>FUN_00588b90</code>,
+<code>FUN_0055e410</code>, GNPRTB 3588 = 35.</p>
+</div>
+
+<h2 id="exposure">Caught or escaped</h2>
+
+<p>An exposed member, a detected team member or a decoy that lost its roll,
+faces one enemy unit and that unit's officer. The member's combat against the
+officer's combat decides whether they <b>escape</b> or are <b>captured</b>.
+Without an officer the member only needs some combat to have good odds.</p>
+
+<ul>
+  <li><b>Escaped:</b> the member leaves the mission and goes home, but may be
+  injured on the way out.</li>
+  <li><b>Captured:</b> the member may be injured, and becomes a prisoner of
+  the enemy side at that place.</li>
+</ul>
+
+<p>Any injury can kill a minor character (one in four). Major characters
+such as Luke, Leia or Vader never die of an injury. A special force that
+escapes is never hurt; one that is captured is destroyed.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">x = the member's effective combat − the officer's effective combat
+escapes if random(0..=99) &lt; RLEVADTB(x)
+
+chance = max(1, 100 − effective combat)
+injury: with that chance in percent,
+        random(0..=chance) + random(0..=29) + 1 points
+death:  a minor character dies of an injury with 25% chance</span>
+<p>Both outcomes run the injury roll. When Luke or Leia escapes, they also
+gain Force experience.</p>
+<p class="source">Original: <code>FUN_005888f0</code>, <code>FUN_005349e0</code>
+(escape), <code>FUN_004ef5f0</code> (injury, GNPRTB 2565 to 2567),
+<code>FUN_0053eb30</code> (death, GNPRTB 2577 = 25).</p>
+</div>
+
+<h2 id="betrayal">Betrayal</h2>
+
+<p>At the last check, before the enemy looks, every member of the team and
+every decoy may betray the mission. The chance is simply <b>100 minus their
+loyalty</b>: a character with loyalty 70 betrays 30% of the time. One
+traitor is enough: the mission counts as detected and the whole team is
+exposed. The other members may recognise the traitor; the higher their
+Force, the more likely.</p>
+
+<p>Betrayal is checked again on every repeat of a repeating mission, so a
+disloyal diplomat is a risk every cycle.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">betrays if random(0..=99) &lt; 100 − effective loyalty
+another member learns who it was if random(0..=99) &lt; their Force level</span>
+<p>The check stops at the first traitor. The traitor is exposed with the
+rest of the team.</p>
+<p class="source">Original: <code>FUN_00589f10</code>, <code>FUN_00588da0</code>,
+<code>FUN_00588e80</code>.</p>
+</div>
+
+<h2 id="types">Every mission type</h2>
+
+<p>Each type has its own target, its own input to the success table, its
+own duration, and its own list of special forces that may join it.
+Characters of both sides can do all of them unless the table says
+otherwise. Every mission but Reconnaissance needs a target system you have
+explored.</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>Mission</th><th>Target</th><th>Success input</th><th class="num">Days</th><th>Special forces</th></tr>
+</thead>
+<tbody>
+<tr><td>Diplomacy (repeats)</td><td>your own or a neutral system, not in revolt</td><td>diplomacy − enemy support + Stormtrooper regiments</td><td class="num">5–15</td><td>none</td></tr>
+<tr><td>Recruitment</td><td>your own system</td><td>leadership − enemy support</td><td class="num">5–25</td><td>none</td></tr>
+<tr><td>Espionage</td><td>any explored system</td><td>espionage</td><td class="num">1–21</td><td>Bothan Spies, Imperial Espionage Droid</td></tr>
+<tr><td>Reconnaissance</td><td>any system not your own, explored or not</td><td>always succeeds</td><td class="num">1–6</td><td>Longprobe Y-wing Recon Team, Imperial Probe Droid</td></tr>
+<tr><td>Sabotage</td><td>one finished enemy facility, regiment, special force, capital ship or fighter squadron</td><td>(espionage + combat) / 2</td><td class="num">1–3</td><td>Infiltrators, Imperial Commandos</td></tr>
+<tr><td>Death Star Sabotage (Alliance)</td><td>the Death Star</td><td>(espionage + combat) / 2</td><td class="num">1–2</td><td>Infiltrators</td></tr>
+<tr><td>Abduction</td><td>a free enemy character</td><td>combat − target's combat</td><td class="num">1–3</td><td>Infiltrators, Noghri Death Commandos</td></tr>
+<tr><td>Assassination (Empire)</td><td>a free enemy character</td><td>combat − target's combat</td><td class="num">1–2</td><td>Noghri Death Commandos</td></tr>
+<tr><td>Rescue</td><td>your character held prisoner</td><td>combat</td><td class="num">1–7</td><td>Infiltrators, Noghri Death Commandos</td></tr>
+<tr><td>Incite Uprising (repeats)</td><td>an enemy-held system</td><td>leadership − enemy support − Stormtrooper regiments</td><td class="num">2–12</td><td>Guerrillas, Imperial Commandos</td></tr>
+<tr><td>Subdue Uprising (repeats)</td><td>your own system in revolt</td><td>leadership − enemy support + Stormtrooper regiments</td><td class="num">2–12</td><td>Guerrillas, Imperial Commandos</td></tr>
+<tr><td>Research: ships, facilities, troops (repeats)</td><td>your own system with a working yard of that kind</td><td>the member's design or training skill</td><td class="num">10–20</td><td>none</td></tr>
+<tr><td>Jedi Training</td><td>a teacher and a pupil</td><td>teacher's Force − pupil's Force</td><td class="num">60–90</td><td>none</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>"Enemy support" is the enemy side's popular support on that planet, from
+0 to 100. "Stormtrooper regiments" counts the Imperial Stormtrooper
+regiments on the planet.</p>
+
+<h3>What a success does</h3>
+<ul>
+  <li><b>Diplomacy:</b> raises your support by 1 to 20 on your own system,
+  by 1 to 10 on a neutral one. It ends when your support reaches 100, or when
+  the system becomes the enemy's or rises in revolt.</li>
+  <li><b>Recruitment:</b> recruits a random minor character of your side who
+  has not joined yet. It ends when nobody is left to recruit.</li>
+  <li><b>Espionage:</b> shows you everything at the target system.</li>
+  <li><b>Reconnaissance:</b> always succeeds and shows you the system.</li>
+  <li><b>Sabotage and Death Star Sabotage:</b> destroy the chosen
+  target.</li>
+  <li><b>Abduction:</b> the target becomes your prisoner.</li>
+  <li><b>Assassination:</b> wounds the target. Only a minor character can die
+  of it, with one chance in four; a major character survives every
+  attempt.</li>
+  <li><b>Rescue:</b> frees your prisoner. It ends once the prisoner is free.</li>
+  <li><b>Incite Uprising:</b> starts an uprising incident on the planet,
+  which can cost the holder regiments. It counts as a success only when the
+  holder has no regiment left there.</li>
+  <li><b>Subdue Uprising:</b> raises your support by 1 to 20 and may end the
+  revolt. It ends once the revolt is over.</li>
+  <li><b>Research:</b> each member who succeeds adds 1 to 7 research points
+  to that tree.</li>
+  <li><b>Jedi Training:</b> raises the pupil's Force, by up to half the gap
+  to the teacher.</li>
+</ul>
+
+<p>Any mission also ends when its target leaves the system, is destroyed,
+or changes side in a way the mission does not allow.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Days are <code>minimum + random(0..=spread)</code>: Diplomacy 5 + 0..10,
+Recruitment 5 + 0..20, Espionage 1 + 0..20, Reconnaissance 1 + 0..5,
+Sabotage 1 + 0..2, Death Star Sabotage 1 + 0..1, Abduction 1 + 0..2,
+Assassination 1 + 0..1, Rescue 1 + 0..6, Incite and Subdue 2 + 0..10,
+Research 10 + 0..10, Jedi Training 60 + 0..30.</p>
+<p>Diplomacy's gain is GNPRTB 6183 + random(0..=6184) = 1 + 0..19 on your
+own system and 6185 + random(0..=6186) = 1 + 0..9 on a neutral one; 0 on an
+enemy one. Subdue uses 6187 to 6190 with the same values. Research adds
+GNPRTB 6171 + random(0..=6172) = 1 + 0..6 points per member whose
+<code>random(0..=99)</code> falls below their skill. A Jedi teacher needs
+Force 100 or more.</p>
+<p class="source">Original: the MISSNSD records (timers, targets, special
+forces), <code>FUN_005740a0</code>/<code>FUN_00574120</code> (Diplomacy),
+<code>FUN_0056b9a0</code> (Recruitment), <code>FUN_00576620</code>
+(Assassination), <code>FUN_00571a60</code> (Incite), <code>FUN_00569c20</code>
+(Subdue), <code>FUN_0056cdb0</code> (Research), <code>FUN_005710b0</code>
+(Jedi Training), <code>FUN_00522480</code> (what ends a mission).</p>
+</div>
+
+<h2 id="team">One agent or several</h2>
+
+<p>A second team member is worth it when the mission's result adds up or
+when one success is enough and the extra roll raises the odds:</p>
+
+<ul>
+  <li><b>More chances to succeed.</b> Each member rolls separately. Two
+  members at 40% succeed together 64% of the time.</li>
+  <li><b>Adding results.</b> For Subdue Uprising each success adds support;
+  for Recruitment each success brings one more character. For Diplomacy
+  extra members only raise the chance that the cycle succeeds.</li>
+  <li><b>But detection.</b> The enemy rolls against the team's
+  <i>average</i> espionage, so a weak spy pulls a strong one down, and when
+  the team is detected <i>everyone</i> in it is exposed.</li>
+  <li><b>And betrayal.</b> Every member brings their own risk of 100 minus
+  loyalty.</li>
+</ul>
+
+<p>So: send several strong, loyal members, and give a dangerous mission
+decoys with good espionage instead of a weaker extra team member. Jedi
+Training needs two: the teacher and the pupil.</p>
+
+<h2 id="after">After the mission</h2>
+
+<p>When a mission ends, members standing on a planet of another side fly
+back to where they started the mission, if your side still holds it, or
+else to the nearest safe place of your side. Members on a planet of your own
+side stay there. Captured members stay prisoners until rescued, freed by an
+escape, or freed when their side takes the planet.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The leave rule is MISSNSD column 10: 1 for every agent mission, which
+sends a member home only from a container of another side.</p>
+<p class="source">Original: <code>FUN_00548120</code>, <code>FUN_00521220</code>,
+<code>FUN_00542ee0</code>.</p>
+</div>
+
+<h2 id="tables">The tables</h2>
+
+<p>Each pair is <i>number → chance in percent</i>. Find the last row whose
+number is not above yours.</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Table</th><th>Rows</th></tr></thead>
+<tbody>
+<tr><td>Diplomacy</td><td>−39 → 1, −29 → 3, −19 → 5, −9 → 10, 0 → 20, 10 → 30, 20 → 40, 30 → 50, 40 → 60, 50 → 70</td></tr>
+<tr><td>Recruitment</td><td>0 → 10, 10 → 20, 20 → 30, 30 → 35, 40 → 40, 50 → 45, 60 → 50, 70 → 55, 80 → 60, 90 → 70, 100 → 80</td></tr>
+<tr><td>Espionage, Sabotage, Death Star Sabotage, Rescue</td><td>−1 → 0, 0 → 1, 10 → 10, 20 → 20, 30 → 30, 40 → 40, 50 → 50, 60 → 60, 70 → 70, 80 → 80, 90 → 90, 100 → 99</td></tr>
+<tr><td>Abduction</td><td>−100 → 5, −80 → 10, −60 → 20, −40 → 30, −20 → 40, 0 → 50, 20 → 60, 40 → 70, 50 → 80, 60 → 90, 80 → 95, 100 → 99</td></tr>
+<tr><td>Assassination</td><td>−100 → 0, −80 → 5, −60 → 10, −40 → 15, −20 → 20, 0 → 25, 20 → 30, 40 → 35, 50 → 40, 60 → 45, 80 → 50, 100 → 55</td></tr>
+<tr><td>Incite Uprising, Subdue Uprising</td><td>−20 → 1, −10 → 3, 0 → 5, 10 → 10, 20 → 20, 30 → 30, 40 → 40, 50 → 50, 60 → 60, 70 → 70, 80 → 80, 90 → 90, 100 → 99</td></tr>
+<tr><td>Detection (FOILTB)</td><td>−20 → 99, −19 → 98, −9 → 96, 1 → 94, 11 → 90, 21 → 80, 31 → 70, 41 → 60, 51 → 50, 61 → 45, 71 → 40, 81 → 35, 91 → 30, 101 → 25</td></tr>
+<tr><td>Decoy (TDECOYTB, FDECOYTB)</td><td>−20 → 10, −19 → 20, −9 → 40, 0 → 50, 10 → 60, 20 → 70, 30 → 80, 40 → 90, 50 → 92, 60 → 94, 70 → 95, 80 → 96, 90 → 98, 100 → 99</td></tr>
+<tr><td>Escape (RLEVADTB)</td><td>−20 → 15, −19 → 30, −9 → 40, 1 → 50, 11 → 70, 21 → 80, 31 → 85, 41 → 88, 51 → 90, 61 → 92, 71 → 94, 81 → 96, 91 → 98, 101 → 99</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Example: Leia with effective diplomacy 90 on a neutral planet where the
+Empire has 40 support and no Stormtroopers: 90 − 40 = 50, so each roll has a
+70% chance to add 1 to 10 support.</p>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>
