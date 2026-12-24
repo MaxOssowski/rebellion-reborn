@@ -15,6 +15,7 @@
     "--disable-default-apps",
     "--disable-extensions",
     "--disable-sync",
-    "--no-first-run"
+    "--no-first-run",
+    "--disable-frame-rate-limit"
   ]
 }
