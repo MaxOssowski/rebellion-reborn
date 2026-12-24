@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground combat, bombardment and assault · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) resolves planetary assaults and bombardments: batteries, shields, regiment duels and support losses.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Ground combat, bombardment and assault</h1>
+<p class="lede">How a fleet in orbit takes a planet by force or bombs it,
+what the planet's defences do, and what it costs you in popular
+support.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#defences">The planet's defences</a></li>
+  <li><a href="#assault">Planetary assault</a></li>
+  <li><a href="#duel">The regiment duel</a></li>
+  <li><a href="#landing">Landing and taking the planet</a></li>
+  <li><a href="#bombard">Bombardment</a></li>
+  <li><a href="#batteries">Batteries against bombarding ships</a></li>
+  <li><a href="#shots">Shields, shots and targets</a></li>
+  <li><a href="#support">Bombardment and support</a></li>
+</ol>
+</nav>
+
+<h2 id="defences">The planet's defences</h2>
+
+<p>A planet defends itself with its <b>regiments</b> and with three kinds of
+defence facility. None of them fire in a space battle; they act only against
+an assault or a bombardment.</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Facility</th><th>Kind</th><th class="num">Attack</th><th class="num">Shield</th><th class="num">Bomb. defence</th></tr></thead>
+<tbody>
+<tr><td>KDY-150</td><td>ion cannon</td><td class="num">2000</td><td class="num"></td><td class="num">5</td></tr>
+<tr><td>LNR Series I</td><td>battery</td><td class="num">800</td><td class="num"></td><td class="num">4</td></tr>
+<tr><td>LNR Series II</td><td>battery</td><td class="num">5000</td><td class="num"></td><td class="num">3</td></tr>
+<tr><td>GenCore Level I</td><td>shield</td><td class="num"></td><td class="num">40</td><td class="num">2</td></tr>
+<tr><td>GenCore Level II</td><td>shield</td><td class="num"></td><td class="num">80</td><td class="num">3</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>And the regiments:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Regiment</th><th>Side</th><th class="num">Attack</th><th class="num">Defence</th><th class="num">Bomb. defence</th></tr></thead>
+<tbody>
+<tr><td>Alliance Fleet Regiment</td><td>Alliance</td><td class="num">6</td><td class="num">3</td><td class="num">5</td></tr>
+<tr><td>Alliance Army Regiment</td><td>Alliance</td><td class="num">3</td><td class="num">5</td><td class="num">5</td></tr>
+<tr><td>Sullustan Regiment</td><td>Alliance</td><td class="num">1</td><td class="num">4</td><td class="num">2</td></tr>
+<tr><td>Wookiee Regiment</td><td>Alliance</td><td class="num">8</td><td class="num">4</td><td class="num">4</td></tr>
+<tr><td>Mon Calamari Regiment</td><td>Alliance</td><td class="num">2</td><td class="num">8</td><td class="num">9</td></tr>
+<tr><td>Imperial Fleet Regiment</td><td>Empire</td><td class="num">5</td><td class="num">3</td><td class="num">2</td></tr>
+<tr><td>Imperial Army Regiment</td><td>Empire</td><td class="num">3</td><td class="num">5</td><td class="num">5</td></tr>
+<tr><td>Stormtrooper Regiment</td><td>Empire</td><td class="num">6</td><td class="num">6</td><td class="num">6</td></tr>
+<tr><td>War Droid Regiment</td><td>Empire</td><td class="num">8</td><td class="num">2</td><td class="num">2</td></tr>
+<tr><td>Dark Trooper Regiment</td><td>Empire</td><td class="num">8</td><td class="num">8</td><td class="num">6</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>In an assault only the <b>attack</b> of the regiment that lands and the
+<b>defence</b> of the regiment that holds the ground count. Fleet regiments
+are built to attack, Army regiments to hold.</p>
+
+<h2 id="assault">Planetary assault</h2>
+
+<p>A fleet in orbit with regiments aboard can assault an enemy or neutral
+planet. The assault is resolved at once, in this order:</p>
+<ol>
+  <li><b>The defences fire.</b> Each battery and ion cannon on the planet
+  fires one shot at a randomly drawn landing regiment and destroys it. The
+  draw is from all the regiments that started the landing, so a shot that
+  draws one already destroyed is wasted. Shields do not fire.</li>
+  <li><b>The duels.</b> Each landing regiment that is left, one after
+  another, meets one randomly drawn defending regiment (see
+  <a href="#duel">The regiment duel</a>). Each attacker fights at most once:
+  the assault is a single pass, not a fight to the last man.</li>
+  <li><b>Collateral damage.</b> Each duel has an 8% chance to destroy one of
+  the planet's facilities, or one unit of its energy or raw materials.</li>
+  <li><b>The landing.</b> If no defender is left and some attackers are, up
+  to <b>6</b> of them land and take the planet. The rest stay aboard.</li>
+</ol>
+<p>If defenders are still standing after the pass, the assault has failed;
+the surviving attackers stay aboard and you may assault again.</p>
+
+<p>The manual says a planet with two shields is <b>fully shielded</b> and
+cannot be assaulted. The computer player respects that, and so does
+Rebellion Reborn; the original's own check for the order has not been
+found.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">defence shot: random(0..=99) &lt; attack / 5   (GNPRTB 0x200)
+              → kills attacker no. random(0..=starting attackers − 1)
+duel:         each attacker once, vs defender no.
+              random(0..=starting defenders − 1), if still standing
+collateral:   per duel 8%   (GNPRTB 0x205)
+landing:      at most ceil(60 / 10) = 6 regiments   (GNPRTB 0x1e51, 0x1e52)</span>
+<p>With the shipped attack values (800 to 5000) every battery and ion cannon
+hits.</p>
+<p class="source">Original: <code>FUN_0058c120</code> and its phases
+<code>FUN_0058c2d0</code>, <code>FUN_0058c3c0</code>, <code>FUN_0058c500</code>,
+<code>FUN_0058c580</code>, <code>FUN_0058c810</code>; <code>FUN_004ae240</code>
+(the computer's test). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/planetary-assault.md">planetary-assault.md</a>.</p>
+</div>
+
+<h2 id="duel">The regiment duel</h2>
+
+<p>A duel adds a random number from 0 to 10 to the attacker's attack and
+takes away the defender's defence. A low result loses the attacker, a high
+one the defender, and a 5 leaves both standing. A <b>General</b> on each side
+helps: their leadership divided by 30 is added to their side.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">x = random(0..=10) + (attack + attacking General's leadership / 30)
+                    − (defence + defending General's leadership / 30)
+x ≤ 4: the attacker is destroyed       (GNPRTB 0x203)
+x ≥ 6: the defender is destroyed       (GNPRTB 0x204)</span>
+<p>The attacking General is the one commanding the regiment's fleet; the
+defending one is the planet's General, on the ground and not aboard a
+fleet.</p>
+<p class="source">Original: <code>FUN_0055eb00</code>, <code>FUN_0058bec0</code>;
+generals <code>FUN_00509330</code>, <code>FUN_004fd790</code>.</p>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Attacker vs defender, no Generals</th><th class="num">Attacker wins</th><th class="num">Both stand</th><th class="num">Attacker lost</th></tr></thead>
+<tbody>
+<tr><td>Stormtrooper (6) vs Alliance Army (5)</td><td class="num">55%</td><td class="num">9%</td><td class="num">36%</td></tr>
+<tr><td>Imperial Army (3) vs Alliance Army (5)</td><td class="num">27%</td><td class="num">9%</td><td class="num">64%</td></tr>
+<tr><td>Alliance Fleet (6) vs Imperial Army (5)</td><td class="num">55%</td><td class="num">9%</td><td class="num">36%</td></tr>
+<tr><td>Wookiee (8) vs Imperial Fleet (3)</td><td class="num">91%</td><td class="num">9%</td><td class="num">0%</td></tr>
+<tr><td>War Droid (8) vs Mon Calamari (8)</td><td class="num">45%</td><td class="num">9%</td><td class="num">45%</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="landing">Landing and taking the planet</h2>
+
+<p>The regiments that land are the new garrison. With no enemy regiment
+left on the ground, the planet changes hands <b>the same day</b>, as any
+change of holder does (see <a href="planets.html#holder">Planets</a>).
+If taking Coruscant meets the victory conditions, the game ends on that day.</p>
+
+<p>Regiments aboard a fleet never land by themselves: on your own planets
+you unload them with a Move, on enemy planets only an assault puts them
+down.</p>
+
+<h2 id="bombard">Bombardment</h2>
+
+<p>A fleet in orbit around an enemy or neutral planet can bombard it with
+one of four orders:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Order</th><th>Targets</th></tr></thead>
+<tbody>
+<tr><td>Target Military Facilities</td><td>regiments and defence facilities; a chance of hitting one factory or mine</td></tr>
+<tr><td>Target Civilian Facilities</td><td>yards, mines and refineries</td></tr>
+<tr><td>General Bombardment</td><td>all of the above, plus the planet's energy and raw materials</td></tr>
+<tr><td>Destroy System</td><td>the Death Star only: the planet is destroyed</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Each ship has a <b>bombardment modifier</b>, mostly 0 to 5 (the Death
+Star 15). Fighters aboard add theirs. An <b>Admiral</b> commanding the fleet
+multiplies the fleet's power by 1 + their leadership / 40.</p>
+
+<h2 id="batteries">Batteries against bombarding ships</h2>
+
+<p>Before the bombs fall, each of the planet's batteries and ion cannons
+fires at one randomly drawn bombarding ship. A planet's <b>General</b> makes
+them stronger by 1 + their leadership / 40.</p>
+<ul>
+  <li>An <b>ion cannon</b> (KDY-150) drains the ship's shields. If its shot is
+  larger than the shields, the ship cannot bombard this time.</li>
+  <li>A <b>battery</b> (LNR) also hits the shields first, and what goes
+  through hits the hull. A ship can be destroyed this way.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">shot = (General's leadership / 40 + 1) × the facility's attack
+ion shot beyond the shields → the ship's bombardment is 0
+battery shot beyond the shields → hull damage</span>
+<p class="source">Original: <code>FUN_0058dc10</code>, <code>FUN_0055e930</code>,
+<code>FUN_0058d540</code> (GNPRTB 0x600 = 40). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/bombardment-order.md">bombardment-order.md</a>.</p>
+</div>
+
+<h2 id="shots">Shields, shots and targets</h2>
+
+<p>The fleet's bombardment power must first get past the planet's
+<b>shields</b>: 40 for each GenCore I, 80 for each GenCore II. What is left
+is the number of <b>shots</b>. Each shot hits a randomly drawn target and
+destroys it if a roll of 1 to 10 beats the target's bombardment defence.
+So a Mon Calamari regiment (9) falls only to a 10, a Sullustan one (2) to
+anything from 3.</p>
+
+<p>A damaged ship bombards less, in proportion to its hull damage.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">power  = Σ fleets (Admiral's leadership / 40 + 1)
+         × Σ (ship's modifier − modifier × hull damage / hull)
+shots  = power − Σ planetary shield strength
+a shot destroys its target when bomb. defence &lt; random(1..=10)
+energy and raw materials have bomb. defence 9    (GNPRTB 0x604, 0x605)</span>
+<p>Example: three Victory II Star Destroyers (5 each) give 15: no shot
+against a GenCore I. Without a shield they give 15 shots.</p>
+<p class="source">Original: <code>FUN_0058df60</code>, <code>FUN_0055e950</code>,
+<code>FUN_00500f00</code>, <code>FUN_0058cf80</code>, <code>FUN_0055e970</code>.</p>
+</div>
+
+<h2 id="support">Bombardment and support</h2>
+
+<p>Bombing what civilians need costs you: if a bombardment destroys a yard,
+mine, refinery, energy or raw materials, your support on that planet falls by
+<b>20</b>, and your support falls on every planet of the sector as well:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Event</th><th>Where</th><th class="num">Alliance bombs</th><th class="num">Empire bombs</th></tr></thead>
+<tbody>
+<tr><td>Civilian damage</td><td>the planet</td><td class="num">−20</td><td class="num">−20</td></tr>
+<tr><td>Civilian damage</td><td>core systems of the sector</td><td class="num">−4</td><td class="num">−3</td></tr>
+<tr><td>Civilian damage</td><td>Rim systems of the sector</td><td class="num">−2</td><td class="num">−1</td></tr>
+<tr><td>A planet destroyed</td><td>every core system</td><td class="num">−10</td><td class="num">−10</td></tr>
+<tr><td>A planet destroyed</td><td>every Rim system (below 90)</td><td class="num">−2</td><td class="num">−2</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Only populated systems are affected. Destroying regiments and defences
+alone costs nothing. A few civilian strikes can turn a whole sector to the
+enemy.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Planet: GNPRTB 0x1e19 (−20). Sector: SDPRTB 0x140a (core) and 0x1408
+(Rim), the attacker's column. Galaxy: GNPRTB 0x1403 (core, −10) and 0x1401
+(Rim, −2, only where the attacker's support is below 90).</p>
+<p class="source">Original: <code>FUN_0058e320</code>, <code>FUN_0055d900</code>,
+<code>FUN_0055da90</code>, <code>FUN_00518be0</code>.</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

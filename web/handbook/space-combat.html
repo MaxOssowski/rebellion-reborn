@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Space combat · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) resolves space battles: who fights, damage, retreat, the stalemate and repair.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Space combat</h1>
+<p class="lede">When a battle starts, what happens when you simulate it, how
+ships are damaged, when a side retreats, who wins, and how ships are
+repaired afterwards.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#start">When a battle starts</a></li>
+  <li><a href="#choice">Take Command, Simulate, Retreat</a></li>
+  <li><a href="#fight">How a simulated battle runs</a></li>
+  <li><a href="#fire">Firepower and targets</a></li>
+  <li><a href="#damage">Damage: shields, hull, systems</a></li>
+  <li><a href="#retreat">Retreat</a></li>
+  <li><a href="#stalemate">The stalemate</a></li>
+  <li><a href="#end">Who wins, and what the loser does</a></li>
+  <li><a href="#repair">Repair</a></li>
+</ol>
+</nav>
+
+<h2 id="start">When a battle starts</h2>
+
+<p>A battle starts at a system where <b>both sides are present</b>: each with
+a fleet in orbit or fighter squadrons on the planet. So a fleet that flies
+into a system where the enemy has only squadrons on the ground still meets a
+battle. A fleet in hyperspace counts nowhere (see
+<a href="fleets.html#orders">Fleets</a>).</p>
+
+<p>Everything of both sides at the system takes part: every fleet's capital
+ships, the squadrons in their hangars, and the squadrons on the planet. The
+planet's own defences, its shields and batteries, do not fire in a space
+battle; they matter against bombardment.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>A system is marked BattlePending when both sides have an active fleet or
+an active planet squadron there. The battle manager takes such systems one
+at a time.</p>
+<p class="source">Original: <code>FUN_0050b8e0</code>, <code>FUN_00509710</code>
+(pending), <code>FUN_00516d50</code> (one at a time), <code>FUN_0040b0e0</code>
+(who takes part). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/planet-squadrons.md">planet-squadrons.md</a>,
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/planet-squadrons-in-battle.md">planet-squadrons-in-battle.md</a>.</p>
+</div>
+
+<h2 id="choice">Take Command, Simulate, Retreat</h2>
+
+<p>The Battle Alert gives you three answers:</p>
+<ul>
+  <li><b>Take Command</b> opens the tactical battle, where you give the
+  orders yourself.</li>
+  <li><b>Simulate Results</b> lets the game fight the battle for you, and
+  your side fights to the end: it never retreats.</li>
+  <li><b>Retreat</b> also simulates the battle, but your side may leave. It
+  does not jump away at once: it leaves when the battle turns against it
+  (see <a href="#retreat">Retreat</a>).</li>
+</ul>
+
+<p>Retreat is greyed out when an enemy ship with a <b>gravity well
+projector</b> (the Interdictor Cruiser) is in the system, or when none of
+your units there can travel, or when there is no system to retreat to.</p>
+
+<p>The tactical battle and the simulated one run on <b>the same battle
+engine</b>: the simulation is the tactical battle without the picture. The
+tactical battle adds movement, range and your orders; the rest of this
+chapter describes the simulated battle. A battle is simulated only when
+both sides ask for it; the computer always does.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Answers: Simulate 1 (no retreat), Take Command 2, Retreat 1 with a
+retreat order. Both answers 1 run the abstract battle; anything else the
+tactical one. The computer answers 1 and orders a retreat everywhere except
+at its headquarters, and at one of its own systems with squadrons on the
+planet when its fleets there have no attack.</p>
+<p class="source">Original: <code>FUN_004362b0</code> (the choice),
+<code>FUN_00487830</code> (the player's answer), <code>FUN_00485d50</code>
+(the computer's), <code>FUN_00516730</code> (Retreat allowed). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/abstract-battle.md">abstract-battle.md</a>,
+"The battle choice".</p>
+</div>
+
+<h2 id="fight">How a simulated battle runs</h2>
+
+<p>The simulated battle runs in steps of one second of battle time. In
+each step, the Empire's side first, then the Alliance's:</p>
+<ol>
+  <li>the Death Star charges its superlaser and fires when charged (see the
+  Death Star chapter);</li>
+  <li>fighters still in their carriers' hangars launch;</li>
+  <li>every group of ships picks its target;</li>
+  <li>every group fires at its target for one second;</li>
+  <li>a side that is losing may retreat;</li>
+  <li>shields and weapons recharge.</li>
+</ol>
+<p>Nobody moves and range plays no part: every unit can hit every
+enemy. A side with no unit left fighting is beaten.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The abstract step is <code>dt</code> = 1.0 s. Each side's step returns
+"beaten" when none of its units is in the active state; the Empire's
+side is not beaten while an operational Death Star stands.</p>
+<p class="source">Original: <code>FUN_005ae9c0</code> (the step),
+<code>FUN_005d14d0</code> (a side's step), <code>FUN_005b6320</code>
+(recharge).</p>
+</div>
+
+<h2 id="fire">Firepower and targets</h2>
+
+<p>A capital ship has turbolasers, ion cannons and laser cannons in four
+arcs: fore, aft, port and starboard. In the simulated battle each ship
+fires with the arc that has the most firepower against its target.</p>
+
+<ul>
+  <li><b>Ion cannons</b> do nothing against fighters.</li>
+  <li>Lasers and turbolasers firing at fighters are multiplied by the
+  shooter's maneuverability over the fighter's, so slow ships hardly hit
+  nimble fighters (at least 10% of the normal rate).</li>
+  <li>Fighters with <b>torpedoes</b> add them against a capital ship whose
+  shields are down.</li>
+  <li>A ship's firepower shrinks with its hull: a ship at half hull fires at
+  half strength. A damaged squadron fires with the craft it has left.</li>
+  <li>The faster a weapon recharges, the more it fires: the damage per second
+  is the arc's firepower times the weapon recharge rate.</li>
+</ul>
+
+<p>Groups armed with laser cannons go after fighters first; the others go
+after capital ships. Targets are ranked by their own firepower: the
+strongest enemy is attacked first, and the game sends enough groups at it
+to destroy it quickly.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">rate vs fighters = Σ weapons × strength × mod vs fighters
+                    × max(0.1, own maneuver / target maneuver)
+rate             = rate / weapons in the arc × weapon recharge
+priority         = 15 × target's firepower − 0.01 × its damage marks
+score            = (hull × 0.65 + shields) / (group rate − target's
+                   shield recharge), groups added until ≤ 180</span>
+<p class="source">Original: <code>FUN_005b7780</code> (rate),
+<code>FUN_005b4c60</code> (arc), <code>FUN_005ed8e0</code> (priority),
+<code>FUN_005ed170</code>, <code>FUN_005ec740</code> (pairing).</p>
+</div>
+
+<h2 id="damage">Damage: shields, hull, systems</h2>
+
+<p>A hit drains the target's <b>shields</b> first. What goes through the
+shields hits the <b>hull</b>. A ship with hull 0 is destroyed, with the
+fighters and troops it carries.</p>
+
+<p>Hits also knock out <b>systems</b>. A hit on the shields may damage the
+shield generators, more likely the more of the shields it took. A hit that
+breaks through to the hull rolls for a system, more likely the bigger the
+hit:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th class="num">Score</th><th>System hit</th><th>Effect of one hit</th></tr></thead>
+<tbody>
+<tr><td class="num">≤ 50</td><td>none</td><td></td></tr>
+<tr><td class="num">51–65</td><td>shield generators</td><td>−25% shield recharge</td></tr>
+<tr><td class="num">66–80</td><td>weapons</td><td>−25% weapon recharge</td></tr>
+<tr><td class="num">81–90</td><td>tractor beam</td><td>−25% tractor power</td></tr>
+<tr><td class="num">91–95</td><td>sublight engines</td><td>−25% engine power</td></tr>
+<tr><td class="num">96–100</td><td>hyperdrive</td><td>primary, then backup lost</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Each system takes at most four hits; a hyperdrive takes one hit per drive
+installed. The damage stays after the battle: a ship that lost its primary
+hyperdrive travels on its backup (see
+<a href="fleets.html#time">Fleets</a>), and one with no drive left cannot
+retreat.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">shield hit:  random(0..=100) ≤ max(1, % of the shields removed)
+hull hit:    score = random(0..=100) + hull lost × 100 / hull before
+system value = max × hull / max hull − 25% of max per hit</span>
+<p class="source">Original: <code>FUN_005b54d0</code> (damage),
+<code>0x005b1970</code> (system hits), <code>FUN_005b1770</code> (values).
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/tactical-subsystem-damage-path.md">tactical-subsystem-damage-path.md</a>,
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/ship-subsystem-damage.md">ship-subsystem-damage.md</a>.</p>
+</div>
+
+<h2 id="retreat">Retreat</h2>
+
+<p>A side that may retreat leaves when its firepower falls <b>below a third
+of the enemy's</b>, or to nothing. Then every ship and fighter with a working
+hyperdrive escapes. Those without one are destroyed, except fighters taken
+back aboard a carrier that escapes.</p>
+
+<p>That makes <b>TIE fighters</b> fragile: they have no hyperdrive, so they
+survive a retreat only inside a carrier. The Alliance's fighters all carry a
+hyperdrive.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">may leave = retreat ordered, not yet run, no arrival pending,
+            and some unit with a working hyperdrive
+leaves when strength = 0 or strength &lt; 0.33 × enemy's</span>
+<p class="source">Original: <code>FUN_005d0f50</code> (may leave),
+<code>FUN_005d19a0</code> (leaves now), <code>FUN_005af910</code> (escape),
+<code>FUN_005af7a0</code> (destroyed).</p>
+</div>
+
+<h2 id="stalemate">The stalemate</h2>
+
+<p>Some battles cannot be won: ships whose weapons cannot beat the other
+side's shield recharge. When neither side has lost strength for <b>1200
+seconds</b> of battle time, the battle ends: the weaker side retreats if it
+may, otherwise it is <b>destroyed</b>. On equal strength both sides end so.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Each side keeps the lowest strength it has had and a clock reset at every
+new low. When the smaller clock reaches 1200, the side with the lower
+strength (both on a tie) is marked to leave if it can, or has every unit
+destroyed. An operational Death Star counts the Alliance as the weaker.</p>
+<p class="source">Original: <code>FUN_005ae9c0</code> (stall clocks,
+<code>DAT_0066c3e0</code> = 1200).</p>
+</div>
+
+<h2 id="end">Who wins, and what the loser does</h2>
+
+<ul>
+  <li>The side left with ships fighting <b>wins</b>. A side that retreated has
+  none left there, so the side that stays wins.</li>
+  <li>When both sides are wiped out, nobody wins.</li>
+  <li>The loser's surviving fleets and planet squadrons are sent away at
+  once to the <b>nearest system of their side that is not blockaded</b>.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The result words mark each side as beaten (no active unit) or withdrawn
+(a unit escaped). Only one side beaten: the other wins. Otherwise only one
+side withdrawn: the other wins. Both of a pair: the side of the last fleet
+or squadron that joined the system. The loser's fleets and planet squadrons
+are set Autorouting.</p>
+<p class="source">Original: <code>FUN_0040c780</code> (winner),
+<code>FUN_00516ef0</code> (withdrawal), <code>FUN_005545e0</code> (where to).
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/battle-flow.md">battle-flow.md</a>.</p>
+</div>
+
+<h2 id="repair">Repair</h2>
+
+<p>A damaged ship repairs itself <b>anywhere</b>, as long as it is not
+travelling. Every 30 days it gets a repair turn; at a system of its own side
+with a working shipyard the turns come every <b>2 days</b>.</p>
+
+<ul>
+  <li>Each turn mends a tenth of the ship's full hull.</li>
+  <li>Each turn also has a chance, the ship's <b>damage control</b> rating
+  in percent, to mend one damaged system.</li>
+  <li>A squadron gets one craft back per turn.</li>
+</ul>
+
+<p>Example: a Victory II Star Destroyer has damage control 20. With a shield
+hit and no yard, it needs on average 5 repair turns, about 150 days; at a
+shipyard about 10 days.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">period: ship GNPRTB 2052 (2) at an own working yard, else 2053 (30)
+        squadron GNPRTB 4608 (2), else 4609 (30)
+turn:   hull damage −= hull / 10
+        random(0..=99) &lt; damage control → one system hit mended</span>
+<p class="source">Original: <code>FUN_005010a0</code>, <code>FUN_00503140</code>
+(period), <code>FUN_00501c50</code>, <code>FUN_00503530</code> (a turn),
+<code>FUN_0050c580</code> (fast repair). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/ship-repair.md">ship-repair.md</a>.</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

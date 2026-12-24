@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story events and victory · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) is won, and the story chains it runs by itself: Luke's heritage, the Final Battle, the bounty hunters and Jabba's palace.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Story events and victory</h1>
+<p class="lede">What ends the game, and the story chains the game runs on
+its own: Luke's heritage and the Final Battle, and the bounty hunters who
+take Han Solo to Jabba's palace.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#win">How the game is won</a></li>
+  <li><a href="#when">When the game ends</a></li>
+  <li><a href="#story">How story events work</a></li>
+  <li><a href="#heritage">Luke learns his heritage</a></li>
+  <li><a href="#final">The Final Battle</a></li>
+  <li><a href="#bounty">The bounty hunters</a></li>
+  <li><a href="#palace">Jabba's palace and the rescues</a></li>
+  <li><a href="#pickup">Vader's pickup</a></li>
+</ol>
+</nav>
+
+<h2 id="win">How the game is won</h2>
+
+<p>The game type is chosen at the start. Holding planets does not win by
+itself: a side that holds no system at all still plays on.</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Game type</th><th>The Empire wins when</th><th>The Alliance wins when</th></tr></thead>
+<tbody>
+<tr><td>Standard</td><td>Luke and Mon Mothma are both its prisoners, <b>and</b> the Alliance headquarters is destroyed</td><td>Darth Vader and the Emperor are both its prisoners, <b>and</b> it holds Coruscant or Coruscant is destroyed</td></tr>
+<tr><td>Headquarters</td><td>the Alliance headquarters is destroyed</td><td>it holds Coruscant, or Coruscant is destroyed</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li>The two prisoners must be held <b>at the same time</b>: if the Emperor
+  escapes before Vader is taken, the condition is not met.</li>
+  <li>The headquarters falls to a Death Star's Destroy System, or to a
+  bombardment that destroys it; the planet need not be taken (see
+  <a href="ground.html#bombard">Bombardment</a>).</li>
+  <li>Coruscant is held after a successful assault, or when it joins the
+  Alliance.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The check builds a word of conditions: HQ gone (<code>0x1</code>), Luke,
+Mon Mothma, Vader, the Emperor captured (<code>0x10</code>, <code>0x20</code>,
+<code>0x1000</code>, <code>0x2000</code>), Coruscant the Alliance's or
+destroyed (<code>0x100</code>, <code>0x200</code>). If both sides would win at
+once, a win already recorded stands, otherwise the Alliance's.</p>
+<p class="source">Original: <code>FUN_005180e0</code>. Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/victory-conditions.md">victory-conditions.md</a>.</p>
+</div>
+
+<h2 id="when">When the game ends</h2>
+
+<p>The conditions are checked whenever one of them can change: a capture, a
+change of Coruscant's holder, a destruction. A win ends the game <b>on the
+same day</b>: the films play and the game returns to the main menu.</p>
+
+<h2 id="story">How story events work</h2>
+
+<p>The story events below are not scripted by date. The game keeps checking
+a set of conditions, after almost every event, and starts the next step of a
+chain as soon as its conditions hold. Many steps are <b>hidden missions</b>
+the game gives a character by itself: you cannot cancel them, and they run
+even if you never planned for them.</p>
+
+<p>Most of them need the character to be <b>free</b>: not a prisoner, not
+on another mission, not drifting after a lost place, not travelling on its
+own.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The mission manager's story checks run in this order on its events:
+Han in the palace, Final Battle ready, Dagobah, the three rescues, Vader's
+pickup, Vader to Luke, to the Emperor, the Final Battle.</p>
+<p class="source">Original: <code>FUN_00549910</code>, <code>FUN_005439b0</code>
+(free). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/final-battle.md">final-battle.md</a>.</p>
+</div>
+
+<h2 id="heritage">Luke learns his heritage</h2>
+
+<p>Force users sense each other on missions (see
+<a href="characters.html#force">Characters, "The Force"</a>). When Luke
+and Vader detect each other, they meet in a <b>confrontation</b>: each may
+capture, injure or escape the other. The first time, Luke learns who his
+father is. If he is still free and his Force is below 80, he is also badly
+injured (up to 100). Every confrontation teaches the weaker one some
+Force.</p>
+
+<p>Learning his heritage is what lets Leia's Force be discovered, and it is
+the first condition of the Final Battle. Dagobah, Luke's training with
+Yoda, is in <a href="characters.html#force">Characters</a>.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">sense chance     = Force(defender) + Force(member) − 100
+Luke's injury    = 1 + random(0..=99), if free and Force &lt; 80
+Luke's lesson    = max(1, (Force(Vader) − Force(Luke)) × 25 / 100)</span>
+<p class="source">Original: <code>FUN_0058a3f0</code> (sense),
+<code>FUN_0055ff60</code>, <code>FUN_00560200</code> (confrontation),
+<code>FUN_0056f650</code> (heritage). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/encounter.md">encounter.md</a>.</p>
+</div>
+
+<h2 id="final">The Final Battle</h2>
+
+<p>The Final Battle is the Empire's attempt to turn Luke. It starts by
+itself when:</p>
+<ul>
+  <li>Luke knows his heritage and has Force <b>60</b> or more;</li>
+  <li>Luke is a <b>prisoner</b> of the Empire, not held in Jabba's
+  palace;</li>
+  <li>Vader and the Emperor are both free.</li>
+</ul>
+<p>Then Vader travels to Luke, takes him to wherever the Emperor is, and
+when the three stand together the battle is fought:</p>
+<ul>
+  <li>Luke's Force <b>below 100</b>: the Empire wins. Luke is injured and can
+  no longer escape.</li>
+  <li>Luke's Force <b>100 or more</b>: Luke wins. He is freed, and Vader and
+  the Emperor become <b>his prisoners</b>, with no chance to escape. In a
+  Standard game the Alliance then needs only Coruscant.</li>
+</ul>
+<p>So a strong Luke can make his own capture the way to victory.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">ready:  heritage known and Force ≥ 60     (GNPRTB 3078)
+battle: Force ≥ 100 → Luke wins           (GNPRTB 6151)
+loss:   Luke injured by 1 + random(0..=199)  (GNPRTB 6152, 6153)</span>
+<p>The moves are ordinary Move orders the game gives; after the battle the
+winner's party travels to a place of its side.</p>
+<p class="source">Original: <code>FUN_00544da0</code> (ready),
+<code>FUN_00544a20</code>, <code>FUN_00544be0</code> (Vader's moves),
+<code>FUN_00544fc0</code>, <code>FUN_0054b040</code> (the battle).</p>
+</div>
+
+<h2 id="bounty">The bounty hunters</h2>
+
+<p>Jabba's bounty hunters come for Han Solo first between day 300 and 600,
+and then again every 300 to 600 days while he is free. Each time, Han tries
+to evade them with his combat skill, and with combat 100 he gets away
+<b>98 times in 100</b>. If they catch him, he is taken to <b>Jabba's
+palace</b> and cannot escape on his own. The Empire learns where Han
+was.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Timer GNPRTB 6148 (300) + random(0..=6149 (300)), repeating; chance 6150
+(100%). The hunters' Bounty mission rolls RLEVADTB at Han's combat against
+0. The hunters stop once Han is held in the palace.</p>
+<p class="source">Original: <code>FUN_00546fa0</code>, <code>FUN_00575de0</code>.
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/jabba-palace.md">jabba-palace.md</a>.</p>
+</div>
+
+<h2 id="palace">Jabba's palace and the rescues</h2>
+
+<p>While Han is held at the palace, <b>Luke, Leia and Chewbacca</b> each go
+to rescue him by themselves as soon as they are free. Luke's Dagobah
+training waits until Han is out. A trip to the palace takes one day; the
+rescue mission takes 5 to 15 days.</p>
+<ul>
+  <li>A success frees Han and every other prisoner at the palace, and the
+  rescuer gains 1 combat and 1 espionage.</li>
+  <li>A failure makes the rescuer one of Jabba's prisoners too, for good: no
+  escape.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">rescue chance = espionage / 3 + combat / 3   (percent; GNPRTB 6154, 6155)
+duration      = 5 + random(0..=10) days</span>
+<p class="source">Original: <code>FUN_005442f0</code> (Han in the palace),
+<code>FUN_00544130</code>, <code>FUN_005443f0</code>, <code>FUN_005444e0</code>
+(the three rescuers), <code>FUN_0056e620</code>, <code>FUN_0056e650</code>,
+<code>FUN_0056e870</code> (the rescue).</p>
+</div>
+
+<h2 id="pickup">Vader's pickup</h2>
+
+<p>If the rescues fail until <b>Luke, Leia and Han</b> are all prisoners
+(and Chewbacca too, or dead), and Jabba holds prisoners, Vader is sent to
+the palace as soon as he is free. Jabba hands his prisoners over: they
+become prisoners of the Empire, taken to Vader's base. With Luke among them
+this can lead straight to the Final Battle.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The Pickup is a hidden Empire mission with Vader as its member and the
+palace as its target; it always succeeds, and every captive at the palace
+joins it.</p>
+<p class="source">Original: <code>FUN_005445d0</code>, <code>FUN_0054abc0</code>,
+<code>FUN_0056da80</code>.</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>
