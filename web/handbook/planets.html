@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planets, support and uprisings · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) decides who holds a planet, how many troops it needs, and when it rises in revolt.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Planets, support and uprisings</h1>
+<p class="lede">Who holds a planet, how many regiments it needs, when it
+revolts, what happens in a revolt, and what moves popular support.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#support">Popular support</a></li>
+  <li><a href="#holder">Who holds a planet</a></li>
+  <li><a href="#garrison">The garrison a planet needs</a></li>
+  <li><a href="#uprising">Uprisings</a></li>
+  <li><a href="#incidents">Uprising incidents</a></li>
+  <li><a href="#moves">What moves support</a></li>
+  <li><a href="#blockade">Blockades</a></li>
+  <li><a href="#events">Informants, disasters and resources</a></li>
+</ol>
+</nav>
+
+<h2 id="support">Popular support</h2>
+
+<p>Every inhabited planet has a <b>popular support</b> from 0 to 100. The
+game keeps the Alliance's share; the Empire's is the rest, so a planet at 70
+for the Alliance stands at 30 for the Empire. Support matters three ways:</p>
+
+<ul>
+  <li>it decides who holds a planet without troops;</li>
+  <li>it sets how many regiments the holder must keep there;</li>
+  <li>it sets how fast the planet's mines and refineries work: at 100 a
+  cycle takes its normal time, at 50 twice as long, at 10 ten times as
+  long.</li>
+</ul>
+
+<p>Support never drifts on its own. It changes only through the events
+listed in <a href="#moves">What moves support</a>.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">production modifier = 100 × 100 / holder's support    (GNPRTB 7763)
+a mine or refinery cycle lasts its base time × modifier / 100</span>
+<p>A support of 0 counts as 1. A planet with no holder runs at 100.</p>
+<p class="source">Original: <code>FUN_00559c10</code>, <code>FUN_0055e2b0</code>.
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/economy-cadence.md">economy-cadence.md</a>.</p>
+</div>
+
+<h2 id="holder">Who holds a planet</h2>
+
+<p><b>Regiments come first.</b> When only one side has regiments on the
+planet, that side holds it, whatever the people think. When both sides have
+regiments there, the old holder keeps it. With no regiments at all, the
+people decide: a side with 60 or more support holds it, and between 41 and 59
+nobody does.</p>
+
+<p>So you can take a planet by landing troops (see the chapter on ground
+combat), or by raising support to 60 with diplomats where neither side has
+troops. An uninhabited system can only be held with regiments.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The holder is the regiments' side when there is one; otherwise the
+support side: Alliance at support ≥ 60, Empire at 100 − support ≥ 60
+(GNPRTB 7760), else no side. The holder is recomputed at once when a
+regiment arrives or leaves, or the support changes.</p>
+<p class="source">Original: <code>FUN_0050b610</code>, <code>FUN_0055a080</code>.
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/system-control.md">system-control.md</a>.</p>
+</div>
+
+<h2 id="garrison">The garrison a planet needs</h2>
+
+<p>A planet whose people are not on your side needs troops to stay quiet.
+At 60 support or more for you it needs none; below that it needs one
+regiment for every 10 points short of 60, rounded up:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th class="num">Your support</th><th class="num">Regiments needed</th></tr></thead>
+<tbody>
+<tr><td class="num">60–100</td><td class="num">0</td></tr>
+<tr><td class="num">50–59</td><td class="num">1</td></tr>
+<tr><td class="num">40–49</td><td class="num">2</td></tr>
+<tr><td class="num">30–39</td><td class="num">3</td></tr>
+<tr><td class="num">20–29</td><td class="num">4</td></tr>
+<tr><td class="num">10–19</td><td class="num">5</td></tr>
+<tr><td class="num">0–9</td><td class="num">6</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Two things change the number:</p>
+<ul>
+  <li><b>A Death Star in the sector</b> halves the Empire's requirement on
+  every planet of that sector, whichever side the Death Star belongs to.</li>
+  <li><b>During an uprising</b> the requirement doubles.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">needed = ceil((60 − support) / 10)       when support &lt; 60
+needed = needed / 2                       Empire, Death Star in the sector
+needed = needed × 2                       during an uprising</span>
+<p>GNPRTB 7761 (60), 7762 (−10), 7680 (2), 7682 (2); divisions round down.
+The same formula with support 0 gives 6, the number of regiments a
+successful Planetary Assault lands.</p>
+<p class="source">Original: <code>FUN_00559fe0</code>, <code>FUN_0055a050</code>,
+<code>FUN_005178b0</code> (Death Star nearby).</p>
+</div>
+
+<h2 id="uprising">Uprisings</h2>
+
+<p><b>An uprising starts the moment a held, inhabited planet has fewer
+regiments than it needs.</b> There is no warning roll: a planet at 45 support
+with one regiment revolts as soon as it is checked. The holder keeps the
+planet during the revolt, but:</p>
+
+<ul>
+  <li>the requirement doubles, so the planet now needs twice the troops;</li>
+  <li>the holder loses 1 support every 30 days;</li>
+  <li>every 30 to 100 days an <a href="#incidents">uprising incident</a>
+  can destroy facilities and regiments, wound characters or free
+  prisoners;</li>
+  <li>shipyards and training and construction facilities there stop
+  working.</li>
+</ul>
+
+<p>An uprising ends in one of two ways. A <b>Subdue Uprising</b> mission
+succeeds while the regiments there cover the normal, undoubled requirement.
+Or the planet <b>changes hands</b>, for example when the last regiment
+leaves and the people's side takes over. Simply landing more troops does not
+end it; you need the mission.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>A populated system held by the Alliance or the Empire revolts while its
+regiments minus its requirement is negative, and stays in revolt while it
+stays held and populated. Subdue's end check counts every regiment at the
+system against the requirement without the doubling. The revolt's support
+timer is GNPRTB 7698 (30 days) with a change of 7697 (−1); the incident
+timer is 7701 (30) + <code>random(0..=7702)</code> (70) days.</p>
+<p class="source">Original: <code>FUN_0050b800</code> (start), <code>FUN_0050c910</code>
+(end), <code>FUN_0050caa0</code> (support), <code>FUN_00510f20</code> (timers).
+Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/uprising-incident.md">uprising-incident.md</a>.</p>
+</div>
+
+<h2 id="incidents">Uprising incidents</h2>
+
+<p>Each incident rolls a score. Low support, enemy agents inciting the
+planet, and luck push it up; the holder's regiments and Imperial
+Stormtroopers push it down. The score decides two results, both of which can
+happen in the same incident:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th class="num">Score</th><th>First result</th><th>Second result</th></tr></thead>
+<tbody>
+<tr><td class="num">5 or less</td><td>nothing</td><td>nothing</td></tr>
+<tr><td class="num">6–8</td><td>a random facility of the holder is destroyed</td><td>nothing</td></tr>
+<tr><td class="num">9</td><td>a random facility of the holder is destroyed</td><td>a random free character of the holder there is wounded</td></tr>
+<tr><td class="num">10</td><td>a random regiment of the holder is destroyed</td><td>a random free character of the holder there is wounded</td></tr>
+<tr><td class="num">11</td><td>a random regiment of the holder is destroyed</td><td>one prisoner held there escapes</td></tr>
+<tr><td class="num">12 or more</td><td>a random regiment of the holder is destroyed</td><td>every prisoner held there escapes</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>While an Incite Uprising mission is running on the planet, each
+incident also costs the holder 2 support.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">score = (1 + random(0..=9)) + (1 + random(0..=9))
+      + ceil((60 − holder's support) / 10)      only when support &lt; 60
+      + Σ Incite missions: team's average leadership / 10
+      − Σ Subdue missions: team's average leadership / 10
+      − the holder's regiments
+        (× 2 for the Empire with a Death Star in the sector)
+      − Imperial Stormtrooper regiments
+first  = UPRIS1TB(score): 1 → 0, 6 → 1 facility, 10 → 2 regiment
+second = UPRIS2TB(score): 1 → 0, 9 → 3 wound, 11 → 4 one prisoner, 12 → 5 all</span>
+<p>The Incite support cut is GNPRTB 6145 (−2), halved by a Death Star in
+the sector when it hurts the Empire. The wound is the usual injury roll
+(see <a href="characters.html#injury">Characters</a>).</p>
+<p class="source">Original: <code>FUN_0050d030</code>, <code>FUN_00559ce0</code>
+(score), <code>FUN_0050d150</code> (results), <code>FUN_005484d0</code>
+(mission leadership, GNPRTB 6144 = 10).</p>
+</div>
+
+<h2 id="moves">What moves support</h2>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Event</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td>Diplomacy mission, each successful cycle</td><td>+1 to +20 on your own planet, +1 to +10 on a neutral one</td></tr>
+<tr><td>Subdue Uprising mission, each successful member</td><td>+1 to +20</td></tr>
+<tr><td>An uprising, every 30 days</td><td>−1 for the holder</td></tr>
+<tr><td>An uprising incident while Incite Uprising runs</td><td>−2 for the holder</td></tr>
+<tr><td>A blockade, every 30 days</td><td>+1 for the blockader if it is the more popular side, else −1</td></tr>
+<tr><td>Bombardment that hits civilian targets</td><td>−20 for the bombarding side</td></tr>
+<tr><td>Moving the Alliance headquarters</td><td>a small drop where it leaves, a small gain where it arrives</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A Death Star in the sector halves every change that favours the Alliance
+or hurts the Empire.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Every change goes through one function, which adds the change and clamps
+the support to 0..100, on inhabited planets only. The blockade timer is
+GNPRTB 7694 (30 days) with +7693 (1) or 7695 (−1); bombardment uses
+<code>0x1e19</code> (−20); the Death Star divisor is 7681 (2).</p>
+<p class="source">Original: <code>FUN_0050c9f0</code>, <code>FUN_00559be0</code>,
+<code>FUN_0050cb20</code> (blockade), <code>FUN_0058e320</code>
+(bombardment).</p>
+</div>
+
+<h2 id="blockade">Blockades</h2>
+
+<p>A planet is <b>blockaded</b> when an enemy fleet is in orbit and the
+holder has neither a fleet nor fighters there. If both sides have forces
+there, it is a battle, not a blockade. A neutral planet is never
+blockaded.</p>
+
+<p>During a blockade:</p>
+<ul>
+  <li>shipyards and training and construction facilities stop working;</li>
+  <li>support shifts by one point every 30 days, as above;</li>
+  <li>regiments trying to leave in a fleet may be lost: each one survives
+  with 100% minus 5% per blockading capital ship and 2% per fighter
+  squadron, unless a KDY-150 stands on the planet, which protects them
+  all.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">withdraw chance = max(0, 100 − 5 × capital ships − 2 × fighter squadrons)
+                  (100 with a KDY-150 on the planet)</span>
+<p>GNPRTB 7684 (5) and 7685 (2). The chance is copied to each regiment when
+it arrives at the planet; the roll happens when it leaves.</p>
+<p class="source">Original: <code>FUN_0050b8e0</code> (blockade),
+<code>FUN_0050b310</code>, <code>FUN_0055a020</code>,
+<code>FUN_00504990</code> (withdrawal). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/blockade-bit.md">blockade-bit.md</a>,
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/blockade-troop-withdrawal.md">blockade-troop-withdrawal.md</a>.</p>
+</div>
+
+<h2 id="events">Informants, disasters and resources</h2>
+
+<ul>
+  <li><b>Informants.</b> Every 30 to 1000 days each held planet may leak
+  information to the other side. The chance is 100 minus the holder's
+  support: an unpopular holder is betrayed by its own people. The other side
+  learns one random kind of detail about the planet, such as its resources,
+  its troops, its fleets or its characters.</li>
+  <li><b>Disasters.</b> Every 1 to 400 days a random planet with resources is
+  struck. It loses some energy and raw materials, and each of its facilities,
+  of either side, is destroyed with a 10% chance.</li>
+  <li><b>Resources.</b> Every 1 to 500 days a random planet's energy or raw
+  materials go up or down by one, and its holder gets a New Resources or
+  Resources Depleted message.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Informants: timer GNPRTB 7703 (30) + <code>random(0..=7704)</code> (970)
+days; the leak happens when <code>random(0..=99) ≥ support</code>; INFORMTB
+at 1 + <code>random(0..=7)</code> picks what is revealed. Disasters: GNPRTB
+7717 (1) + <code>random(0..=7718)</code> (399) days, facilities at 7716
+(10%). Resources: 7719 (1) + <code>random(0..=7720)</code> (499) days,
+RESRCTB picks which value moves.</p>
+<p class="source">Original: <code>FUN_0050cbe0</code>, <code>FUN_0050d510</code>
+(informants), <code>FUN_00511930</code> (disaster), <code>FUN_0050cc70</code>,
+<code>FUN_00559ee0</code> (resources). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/informant-incident.md">informant-incident.md</a>.</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleets and movement · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) moves fleets: travel time, hyperdrive ratings, cargo and what each side can see.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Fleets and movement</h1>
+<p class="lede">What a fleet carries, how long a jump takes, what slows it
+down, and what each side can see of the galaxy.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#fleet">What a fleet is</a></li>
+  <li><a href="#time">Travel time</a></li>
+  <li><a href="#speeds">Hyperdrive ratings</a></li>
+  <li><a href="#orders">Moving and arriving</a></li>
+  <li><a href="#sight">What you can see</a></li>
+</ol>
+</nav>
+
+<h2 id="fleet">What a fleet is</h2>
+
+<p>A fleet is a group of <b>capital ships</b>. Everything else rides aboard
+those ships: fighter squadrons in the hangars, regiments in the troop holds,
+and characters as passengers. How many fighters and regiments a fleet can
+take is the sum of its ships' fighter and troop capacity.</p>
+
+<p>Drag a ship onto another fleet to move it there; a fleet left without
+ships disbands. If the other fleet is somewhere else, the ship counts as its
+member at once but still has to fly there.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>A fleet's room accepts only capital ships; fighters, regiments and
+characters take room on a ship.</p>
+<p class="source">Original: <code>FUN_004fe160</code> (the fleet's room),
+<code>FUN_00500b40</code> (a ship's room). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/fleet-join-split.md">fleet-join-split.md</a>.</p>
+</div>
+
+<h2 id="time">Travel time</h2>
+
+<p>Travel is a straight jump from system to system: no lanes, no stops on
+the way. The time grows with the distance on the galaxy map and with the
+fleet's <b>hyperdrive rating</b>. The rating is a percent of the normal
+travel time, so <b>a lower rating is faster</b>: a fleet rated 60 needs 60%
+of the time a fleet rated 100 needs.</p>
+
+<p>A fleet always travels at the pace of its <b>slowest ship</b>. One old
+transport slows a whole battle group.</p>
+
+<p>A ship whose hyperdrive was hit in battle falls back on its backup
+hyperdrive, which is slower. With both gone it travels at the basic rating
+of 100. A ship with no hyperdrive at all keeps its whole fleet from
+jumping.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">distance = isqrt(dx² + dy²)         (map coordinates, rounded down)
+days     = max(1, (distance / 5) × rating / 100)
+rating   = the slowest ship's hyperdrive,
+           else its backup hyperdrive, else 100</span>
+<p>GNPRTB 5120 (5) is the distance divisor and GNPRTB 1 (100) the basic
+rating; divisions round down. A trip inside one system takes no time.
+Characters on a mission travel by the same formula at 100, or 50 with Han
+Solo (see <a href="missions.html#course">Missions</a>).</p>
+<p class="source">Original: <code>FUN_0055d8c0</code> (days),
+<code>FUN_0055d860</code> (distance), <code>FUN_00500820</code> (a ship's
+rating), <code>FUN_004fd900</code> (the fleet's). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/build-delivery.md">build-delivery.md</a>.</p>
+</div>
+
+<h2 id="speeds">Hyperdrive ratings</h2>
+
+<p>The ratings of the shipped ships, with the backup in brackets (0: no
+backup).</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Alliance</th><th class="num">Rating</th><th>Empire</th><th class="num">Rating</th></tr></thead>
+<tbody>
+<tr><td>Mon Calamari Cruiser</td><td class="num">60 (100)</td><td>Imperial Star Destroyer</td><td class="num">80 (100)</td></tr>
+<tr><td>Bulwark Battlecruiser</td><td class="num">60 (100)</td><td>Imperial II Star Destroyer</td><td class="num">60 (100)</td></tr>
+<tr><td>CC-9600 Frigate</td><td class="num">60 (100)</td><td>Victory Destroyer</td><td class="num">60 (140)</td></tr>
+<tr><td>Dauntless Cruiser</td><td class="num">60 (100)</td><td>Victory II Star Destroyer</td><td class="num">60 (140)</td></tr>
+<tr><td>CC-7700 Frigate</td><td class="num">70 (140)</td><td>Carrack Light Cruiser</td><td class="num">60 (120)</td></tr>
+<tr><td>Nebulon-B Frigate</td><td class="num">80 (120)</td><td>Super Star Destroyer</td><td class="num">80 (110)</td></tr>
+<tr><td>Assault Frigate</td><td class="num">80 (120)</td><td>Interdictor Cruiser</td><td class="num">80 (100)</td></tr>
+<tr><td>Liberator Cruiser</td><td class="num">80 (120)</td><td>Strike Cruiser</td><td class="num">80 (120)</td></tr>
+<tr><td>Bulk Cruiser</td><td class="num">80 (120)</td><td>Lancer Frigate</td><td class="num">80 (140)</td></tr>
+<tr><td>Alliance Escort Carrier</td><td class="num">80 (120)</td><td>Imperial Escort Carrier</td><td class="num">80 (140)</td></tr>
+<tr><td>Corellian Corvette</td><td class="num">80 (0)</td><td>Imperial Dreadnaught</td><td class="num">80 (180)</td></tr>
+<tr><td>Corellian Gunship</td><td class="num">80 (160)</td><td>Galleon, Star Galleon</td><td class="num">80 (140)</td></tr>
+<tr><td>Alliance Dreadnaught</td><td class="num">80 (180)</td><td>Death Star</td><td class="num">80 (140)</td></tr>
+<tr><td>Bulk Transport</td><td class="num">90 (0)</td><td>Assault Transport</td><td class="num">50 (100)</td></tr>
+<tr><td>Medium Transport</td><td class="num">100 (0)</td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Example: a jump of 150 map units takes 30 days at rating 100, 24 days for
+a Star Destroyer at 80, and 18 days for a Mon Calamari Cruiser at 60. Put a
+Medium Transport in the Mon Calamari fleet and it needs 30 days again.</p>
+
+<h2 id="orders">Moving and arriving</h2>
+
+<ul>
+  <li>A fleet given a Move goes into hyperspace at once. Confirmed Move first
+  shows you the travel time.</li>
+  <li><b>A fleet in hyperspace takes no orders.</b> You cannot turn it back
+  or change its target until it arrives.</li>
+  <li>While in hyperspace a fleet belongs to neither the system it left nor
+  the one it flies to: it cannot defend, blockade or see either.</li>
+  <li>On arrival, enemy forces in orbit mean a battle; an enemy planet with
+  no defending fleet or fighters means a blockade (see
+  <a href="planets.html#blockade">Planets, "Blockades"</a>).</li>
+  <li>New ships and units fly from their yard to the destination you chose
+  for them, by the same travel rule.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>An object en route is refused every order by the generic check. A fleet
+in flight has its usable bit clear, so it counts toward neither end of its
+trip until its arrival event.</p>
+<p class="source">Original: <code>FUN_004f9860</code> (the en-route refusal),
+<code>FUN_00556390</code>, <code>FUN_00556430</code> (departure),
+<code>FUN_004f7fc0</code> (arrival). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/move-order.md">move-order.md</a>.</p>
+</div>
+
+<h2 id="sight">What you can see</h2>
+
+<p>Rebellion has no sensor range and no partial view. For each system you
+see either the <b>live</b> state or the <b>last state you learnt</b>:</p>
+
+<ul>
+  <li>You see a system live while you hold it, or while one of your fleets
+  is in orbit there. Characters, regiments or missions there do not count:
+  only a fleet or ownership.</li>
+  <li>Everywhere else you see what you last learnt, however old. Nothing
+  fades and nothing updates on its own.</li>
+  <li>For the <b>core systems</b>, who holds them and their popular support
+  are always up to date for both sides.</li>
+</ul>
+
+<p>At the start both sides know the core systems with their resources and
+facilities, but not the regiments, fighters or fleets there. The Rim is
+unexplored, and the Empire does not know where the Alliance headquarters
+is.</p>
+
+<p>What you learn without being there:</p>
+<ul>
+  <li><b>Reconnaissance</b> explores a system and shows its facilities,
+  units, resources, support and control, but not its characters.</li>
+  <li><b>Espionage</b> shows everything at the system, characters
+  included.</li>
+  <li><b>Informants</b> sometimes betray an unpopular holder and give you a
+  partial report (see <a href="planets.html#events">Planets</a>).</li>
+  <li>A team that lands on a mission also gives its side a look at the
+  target system.</li>
+</ul>
+
+<p>Every such report is a snapshot: it stays as it was until you learn
+again.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Each side keeps its own copy of every object. A copy is live while the
+side owns the system or has a usable fleet there; otherwise it keeps its
+last synced values. Copies change only by going live, by the setup push,
+by an intelligence push (observation levels: Reconnaissance 8, Espionage 10,
+a mission's end 6, informants by INFORMTB), or, for a core system's holder
+and support, at every change.</p>
+<p class="source">Original: <code>FUN_004f9a60</code> (live or frozen),
+<code>FUN_0050ac80</code> (seen), <code>FUN_0051b990</code> (setup push),
+<code>FUN_0050d5a0</code> (intelligence), <code>FUN_00567040</code>,
+<code>FUN_00567110</code> (core systems). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/fog-of-war.md">fog-of-war.md</a>.</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

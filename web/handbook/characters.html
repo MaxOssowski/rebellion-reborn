@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Characters and the Force · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) handles characters: skills, loyalty, injuries, commands, capture, escape and the Force.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Characters and the Force</h1>
+<p class="lede">What a character's skills do, how loyalty rises and falls,
+how wounds heal, what a command gives, how prisoners escape, and how the
+Force is found and grows.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#skills">Skills</a></li>
+  <li><a href="#majors">Major and minor characters</a></li>
+  <li><a href="#loyalty">Loyalty</a></li>
+  <li><a href="#injury">Injuries and healing</a></li>
+  <li><a href="#command">Commands: Admiral, General, Commander</a></li>
+  <li><a href="#capture">Prisoners and escape</a></li>
+  <li><a href="#force">The Force</a></li>
+  <li><a href="#retire">Retiring a character</a></li>
+</ol>
+</nav>
+
+<h2 id="skills">Skills</h2>
+
+<p>Every character has eight skills. Each mission reads one or two of them
+(see <a href="missions.html#types">Missions</a>), and a few other rules read
+them too:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Skill</th><th>What reads it</th></tr></thead>
+<tbody>
+<tr><td>Diplomacy</td><td>Diplomacy missions</td></tr>
+<tr><td>Espionage</td><td>Espionage and Sabotage missions; hiding a team from detection; decoys; escaping from prison; an officer's eye for enemy agents</td></tr>
+<tr><td>Ship design, facility design, troop training</td><td>the three Research missions</td></tr>
+<tr><td>Combat</td><td>Rescue, Abduction, Assassination and Sabotage; escaping when caught and escaping from prison; how hard injuries hit</td></tr>
+<tr><td>Leadership</td><td>Recruitment, Incite Uprising and Subdue Uprising; an Admiral's or General's weight in bombardment and Planetary Assault</td></tr>
+<tr><td>Loyalty</td><td>the chance to betray a mission</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A success on a mission raises the skill it used by one point, so
+characters you use often get better at their job.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>At creation each skill is its base plus <code>random(0..=variance)</code>,
+both from the character's record. The Force adds its share to diplomacy,
+espionage and combat, injuries subtract from combat, and the seat of power
+adds 50% to Empire leadership; the formulas are in
+<a href="missions.html#skills">Missions, "Which skill counts"</a>.</p>
+<p class="source">Original: <code>FUN_00535e40</code> (starting skills),
+<code>FUN_004f16a0</code> (effective skills).</p>
+</div>
+
+<h2 id="majors">Major and minor characters</h2>
+
+<p>The <b>major characters</b> are Mon Mothma, Leia, Luke and Han on the
+Alliance side, and the Emperor and Darth Vader on the Empire side. They are
+in play from the start, they never die of a wound, an assassin can only
+wound them, and their loyalty never changes.</p>
+
+<p>The <b>minor characters</b>, such as Ackbar, Wedge or Piett, join through
+<b>Recruitment</b> missions. Each success brings one random minor character
+of your side who has not joined yet. A minor character can die: every
+injury kills one with a chance of one in four.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Recruitment picks among the side's characters of the minor family
+(MNCHARSD) that are not yet recruited, with
+<code>random(0..=count − 1)</code>. When the last one is taken the side's
+pool is marked empty and running Recruitment missions end.</p>
+<p class="source">Original: <code>FUN_0055fc80</code>, <code>FUN_0055fe70</code>,
+<code>FUN_0056f160</code> (a minor character's death roll, GNPRTB 2577 =
+25).</p>
+</div>
+
+<h2 id="loyalty">Loyalty</h2>
+
+<p>In the shipped game <b>every character starts with loyalty 100</b>, so
+nobody betrays a mission at the start. Loyalty falls, and the risk of
+betrayal grows, only when your side suffers:</p>
+
+<ul>
+  <li><b>Battles.</b> After a battle at a system, the winner's characters
+  gain loyalty and the loser's characters lose the same amount. The amount
+  grows with the losses: a crushing defeat costs more than a close one.</li>
+  <li><b>Coruscant.</b> When Coruscant changes hands, the new holder's
+  characters gain 0 to 5 loyalty and the other side's lose 0 to 5.</li>
+  <li><b>The Alliance headquarters.</b> When it is lost, Alliance characters
+  lose 0 to 5 loyalty and Empire characters gain as much.</li>
+  <li><b>A blockade.</b> When a blockade ends, the regiments and ships lost
+  to bombardment and Planetary Assault during it shift loyalty the same way
+  a battle does.</li>
+</ul>
+
+<p>Loyalty stays between 0 and 100. The major characters and a few minor
+ones (Ackbar, Wedge Antilles and Chewbacca) never change. A disloyal character never switches
+sides on their own: <b>betrayal happens only on a mission</b>, with a chance
+of 100 minus loyalty (see <a href="missions.html#betrayal">Missions,
+"Betrayal"</a>).</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Every loss in a battle adds the destroyed unit's value to its side's
+counter; the value is the unit class's uprising defense rating (capital
+ships 3 to 42, regiments 3 to 6, fighters 0). With the winner's losses
+<code>L(w)</code> and the loser's <code>L(o)</code>:</p>
+<span class="formula">winner's characters: + ((L(o) − L(w)) / 50 + L(o) / 50)
+loser's characters:  − the same amount</span>
+<p>Coruscant: <code>random(0..=5)</code> (SDPRTB 2561, 2562). The Alliance
+headquarters: <code>random(−5..=0)</code> for the Alliance (GNPRTB 2592,
+2593). Characters whose record forbids betrayal are skipped.</p>
+<p class="source">Original: <code>FUN_00561910</code>, <code>FUN_004ef1e0</code>
+(the shift), <code>FUN_00560d00</code> (battle), <code>FUN_005616a0</code>
+(Coruscant), <code>FUN_00561780</code> (headquarters),
+<code>FUN_00561280</code> (blockade). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/betrayal-and-loyalty.md">betrayal-and-loyalty.md</a>.</p>
+</div>
+
+<h2 id="injury">Injuries and healing</h2>
+
+<p>Characters are wounded when caught on a mission or escaping, by an
+assassin, in an uprising incident, or in a Force duel. An injury lowers
+<b>combat</b> point for point. An injured character also:</p>
+
+<ul>
+  <li>loses any command and cannot be given one;</li>
+  <li>asks to leave the mission it is on.</li>
+</ul>
+
+<p>Wounds heal by one point a day, or two with Force 80 or more, but only
+while the character stands at a place of its own side, is free, and is not
+travelling. A prisoner does not heal.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">chance = max(1, 100 − effective combat)
+injury: with that chance in percent,
+        random(0..=chance) + random(0..=29) + 1 points
+assassination: random(0..=100) + random(0..=29) + 1 points</span>
+<p>Healing runs on a daily timer (GNPRTB 2561, 2562) and lowers the injury by
+GNPRTB 2563 (2) with Force 80 or more (GNPRTB 2560), else by 2564 (1).</p>
+<p class="source">Original: <code>FUN_004ef5f0</code> (injury),
+<code>FUN_004ef690</code> (assassination), <code>FUN_004f1720</code> (what
+an injury changes), <code>FUN_004ef100</code> (healing). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/character-injury.md">character-injury.md</a>.</p>
+</div>
+
+<h2 id="command">Commands: Admiral, General, Commander</h2>
+
+<p>A character who can lead may take one command: <b>Admiral</b> of a fleet,
+<b>General</b> of the troops, or <b>Commander</b> of the fighters. The
+character's name shows the rank. Each fleet, and each planet, has at most
+one holder of each rank: giving the rank to someone else takes it from the
+old holder.</p>
+
+<p>What a command does:</p>
+<ul>
+  <li><b>Against enemy agents.</b> When enemy agents come, each of your
+  units is backed by its officer: capital ships by the Admiral, fighters by
+  the Commander, regiments by the General. The officer's espionage helps
+  spot the agents, and the officer's combat decides whether a spotted agent
+  is captured (see <a href="missions.html#detection">Missions,
+  "Detection"</a>).</li>
+  <li><b>Bombardment.</b> The bombarding fleet's Admiral and the defending
+  planet's General weigh in with their leadership.</li>
+  <li><b>Planetary Assault.</b> The attacking and defending Generals add
+  their leadership.</li>
+</ul>
+
+<p>A command is lost when the character is injured, captured, sent on a
+mission, or moved, except from one ship to another inside the same
+fleet.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The order is refused for a character on a mission, injured or captured,
+and for a rank its record does not allow (the can-be-admiral, can-be-general
+and can-be-commander flags). Giving a character the rank it already holds
+clears it.</p>
+<p class="source">Original: <code>FUN_004ed750</code> (allowed),
+<code>FUN_00561bb0</code> (one holder per rank), <code>FUN_004eeed0</code>
+and <code>FUN_00560d50</code> (losing it). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/character-command.md">character-command.md</a>.</p>
+</div>
+
+<h2 id="capture">Prisoners and escape</h2>
+
+<p>A captured character changes sides for as long as it is held: it counts
+as the captor's. It loses its command and its mission, and it does not
+heal.</p>
+
+<p>A prisoner tries to escape on its own, but rarely: the first attempt
+comes 100 to 1100 days after the capture, and each failed attempt waits
+another 100 to 1100 days. Good espionage and combat help; guards and enemy
+regiments at the prison hurt. An escaped character returns to its side and
+flies to the nearest system of its side that is not blockaded.</p>
+
+<p>The faster ways home are a <b>Rescue</b> mission, or taking the planet
+where the prisoner is held.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">x = effective espionage + effective combat
+    − average effective combat of the captor's free characters there
+    − the number of the captor's regiments there
+escapes if random(0..=99) &lt; ESCAPETB(x)</span>
+<p>ESCAPETB: −50 → 1, −49 → 2, −31 → 3, −11 → 5, 10 → 10, 20 → 15, 30 → 20,
+40 → 25, 50 → 30. The attempt timer is GNPRTB 2584 (100) +
+<code>random(0..=2585)</code> (1000) days, drawn again after each
+attempt.</p>
+<p class="source">Original: <code>FUN_004eec60</code> (the captive's side),
+<code>FUN_004ef750</code> (timer), <code>FUN_00561990</code> (the roll),
+<code>FUN_00543040</code> (where it goes). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/captive-escape.md">captive-escape.md</a>.</p>
+</div>
+
+<h2 id="force">The Force</h2>
+
+<h3>Who has it</h3>
+
+<p>When the game starts, each character rolls once for <b>Force
+potential</b>. Luke, Leia, Vader and the Emperor always have it. Most minor
+characters have a 10% or 20% chance. A character with potential has no
+Force at all until it becomes <b>aware</b> of it. Luke, Vader and the
+Emperor know from the start; everyone else has to be discovered.</p>
+
+<h3>Discovery</h3>
+
+<p>Vader, and Luke once his Force reaches 80, find the Force in others.
+Every day, while free and not on a mission, each of them checks the free
+characters of their side at the same place, in the same fleet or on the
+same planet, who are not on a mission either. Any
+character there with hidden potential is discovered at once, and you get a
+"Future Jedi" message. Leia is the exception: only Luke can discover her, and
+only after he has learnt his own heritage.</p>
+
+<h3>Force level</h3>
+
+<p>A discovered minor character usually starts between 10 and 50. Luke
+starts at 50, Leia at 10, Vader at 120 and the Emperor at 150. The Status
+window shows the level as a rank:</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th class="num">Force</th><th>Rank</th></tr></thead>
+<tbody>
+<tr><td class="num">0–9</td><td>None</td></tr>
+<tr><td class="num">10–19</td><td>Novice</td></tr>
+<tr><td class="num">20–79</td><td>Trainee</td></tr>
+<tr><td class="num">80–99</td><td>Jedi Student</td></tr>
+<tr><td class="num">100–119</td><td>Jedi Knight</td></tr>
+<tr><td class="num">120 and more</td><td>Jedi Master</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3>What the Force does</h3>
+<ul>
+  <li>It raises diplomacy, espionage and combat by its own percent: at Force
+  50 they count one and a half times.</li>
+  <li>At 80 or more, wounds heal twice as fast.</li>
+  <li>Force users sense each other. When a mission comes to a place where an
+  enemy Force user of 60 or more stands, each pair rolls; a hit detects the
+  mission and starts an encounter between the two, which is how Luke and
+  Vader meet.</li>
+  <li>Other members of a betrayed mission recognise the traitor with a
+  chance equal to their Force.</li>
+</ul>
+
+<h3>How it grows</h3>
+<ul>
+  <li><b>Jedi Training.</b> A teacher with Force 100 or more who can train
+  (Luke or Vader) takes a pupil of the same side on a 60 to 90 day mission.
+  The chance is the gap between them in percent; a success adds up to half
+  the gap.</li>
+  <li><b>Dagobah.</b> Between day 300 and 400 of the game Luke is called to
+  Dagobah, and leaves as soon as he is free. After 100 days there he comes
+  back with 60% more Force when the training succeeds.</li>
+  <li><b>Escaping capture.</b> Luke and Leia gain a point of Force each time
+  they slip away from enemies who spotted them.</li>
+  <li><b>Encounters</b> between Luke and Vader also teach Luke.</li>
+</ul>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>Potential is a percent roll on the record's Force probability; an aware
+character's Force experience is the record's Force base plus
+<code>random(0..=variance)</code> (minor characters mostly 10 + 0..40).
+Force = Force experience + Force training. Discovery needs a trainer with
+Force GNPRTB 2580 (80) or more and runs daily (GNPRTB 2582, 2583).</p>
+<span class="formula">Force sense: chance = Force(defender) + Force(agent) − 100
+                       (defender at Force 60 or more, GNPRTB 3586, 3587)
+Jedi Training: chance = Force(teacher) − Force(pupil)
+               gain   = random(0..=(Force(teacher) − Force(pupil)) × 50 / 100)
+Dagobah success: Force + Force × 60 / 100     (GNPRTB 6174)</span>
+<p>A teacher needs Force 100 (GNPRTB 2581). A Dagobah that fails still adds
+a share that grows with the days of training (GNPRTB 6175). The evasion
+gain is GNPRTB 3081 for Luke and 3082 for Leia, 1 each. Dagobah's call is a
+timer of GNPRTB 6146 (300) + <code>random(0..=6147)</code> (100) days.</p>
+<p class="source">Original: <code>FUN_004f11f0</code>, <code>FUN_004eee60</code>
+(potential and base), <code>FUN_00560a30</code> (discovery),
+<code>FUN_0058a3f0</code>, <code>FUN_0055ff60</code> (sensing and the
+encounter), <code>FUN_005712b0</code> (Jedi Training),
+<code>FUN_005751d0</code> (Dagobah). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/force-awareness.md">force-awareness.md</a>,
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/encounter.md">encounter.md</a>,
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/dagobah.md">dagobah.md</a>.</p>
+</div>
+
+<h2 id="retire">Retiring a character</h2>
+
+<p>The Retire order removes a character from the game for good. It is
+refused for a character on a mission, holding a command, or held prisoner;
+an injured character may retire.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p class="source">Original: <code>FUN_004ed460</code> (allowed),
+<code>FUN_00534c00</code> (removed with reason <code>0x14</code>, which the
+Personnel Finder lists as Retired).</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

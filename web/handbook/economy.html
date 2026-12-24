@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Economy, production and research · Rebellion Handbook</title>
+<meta name="description" content="How Star Wars Rebellion (1998) mines, refines, builds, pays upkeep and researches.">
+<link rel="stylesheet" href="handbook.css">
+</head>
+<body>
+<header class="site">
+  <a class="name" href="./">REBELLION HANDBOOK</a>
+  <a href="../">Play Rebellion Reborn</a>
+  <a href="https://github.com/MaxOssowski/rebellion-reborn">Source code</a>
+</header>
+
+<h1>Economy, production and research</h1>
+<p class="lede">Where materials come from, how yards turn them into ships,
+troops and facilities, what upkeep costs, and how new designs are
+researched.</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#chain">The chain: mines, refineries, yards</a></li>
+  <li><a href="#room">Room on a planet</a></li>
+  <li><a href="#cycles">Mine and refinery cycles</a></li>
+  <li><a href="#yards">Building</a></li>
+  <li><a href="#upkeep">Maintenance</a></li>
+  <li><a href="#scrap">Scrapping</a></li>
+  <li><a href="#research">Research</a></li>
+</ol>
+</nav>
+
+<h2 id="chain">The chain: mines, refineries, yards</h2>
+
+<p>Everything you build is paid in <b>refined materials</b>, and they come
+through a chain:</p>
+
+<ol>
+  <li>a <b>mine</b> digs one unit of raw materials each cycle;</li>
+  <li>a <b>refinery</b> turns one unit of raw materials into one unit of
+  refined materials each cycle;</li>
+  <li>a <b>yard</b> spends one unit of refined materials to start each
+  production cycle, and each finished cycle adds one point to the unit it is
+  building.</li>
+</ol>
+
+<p>Raw and refined materials are shared by your whole side: a mine on one
+planet feeds a refinery on another, with no transport. The three yards
+are the Orbital Shipyard (capital ships and fighters), the Training Facility
+(regiments and special forces) and the Construction Yard (facilities), each
+with an advanced version.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>A mine's cycle end adds 1 to the side's raw materials; a refinery's cycle
+start takes 1 raw and its end adds 1 refined; a yard's cycle start takes 1
+refined. A facility that finds the stock empty waits in a queue and is
+served first come, first served when a unit arrives.</p>
+<p class="source">Original: <code>FUN_00530670</code> (mine),
+<code>FUN_005306b0</code>, <code>FUN_005307e0</code> (refinery),
+<code>FUN_00530820</code>, <code>FUN_00530950</code> (yard). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/side-resource-monitors.md">side-resource-monitors.md</a>.</p>
+</div>
+
+<h2 id="room">Room on a planet</h2>
+
+<p>A planet has an <b>energy</b> rating and a <b>raw materials</b> rating.
+Every facility, of either side, takes one energy slot. A mine also takes one
+raw materials deposit. So a planet with energy 6 and raw materials 2 holds
+six facilities, at most two of them mines. Facilities still being built, or
+on their way there, already take their slot.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">free slots = energy − facilities there (both sides, built or ordered)
+free mine slots = raw materials − mines there</span>
+<p class="source">Original: <code>FUN_00507750</code>, <code>FUN_005385f0</code>
+(an order needs room for every unit).</p>
+</div>
+
+<h2 id="cycles">Mine and refinery cycles</h2>
+
+<p>A mine or refinery works in cycles of <b>5 days</b> when nothing else
+weighs on it. Two things slow it down:</p>
+
+<ul>
+  <li><b>Maintenance.</b> Each mine and refinery has 50 points of capacity
+  that carry your side's upkeep (see <a href="#upkeep">Maintenance</a>). The
+  more of it is in use, the longer its cycle: fully loaded, it takes 10
+  days.</li>
+  <li><b>Low support.</b> The cycle is multiplied by 100 divided by your
+  support on that planet. At 50 support it takes twice as long, at 25 four
+  times (see <a href="planets.html#support">Planets</a>).</li>
+</ul>
+
+<p>So a growing fleet slows your own economy, and mines on unhappy planets
+are worth little.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">step   = max(1, 50 × 20 / 100) = 10             (GNPRTB 0x1000 = 20)
+extra  = ceil(capacity in use / step)          (0 to 5)
+period = (5 + extra) × 100 / support    (days; 5 = processing rate)</span>
+<p>The capacity in use is shared out among the side's mines and refineries
+in proportion to their capacity. A new cycle takes the period in force when
+it starts.</p>
+<p class="source">Original: <code>FUN_0055e2b0</code>, <code>FUN_0055abf0</code>
+(period), <code>FUN_0052f6b0</code>, <code>FUN_0052f8f0</code>,
+<code>FUN_0055a820</code>, <code>FUN_0055a960</code> (sharing out).</p>
+</div>
+
+<h2 id="yards">Building</h2>
+
+<p>Each unit costs as many <b>points</b> as its refined materials cost. A
+yard makes one point per cycle: <b>4 days</b> for an ordinary yard, <b>2
+days</b> for an advanced one. Support does not slow yards.</p>
+
+<p>All the yards of one kind on a planet work together on that planet's
+queue for that kind. The game wakes only as many yards as there are points
+still needed, the fastest first, and puts the slowest to sleep first when
+the work runs short. Points made beyond the current unit's cost carry over
+to the next unit in the queue, but they are lost when the queue runs
+empty.</p>
+
+<p>A yard stops working while its planet is in revolt or blockaded. A
+planet that loses its last yard of a kind loses that queue, with no refund.
+A unit exists, and costs upkeep, from the moment you order it.</p>
+
+<div class="table-wrap">
+<table>
+<thead><tr><th>Yard</th><th class="num">Days per point</th><th class="num">Cost</th><th class="num">Upkeep</th><th>Research needed</th></tr></thead>
+<tbody>
+<tr><td>Orbital Shipyard</td><td class="num">4</td><td class="num">20</td><td class="num">13</td><td>none</td></tr>
+<tr><td>Training Facility</td><td class="num">4</td><td class="num">10</td><td class="num">10</td><td>none</td></tr>
+<tr><td>Construction Yard</td><td class="num">4</td><td class="num">10</td><td class="num">10</td><td>none</td></tr>
+<tr><td>Advanced Shipyard</td><td class="num">2</td><td class="num">20</td><td class="num">20</td><td>facility level 5</td></tr>
+<tr><td>Advanced Training Facility</td><td class="num">2</td><td class="num">10</td><td class="num">10</td><td>facility level 1</td></tr>
+<tr><td>Advanced Construction Yard</td><td class="num">2</td><td class="num">10</td><td class="num">10</td><td>facility level 2</td></tr>
+<tr><td>Mine, Refinery</td><td class="num">(5)</td><td class="num">20</td><td class="num">0</td><td>none</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Example: a Construction Yard building a Mine (cost 20) needs 80 days
+alone, 40 days with a second yard beside it, and 40 days alone if it is
+an advanced yard.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">yards awake = as many as the points still needed
+points needed = queue's total cost − points done − overflow
+next unit starts with min(its cost, overflow)</span>
+<p>Build replaces a planet's queue for that kind; Stop empties it. Neither
+refunds the units it drops.</p>
+<p class="source">Original: <code>FUN_00529dd0</code> (how many yards run),
+<code>FUN_0052a430</code> (points), <code>FUN_0052b960</code>,
+<code>FUN_00529d70</code> (completion), <code>FUN_0052a2c0</code> (scrapping
+the queue). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/manufacturing-manager.md">manufacturing-manager.md</a>.</p>
+</div>
+
+<h2 id="upkeep">Maintenance</h2>
+
+<p>Every unit and facility has an upkeep cost: ships, fighters, regiments,
+special forces and facilities, including those still in the queue. Mines
+and refineries cost nothing.</p>
+
+<p>Your side's <b>maintenance capacity</b> is 50 for every mine-and-refinery
+pair: <b>50 × the smaller of your mines and your refineries</b>. Ten mines
+and six refineries give 300. A mine without a refinery to pair with adds
+nothing to capacity.</p>
+
+<p>When upkeep goes over capacity, the game starts <b>scrapping</b>: every 10
+days, as long as you stay over, one random finished unit or facility of
+yours is destroyed, and you get half its refined cost back. The Maintenance
+Shortfall message tells you which.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">capacity = 50 × min(working mines, working refineries)
+upkeep   = Σ class maintenance cost of every existing unit of the side
+over the limit: every 10 days scrap one random finished unit
+                (refund refined cost / 2)</span>
+<p>The timer is GNPRTB 7168 (10 days); it starts when the side goes over and
+stops when it is back under. Characters cost no upkeep.</p>
+<p class="source">Original: <code>FUN_0052fff0</code> (upkeep),
+<code>FUN_005323c0</code> (capacity), <code>FUN_0052f670</code>,
+<code>FUN_00530350</code> (autoscrap), <code>FUN_00530270</code> (refund).</p>
+</div>
+
+<h2 id="scrap">Scrapping</h2>
+
+<p>Scrapping a finished unit or facility yourself gives back half its
+refined cost. A unit still in the queue gives nothing back.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<p>The refund is paid for a destroyed object of reason <code>0x14</code> to
+<code>0x16</code> (scrap, autoscrap, queue) that was completed.</p>
+<p class="source">Original: <code>FUN_00530270</code>. Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/scrap-order.md">scrap-order.md</a>.</p>
+</div>
+
+<h2 id="research">Research</h2>
+
+<p>Each side has three research trees: <b>ships</b>, <b>troops</b> and
+<b>facilities</b>. Every buildable class has a research order. A class can
+be built once its tree's level reaches that order; the classes of order 0
+are available from the start.</p>
+
+<p>Research points come from two sources:</p>
+<ul>
+  <li><b>Research missions.</b> A character on a Ship Design, Troop Training
+  or Facility Design mission at one of your planets with a working yard of
+  that kind adds 1 to 7 points per success. The chance is the character's
+  skill in that field, in percent.</li>
+  <li><b>Your yards.</b> Every 30 to 60 days each tree gains one point for
+  every working yard of its kind you have.</li>
+</ul>
+
+<p>When the points reach the cost of the next class in the tree, the level
+rises and the rest carries over. The cost grows with the class's research
+difficulty and with the size of the galaxy.</p>
+
+<div class="exact"><span class="label">Exact rule</span>
+<span class="formula">mission: random(0..=99) &lt; skill → 1 + random(0..=6) points
+         (GNPRTB 6171, 6172)
+yards:   every 30 + random(0..=30) days, + working yards of the area
+         (GNPRTB 7169, 7170)
+cost of the next level = research difficulty × side value / 100</span>
+<p>The side value is set at the start of the game; Rebellion Reborn takes
+it as the galaxy's system count, which is not yet confirmed. A tree with no
+class left to research is marked done, and running research missions in it
+end.</p>
+<p class="source">Original: <code>FUN_0056cdb0</code>, <code>FUN_0055c9f0</code>
+(missions), <code>FUN_00530460</code> (yards), <code>FUN_00567ba0</code>,
+<code>FUN_0055bf80</code> (levels). Notes:
+<a href="https://github.com/MaxOssowski/rebellion-reborn/blob/main/ghidra/notes/mission-lifecycle.md">mission-lifecycle.md</a>,
+"Research".</p>
+</div>
+
+<footer>
+  <p>Rebellion Reborn is an unofficial fan project, not affiliated with or
+  endorsed by Lucasfilm, Disney or LucasArts. Star Wars and related names are
+  trademarks of Lucasfilm Ltd. This handbook describes game rules in its own
+  words; it contains no text, pictures or data files from the original game.</p>
+</footer>
+</body>
+</html>

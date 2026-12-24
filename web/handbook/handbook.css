@@ -86,6 +86,7 @@ code, .formula {
   margin: 0.5rem 0;
   overflow-x: auto;
   white-space: pre;
+  font-size: 0.84em;
 }
 
 table {
